@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BQ Sqwad | 3D Superhero Action Game — Landly City</title>
+  <meta name="description" content="BQ Sqwad is a high-octane 3D superhero action game developed in Godot 4. Defend Landly City, master 5 legendary heroes, and topple Overlord Vortex.">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: {
+            orbitron: ["Orbitron", "sans-serif"],
+            space: ["Space Grotesk", "sans-serif"],
+            inter: ["Inter", "sans-serif"]
+          },
+          colors: {
+            aura: {
+              50: "#f0f9ff",
+              100: "#e0f2fe",
+              200: "#bae6fd",
+              300: "#7dd3fc",
+              400: "#38bdf8",
+              500: "#0ea5e9",
+              600: "#0284c7",
+              700: "#0369a1",
+              800: "#075985",
+              900: "#0c4a6e",
+              cyan: "#06b6d4"
+            }
+          },
+          boxShadow: {
+            "aura-glow": "0 0 35px -5px rgba(14, 165, 233, 0.45), 0 0 15px -3px rgba(6, 182, 212, 0.3)",
+            "aura-card": "0 20px 40px -15px rgba(14, 165, 233, 0.15), 0 0 0 1px rgba(186, 230, 253, 0.6)",
+            "aura-strong": "0 0 50px rgba(56, 189, 248, 0.5), 0 0 20px rgba(14, 165, 233, 0.4)"
+          },
+          animation: {
+            "pulse-slow": "pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+            "float": "float 5s ease-in-out infinite",
+            "spin-slow": "spin 20s linear infinite",
+            "glow-cycle": "glowCycle 3s ease-in-out infinite alternate"
+          },
+          keyframes: {
+            float: {
+              "0%, 100%": { transform: "translateY(0px)" },
+              "50%": { transform: "translateY(-12px)" }
+            },
+            glowCycle: {
+              "0%": { opacity: 0.6, filter: "drop-shadow(0 0 15px rgba(14, 165, 233, 0.4))" },
+              "100%": { opacity: 1, filter: "drop-shadow(0 0 30px rgba(56, 189, 248, 0.8))" }
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: "Space Grotesk", sans-serif;
+      background-color: #FFFFFF;
+      color: #0F172A;
+      overflow-x: hidden;
+    }
+    .grid-pattern {
+      background-size: 40px 40px;
+      background-image: 
+        linear-gradient(to right, rgba(14, 165, 233, 0.07) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(14, 165, 233, 0.07) 1px, transparent 1px);
+    }
+    .glass-sky {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(186, 230, 253, 0.8);
+    }
+    .glass-card {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(240, 249, 255, 0.75));
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(186, 230, 253, 0.7);
+    }
+    .sky-gradient-text {
+      background: linear-gradient(135deg, #0284C7 0%, #0EA5E9 50%, #06B6D4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .sky-btn {
+      background: linear-gradient(135deg, #0EA5E9 0%, #0284C7 100%);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .sky-btn:hover {
+      box-shadow: 0 10px 25px -5px rgba(14, 165, 233, 0.5), 0 0 15px rgba(6, 182, 212, 0.4);
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body class="relative">
+  <!-- Interactive Canvas Background -->
+  <canvas id="aura-canvas" class="fixed inset-0 pointer-events-none z-0"></canvas>
+  <div class="fixed inset-0 grid-pattern pointer-events-none z-0"></div>
+
+  <!-- Main Container -->
+  <div class="relative z-10 flex flex-col min-h-screen">
+    
+    <!-- Navigation Bar -->
+    <header class="sticky top-0 z-50 glass-sky border-b border-aura-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+        
+        <!-- Logo -->
+        <a href="#hero" class="flex items-center space-x-3 group cursor-pointer" onclick="playSfx(880)">
+          <div class="relative w-11 h-11 rounded-xl bg-gradient-to-tr from-aura-600 to-aura-400 p-[2px] shadow-aura-glow transition-transform group-hover:scale-105">
+            <div class="w-full h-full bg-white rounded-[10px] flex items-center justify-center font-orbitron font-black text-aura-600 text-xl tracking-tighter">
+              BQ
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center space-x-2">
+              <span class="font-orbitron font-extrabold text-xl text-slate-900 tracking-wider">BQ SQWAD</span>
+              <span class="text-[10px] font-orbitron uppercase tracking-widest px-2 py-0.5 rounded-full bg-aura-100 text-aura-700 font-bold border border-aura-300">Alpha 0.1</span>
+            </div>
+            <p class="text-xs text-slate-500 font-medium">Landly City Vanguard</p>
+          </div>
+        </a>
+
+        <!-- Desktop Navigation Links -->
+        <nav class="hidden md:flex items-center space-x-8 text-sm font-semibold text-slate-700">
+          <a href="#heroes" class="hover:text-aura-600 transition-colors flex items-center space-x-1" onclick="playSfx(520)">
+            <i data-lucide="shield" class="w-4 h-4 text-aura-500"></i>
+            <span>Heroes</span>
+          </a>
+          <a href="#vortex" class="hover:text-aura-600 transition-colors flex items-center space-x-1" onclick="playSfx(580)">
+            <i data-lucide="zap" class="w-4 h-4 text-aura-500"></i>
+            <span>Boss Raid</span>
+          </a>
+          <a href="#city" class="hover:text-aura-600 transition-colors flex items-center space-x-1" onclick="playSfx(660)">
+            <i data-lucide="map-pin" class="w-4 h-4 text-aura-500"></i>
+            <span>Landly City</span>
+          </a>
+          <a href="#missions" class="hover:text-aura-600 transition-colors flex items-center space-x-1" onclick="playSfx(740)">
+            <i data-lucide="crosshair" class="w-4 h-4 text-aura-500"></i>
+            <span>Missions</span>
+          </a>
+          <a href="#roadmap" class="hover:text-aura-600 transition-colors flex items-center space-x-1" onclick="playSfx(820)">
+            <i data-lucide="milestone" class="w-4 h-4 text-aura-500"></i>
+            <span>Roadmap</span>
+          </a>
+        </nav>
+
+        <!-- Right Side CTAs & Audio Toggle -->
+        <div class="flex items-center space-x-4">
+          <!-- Audio SFX Toggle -->
+          <button id="sfx-toggle" onclick="toggleAudio()" class="p-2.5 rounded-xl border border-aura-200 bg-white hover:bg-aura-50 text-slate-700 transition-all shadow-sm flex items-center space-x-2 text-xs font-semibold cursor-pointer" title="Toggle Tactical SFX">
+            <i id="sfx-icon" data-lucide="volume-2" class="w-4 h-4 text-aura-600"></i>
+            <span class="hidden sm:inline" id="sfx-status">Tactical SFX</span>
+          </button>
+
+          <!-- Direct Download CTA -->
+          <a href="#download" onclick="playSfx(1046)" class="sky-btn text-white px-5 py-2.5 rounded-xl text-sm font-bold flex items-center space-x-2 shadow-aura-glow cursor-pointer">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Get APK</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- HERO HEADER SECTION -->
+    <section id="hero" class="relative pt-16 pb-24 md:pt-24 md:pb-32 overflow-hidden">
+      <!-- Glow Orbs -->
+      <div class="absolute top-10 left-1/2 -translate-x-1/2 w-[700px] h-[450px] bg-gradient-to-b from-aura-300/40 via-aura-200/20 to-transparent rounded-full blur-3xl pointer-events-none -z-10"></div>
+      <div class="absolute top-1/3 left-10 w-96 h-96 bg-cyan-200/30 rounded-full blur-3xl pointer-events-none -z-10 animate-float"></div>
+
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-4xl mx-auto">
+          
+          <!-- Tactical Aura Status Pill -->
+          <div class="inline-flex items-center space-x-2.5 px-4 py-1.5 rounded-full bg-white/90 border border-aura-300 shadow-aura-glow mb-8 animate-float">
+            <span class="w-2.5 h-2.5 rounded-full bg-aura-500 animate-ping"></span>
+            <span class="text-xs font-orbitron font-bold text-aura-700 uppercase tracking-widest">Aura Level: Unchained</span>
+            <span class="text-slate-300">•</span>
+            <span class="text-xs font-semibold text-slate-600">Godot 4 Native Engine</span>
+          </div>
+
+          <!-- Main Hero Headline -->
+          <h1 class="font-orbitron font-black text-4xl sm:text-6xl lg:text-7xl tracking-tight text-slate-900 leading-[1.1] mb-6">
+            STEP INTO <span class="sky-gradient-text">LANDLY CITY</span>.<br/>
+            UNLEASH YOUR <span class="relative inline-block">
+              <span class="relative z-10 text-slate-900">SQWAD</span>
+              <span class="absolute -bottom-1 left-0 right-0 h-3 bg-aura-300/60 -skew-x-12 -z-0"></span>
+            </span>.
+          </h1>
+
+          <p class="font-inter text-lg sm:text-xl text-slate-600 font-normal leading-relaxed mb-10 max-w-2xl mx-auto">
+            High-speed 3D superhero action engineered for mobile and desktop. Master kinetic combat, counter Overlord Vortex across 3 epic phases, and claim the city.
+          </p>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 mb-16">
+            <a href="#download" onclick="playSfx(1174)" class="w-full sm:w-auto sky-btn text-white px-8 py-4 rounded-2xl font-orbitron font-bold text-base flex items-center justify-center space-x-3 shadow-aura-glow cursor-pointer">
+              <i data-lucide="smartphone" class="w-5 h-5"></i>
+              <span>Download Android Alpha APK</span>
+            </a>
+            
+            <a href="#heroes" onclick="playSfx(659)" class="w-full sm:w-auto bg-white/90 hover:bg-aura-50 border-2 border-aura-200 hover:border-aura-400 text-slate-800 px-8 py-4 rounded-2xl font-orbitron font-bold text-base flex items-center justify-center space-x-3 transition-all cursor-pointer shadow-sm">
+              <i data-lucide="users" class="w-5 h-5 text-aura-600"></i>
+              <span>Meet The 5 Heroes</span>
+            </a>
+          </div>
+
+          <!-- Quick Metrics Bar -->
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 rounded-2xl glass-card max-w-3xl mx-auto">
+            <div class="p-3 border-r border-aura-100 last:border-0">
+              <div class="font-orbitron font-black text-2xl text-slate-900">60 FPS</div>
+              <div class="text-xs font-semibold text-aura-600">Target Mobile Rate</div>
+            </div>
+            <div class="p-3 border-r border-aura-100 last:border-0">
+              <div class="font-orbitron font-black text-2xl text-slate-900">5 Heroes</div>
+              <div class="text-xs font-semibold text-aura-600">Distinct Aura Powers</div>
+            </div>
+            <div class="p-3 border-r border-aura-100 last:border-0">
+              <div class="font-orbitron font-black text-2xl text-slate-900">3 Phases</div>
+              <div class="text-xs font-semibold text-aura-600">Overlord Vortex Raid</div>
+            </div>
+            <div class="p-3">
+              <div class="font-orbitron font-black text-2xl text-slate-900">100% Free</div>
+              <div class="text-xs font-semibold text-aura-600">Open Alpha Testing</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- HERO ROSTER SHOWCASE (HIGH AURA) -->
+    <section id="heroes" class="py-24 bg-gradient-to-b from-white via-aura-50/50 to-white relative">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="flex flex-col md:flex-row md:items-end justify-between mb-16">
+          <div>
+            <div class="inline-flex items-center space-x-2 text-aura-600 font-orbitron font-bold text-xs uppercase tracking-widest mb-2">
+              <i data-lucide="flame" class="w-4 h-4"></i>
+              <span>Unleash The Lineup</span>
+            </div>
+            <h2 class="font-orbitron font-black text-3xl sm:text-5xl text-slate-900">THE FIVE LEGENDS</h2>
+          </div>
+          <p class="text-slate-600 max-w-md mt-4 md:mt-0 font-medium">
+            Each hero commands a distinctive elemental aura, signature kinetic mechanics, and counter-tactics against Landly City invaders.
+          </p>
+        </div>
+
+        <!-- Interactive Hero Selector -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-10" id="hero-tabs">
+          <!-- Ziking -->
+          <button onclick="selectHero(ziking)" id="tab-ziking" class="hero-tab active px-4 py-3 rounded-xl border-2 border-aura-500 bg-aura-500 text-white font-orbitron font-bold text-sm flex items-center justify-center space-x-2 transition-all cursor-pointer">
+            <i data-lucide="shield" class="w-4 h-4"></i>
+            <span>ZIKING</span>
+          </button>
+          <!-- Goodshina -->
+          <button onclick="selectHero(goodshina)" id="tab-goodshina" class="hero-tab px-4 py-3 rounded-xl border-2 border-aura-200 bg-white hover:bg-aura-50 text-slate-800 font-orbitron font-bold text-sm flex items-center justify-center space-x-2 transition-all cursor-pointer">
+            <i data-lucide="eye-off" class="w-4 h-4"></i>
+            <span>GOODSHINA</span>
+          </button>
+          <!-- Star -->
+          <button onclick="selectHero(star)" id="tab-star" class="hero-tab px-4 py-3 rounded-xl border-2 border-aura-200 bg-white hover:bg-aura-50 text-slate-800 font-orbitron font-bold text-sm flex items-center justify-center space-x-2 transition-all cursor-pointer">
+            <i data-lucide="sun" class="w-4 h-4"></i>
+            <span>STAR</span>
+          </button>
+          <!-- Ella -->
+          <button onclick="selectHero(ella)" id="tab-ella" class="hero-tab px-4 py-3 rounded-xl border-2 border-aura-200 bg-white hover:bg-aura-50 text-slate-800 font-orbitron font-bold text-sm flex items-center justify-center space-x-2 transition-all cursor-pointer">
+            <i data-lucide="cpu" class="w-4 h-4"></i>
+            <span>ELLA</span>
+          </button>
+          <!-- EP -->
+          <button onclick="selectHero(ep)" id="tab-ep" class="hero-tab px-4 py-3 rounded-xl border-2 border-aura-200 bg-white hover:bg-aura-50 text-slate-800 font-orbitron font-bold text-sm flex items-center justify-center space-x-2 transition-all cursor-pointer">
+            <i data-lucide="zap" class="w-4 h-4"></i>
+            <span>EP</span>
+          </button>
+        </div>
+
+        <!-- Active Hero Display Card -->
+        <div id="hero-card-container" class="glass-card rounded-3xl p-8 sm:p-12 shadow-aura-card border-2 border-aura-200 transition-all duration-300">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            
+            <!-- Hero Visual / Aura Hologram Placeholder -->
+            <div class="lg:col-span-5 flex flex-col items-center justify-center relative min-h-[340px] rounded-2xl bg-gradient-to-b from-aura-100/60 via-white to-aura-50/80 p-8 border border-aura-200 overflow-hidden">
+              <!-- Hologram Rings -->
+              <div class="absolute w-72 h-72 rounded-full border border-aura-300/40 animate-spin-slow pointer-events-none"></div>
+              <div class="absolute w-52 h-52 rounded-full border-2 border-dashed border-aura-400/50 animate-spin-slow pointer-events-none" style="animation-direction: reverse;"></div>
+              
+              <!-- Hero Icon / Avatar -->
+              <div id="hero-badge-icon" class="relative z-10 w-28 h-28 rounded-2xl bg-gradient-to-tr from-aura-600 to-aura-400 p-1 shadow-aura-strong animate-float">
+                <div class="w-full h-full bg-white rounded-[14px] flex items-center justify-center text-aura-600">
+                  <i id="hero-big-icon" data-lucide="shield" class="w-14 h-14"></i>
+                </div>
+              </div>
+
+              <!-- Aura Rank Badge -->
+              <div class="mt-6 inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white border border-aura-300 shadow-sm">
+                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                <span id="hero-aura-rank" class="font-orbitron text-xs font-bold text-aura-700">AURA RANK: S+ TIER</span>
+              </div>
+              <div id="hero-title-sub" class="text-xs text-slate-500 font-semibold mt-1">First Playable Vanguard • Gravitational Kinetic</div>
+            </div>
+
+            <!-- Hero Lore, Stats & Ability Specs -->
+            <div class="lg:col-span-7 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center space-x-3 mb-2">
+                  <span id="hero-role-badge" class="px-3 py-1 rounded-md text-xs font-orbitron font-bold bg-aura-100 text-aura-800 border border-aura-300 uppercase">Sqwad Leader</span>
+                  <span id="hero-element" class="text-xs font-bold text-slate-500">Gravitational / Impact</span>
+                </div>
+                <h3 id="hero-name" class="font-orbitron font-black text-3xl sm:text-4xl text-slate-900 mb-4">ZIKING</h3>
+                <p id="hero-desc" class="text-slate-600 leading-relaxed mb-6 font-inter text-base">
+                  The unflinching anchor of BQ Sqwad. Ziking manipulates localized gravity, grounding airborne adversaries and releasing kinetic shockwaves that shatter boss shields.
+                </p>
+              </div>
+
+              <!-- Aura & Combat Stats -->
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-8">
+                <div class="p-3 bg-white rounded-xl border border-aura-100 shadow-sm">
+                  <span class="text-xs text-slate-500 font-semibold">Kinetic Power</span>
+                  <div class="w-full bg-slate-100 h-2 rounded-full mt-2 overflow-hidden">
+                    <div id="stat-power" class="bg-aura-500 h-full rounded-full transition-all duration-500" style="width: 95%;"></div>
+                  </div>
+                </div>
+                <div class="p-3 bg-white rounded-xl border border-aura-100 shadow-sm">
+                  <span class="text-xs text-slate-500 font-semibold">Agility & Dash</span>
+                  <div class="w-full bg-slate-100 h-2 rounded-full mt-2 overflow-hidden">
+                    <div id="stat-speed" class="bg-aura-500 h-full rounded-full transition-all duration-500" style="width: 80%;"></div>
+                  </div>
+                </div>
+                <div class="p-3 bg-white rounded-xl border border-aura-100 shadow-sm">
+                  <span class="text-xs text-slate-500 font-semibold">Aura Defense</span>
+                  <div class="w-full bg-slate-100 h-2 rounded-full mt-2 overflow-hidden">
+                    <div id="stat-defense" class="bg-aura-500 h-full rounded-full transition-all duration-500" style="width: 90%;"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Signature Abilities -->
+              <div class="border-t border-aura-200/80 pt-6">
+                <span class="text-xs font-orbitron font-bold text-aura-700 tracking-wider uppercase block mb-3">Signature Tactics</span>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="hero-abilities-list">
+                  <div class="p-3 rounded-xl bg-white border border-aura-100 flex items-start space-x-3">
+                    <div class="p-2 rounded-lg bg-aura-50 text-aura-600">
+                      <i data-lucide="disc" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                      <div class="font-bold text-xs text-slate-900">Graviton Shockwave</div>
+                      <div class="text-[11px] text-slate-500">Breaks Overlord shields & staggers mobs</div>
+                    </div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-white border border-aura-100 flex items-start space-x-3">
+                    <div class="p-2 rounded-lg bg-aura-50 text-aura-600">
+                      <i data-lucide="wind" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                      <div class="font-bold text-xs text-slate-900">Kinetic Leap & Buffer</div>
+                      <div class="text-[11px] text-slate-500">Coyote-time buffered aerial dash</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- OVERLORD VORTEX RAID HIGHLIGHT -->
+    <section id="vortex" class="py-24 relative overflow-hidden bg-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="text-center max-w-3xl mx-auto mb-16">
+          <div class="inline-flex items-center space-x-2 text-rose-500 font-orbitron font-bold text-xs uppercase tracking-widest mb-3">
+            <i data-lucide="skull" class="w-4 h-4"></i>
+            <span>Tactical Arena Boss Encounter</span>
+          </div>
+          <h2 class="font-orbitron font-black text-3xl sm:text-5xl text-slate-900 mb-4">OVERLORD VORTEX</h2>
+          <p class="text-slate-600 text-base leading-relaxed">
+            The mechanical colossus occupying the Tactical Arena. Surviving Vortex requires reading attack telegraphs, jumping over ground shockwaves, and exploiting core vulnerability windows.
+          </p>
+        </div>
+
+        <!-- 3-Phase Interactive Breakdown -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Phase 1 -->
+          <div class="glass-card rounded-2xl p-6 border border-aura-200 hover:border-aura-400 transition-all hover:shadow-aura-card group">
+            <div class="w-10 h-10 rounded-xl bg-aura-100 text-aura-600 flex items-center justify-center font-orbitron font-black text-lg mb-4 group-hover:bg-aura-500 group-hover:text-white transition-colors">
+              01
+            </div>
+            <h3 class="font-orbitron font-bold text-xl text-slate-900 mb-2">Ground Shockwaves</h3>
+            <p class="text-sm text-slate-600 mb-4">
+              Vortex slams the arena floor, emitting expanding kinetic shockwave rings. Time your coyote jumps to clear the perimeter and close the distance.
+            </p>
+            <div class="text-xs font-semibold text-aura-700 bg-aura-50 px-3 py-1.5 rounded-lg border border-aura-200">
+              Counter: Jump Buffering + Dash
+            </div>
+          </div>
+
+          <!-- Phase 2 -->
+          <div class="glass-card rounded-2xl p-6 border border-aura-200 hover:border-aura-400 transition-all hover:shadow-aura-card group">
+            <div class="w-10 h-10 rounded-xl bg-cyan-100 text-cyan-600 flex items-center justify-center font-orbitron font-black text-lg mb-4 group-hover:bg-cyan-500 group-hover:text-white transition-colors">
+              02
+            </div>
+            <h3 class="font-orbitron font-bold text-xl text-slate-900 mb-2">Plasma Mortars & Shields</h3>
+            <p class="text-sm text-slate-600 mb-4">
+              Vortex deploys a full kinetic energy barrier and rains plasma mortars across the grid with telegraph rings. Teleport-dash to evade blast radiuses.
+            </p>
+            <div class="text-xs font-semibold text-cyan-700 bg-cyan-50 px-3 py-1.5 rounded-lg border border-cyan-200">
+              Counter: Elemental Energy Pierce
+            </div>
+          </div>
+
+          <!-- Phase 3 -->
+          <div class="glass-card rounded-2xl p-6 border border-aura-200 hover:border-aura-400 transition-all hover:shadow-aura-card group">
+            <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center font-orbitron font-black text-lg mb-4 group-hover:bg-rose-500 group-hover:text-white transition-colors">
+              03
+            </div>
+            <h3 class="font-orbitron font-bold text-xl text-slate-900 mb-2">Enraged Core Overload</h3>
+            <p class="text-sm text-slate-600 mb-4">
+              Vortex overcharges with red-hot laser bursts and accelerated movement. Strike the exposed core when the shield fractures to claim victory.
+            </p>
+            <div class="text-xs font-semibold text-rose-700 bg-rose-50 px-3 py-1.5 rounded-lg border border-rose-200">
+              Counter: Maximum Aura Burst
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- LANDLY CITY DISTRICTS -->
+    <section id="city" class="py-24 bg-gradient-to-b from-white via-aura-50/40 to-white relative">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="flex flex-col md:flex-row md:items-end justify-between mb-16">
+          <div>
+            <div class="inline-flex items-center space-x-2 text-aura-600 font-orbitron font-bold text-xs uppercase tracking-widest mb-2">
+              <i data-lucide="compass" class="w-4 h-4"></i>
+              <span>Living World</span>
+            </div>
+            <h2 class="font-orbitron font-black text-3xl sm:text-5xl text-slate-900">LANDLY CITY DISTRICTS</h2>
+          </div>
+          <p class="text-slate-600 max-w-md mt-4 md:mt-0 font-medium">
+            Generated with procedural 10-meter PBR modular architecture, reflective wet asphalt, and dynamic pedestrian/vehicle traffic.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="p-6 rounded-2xl bg-white border border-aura-200 shadow-sm hover:shadow-aura-glow transition-all">
+            <div class="h-44 rounded-xl bg-gradient-to-tr from-aura-600 to-aura-300 flex items-center justify-center text-white mb-6 relative overflow-hidden">
+              <div class="absolute inset-0 grid-pattern opacity-30"></div>
+              <i data-lucide="building-2" class="w-16 h-16 relative z-10 text-white/90"></i>
+            </div>
+            <h3 class="font-orbitron font-bold text-xl text-slate-900 mb-2">HQ Bastion Plaza</h3>
+            <p class="text-sm text-slate-600">The staging grounds of BQ Sqwad with spawn teleporters, team briefings, and safe tactical command zones.</p>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-white border border-aura-200 shadow-sm hover:shadow-aura-glow transition-all">
+            <div class="h-44 rounded-xl bg-gradient-to-tr from-cyan-600 to-aura-400 flex items-center justify-center text-white mb-6 relative overflow-hidden">
+              <div class="absolute inset-0 grid-pattern opacity-30"></div>
+              <i data-lucide="store" class="w-16 h-16 relative z-10 text-white/90"></i>
+            </div>
+            <h3 class="font-orbitron font-bold text-xl text-slate-900 mb-2">Commercial Neon Blvd</h3>
+            <p class="text-sm text-slate-600">Wet asphalt streets flanked by glowing neon billboards, roaming citizen AI, and fast vehicle traffic lanes.</p>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-white border border-aura-200 shadow-sm hover:shadow-aura-glow transition-all">
+            <div class="h-44 rounded-xl bg-gradient-to-tr from-slate-800 to-aura-700 flex items-center justify-center text-white mb-6 relative overflow-hidden">
+              <div class="absolute inset-0 grid-pattern opacity-30"></div>
+              <i data-lucide="crosshair" class="w-16 h-16 relative z-10 text-white/90"></i>
+            </div>
+            <h3 class="font-orbitron font-bold text-xl text-slate-900 mb-2">The Tactical Arena</h3>
+            <p class="text-sm text-slate-600">Enclosed boss combat colosseum engineered with multi-level shockwave hurdles and dynamic barrier pylons.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- MISSION LOG: OPERATION DARK HORIZON -->
+    <section id="missions" class="py-24 bg-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="text-center max-w-3xl mx-auto mb-16">
+          <div class="inline-flex items-center space-x-2 text-aura-600 font-orbitron font-bold text-xs uppercase tracking-widest mb-3">
+            <i data-lucide="target" class="w-4 h-4"></i>
+            <span>Campaign Objectives</span>
+          </div>
+          <h2 class="font-orbitron font-black text-3xl sm:text-5xl text-slate-900 mb-4">OPERATION: DARK HORIZON</h2>
+          <p class="text-slate-600">Six sequential tactical objectives taking you from the Neon Boulevard to the Skyward Extraction point.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div class="p-5 rounded-2xl border border-aura-200 bg-aura-50/40">
+            <div class="text-xs font-orbitron font-bold text-aura-600 mb-1">MISSION 01</div>
+            <h4 class="font-bold text-slate-900 mb-1">Reach Commercial Blvd</h4>
+            <p class="text-xs text-slate-600">Navigate city traffic, test jump coyote buffer, and sync waypoint.</p>
+          </div>
+          <div class="p-5 rounded-2xl border border-aura-200 bg-aura-50/40">
+            <div class="text-xs font-orbitron font-bold text-aura-600 mb-1">MISSION 02</div>
+            <h4 class="font-bold text-slate-900 mb-1">Scout Arena Perimeter</h4>
+            <p class="text-xs text-slate-600">Locate Overlord Vortex patrol route and disable outer energy pylons.</p>
+          </div>
+          <div class="p-5 rounded-2xl border border-aura-200 bg-aura-50/40">
+            <div class="text-xs font-orbitron font-bold text-aura-600 mb-1">MISSION 03</div>
+            <h4 class="font-bold text-slate-900 mb-1">Defeat Overlord Vortex</h4>
+            <p class="text-xs text-slate-600">Survive 3 combat phases, shatter the shield, and disable the boss core.</p>
+          </div>
+          <div class="p-5 rounded-2xl border border-aura-200 bg-aura-50/40">
+            <div class="text-xs font-orbitron font-bold text-aura-600 mb-1">MISSION 04</div>
+            <h4 class="font-bold text-slate-900 mb-1">Power Substation Secure</h4>
+            <p class="text-xs text-slate-600">Restore Landly City power grid and stabilize fluctuating transformers.</p>
+          </div>
+          <div class="p-5 rounded-2xl border border-aura-200 bg-aura-50/40">
+            <div class="text-xs font-orbitron font-bold text-aura-600 mb-1">MISSION 05</div>
+            <h4 class="font-bold text-slate-900 mb-1">Cipher Bastion Breach</h4>
+            <p class="text-xs text-slate-600">Infiltrate the secure data vault and extract encrypted AI schematics.</p>
+          </div>
+          <div class="p-5 rounded-2xl border border-aura-200 bg-aura-50/40">
+            <div class="text-xs font-orbitron font-bold text-aura-600 mb-1">MISSION 06</div>
+            <h4 class="font-bold text-slate-900 mb-1">Skyward Extraction</h4>
+            <p class="text-xs text-slate-600">Hold rooftop evacuation beacon under intense orbital bombardment.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- DOWNLOAD APK HUB & SPECS -->
+    <section id="download" class="py-24 bg-gradient-to-b from-aura-50/50 via-white to-aura-100/40 relative">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="glass-card rounded-3xl p-8 sm:p-14 shadow-aura-strong border-2 border-aura-300 relative overflow-hidden">
+          <div class="absolute -top-24 -right-24 w-80 h-80 bg-aura-300/30 rounded-full blur-3xl pointer-events-none"></div>
+
+          <div class="text-center max-w-2xl mx-auto mb-10">
+            <div class="inline-flex items-center space-x-2 text-aura-600 font-orbitron font-bold text-xs uppercase tracking-widest mb-3">
+              <i data-lucide="download-cloud" class="w-4 h-4"></i>
+              <span>Direct Android Alpha</span>
+            </div>
+            <h2 class="font-orbitron font-black text-3xl sm:text-5xl text-slate-900 mb-4">INSTALL THE GAME</h2>
+            <p class="text-slate-600 font-medium">
+              Download the native Godot 4 Android package. Play with responsive dual-stick touch controls and custom notch adaptation.
+            </p>
+          </div>
+
+          <!-- Download Action Card -->
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10">
+            <a href="https://github.com/Bqsqwadtechnologies/Bq-sqwad-game-/actions" target="_blank" onclick="playSfx(1200)" class="w-full sm:w-auto sky-btn text-white px-8 py-4 rounded-2xl font-orbitron font-bold text-base flex items-center justify-center space-x-3 shadow-aura-glow cursor-pointer">
+              <i data-lucide="download" class="w-5 h-5"></i>
+              <span>Download BQ-Sqwad-Android-Test.apk</span>
+            </a>
+            <a href="https://github.com/Bqsqwadtechnologies/Bq-sqwad-game-" target="_blank" class="w-full sm:w-auto bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 px-6 py-4 rounded-2xl font-orbitron font-semibold text-sm flex items-center justify-center space-x-2 transition-colors">
+              <i data-lucide="github" class="w-4 h-4"></i>
+              <span>GitHub Repository</span>
+            </a>
+          </div>
+
+          <!-- Engine Specifications Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-8 border-t border-aura-200">
+            <div class="text-center sm:text-left">
+              <div class="text-xs text-slate-500 font-semibold">ENGINE VERSION</div>
+              <div class="font-orbitron font-bold text-slate-900 text-base">Godot 4.3 Stable</div>
+            </div>
+            <div class="text-center sm:text-left">
+              <div class="text-xs text-slate-500 font-semibold">MINIMUM HARDWARE</div>
+              <div class="font-orbitron font-bold text-slate-900 text-base">Android 10+ (Vulkan / GLES3)</div>
+            </div>
+            <div class="text-center sm:text-left">
+              <div class="text-xs text-slate-500 font-semibold">INPUT METHODS</div>
+              <div class="font-orbitron font-bold text-slate-900 text-base">Dual Virtual Touch + Gamepad</div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="mt-auto border-t border-aura-200 bg-white py-12">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div class="flex items-center space-x-3">
+          <div class="w-9 h-9 rounded-xl bg-aura-600 flex items-center justify-center text-white font-orbitron font-bold text-sm">
+            BQ
+          </div>
+          <div>
+            <div class="font-orbitron font-bold text-sm text-slate-900">BQ SQWAD TECHNOLOGIES</div>
+            <div class="text-xs text-slate-500">© 2026 All Rights Reserved. Built with Godot 4.</div>
+          </div>
+        </div>
+
+        <div class="flex items-center space-x-6 text-sm text-slate-600 font-medium">
+          <a href="https://github.com/Bqsqwadtechnologies/Bq-sqwad-game-" target="_blank" class="hover:text-aura-600 transition-colors flex items-center space-x-1">
+            <i data-lucide="github" class="w-4 h-4"></i>
+            <span>GitHub</span>
+          </a>
+          <a href="https://github.com/Bqsqwadtechnologies/Bq-sqwad-game-/blob/main/PRIVACY.md" target="_blank" class="hover:text-aura-600 transition-colors">Privacy</a>
+          <a href="https://github.com/Bqsqwadtechnologies/Bq-sqwad-game-/blob/main/LEGAL.md" target="_blank" class="hover:text-aura-600 transition-colors">Legal</a>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Hero Data & Interactive Scripts -->
+  <script>
+    // Initialize Lucide Icons
+    lucide.createIcons();
+
+    // Heroes Database with Aura Data
+    const heroesData = {
+      ziking: {
+        name: "ZIKING",
+        role: "Sqwad Leader",
+        element: "Gravitational / Kinetic",
+        auraRank: "AURA RANK: S+ TIER",
+        titleSub: "First Playable Vanguard • Gravitational Kinetic",
+        icon: "shield",
+        color: "from-aura-600 to-aura-400",
+        desc: "The unflinching anchor of BQ Sqwad. Ziking manipulates localized gravity, grounding airborne adversaries and releasing kinetic shockwaves that shatter boss shields.",
+        stats: { power: 95, speed: 80, defense: 90 },
+        abilities: [
+          { name: "Graviton Shockwave", desc: "Breaks Overlord shields & staggers mobs", icon: "disc" },
+          { name: "Kinetic Leap & Buffer", desc: "Coyote-time buffered aerial dash", icon: "wind" }
+        ]
+      },
+      goodshina: {
+        name: "GOODSHINA",
+        role: "Stealth Operative",
+        element: "Yellow Voltage / EMP Blink",
+        auraRank: "AURA RANK: SS TIER",
+        titleSub: "Phantom Disruptor • High Voltage Phase",
+        icon: "eye-off",
+        color: "from-amber-500 to-yellow-400",
+        desc: "Master of temporal stealth and high-voltage EMP disruption. Goodshina blinks through enemy firewalls, short-circuiting Overlord Vortex turret arrays before vanishing into the shadows.",
+        stats: { power: 88, speed: 98, defense: 75 },
+        abilities: [
+          { name: "EMP Cloak & Phase", desc: "Zero visibility stealth with electric trail", icon: "zap" },
+          { name: "Voltage Backstab", desc: "300% critical damage when striking unshielded rear", icon: "crosshair" }
+        ]
+      },
+      star: {
+        name: "STAR",
+        role: "Aerial Striker",
+        element: "Solar Radiation / Flight",
+        auraRank: "AURA RANK: S TIER",
+        titleSub: "Sky Sovereign • Solar Cascade",
+        icon: "sun",
+        color: "from-sky-500 to-cyan-300",
+        desc: "Dominating the vertical airspace over Landly City. Star channels solar energy into high-velocity piercing beam bursts, raining radiant artillery onto armored targets.",
+        stats: { power: 92, speed: 92, defense: 70 },
+        abilities: [
+          { name: "Orbital Flight Maneuver", desc: "Sustained vertical flight avoiding ground shockwaves", icon: "plane" },
+          { name: "Solar Cascade Burst", desc: "Targeted ray that melts armor pylons", icon: "sun" }
+        ]
+      },
+      ella: {
+        name: "ELLA",
+        role: "Tech Architect",
+        element: "Nanite Constructs / Void Ring",
+        auraRank: "AURA RANK: S TIER",
+        titleSub: "Quantum Engineer • Field Controller",
+        icon: "cpu",
+        color: "from-teal-600 to-aura-400",
+        desc: "Controls the digital battlefield through nanotech matrices and spatial distortion. Ella deploys teleportation rings to rapidly relocate the squad out of mortar bombardment zones.",
+        stats: { power: 85, speed: 82, defense: 94 },
+        abilities: [
+          { name: "Void Ring Portal", desc: "Instantaneous team relocation out of danger zones", icon: "disc" },
+          { name: "Nanite Kinetic Barrier", desc: "Absorbs incoming boss projectiles into energy", icon: "shield-alert" }
+        ]
+      },
+      ep: {
+        name: "EP",
+        role: "Speed Enforcer",
+        element: "Resonance Blade / Hyper Velocity",
+        auraRank: "AURA RANK: S+ TIER",
+        titleSub: "Velocity Sovereign • Hyper Blade",
+        icon: "zap",
+        color: "from-blue-600 to-indigo-400",
+        desc: "Pure acceleration weaponized. EP maneuvers at hypersonic speeds, wielding dual resonance blades that slice through reinforced kinetic armor in fractions of a second.",
+        stats: { power: 90, speed: 100, defense: 72 },
+        abilities: [
+          { name: "Hyper-Speed Blade Dash", desc: "Multi-target strike leaving electric after-images", icon: "activity" },
+          { name: "Resonance Siphon", desc: "Steals kinetic momentum from boss impacts", icon: "battery-charging" }
+        ]
+      }
+    };
+
+    function selectHero(heroKey) {
+      playSfx(780);
+      const hero = heroesData[heroKey];
+      if (!hero) return;
+
+      // Update tabs styling
+      document.querySelectorAll(".hero-tab").forEach(tab => {
+        tab.classList.remove("active", "border-aura-500", "bg-aura-500", "text-white");
+        tab.classList.add("border-aura-200", "bg-white", "text-slate-800");
+      });
+      const activeTab = document.getElementById("tab-" + heroKey);
+      if (activeTab) {
+        activeTab.classList.remove("border-aura-200", "bg-white", "text-slate-800");
+        activeTab.classList.add("active", "border-aura-500", "bg-aura-500", "text-white");
+      }
+
+      // Update Card Content
+      document.getElementById("hero-name").textContent = hero.name;
+      document.getElementById("hero-role-badge").textContent = hero.role;
+      document.getElementById("hero-element").textContent = hero.element;
+      document.getElementById("hero-aura-rank").textContent = hero.auraRank;
+      document.getElementById("hero-title-sub").textContent = hero.titleSub;
+      document.getElementById("hero-desc").textContent = hero.desc;
+
+      // Update Stats
+      document.getElementById("stat-power").style.width = hero.stats.power + "%";
+      document.getElementById("stat-speed").style.width = hero.stats.speed + "%";
+      document.getElementById("stat-defense").style.width = hero.stats.defense + "%";
+
+      // Update Abilities
+      const abilitiesContainer = document.getElementById("hero-abilities-list");
+      abilitiesContainer.innerHTML = hero.abilities.map(ab => `
+        <div class="p-3 rounded-xl bg-white border border-aura-100 flex items-start space-x-3">
+          <div class="p-2 rounded-lg bg-aura-50 text-aura-600">
+            <i data-lucide="${ab.icon}" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <div class="font-bold text-xs text-slate-900">${ab.name}</div>
+            <div class="text-[11px] text-slate-500">${ab.desc}</div>
+          </div>
+        </div>
+      `).join("");
+
+      // Update Icon
+      const iconContainer = document.getElementById("hero-badge-icon");
+      iconContainer.innerHTML = `
+        <div class="w-full h-full bg-white rounded-[14px] flex items-center justify-center text-aura-600">
+          <i data-lucide="${hero.icon}" class="w-14 h-14"></i>
+        </div>
+      `;
+
+      lucide.createIcons();
+    }
+
+    // Web Audio API Synthesizer for Tactical Sci-Fi SFX
+    let audioCtx = null;
+    let sfxEnabled = true;
+
+    function toggleAudio() {
+      sfxEnabled = !sfxEnabled;
+      const statusText = document.getElementById("sfx-status");
+      const icon = document.getElementById("sfx-icon");
+      if (sfxEnabled) {
+        statusText.textContent = "Tactical SFX";
+        icon.setAttribute("data-lucide", "volume-2");
+        playSfx(880);
+      } else {
+        statusText.textContent = "Muted";
+        icon.setAttribute("data-lucide", "volume-x");
+      }
+      lucide.createIcons();
+    }
+
+    function playSfx(freq = 600) {
+      if (!sfxEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.5, audioCtx.currentTime + 0.08);
+
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.12);
+      } catch (e) {
+        // audio muted or blocked by browser policy
+      }
+    }
+
+    // Interactive Aura Particle Waves Canvas
+    const canvas = document.getElementById("aura-canvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    class AuraParticle {
+      constructor() {
+        this.reset();
+      }
+      reset() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.size = Math.random() * 2.5 + 1;
+        this.speedX = (Math.random() - 0.5) * 0.6;
+        this.speedY = (Math.random() - 0.5) * 0.6;
+        this.alpha = Math.random() * 0.4 + 0.15;
+      }
+      update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        if (this.x < 0 || this.x > canvas.width || this.y < 0 || this.y > canvas.height) {
+          this.reset();
+        }
+      }
+      draw() {
+        ctx.fillStyle = `rgba(14, 165, 233, ${this.alpha})`;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    for (let i = 0; i < 45; i++) {
+      particles.push(new AuraParticle());
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => {
+        p.update();
+        p.draw();
+      });
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+  </script>
+</body>
+</html>
