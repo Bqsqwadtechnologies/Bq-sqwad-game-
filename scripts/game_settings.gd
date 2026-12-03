@@ -161,6 +161,15 @@ func _build_ui() -> void:
     buttons.add_theme_constant_override("separation", 8)
     column.add_child(buttons)
 
+    var home := Button.new()
+    home.text = "🏠 HOMEPAGE"
+    home.custom_minimum_size = Vector2(130, 40)
+    home.pressed.connect(func():
+        close_settings()
+        get_tree().change_scene_to_file("res://scenes/home_page.tscn")
+    )
+    buttons.add_child(home)
+
     var reset := Button.new()
     reset.text = "RESET"
     reset.custom_minimum_size = Vector2(100, 40)
