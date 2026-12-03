@@ -13,7 +13,7 @@ const BOSS_HUD := preload("res://scripts/boss_hud.gd")
 @onready var player: CharacterBody3D = $Player
 @onready var sun: DirectionalLight3D = $Sun
 @onready var fill_light: DirectionalLight3D = $FillLight
-@onready var world_environment: WorldEnvironment = $WorldEnvironment
+@onready var world_environment: WorldEnvironment = (get_node_or_null("WorldEnvironment") if get_node_or_null("WorldEnvironment") != null else get_node_or_null("Environment")) as WorldEnvironment
 
 var active_marker: LandlyObjectiveMarker
 var overlord_boss: BQOverlordVortex

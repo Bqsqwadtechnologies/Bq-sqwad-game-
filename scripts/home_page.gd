@@ -1,13 +1,10 @@
 extends Control
 class_name BQHomePage
 
-## Official BQ Sqwad Game Homepage & Mission Hub
-## Connects Landly City Free Roam, Operation: Dark Horizon missions (1-6),
-## Overlord Vortex Boss Raid, and Hero Roster (Ziking, Goodshina, Star, Ella, EP).
+## Official BQ Sqwad Game Homepage & Mission Operations Center
+## Clean White & Sky-Blue Design System, Fully Scrollable, Dynamic Credits & Missions
 
 const MAIN_SCENE_PATH := "res://scenes/main.tscn"
-const LOBBY_BG_PATH := "res://assets/ui/lobby_background.jpg"
-const CREDITS_SCREEN := preload("res://scripts/bq_credits_screen.gd")
 const GAME_SETTINGS := preload("res://scripts/game_settings.gd")
 
 const MISSIONS := [
@@ -22,8 +19,8 @@ const MISSIONS := [
 	{
 		"index": 1,
 		"title": "Secure Tactical Arena",
-		"sector": "Tactical Arena (Boss Raid)",
-		"objective": "Defeat Overlord Vortex and secure the defensive relay.",
+		"sector": "Tactical Arena (Boss Encounter)",
+		"objective": "Engage Overlord Vortex and secure the defensive relay.",
 		"xp": 200,
 		"credits": 50
 	},
@@ -39,7 +36,7 @@ const MISSIONS := [
 		"index": 3,
 		"title": "Dark Horizon: Power Substation",
 		"sector": "Auxiliary Grid Node",
-		"objective": "Neutralize Overlord Vortex auxiliary power node and reboot relay.",
+		"objective": "Neutralize auxiliary power node and reboot the power relay.",
 		"xp": 300,
 		"credits": 60
 	},
@@ -61,74 +58,24 @@ const MISSIONS := [
 	}
 ]
 
-const HEROES := [
-	{
-		"id": "ziking",
-		"codename": "Ziking",
-		"real_name": "Isaac Umogane",
-		"role": "Squad Leader / Tactical Mind",
-		"superpower": "Absolute Command Field & Kinetic Guard",
-		"stats": "HP 120  •  SPD 7.0  •  PWR 40",
-		"color": Color(0.2, 0.75, 1.0)
-	},
-	{
-		"id": "goodshina",
-		"codename": "Goodshina",
-		"real_name": "Goodness Umogane",
-		"role": "Stealth / Recon Specialist",
-		"superpower": "Disappearance, Teleportation & Yellow Electricity",
-		"stats": "HP 90  •  SPD 8.5  •  PWR 35",
-		"color": Color(1.0, 0.85, 0.2)
-	},
-	{
-		"id": "star",
-		"codename": "Star",
-		"real_name": "Esther Umogane",
-		"role": "Aerial Combat & Striker",
-		"superpower": "Flight, Energy Burst & Twin Blades",
-		"stats": "HP 100  •  SPD 9.0  •  PWR 38",
-		"color": Color(1.0, 0.4, 0.75)
-	},
-	{
-		"id": "ella",
-		"codename": "Ella",
-		"real_name": "Emmanuella Umogane",
-		"role": "Technology & Ring Teleportation",
-		"superpower": "Ring Teleportation & Technology Constructs",
-		"stats": "HP 95  •  SPD 6.5  •  PWR 32",
-		"color": Color(0.3, 0.95, 0.7)
-	},
-	{
-		"id": "ep",
-		"codename": "EP",
-		"real_name": "Ephraim Umogane",
-		"role": "Super Speed & Blade Striker",
-		"superpower": "Super Speed & Energy Blade Projection",
-		"stats": "HP 105  •  SPD 12.0  •  PWR 34",
-		"color": Color(0.35, 0.65, 1.0)
-	}
-]
-
-# UI Nodes
+# UI Node References
+var scroll_container: ScrollContainer
 var credits_label: Label
 var energy_label: Label
 var profile_name_label: Label
 var profile_rank_label: Label
+
+var mission_tag_label: Label
 var mission_title_label: Label
 var mission_sector_label: Label
 var mission_desc_label: Label
 var mission_reward_label: Label
-var hero_name_label: Label
-var hero_role_label: Label
-var hero_power_label: Label
-var hero_stats_label: Label
 
-var play_button: Button
+var deploy_button: Button
 var mission_modal: PanelContainer
-var hero_modal: PanelContainer
+var store_modal: PanelContainer
 var notice_label: Label
 var notice_timer := 0.0
-var pulse_time := 0.0
 
 var selected_mission_index := 0
 var current_hero_id := "ziking"
@@ -141,10 +88,6 @@ func _ready() -> void:
 	_connect_state_signals()
 
 func _process(delta: float) -> void:
-	pulse_time += delta * 3.5
-	if is_instance_valid(play_button):
-		var glow := (sin(pulse_time) + 1.0) * 0.5
-		play_button.modulate = Color(1.0 + glow * 0.15, 1.0 + glow * 0.3, 1.0 + glow * 0.45)
 	if notice_timer > 0.0:
 		notice_timer -= delta
 		if notice_timer <= 0.0 and is_instance_valid(notice_label):
@@ -167,682 +110,645 @@ func _connect_state_signals() -> void:
 			state.profile_changed.connect(_on_profile_changed)
 
 func _build_ui() -> void:
-	# 1. Background Image (Lobby Backdrop)
-	var bg := TextureRect.new()
-	bg.name = "LobbyBackground"
+	# 1. Clean, Crisp White Background
+	var bg := ColorRect.new()
+	bg.name = "WhiteBackground"
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	if ResourceLoader.exists(LOBBY_BG_PATH):
-		bg.texture = load(LOBBY_BG_PATH)
+	bg.color = Color(0.96, 0.97, 0.99, 1.0) # Modern light neutral
 	add_child(bg)
 
-	# 2. Cyber Vignette Tint for readability
-	var overlay := ColorRect.new()
-	overlay.name = "CyberOverlay"
-	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	overlay.color = Color(0.015, 0.035, 0.075, 0.72)
-	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(overlay)
+	# 2. Subtle Soft Sky-Blue Top Accent Gradient Band
+	var top_accent := ColorRect.new()
+	top_accent.name = "TopSkyAccent"
+	top_accent.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_accent.offset_bottom = 120.0
+	top_accent.color = Color(0.91, 0.95, 1.0, 0.85)
+	top_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(top_accent)
 
-	# 3. Main Outer Margin
-	var root_margin := MarginContainer.new()
-	root_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root_margin.add_theme_constant_override("margin_left", 24)
-	root_margin.add_theme_constant_override("margin_right", 24)
-	root_margin.add_theme_constant_override("margin_top", 16)
-	root_margin.add_theme_constant_override("margin_bottom", 16)
-	add_child(root_margin)
+	# 3. Main Full-Screen ScrollContainer (Covering all spaces and scrollable)
+	scroll_container = ScrollContainer.new()
+	scroll_container.name = "MainScroll"
+	scroll_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll_container.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll_container.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	add_child(scroll_container)
+
+	# 4. Margin Container for generous breathing room
+	var margin := MarginContainer.new()
+	margin.name = "ScrollMargin"
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_theme_constant_override("margin_left", 20)
+	margin.add_theme_constant_override("margin_right", 20)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 24)
+	scroll_container.add_child(margin)
 
 	var main_vbox := VBoxContainer.new()
-	main_vbox.add_theme_constant_override("separation", 14)
-	root_margin.add_child(main_vbox)
+	main_vbox.name = "ContentVBox"
+	main_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main_vbox.add_theme_constant_override("separation", 16)
+	margin.add_child(main_vbox)
 
-	# Top Bar
+	# Top Navigation & Status Bar
 	_build_top_bar(main_vbox)
 
-	# Center Action Dashboard (3 Columns)
-	_build_dashboard_grid(main_vbox)
+	# Brand & Operations Banner
+	_build_banner_card(main_vbox)
 
-	# Bottom Navigation Dock
-	_build_bottom_dock(main_vbox)
+	# Active Mission Operations Section (Scrollable & Dynamic)
+	_build_mission_section(main_vbox)
+
+	# Hero & Character Roster Section (1 active character, More Characters teaser)
+	_build_character_section(main_vbox)
+
+	# Additional Actions & Settings Dock
+	_build_actions_dock(main_vbox)
 
 	# Modals & Overlays
 	_build_mission_modal()
-	_build_hero_modal()
+	_build_store_modal()
 	_build_notice_banner()
 
+# -----------------------------------------------------------------------------
+# Top Bar: Profile, Real BQ Credits, Energy, Settings
+# -----------------------------------------------------------------------------
 func _build_top_bar(parent: VBoxContainer) -> void:
 	var top_bar := HBoxContainer.new()
 	top_bar.custom_minimum_size = Vector2(0, 56)
-	top_bar.add_theme_constant_override("separation", 14)
+	top_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_bar.add_theme_constant_override("separation", 12)
 	parent.add_child(top_bar)
 
-	# Left: User Profile Pill
-	var profile_panel := PanelContainer.new()
-	var profile_style := StyleBoxFlat.new()
-	profile_style.bg_color = Color(0.03, 0.07, 0.14, 0.92)
-	profile_style.border_color = Color(0.2, 0.65, 0.95, 0.85)
-	profile_style.set_border_width_all(2)
-	profile_style.set_corner_radius_all(10)
-	profile_style.content_margin_left = 12
-	profile_style.content_margin_right = 16
-	profile_style.content_margin_top = 6
-	profile_style.content_margin_bottom = 6
-	profile_panel.add_theme_stylebox_override("panel", profile_style)
+	# Profile Card (Pure White Pill)
+	var profile_panel := _create_white_card(10, 10, 6)
+	profile_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_bar.add_child(profile_panel)
 
-	var profile_hbox := HBoxContainer.new()
-	profile_hbox.add_theme_constant_override("separation", 10)
-	profile_panel.add_child(profile_hbox)
+	var prof_hbox := HBoxContainer.new()
+	prof_hbox.add_theme_constant_override("separation", 10)
+	profile_panel.add_child(prof_hbox)
 
-	var avatar_box := PanelContainer.new()
-	avatar_box.custom_minimum_size = Vector2(40, 40)
+	var av_box := PanelContainer.new()
+	av_box.custom_minimum_size = Vector2(38, 38)
 	var av_style := StyleBoxFlat.new()
-	av_style.bg_color = Color(0.1, 0.42, 0.8, 1.0)
-	av_style.set_corner_radius_all(8)
-	avatar_box.add_theme_stylebox_override("panel", av_style)
+	av_style.bg_color = Color(0.12, 0.55, 0.95, 1.0)
+	av_style.set_corner_radius_all(10)
+	av_box.add_theme_stylebox_override("panel", av_style)
+	prof_hbox.add_child(av_box)
+
 	var av_lbl := Label.new()
 	av_lbl.text = "BQ"
 	av_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	av_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	av_lbl.add_theme_font_size_override("font_size", 13)
+	av_lbl.add_theme_color_override("font_color", Color.WHITE)
 	av_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	avatar_box.add_child(av_lbl)
-	profile_hbox.add_child(avatar_box)
+	av_box.add_child(av_lbl)
 
-	var p_text := VBoxContainer.new()
-	p_text.add_theme_constant_override("separation", 1)
-	profile_hbox.add_child(p_text)
+	var prof_vbox := VBoxContainer.new()
+	prof_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	prof_hbox.add_child(prof_vbox)
 
 	profile_name_label = Label.new()
-	profile_name_label.text = "ZIKING (LEADER)"
-	profile_name_label.add_theme_font_size_override("font_size", 15)
-	profile_name_label.add_theme_color_override("font_color", Color(0.9, 0.96, 1.0))
-	p_text.add_child(profile_name_label)
+	profile_name_label.text = "COMMANDER"
+	profile_name_label.add_theme_font_size_override("font_size", 13)
+	profile_name_label.add_theme_color_override("font_color", Color(0.08, 0.12, 0.18))
+	prof_vbox.add_child(profile_name_label)
 
 	profile_rank_label = Label.new()
-	profile_rank_label.text = "LVL 12  •  TACTICAL PROTECTOR"
-	profile_rank_label.add_theme_font_size_override("font_size", 11)
-	profile_rank_label.add_theme_color_override("font_color", Color(0.45, 0.8, 1.0))
-	p_text.add_child(profile_rank_label)
+	profile_rank_label.text = "LEVEL 1  •  TACTICAL SQUAD"
+	profile_rank_label.add_theme_font_size_override("font_size", 10)
+	profile_rank_label.add_theme_color_override("font_color", Color(0.40, 0.46, 0.55))
+	prof_vbox.add_child(profile_rank_label)
 
-	# Middle Spacer
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_bar.add_child(spacer)
-
-	# Right: Energy & BQ Credits Bar
-	var econ_row := HBoxContainer.new()
-	econ_row.add_theme_constant_override("separation", 12)
-	top_bar.add_child(econ_row)
-
-	# Energy Pill
-	var energy_panel := PanelContainer.new()
-	var en_style := StyleBoxFlat.new()
-	en_style.bg_color = Color(0.03, 0.08, 0.12, 0.9)
-	en_style.border_color = Color(0.2, 0.85, 0.55, 0.85)
-	en_style.set_border_width_all(2)
-	en_style.set_corner_radius_all(10)
-	en_style.content_margin_left = 12
-	en_style.content_margin_right = 8
-	en_style.content_margin_top = 4
-	en_style.content_margin_bottom = 4
-	energy_panel.add_theme_stylebox_override("panel", en_style)
-	econ_row.add_child(energy_panel)
-
-	var en_hbox := HBoxContainer.new()
-	en_hbox.add_theme_constant_override("separation", 6)
-	energy_panel.add_child(en_hbox)
-
-	energy_label = Label.new()
-	energy_label.text = "⚡ 120 / 120"
-	energy_label.add_theme_font_size_override("font_size", 14)
-	energy_label.add_theme_color_override("font_color", Color(0.35, 0.95, 0.6))
-	en_hbox.add_child(energy_label)
-
-	var refill_btn := Button.new()
-	refill_btn.text = "+"
-	refill_btn.custom_minimum_size = Vector2(28, 28)
-	refill_btn.pressed.connect(_on_refill_energy_pressed)
-	en_hbox.add_child(refill_btn)
-
-	# Blue BQ Credits Counter
-	var credits_panel := PanelContainer.new()
-	var cr_style := StyleBoxFlat.new()
-	cr_style.bg_color = Color(0.02, 0.08, 0.18, 0.95)
-	cr_style.border_color = Color(0.15, 0.75, 1.0, 0.95)
-	cr_style.set_border_width_all(2)
-	cr_style.set_corner_radius_all(10)
-	cr_style.content_margin_left = 14
-	cr_style.content_margin_right = 8
-	cr_style.content_margin_top = 4
-	cr_style.content_margin_bottom = 4
-	credits_panel.add_theme_stylebox_override("panel", cr_style)
-	econ_row.add_child(credits_panel)
+	# Credits Pill (Pure White Card with Dynamic Credits)
+	var credits_panel := _create_white_card(12, 12, 6)
+	top_bar.add_child(credits_panel)
 
 	var cr_hbox := HBoxContainer.new()
 	cr_hbox.add_theme_constant_override("separation", 8)
 	credits_panel.add_child(cr_hbox)
 
 	credits_label = Label.new()
-	credits_label.text = "💎 45,800 BQ"
-	credits_label.add_theme_font_size_override("font_size", 14)
-	credits_label.add_theme_color_override("font_color", Color(0.28, 0.88, 1.0))
+	credits_label.text = "💎 0 BQ"
+	credits_label.add_theme_font_size_override("font_size", 13)
+	credits_label.add_theme_color_override("font_color", Color(0.06, 0.48, 0.88))
 	cr_hbox.add_child(credits_label)
 
 	var store_btn := Button.new()
 	store_btn.text = "+"
-	store_btn.custom_minimum_size = Vector2(28, 28)
-	store_btn.pressed.connect(_open_credits_screen)
+	store_btn.custom_minimum_size = Vector2(26, 26)
+	_style_button(store_btn, Color(0.12, 0.55, 0.95), Color.WHITE, 6)
+	store_btn.pressed.connect(_open_store_modal)
 	cr_hbox.add_child(store_btn)
 
-func _build_dashboard_grid(parent: VBoxContainer) -> void:
-	var grid := HBoxContainer.new()
-	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("separation", 16)
-	parent.add_child(grid)
+	# Energy Pill
+	var energy_panel := _create_white_card(12, 12, 6)
+	top_bar.add_child(energy_panel)
 
-	# Left Column: Missions / Ops Card
-	_build_missions_card(grid)
+	var en_hbox := HBoxContainer.new()
+	en_hbox.add_theme_constant_override("separation", 8)
+	energy_panel.add_child(en_hbox)
 
-	# Center Column: Play Live Hero Hub
-	_build_center_play_card(grid)
+	energy_label = Label.new()
+	energy_label.text = "⚡ 120/120"
+	energy_label.add_theme_font_size_override("font_size", 13)
+	energy_label.add_theme_color_override("font_color", Color(0.15, 0.65, 0.40))
+	en_hbox.add_child(energy_label)
 
-	# Right Column: Hero Roster Card
-	_build_hero_card(grid)
+	var refill_btn := Button.new()
+	refill_btn.text = "⚡"
+	refill_btn.custom_minimum_size = Vector2(26, 26)
+	_style_button(refill_btn, Color(0.92, 0.96, 0.93), Color(0.15, 0.65, 0.40), 6)
+	refill_btn.pressed.connect(_on_refill_energy_pressed)
+	en_hbox.add_child(refill_btn)
 
-func _build_missions_card(parent: HBoxContainer) -> void:
-	var card := PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size = Vector2(290, 0)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.03, 0.06, 0.12, 0.88)
-	style.border_color = Color(0.18, 0.52, 0.82, 0.8)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(12)
-	style.content_margin_left = 16
-	style.content_margin_right = 16
-	style.content_margin_top = 14
-	style.content_margin_bottom = 14
-	card.add_theme_stylebox_override("panel", style)
-	parent.add_child(card)
+	# Settings Button
+	var settings_btn := Button.new()
+	settings_btn.text = "⚙"
+	settings_btn.custom_minimum_size = Vector2(40, 40)
+	_style_button(settings_btn, Color.WHITE, Color(0.25, 0.30, 0.38), 10, true)
+	settings_btn.pressed.connect(_open_settings)
+	top_bar.add_child(settings_btn)
+
+# -----------------------------------------------------------------------------
+# Banner Card: BQ Sqwad Operations Center
+# -----------------------------------------------------------------------------
+func _build_banner_card(parent: VBoxContainer) -> void:
+	var banner := _create_white_card(20, 20, 16)
+	banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(banner)
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 8)
+	banner.add_child(vbox)
+
+	var tag := Label.new()
+	tag.text = "BQ SQWAD  •  COMMAND & OPERATIONS CENTER"
+	tag.add_theme_font_size_override("font_size", 11)
+	tag.add_theme_color_override("font_color", Color(0.12, 0.55, 0.95))
+	vbox.add_child(tag)
+
+	var title := Label.new()
+	title.text = "LANDLY CITY DEFENSE OPERATIONS"
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color(0.08, 0.12, 0.18))
+	vbox.add_child(title)
+
+	var desc := Label.new()
+	desc.text = "Deploy into missions, secure city sectors, and earn BQ Credits from completing tactical objectives. Your squad stands ready."
+	desc.add_theme_font_size_override("font_size", 13)
+	desc.add_theme_color_override("font_color", Color(0.38, 0.44, 0.52))
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(desc)
+
+# -----------------------------------------------------------------------------
+# Active Mission Section: Dynamic progression & clean controls
+# -----------------------------------------------------------------------------
+func _build_mission_section(parent: VBoxContainer) -> void:
+	var card := _create_white_card(22, 22, 18)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(card)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 12)
 	card.add_child(vbox)
 
-	var header := Label.new()
-	header.text = "OPERATION: DARK HORIZON"
-	header.add_theme_font_size_override("font_size", 14)
-	header.add_theme_color_override("font_color", Color(1.0, 0.82, 0.28))
-	vbox.add_child(header)
+	# Header row
+	var header_hbox := HBoxContainer.new()
+	header_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.add_child(header_hbox)
 
+	mission_tag_label = Label.new()
+	mission_tag_label.text = "ACTIVE MISSION  •  MISSION 1 OF 6"
+	mission_tag_label.add_theme_font_size_override("font_size", 11)
+	mission_tag_label.add_theme_color_override("font_color", Color(0.12, 0.55, 0.95))
+	header_hbox.add_child(mission_tag_label)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header_hbox.add_child(spacer)
+
+	var status_pill := Label.new()
+	status_pill.text = "● READY FOR DEPLOYMENT"
+	status_pill.add_theme_font_size_override("font_size", 11)
+	status_pill.add_theme_color_override("font_color", Color(0.10, 0.65, 0.35))
+	header_hbox.add_child(status_pill)
+
+	# Mission Title & Sector
 	mission_title_label = Label.new()
-	mission_title_label.text = "MISSION 01: SIGNAL IN LANDLY CITY"
-	mission_title_label.add_theme_font_size_override("font_size", 16)
-	mission_title_label.add_theme_color_override("font_color", Color(0.7, 0.9, 1.0))
-	mission_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mission_title_label.text = "Signal in Landly City"
+	mission_title_label.add_theme_font_size_override("font_size", 18)
+	mission_title_label.add_theme_color_override("font_color", Color(0.08, 0.12, 0.18))
 	vbox.add_child(mission_title_label)
 
 	mission_sector_label = Label.new()
 	mission_sector_label.text = "SECTOR: Commercial Boulevard"
 	mission_sector_label.add_theme_font_size_override("font_size", 12)
-	mission_sector_label.add_theme_color_override("font_color", Color(0.4, 0.72, 0.95))
+	mission_sector_label.add_theme_color_override("font_color", Color(0.45, 0.50, 0.58))
 	vbox.add_child(mission_sector_label)
 
+	# Objective Description
 	mission_desc_label = Label.new()
 	mission_desc_label.text = "Investigate the anomalous telemetry beacon on Commercial Boulevard."
-	mission_desc_label.add_theme_font_size_override("font_size", 12)
-	mission_desc_label.add_theme_color_override("font_color", Color(0.8, 0.86, 0.92))
+	mission_desc_label.add_theme_font_size_override("font_size", 13)
+	mission_desc_label.add_theme_color_override("font_color", Color(0.25, 0.30, 0.38))
 	mission_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	mission_desc_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vbox.add_child(mission_desc_label)
 
+	# Rewards Bar
+	var rew_panel := PanelContainer.new()
+	var rew_style := StyleBoxFlat.new()
+	rew_style.bg_color = Color(0.95, 0.97, 1.0, 1.0)
+	rew_style.border_color = Color(0.85, 0.90, 0.98, 1.0)
+	rew_style.set_border_width_all(1)
+	rew_style.set_corner_radius_all(8)
+	rew_style.content_margin_left = 14
+	rew_style.content_margin_right = 14
+	rew_style.content_margin_top = 8
+	rew_style.content_margin_bottom = 8
+	rew_panel.add_theme_stylebox_override("panel", rew_style)
+	vbox.add_child(rew_panel)
+
 	mission_reward_label = Label.new()
-	mission_reward_label.text = "REWARD: +150 XP  •  💎 +30 BQ"
-	mission_reward_label.add_theme_font_size_override("font_size", 13)
-	mission_reward_label.add_theme_color_override("font_color", Color(0.3, 0.95, 0.65))
-	vbox.add_child(mission_reward_label)
+	mission_reward_label.text = "MISSION REWARDS: +150 XP  •  +30 BQ CREDITS"
+	mission_reward_label.add_theme_font_size_override("font_size", 12)
+	mission_reward_label.add_theme_color_override("font_color", Color(0.08, 0.45, 0.85))
+	rew_panel.add_child(mission_reward_label)
 
-	var btn_row := HBoxContainer.new()
-	btn_row.add_theme_constant_override("separation", 8)
-	vbox.add_child(btn_row)
+	# Action Buttons Row
+	var btn_hbox := HBoxContainer.new()
+	btn_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_hbox.add_theme_constant_override("separation", 12)
+	vbox.add_child(btn_hbox)
 
-	var launch_btn := Button.new()
-	launch_btn.text = "▶ LAUNCH"
-	launch_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	launch_btn.custom_minimum_size = Vector2(0, 42)
-	launch_btn.pressed.connect(_on_launch_mission_pressed)
-	btn_row.add_child(launch_btn)
+	deploy_button = Button.new()
+	deploy_button.text = "DEPLOY MISSION"
+	deploy_button.custom_minimum_size = Vector2(0, 48)
+	deploy_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_button(deploy_button, Color(0.12, 0.55, 0.95), Color.WHITE, 10)
+	deploy_button.pressed.connect(_on_deploy_pressed)
+	btn_hbox.add_child(deploy_button)
 
-	var dossier_btn := Button.new()
-	dossier_btn.text = "DOSSIER (1-6)"
-	dossier_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dossier_btn.custom_minimum_size = Vector2(0, 42)
-	dossier_btn.pressed.connect(_open_mission_modal)
-	btn_row.add_child(dossier_btn)
+	var select_mission_btn := Button.new()
+	select_mission_btn.text = "SELECT MISSION (1 - 6)"
+	select_mission_btn.custom_minimum_size = Vector2(180, 48)
+	_style_button(select_mission_btn, Color.WHITE, Color(0.12, 0.55, 0.95), 10, true)
+	select_mission_btn.pressed.connect(_open_mission_modal)
+	btn_hbox.add_child(select_mission_btn)
 
-func _build_center_play_card(parent: HBoxContainer) -> void:
-	var card := PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size = Vector2(380, 0)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.09, 0.18, 0.92)
-	style.border_color = Color(0.25, 0.88, 1.0, 1.0)
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(14)
-	style.content_margin_left = 20
-	style.content_margin_right = 20
-	style.content_margin_top = 18
-	style.content_margin_bottom = 18
-	card.add_theme_stylebox_override("panel", style)
-	parent.add_child(card)
+# -----------------------------------------------------------------------------
+# Character Section: 1 active character, "More Characters" teaser
+# -----------------------------------------------------------------------------
+func _build_character_section(parent: VBoxContainer) -> void:
+	var section_label := Label.new()
+	section_label.text = "SQUAD ROSTER & CHARACTER"
+	section_label.add_theme_font_size_override("font_size", 14)
+	section_label.add_theme_color_override("font_color", Color(0.20, 0.25, 0.32))
+	parent.add_child(section_label)
 
-	var vbox := VBoxContainer.new()
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 10)
-	card.add_child(vbox)
+	var cards_hbox := HBoxContainer.new()
+	cards_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cards_hbox.add_theme_constant_override("separation", 14)
+	parent.add_child(cards_hbox)
 
-	var tag := Label.new()
-	tag.text = "LANDLY CITY  •  REAL-TIME 3D COMBAT"
-	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tag.add_theme_font_size_override("font_size", 12)
-	tag.add_theme_color_override("font_color", Color(0.4, 0.85, 1.0))
-	vbox.add_child(tag)
+	# Card 1: Active Hero (Ziking)
+	var hero_card := _create_white_card(18, 18, 14)
+	hero_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cards_hbox.add_child(hero_card)
 
-	var title := Label.new()
-	title.text = "PLAY LIVE"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 34)
-	title.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0))
-	vbox.add_child(title)
+	var h_vbox := VBoxContainer.new()
+	h_vbox.add_theme_constant_override("separation", 8)
+	hero_card.add_child(h_vbox)
 
-	var desc := Label.new()
-	desc.text = "Deploy your active hero into Landly City. Free roam districts, tactical combat, and Overlord Vortex boss encounters."
-	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.add_theme_font_size_override("font_size", 13)
-	desc.add_theme_color_override("font_color", Color(0.72, 0.85, 0.95))
-	vbox.add_child(desc)
+	var h_tag := Label.new()
+	h_tag.text = "ACTIVE CHARACTER  •  1 CHARACTER IN USE"
+	h_tag.add_theme_font_size_override("font_size", 10)
+	h_tag.add_theme_color_override("font_color", Color(0.10, 0.65, 0.35))
+	h_vbox.add_child(h_tag)
 
-	# Main Glowing Deploy Button
-	play_button = Button.new()
-	play_button.text = "🚀 DEPLOY TO LANDLY CITY"
-	play_button.custom_minimum_size = Vector2(0, 60)
-	play_button.add_theme_font_size_override("font_size", 19)
-	play_button.pressed.connect(_on_deploy_pressed)
-	vbox.add_child(play_button)
+	var h_name := Label.new()
+	h_name.text = "Ziking"
+	h_name.add_theme_font_size_override("font_size", 18)
+	h_name.add_theme_color_override("font_color", Color(0.08, 0.12, 0.18))
+	h_vbox.add_child(h_name)
 
-	# Boss Arena Shortcut Button
-	var boss_btn := Button.new()
-	boss_btn.text = "⚡ OVERLORD VORTEX RAID"
-	boss_btn.custom_minimum_size = Vector2(0, 40)
-	boss_btn.add_theme_font_size_override("font_size", 13)
-	boss_btn.pressed.connect(_on_boss_raid_pressed)
-	vbox.add_child(boss_btn)
+	var h_role := Label.new()
+	h_role.text = "Squad Leader  •  Tactical Mind"
+	h_role.add_theme_font_size_override("font_size", 12)
+	h_role.add_theme_color_override("font_color", Color(0.40, 0.46, 0.55))
+	h_vbox.add_child(h_role)
 
-func _build_hero_card(parent: HBoxContainer) -> void:
-	var card := PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size = Vector2(290, 0)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.03, 0.06, 0.12, 0.88)
-	style.border_color = Color(0.18, 0.52, 0.82, 0.8)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(12)
-	style.content_margin_left = 16
-	style.content_margin_right = 16
-	style.content_margin_top = 14
-	style.content_margin_bottom = 14
-	card.add_theme_stylebox_override("panel", style)
-	parent.add_child(card)
+	var h_power := Label.new()
+	h_power.text = "Kinetic Guard & Command Field"
+	h_power.add_theme_font_size_override("font_size", 12)
+	h_power.add_theme_color_override("font_color", Color(0.12, 0.55, 0.95))
+	h_vbox.add_child(h_power)
 
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 8)
-	card.add_child(vbox)
+	var h_stats := Label.new()
+	h_stats.text = "HP 120   SPD 7.0   PWR 40"
+	h_stats.add_theme_font_size_override("font_size", 11)
+	h_stats.add_theme_color_override("font_color", Color(0.28, 0.34, 0.42))
+	h_vbox.add_child(h_stats)
 
-	var header := Label.new()
-	header.text = "ACTIVE SQUAD OPERATIVE"
-	header.add_theme_font_size_override("font_size", 14)
-	header.add_theme_color_override("font_color", Color(0.3, 0.9, 1.0))
-	vbox.add_child(header)
+	# Card 2: Strictly "More Characters" (No naming individual characters!)
+	var more_card := _create_white_card(18, 18, 14)
+	more_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cards_hbox.add_child(more_card)
 
-	hero_name_label = Label.new()
-	hero_name_label.text = "ZIKING (ISAAC UMOGANE)"
-	hero_name_label.add_theme_font_size_override("font_size", 16)
-	hero_name_label.add_theme_color_override("font_color", Color(0.9, 0.96, 1.0))
-	vbox.add_child(hero_name_label)
+	var m_vbox := VBoxContainer.new()
+	m_vbox.add_theme_constant_override("separation", 8)
+	more_card.add_child(m_vbox)
 
-	hero_role_label = Label.new()
-	hero_role_label.text = "ROLE: Squad Leader / Controller"
-	hero_role_label.add_theme_font_size_override("font_size", 12)
-	hero_role_label.add_theme_color_override("font_color", Color(0.4, 0.72, 0.95))
-	vbox.add_child(hero_role_label)
-
-	hero_power_label = Label.new()
-	hero_power_label.text = "POWER: Absolute Command Field & Kinetic Guard"
-	hero_power_label.add_theme_font_size_override("font_size", 12)
-	hero_power_label.add_theme_color_override("font_color", Color(0.8, 0.86, 0.92))
-	hero_power_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hero_power_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_child(hero_power_label)
-
-	hero_stats_label = Label.new()
-	hero_stats_label.text = "HP 120  •  SPD 7.0  •  PWR 40"
-	hero_stats_label.add_theme_font_size_override("font_size", 13)
-	hero_stats_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
-	vbox.add_child(hero_stats_label)
-
-	var btn_row := HBoxContainer.new()
-	btn_row.add_theme_constant_override("separation", 8)
-	vbox.add_child(btn_row)
-
-	var switch_btn := Button.new()
-	switch_btn.text = "🔄 CHANGE HERO"
-	switch_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	switch_btn.custom_minimum_size = Vector2(0, 42)
-	switch_btn.pressed.connect(_open_hero_modal)
-	btn_row.add_child(switch_btn)
-
-	var train_btn := Button.new()
-	train_btn.text = "🎯 PRACTICE"
-	train_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	train_btn.custom_minimum_size = Vector2(0, 42)
-	train_btn.pressed.connect(_on_practice_pressed)
-	btn_row.add_child(train_btn)
-
-func _build_bottom_dock(parent: VBoxContainer) -> void:
-	var dock := HBoxContainer.new()
-	dock.custom_minimum_size = Vector2(0, 46)
-	dock.alignment = BoxContainer.ALIGNMENT_CENTER
-	dock.add_theme_constant_override("separation", 10)
-	parent.add_child(dock)
-
-	var tabs := [
-		{"label": "🗺️ MISSIONS", "cb": _open_mission_modal},
-		{"label": "👥 HERO ROSTER", "cb": _open_hero_modal},
-		{"label": "💎 BQ CREDITS", "cb": _open_credits_screen},
-		{"label": "⚙️ SETTINGS", "cb": _open_settings_screen},
-		{"label": "📜 CREATOR LORE", "cb": _show_lore_notice}
-	]
-
-	for tab in tabs:
-		var btn := Button.new()
-		btn.text = tab["label"]
-		btn.custom_minimum_size = Vector2(130, 42)
-		btn.pressed.connect(tab["cb"])
-		dock.add_child(btn)
-
-func _build_mission_modal() -> void:
-	mission_modal = PanelContainer.new()
-	mission_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.02, 0.04, 0.09, 0.95)
-	style.content_margin_left = 32
-	style.content_margin_right = 32
-	style.content_margin_top = 24
-	style.content_margin_bottom = 24
-	mission_modal.add_theme_stylebox_override("panel", style)
-	mission_modal.visible = false
-	add_child(mission_modal)
-
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 12)
-	mission_modal.add_child(vbox)
-
-	var top_row := HBoxContainer.new()
-	vbox.add_child(top_row)
+	var m_tag := Label.new()
+	m_tag.text = "CHARACTER STORE  •  LOCKED"
+	m_tag.add_theme_font_size_override("font_size", 10)
+	m_tag.add_theme_color_override("font_color", Color(0.55, 0.40, 0.10))
+	m_vbox.add_child(m_tag)
 
 	var m_title := Label.new()
-	m_title.text = "OPERATION: DARK HORIZON  •  TACTICAL MISSION DOSSIER"
-	m_title.add_theme_font_size_override("font_size", 20)
-	m_title.add_theme_color_override("font_color", Color(0.25, 0.85, 1.0))
-	top_row.add_child(m_title)
+	m_title.text = "More Characters"
+	m_title.add_theme_font_size_override("font_size", 18)
+	m_title.add_theme_color_override("font_color", Color(0.08, 0.12, 0.18))
+	m_vbox.add_child(m_title)
 
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_row.add_child(spacer)
+	var m_desc := Label.new()
+	m_desc.text = "Unlock additional characters in the character store. Pricing and characters will be configured in upcoming updates."
+	m_desc.add_theme_font_size_override("font_size", 12)
+	m_desc.add_theme_color_override("font_color", Color(0.40, 0.46, 0.55))
+	m_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	m_vbox.add_child(m_desc)
+
+	var m_btn := Button.new()
+	m_btn.text = "CHARACTER STORE"
+	m_btn.custom_minimum_size = Vector2(0, 36)
+	_style_button(m_btn, Color(0.95, 0.96, 0.98), Color(0.35, 0.40, 0.48), 8, true)
+	m_btn.pressed.connect(_open_store_modal)
+	m_vbox.add_child(m_btn)
+
+# -----------------------------------------------------------------------------
+# Bottom Actions Dock
+# -----------------------------------------------------------------------------
+func _build_actions_dock(parent: VBoxContainer) -> void:
+	var dock := _create_white_card(16, 16, 12)
+	dock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(dock)
+
+	var hbox := HBoxContainer.new()
+	hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox.add_theme_constant_override("separation", 12)
+	dock.add_child(hbox)
+
+	var roam_btn := Button.new()
+	roam_btn.text = "🏙 FREE ROAM LANDLY CITY"
+	roam_btn.custom_minimum_size = Vector2(0, 42)
+	roam_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_button(roam_btn, Color.WHITE, Color(0.08, 0.12, 0.18), 8, true)
+	roam_btn.pressed.connect(_on_practice_pressed)
+	hbox.add_child(roam_btn)
+
+	var settings_btn := Button.new()
+	settings_btn.text = "⚙ GAME SETTINGS"
+	settings_btn.custom_minimum_size = Vector2(0, 42)
+	settings_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_button(settings_btn, Color.WHITE, Color(0.08, 0.12, 0.18), 8, true)
+	settings_btn.pressed.connect(_open_settings)
+	hbox.add_child(settings_btn)
+
+# -----------------------------------------------------------------------------
+# Mission Selector Modal (Clean White Modal)
+# -----------------------------------------------------------------------------
+func _build_mission_modal() -> void:
+	mission_modal = PanelContainer.new()
+	mission_modal.name = "MissionModal"
+	mission_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mission_modal.visible = false
+
+	# Dimmer background overlay
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.05, 0.08, 0.12, 0.60)
+	mission_modal.add_child(dim)
+
+	# Center White Card
+	var center_wrap := CenterContainer.new()
+	center_wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mission_modal.add_child(center_wrap)
+
+	var dialog := _create_white_card(24, 24, 20)
+	dialog.custom_minimum_size = Vector2(620, 520)
+	center_wrap.add_child(dialog)
+
+	var dialog_vbox := VBoxContainer.new()
+	dialog_vbox.add_theme_constant_override("separation", 14)
+	dialog.add_child(dialog_vbox)
+
+	# Dialog Header
+	var dh_box := HBoxContainer.new()
+	dialog_vbox.add_child(dh_box)
+
+	var dh_title := Label.new()
+	dh_title.text = "SELECT MISSION (MISSIONS 1 - 6)"
+	dh_title.add_theme_font_size_override("font_size", 16)
+	dh_title.add_theme_color_override("font_color", Color(0.08, 0.12, 0.18))
+	dh_box.add_child(dh_title)
+
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dh_box.add_child(sp)
 
 	var close_btn := Button.new()
-	close_btn.text = "✕ CLOSE"
-	close_btn.custom_minimum_size = Vector2(90, 36)
+	close_btn.text = "✕"
+	close_btn.custom_minimum_size = Vector2(32, 32)
+	_style_button(close_btn, Color(0.95, 0.96, 0.98), Color(0.35, 0.40, 0.48), 6)
 	close_btn.pressed.connect(func(): mission_modal.visible = false)
-	top_row.add_child(close_btn)
+	dh_box.add_child(close_btn)
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_child(scroll)
+	var modal_scroll := ScrollContainer.new()
+	modal_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	modal_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	dialog_vbox.add_child(modal_scroll)
 
-	var list_box := VBoxContainer.new()
-	list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list_box.add_theme_constant_override("separation", 8)
-	scroll.add_child(list_box)
+	var missions_vbox := VBoxContainer.new()
+	missions_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	missions_vbox.add_theme_constant_override("separation", 10)
+	modal_scroll.add_child(missions_vbox)
 
-	for m in MISSIONS:
-		var row := PanelContainer.new()
-		var r_style := StyleBoxFlat.new()
-		r_style.bg_color = Color(0.04, 0.08, 0.16, 0.9)
-		r_style.border_color = Color(0.18, 0.45, 0.75, 0.7)
-		r_style.set_border_width_all(1)
-		r_style.set_corner_radius_all(8)
-		r_style.content_margin_left = 14
-		r_style.content_margin_right = 14
-		r_style.content_margin_top = 10
-		r_style.content_margin_bottom = 10
-		row.add_theme_stylebox_override("panel", r_style)
-		list_box.add_child(row)
+	for i in range(MISSIONS.size()):
+		var m: Dictionary = MISSIONS[i]
+		var item_card := _create_white_card(14, 14, 10)
+		item_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		missions_vbox.add_child(item_card)
 
-		var row_hbox := HBoxContainer.new()
-		row_hbox.add_theme_constant_override("separation", 14)
-		row.add_child(row_hbox)
+		var ivbox := VBoxContainer.new()
+		ivbox.add_theme_constant_override("separation", 4)
+		item_card.add_child(ivbox)
 
-		var info := VBoxContainer.new()
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row_hbox.add_child(info)
+		var m_header := HBoxContainer.new()
+		ivbox.add_child(m_header)
 
-		var t_lbl := Label.new()
-		t_lbl.text = "MISSION %02d: %s" % [int(m["index"]) + 1, String(m["title"]).to_upper()]
-		t_lbl.add_theme_font_size_override("font_size", 16)
-		t_lbl.add_theme_color_override("font_color", Color(0.9, 0.95, 1.0))
-		info.add_child(t_lbl)
+		var m_lbl := Label.new()
+		m_lbl.text = "MISSION %d: %s" % [i + 1, m.get("title", "")]
+		m_lbl.add_theme_font_size_override("font_size", 14)
+		m_lbl.add_theme_color_override("font_color", Color(0.08, 0.12, 0.18))
+		m_header.add_child(m_lbl)
 
-		var s_lbl := Label.new()
-		s_lbl.text = "Sector: %s  •  Reward: +%d XP  •  💎 +%d BQ" % [String(m["sector"]), int(m["xp"]), int(m["credits"])]
-		s_lbl.add_theme_font_size_override("font_size", 12)
-		s_lbl.add_theme_color_override("font_color", Color(0.35, 0.88, 0.6))
-		info.add_child(s_lbl)
+		var m_sp := Control.new()
+		m_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		m_header.add_child(m_sp)
 
-		var d_lbl := Label.new()
-		d_lbl.text = String(m["objective"])
-		d_lbl.add_theme_font_size_override("font_size", 12)
-		d_lbl.add_theme_color_override("font_color", Color(0.75, 0.82, 0.9))
-		info.add_child(d_lbl)
+		var select_btn := Button.new()
+		select_btn.text = "SELECT"
+		select_btn.custom_minimum_size = Vector2(90, 30)
+		_style_button(select_btn, Color(0.12, 0.55, 0.95), Color.WHITE, 6)
+		select_btn.pressed.connect(_on_mission_picked.bind(i))
+		m_header.add_child(select_btn)
 
-		var sel_btn := Button.new()
-		sel_btn.text = "SELECT & DEPLOY"
-		sel_btn.custom_minimum_size = Vector2(160, 44)
-		var idx: int = int(m["index"])
-		sel_btn.pressed.connect(func(): _select_and_launch_mission(idx))
-		row_hbox.add_child(sel_btn)
+		var sec_lbl := Label.new()
+		sec_lbl.text = "Sector: %s  •  Reward: +%d XP, +%d BQ" % [m.get("sector", ""), m.get("xp", 100), m.get("credits", 25)]
+		sec_lbl.add_theme_font_size_override("font_size", 11)
+		sec_lbl.add_theme_color_override("font_color", Color(0.40, 0.46, 0.55))
+		ivbox.add_child(sec_lbl)
 
-func _build_hero_modal() -> void:
-	hero_modal = PanelContainer.new()
-	hero_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.02, 0.04, 0.09, 0.95)
-	style.content_margin_left = 32
-	style.content_margin_right = 32
-	style.content_margin_top = 24
-	style.content_margin_bottom = 24
-	hero_modal.add_theme_stylebox_override("panel", style)
-	hero_modal.visible = false
-	add_child(hero_modal)
+		var obj_lbl := Label.new()
+		obj_lbl.text = String(m.get("objective", ""))
+		obj_lbl.add_theme_font_size_override("font_size", 12)
+		obj_lbl.add_theme_color_override("font_color", Color(0.28, 0.34, 0.42))
+		obj_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ivbox.add_child(obj_lbl)
+
+	add_child(mission_modal)
+
+# -----------------------------------------------------------------------------
+# Store Modal (Clean White Modal)
+# -----------------------------------------------------------------------------
+func _build_store_modal() -> void:
+	store_modal = PanelContainer.new()
+	store_modal.name = "StoreModal"
+	store_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	store_modal.visible = false
+
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.05, 0.08, 0.12, 0.60)
+	store_modal.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	store_modal.add_child(center)
+
+	var dialog := _create_white_card(24, 24, 20)
+	dialog.custom_minimum_size = Vector2(500, 320)
+	center.add_child(dialog)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 12)
-	hero_modal.add_child(vbox)
+	vbox.add_theme_constant_override("separation", 14)
+	dialog.add_child(vbox)
 
-	var top_row := HBoxContainer.new()
-	vbox.add_child(top_row)
+	var dh_box := HBoxContainer.new()
+	vbox.add_child(dh_box)
 
-	var h_title := Label.new()
-	h_title.text = "BQ SQWAD  •  HERO ROSTER SELECTION"
-	h_title.add_theme_font_size_override("font_size", 20)
-	h_title.add_theme_color_override("font_color", Color(0.25, 0.85, 1.0))
-	top_row.add_child(h_title)
+	var dh_title := Label.new()
+	dh_title.text = "BQ CREDITS & STORE"
+	dh_title.add_theme_font_size_override("font_size", 16)
+	dh_title.add_theme_color_override("font_color", Color(0.08, 0.12, 0.18))
+	dh_box.add_child(dh_title)
 
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_row.add_child(spacer)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dh_box.add_child(sp)
 
 	var close_btn := Button.new()
-	close_btn.text = "✕ CLOSE"
-	close_btn.custom_minimum_size = Vector2(90, 36)
-	close_btn.pressed.connect(func(): hero_modal.visible = false)
-	top_row.add_child(close_btn)
+	close_btn.text = "✕"
+	close_btn.custom_minimum_size = Vector2(32, 32)
+	_style_button(close_btn, Color(0.95, 0.96, 0.98), Color(0.35, 0.40, 0.48), 6)
+	close_btn.pressed.connect(func(): store_modal.visible = false)
+	dh_box.add_child(close_btn)
 
-	var grid := HBoxContainer.new()
-	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("separation", 10)
-	vbox.add_child(grid)
+	var info := Label.new()
+	info.text = "You earn BQ Credits by completing missions and defeating enemies in Landly City.\n\nCharacter Store pricing and unlocking will be configured in upcoming updates."
+	info.add_theme_font_size_override("font_size", 13)
+	info.add_theme_color_override("font_color", Color(0.28, 0.34, 0.42))
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(info)
 
-	for h in HEROES:
-		var h_card := PanelContainer.new()
-		h_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var c_style := StyleBoxFlat.new()
-		c_style.bg_color = Color(0.04, 0.08, 0.16, 0.92)
-		c_style.border_color = h["color"]
-		c_style.set_border_width_all(2)
-		c_style.set_corner_radius_all(10)
-		c_style.content_margin_left = 12
-		c_style.content_margin_right = 12
-		c_style.content_margin_top = 12
-		c_style.content_margin_bottom = 12
-		h_card.add_theme_stylebox_override("panel", c_style)
-		grid.add_child(h_card)
+	var ok_btn := Button.new()
+	ok_btn.text = "CONFIRM"
+	ok_btn.custom_minimum_size = Vector2(0, 42)
+	_style_button(ok_btn, Color(0.12, 0.55, 0.95), Color.WHITE, 8)
+	ok_btn.pressed.connect(func(): store_modal.visible = false)
+	vbox.add_child(ok_btn)
 
-		var c_vbox := VBoxContainer.new()
-		c_vbox.add_theme_constant_override("separation", 8)
-		h_card.add_child(c_vbox)
+	add_child(store_modal)
 
-		var name_lbl := Label.new()
-		name_lbl.text = String(h["codename"]).to_upper()
-		name_lbl.add_theme_font_size_override("font_size", 18)
-		name_lbl.add_theme_color_override("font_color", h["color"])
-		c_vbox.add_child(name_lbl)
-
-		var real_lbl := Label.new()
-		real_lbl.text = String(h["real_name"])
-		real_lbl.add_theme_font_size_override("font_size", 11)
-		real_lbl.add_theme_color_override("font_color", Color(0.6, 0.75, 0.9))
-		c_vbox.add_child(real_lbl)
-
-		var role_lbl := Label.new()
-		role_lbl.text = String(h["role"])
-		role_lbl.add_theme_font_size_override("font_size", 12)
-		role_lbl.add_theme_color_override("font_color", Color(0.8, 0.88, 0.95))
-		role_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		c_vbox.add_child(role_lbl)
-
-		var pwr_lbl := Label.new()
-		pwr_lbl.text = String(h["superpower"])
-		pwr_lbl.add_theme_font_size_override("font_size", 11)
-		pwr_lbl.add_theme_color_override("font_color", Color(0.7, 0.8, 0.9))
-		pwr_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		pwr_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		c_vbox.add_child(pwr_lbl)
-
-		var stats_lbl := Label.new()
-		stats_lbl.text = String(h["stats"])
-		stats_lbl.add_theme_font_size_override("font_size", 11)
-		stats_lbl.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
-		c_vbox.add_child(stats_lbl)
-
-		var pick_btn := Button.new()
-		pick_btn.text = "SELECT"
-		pick_btn.custom_minimum_size = Vector2(0, 38)
-		var hid := String(h["id"])
-		pick_btn.pressed.connect(func(): _select_hero(hid))
-		c_vbox.add_child(pick_btn)
-
+# -----------------------------------------------------------------------------
+# Notice Banner
+# -----------------------------------------------------------------------------
 func _build_notice_banner() -> void:
 	notice_label = Label.new()
-	notice_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	notice_label.position = Vector2(-280, -90)
-	notice_label.size = Vector2(560, 48)
+	notice_label.name = "NoticeBanner"
+	notice_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	notice_label.position = Vector2(-200, 30)
+	notice_label.size = Vector2(400, 44)
 	notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	notice_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	notice_label.add_theme_font_size_override("font_size", 16)
-	notice_label.add_theme_color_override("font_color", Color(0.3, 0.95, 1.0))
+	notice_label.add_theme_font_size_override("font_size", 13)
+	notice_label.add_theme_color_override("font_color", Color.WHITE)
+
+	var nb_style := StyleBoxFlat.new()
+	nb_style.bg_color = Color(0.10, 0.15, 0.22, 0.92)
+	nb_style.set_corner_radius_all(10)
+	notice_label.add_theme_stylebox_override("panel", nb_style)
 	notice_label.visible = false
 	add_child(notice_label)
 
+# -----------------------------------------------------------------------------
+# Data Refreshing & State Sync
+# -----------------------------------------------------------------------------
 func _refresh_all() -> void:
-	_update_profile_display()
+	_update_credits_and_profile()
 	_update_mission_display()
-	_update_hero_display()
 
-func _update_profile_display() -> void:
-	var credits := 45800
-	var level := 12
+func _update_credits_and_profile() -> void:
+	var credits := 0
+	var level := 1
+	var energy := 120
+	var max_energy := 120
+
 	if has_node("/root/BQGameState"):
 		var state := get_node("/root/BQGameState")
-		credits = state.credits if state.credits > 0 else 45800
-		level = state.progression_level if state.progression_level > 0 else 12
+		credits = int(state.credits)
+		level = int(state.progression_level) if int(state.progression_level) > 0 else 1
+		energy = int(state.energy) if "energy" in state else 120
+		max_energy = int(state.max_energy) if "max_energy" in state else 120
+
 	if is_instance_valid(credits_label):
 		credits_label.text = "💎 %s BQ" % _format_number(credits)
+
 	if is_instance_valid(profile_rank_label):
-		profile_rank_label.text = "LVL %d  •  TACTICAL PROTECTOR" % level
+		profile_rank_label.text = "LEVEL %d  •  TACTICAL PROTECTOR" % level
+
+	if is_instance_valid(energy_label):
+		energy_label.text = "⚡ %d / %d" % [energy, max_energy]
 
 func _update_mission_display() -> void:
 	var m: Dictionary = MISSIONS[clampi(selected_mission_index, 0, MISSIONS.size() - 1)]
+	if is_instance_valid(mission_tag_label):
+		mission_tag_label.text = "ACTIVE MISSION  •  MISSION %d OF 6" % (selected_mission_index + 1)
 	if is_instance_valid(mission_title_label):
-		mission_title_label.text = "MISSION %02d: %s" % [int(m["index"]) + 1, String(m["title"]).to_upper()]
+		mission_title_label.text = String(m.get("title", ""))
 	if is_instance_valid(mission_sector_label):
-		mission_sector_label.text = "SECTOR: %s" % String(m["sector"])
+		mission_sector_label.text = "SECTOR: %s" % String(m.get("sector", ""))
 	if is_instance_valid(mission_desc_label):
-		mission_desc_label.text = String(m["objective"])
+		mission_desc_label.text = String(m.get("objective", ""))
 	if is_instance_valid(mission_reward_label):
-		mission_reward_label.text = "REWARD: +%d XP  •  💎 +%d BQ" % [int(m["xp"]), int(m["credits"])]
+		mission_reward_label.text = "MISSION REWARDS: +%d XP  •  +%d BQ CREDITS" % [m.get("xp", 100), m.get("credits", 25)]
 
-func _update_hero_display() -> void:
-	var hero_data: Dictionary = HEROES[0]
-	for h in HEROES:
-		if String(h["id"]) == current_hero_id:
-			hero_data = h
-			break
-	if is_instance_valid(hero_name_label):
-		hero_name_label.text = "%s (%s)" % [String(hero_data["codename"]).to_upper(), String(hero_data["real_name"]).to_upper()]
-	if is_instance_valid(profile_name_label):
-		profile_name_label.text = "%s (OPERATIVE)" % String(hero_data["codename"]).to_upper()
-	if is_instance_valid(hero_role_label):
-		hero_role_label.text = "ROLE: %s" % String(hero_data["role"])
-	if is_instance_valid(hero_power_label):
-		hero_power_label.text = "POWER: %s" % String(hero_data["superpower"])
-	if is_instance_valid(hero_stats_label):
-		hero_stats_label.text = String(hero_data["stats"])
-
-func _select_hero(hero_id: String) -> void:
-	current_hero_id = hero_id
-	if has_node("/root/BQGameState"):
-		var state := get_node("/root/BQGameState")
-		if state.has_method("set_active_character"):
-			state.set_active_character(hero_id)
-			state.save_profile()
-	_update_hero_display()
-	_play_ui_sound(780.0)
-	hero_modal.visible = false
-	_show_notice("OPERATIVE DEPLOYED: %s" % hero_id.to_upper())
-
-func _select_and_launch_mission(index: int) -> void:
-	selected_mission_index = index
-	if has_node("/root/BQGameState"):
-		var state := get_node("/root/BQGameState")
-		state.set("selected_mission_index", index)
-	_update_mission_display()
-	mission_modal.visible = false
-	_on_deploy_pressed()
-
+# -----------------------------------------------------------------------------
+# Actions & Event Handlers
+# -----------------------------------------------------------------------------
 func _on_deploy_pressed() -> void:
 	_play_ui_sound(880.0)
 	if has_node("/root/BQGameState"):
@@ -850,47 +756,46 @@ func _on_deploy_pressed() -> void:
 		state.set("selected_mission_index", selected_mission_index)
 	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
 
-func _on_boss_raid_pressed() -> void:
-	_play_ui_sound(960.0)
-	selected_mission_index = 1 # Secure Tactical Arena (Overlord Vortex)
-	if has_node("/root/BQGameState"):
-		var state := get_node("/root/BQGameState")
-		state.set("selected_mission_index", selected_mission_index)
-	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
-
-func _on_launch_mission_pressed() -> void:
-	_on_deploy_pressed()
-
 func _on_practice_pressed() -> void:
 	_play_ui_sound(640.0)
 	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
 
+func _on_mission_picked(index: int) -> void:
+	_play_ui_sound(720.0)
+	selected_mission_index = index
+	if has_node("/root/BQGameState"):
+		var state := get_node("/root/BQGameState")
+		state.set("selected_mission_index", index)
+	_update_mission_display()
+	if is_instance_valid(mission_modal):
+		mission_modal.visible = false
+	_show_notice("MISSION %d SELECTED" % (index + 1))
+
 func _open_mission_modal() -> void:
 	_play_ui_sound(520.0)
-	mission_modal.visible = true
+	if is_instance_valid(mission_modal):
+		mission_modal.visible = true
 
-func _open_hero_modal() -> void:
-	_play_ui_sound(520.0)
-	hero_modal.visible = true
-
-func _open_credits_screen() -> void:
+func _open_store_modal() -> void:
 	_play_ui_sound(600.0)
-	var screen := CREDITS_SCREEN.new()
-	add_child(screen)
+	if is_instance_valid(store_modal):
+		store_modal.visible = true
 
-func _open_settings_screen() -> void:
-	_play_ui_sound(520.0)
-	var settings := GAME_SETTINGS.new()
-	add_child(settings)
-	settings.toggle_settings()
-
-func _show_lore_notice() -> void:
-	_play_ui_sound(600.0)
-	_show_notice("BQ SQWAD: LANDLY CITY • CREATED BY ISAAC UMOGANE")
+func _open_settings() -> void:
+	_play_ui_sound(500.0)
+	var scene := get_tree().current_scene
+	if scene != null:
+		var settings_layer := GAME_SETTINGS.new()
+		scene.add_child(settings_layer)
 
 func _on_refill_energy_pressed() -> void:
 	_play_ui_sound(1040.0)
-	_show_notice("ENERGY RECHARGED: 120 / 120")
+	if has_node("/root/BQGameState"):
+		var state := get_node("/root/BQGameState")
+		if "energy" in state:
+			state.energy = 120
+	_refresh_all()
+	_show_notice("ENERGY REFILLED: 120 / 120")
 
 func _on_credits_changed(new_credits: int) -> void:
 	if is_instance_valid(credits_label):
@@ -899,25 +804,67 @@ func _on_credits_changed(new_credits: int) -> void:
 func _on_profile_changed() -> void:
 	_refresh_all()
 
-func _play_ui_sound(freq: float) -> void:
-	if has_node("/root/BQGameAudio"):
-		var audio := get_node("/root/BQGameAudio")
-		if audio.has_method("play_sfx_tone"):
-			audio.play_sfx_tone(freq, 0.08, -8.0)
-
 func _show_notice(text: String) -> void:
-	if not is_instance_valid(notice_label): return
-	notice_label.text = text
-	notice_label.visible = true
-	notice_timer = 2.5
+	if is_instance_valid(notice_label):
+		notice_label.text = text
+		notice_label.visible = true
+		notice_timer = 2.4
 
-func _format_number(n: int) -> String:
-	var s := str(n)
-	var out := ""
+func _play_ui_sound(freq: float) -> void:
+	var player := AudioStreamPlayer.new()
+	var gen := AudioStreamGenerator.new()
+	gen.mix_rate = 22050.0
+	gen.buffer_length = 0.08
+	player.stream = gen
+	player.volume_db = -12.0
+	add_child(player)
+	player.play()
+	var pb := player.get_stream_playback() as AudioStreamGeneratorPlayback
+	if pb != null:
+		var frames := int(22050.0 * 0.05)
+		for i in range(frames):
+			var sample := sin(float(i) / 22050.0 * freq * TAU) * 0.35 * (1.0 - float(i) / float(frames))
+			pb.push_frame(Vector2(sample, sample))
+	get_tree().create_timer(0.2).timeout.connect(player.queue_free)
+
+# -----------------------------------------------------------------------------
+# Helper Styling Functions
+# -----------------------------------------------------------------------------
+func _create_white_card(pad_h: int = 16, pad_v: int = 16, radius: int = 12) -> PanelContainer:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(1.0, 1.0, 1.0, 1.0) # Crisp Pure White
+	style.border_color = Color(0.86, 0.89, 0.94, 1.0) # Light subtle gray-blue border
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(radius)
+	style.content_margin_left = pad_h
+	style.content_margin_right = pad_h
+	style.content_margin_top = pad_v
+	style.content_margin_bottom = pad_v
+	panel.add_theme_stylebox_override("panel", style)
+	return panel
+
+func _style_button(btn: Button, bg_col: Color, text_col: Color, radius: int = 8, outline := false) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = bg_col
+	style.set_corner_radius_all(radius)
+	if outline:
+		style.border_color = Color(0.82, 0.86, 0.92, 1.0)
+		style.set_border_width_all(1)
+	btn.add_theme_stylebox_override("normal", style)
+	var style_hover := style.duplicate() as StyleBoxFlat
+	style_hover.bg_color = bg_col.lerp(Color.BLACK, 0.06) if not outline else Color(0.95, 0.97, 1.0)
+	btn.add_theme_stylebox_override("hover", style_hover)
+	btn.add_theme_color_override("font_color", text_col)
+	btn.add_theme_color_override("font_hover_color", text_col)
+
+func _format_number(num: int) -> String:
+	var s := str(num)
+	var result := ""
 	var count := 0
 	for i in range(s.length() - 1, -1, -1):
-		out = s[i] + out
+		result = s[i] + result
 		count += 1
 		if count % 3 == 0 and i > 0:
-			out = "," + out
-	return out
+			result = "," + result
+	return result

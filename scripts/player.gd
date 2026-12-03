@@ -53,7 +53,8 @@ func _ready() -> void:
 	# Decouple camera rig from character mesh rotation for smooth third-person orbit
 	if camera_rig != null:
 		camera_rig.top_level = true
-		camera_rig.global_position = global_position + Vector3(0, 1.5, 0)
+		camera_rig.add_excluded_object(get_rid())
+		camera_rig.global_position = global_position + Vector3(0, 1.8, 0)
 		camera_yaw = camera_rig.rotation.y
 		camera_pitch = camera_rig.rotation.x
 
@@ -97,7 +98,7 @@ func _rotate_camera(relative: Vector2) -> void:
 func _process(_delta: float) -> void:
 	# Follow player smoothly with camera rig
 	if camera_rig != null:
-		camera_rig.global_position = global_position + Vector3(0, 1.5, 0)
+		camera_rig.global_position = global_position + Vector3(0, 1.8, 0)
 
 func _physics_process(delta: float) -> void:
 	if defeated_state:
