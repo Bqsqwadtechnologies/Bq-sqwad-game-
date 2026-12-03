@@ -13,6 +13,9 @@ var missions_completed := 0
 var damage_dealt := 0
 var play_time_seconds := 0.0
 var active_character_id := "ziking"
+var selected_mission_index := 0
+var energy := 120
+var max_energy := 120
 var unlocked_features: Array[String] = []
 var progression_level := 1
 var progression_xp := 0
@@ -156,7 +159,7 @@ func unlock_feature(feature_id: String) -> void:
     profile_changed.emit()
 
 func save_profile() -> void:
-    var data := {"save_version":SAVE_VERSION,"credits":credits,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"unlocked_features":unlocked_features,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards}
+    var data := {"save_version":SAVE_VERSION,"credits":credits,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards}
     var file := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
     if file == null: return
     file.store_string(JSON.stringify(data)); file.close()
@@ -168,8 +171,8 @@ func load_profile() -> void:
     if file == null: return
     var parsed = JSON.parse_string(file.get_as_text()); file.close()
     if not parsed is Dictionary: return
-    credits=int(parsed.get("credits",0)); enemies_defeated=int(parsed.get("enemies_defeated",0)); missions_completed=int(parsed.get("missions_completed",0)); damage_dealt=int(parsed.get("damage_dealt",0)); play_time_seconds=float(parsed.get("play_time_seconds",0.0)); active_character_id=String(parsed.get("active_character_id","ziking")); unlocked_features=Array(parsed.get("unlocked_features",[])); progression_level=int(parsed.get("progression_level",1)); progression_xp=int(parsed.get("progression_xp",0)); progression_total_xp=int(parsed.get("progression_total_xp",0)); progression_rewards=Array(parsed.get("progression_rewards",[]))
+    credits=int(parsed.get("credits",0)); enemies_defeated=int(parsed.get("enemies_defeated",0)); missions_completed=int(parsed.get("missions_completed",0)); damage_dealt=int(parsed.get("damage_dealt",0)); play_time_seconds=float(parsed.get("play_time_seconds",0.0)); active_character_id=String(parsed.get("active_character_id","ziking")); selected_mission_index=int(parsed.get("selected_mission_index",0)); unlocked_features=Array(parsed.get("unlocked_features",[])); progression_level=int(parsed.get("progression_level",1)); progression_xp=int(parsed.get("progression_xp",0)); progression_total_xp=int(parsed.get("progression_total_xp",0)); progression_rewards=Array(parsed.get("progression_rewards",[]))
     credits_changed.emit(credits); profile_changed.emit()
 
 func get_profile() -> Dictionary:
-    return {"credits":credits,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"unlocked_features":unlocked_features.duplicate(),"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards.duplicate()}
+    return {"credits":credits,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features.duplicate(),"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards.duplicate()}
