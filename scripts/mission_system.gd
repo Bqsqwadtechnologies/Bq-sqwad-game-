@@ -4,6 +4,8 @@ signal mission_changed(title: String, objective: String, xp_reward: int)
 signal mission_completed(xp_reward: int)
 signal all_missions_completed
 
+const REWARD_SCREEN := preload("res://scripts/end_of_mission_screen.gd")
+
 const MISSIONS := [
 	{
 		"title": "Signal in Landly City",
@@ -34,6 +36,7 @@ var mission_title := ""
 var objective := ""
 var xp_reward := 0
 var objective_reached := false
+var accumulated_xp := 0
 
 var objective_marker: LandlyObjectiveMarker
 
@@ -56,6 +59,17 @@ func start_mission(index: int) -> void:
 		all_missions_completed.emit()
 		if objective_marker != null:
 			objective_marker.visible = false
+		
+		# Automatically spawn reward debriefing screen
+		await get_tree().create_timer(3.0).timeout
+		var reward_screen := REWARD_SCREEN.new()
+		reward_screen.total_xp = accumulated_xp if accumulated_xp > 0 else 700
+		var main_scene := get_tree().current_scene
+		if main_scene != null:
+			var char_sys := main_scene.get_node_or_null("Player/CharacterSystem")
+			if char_sys != null and char_sys.has_method("get_active_character"):
+				reward_screen.hero_name = String(char_sys.get_active_character().get("codename", "Ziking"))
+			main_scene.add_child(reward_screen)
 		return
 
 	mission_index = clampi(index, 0, MISSIONS.size() - 1)
@@ -74,6 +88,7 @@ func start_mission(index: int) -> void:
 		objective_marker.set_marker_position(marker_pos, prompt)
 
 func start_first_mission() -> void:
+	accumulated_xp = 0
 	start_mission(0)
 
 func update_player_position(player_position: Vector3) -> void:
@@ -95,6 +110,7 @@ func complete_current_mission() -> void:
 	if not active_mission:
 		return
 	active_mission = false
+	accumulated_xp += xp_reward
 	var progression := get_parent().get_node_or_null("ProgressionSystem")
 	if progression != null and progression.has_method("add_xp"):
 		progression.add_xp(xp_reward)
