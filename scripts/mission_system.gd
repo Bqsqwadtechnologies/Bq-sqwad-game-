@@ -71,7 +71,12 @@ func _setup_marker_and_start() -> void:
 		var boss := main_scene.find_child("OverlordVortex", true, false)
 		if boss != null and boss.has_signal("defeated"):
 			boss.connect("defeated", Callable(self, "_on_boss_defeated"))
-	start_mission(0)
+	var start_idx := 0
+	if has_node("/root/BQGameState"):
+		var state := get_node("/root/BQGameState")
+		if "selected_mission_index" in state:
+			start_idx = int(state.selected_mission_index)
+	start_mission(start_idx)
 
 func _on_boss_defeated() -> void:
 	if active_mission and mission_index == 1:
