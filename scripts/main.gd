@@ -1,3 +1,15 @@
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F9:
+		var bench := get_node_or_null("MobileTestBench")
+		if bench != null:
+			bench.visible = not bench.visible
+		else:
+			var bench_scene := load("res://scenes/mobile_test_bench.tscn") as PackedScene
+			if bench_scene != null:
+				var instance := bench_scene.instantiate()
+				instance.name = "MobileTestBench"
+				add_child(instance)
+
 extends Node3D
 
 const WORLD_MATERIALS := preload("res://scripts/world_materials.gd")
@@ -7,6 +19,8 @@ const CITY_PROPS := preload("res://scripts/city_props.gd")
 const CITY_LANDMARKS := preload("res://scripts/city_landmarks.gd")
 const CITY_EXPANSION := preload("res://scripts/city_expansion.gd")
 const CITY_LIFE := preload("res://scripts/city_life.gd")
+const OVERLORD_VORTEX := preload("res://scripts/overlord_vortex.gd")
+const BOSS_HUD := preload("res://scripts/boss_hud.gd")
 
 @onready var player: CharacterBody3D = $Player
 @onready var sun: DirectionalLight3D = $Sun
@@ -14,6 +28,8 @@ const CITY_LIFE := preload("res://scripts/city_life.gd")
 @onready var world_environment: WorldEnvironment = $WorldEnvironment
 
 var active_marker: LandlyObjectiveMarker
+var overlord_boss: BQOverlordVortex
+var boss_hud: BQBossHUD
 
 func _ready() -> void:
 	_build_landly_city()
@@ -41,6 +57,18 @@ func _build_landly_city() -> void:
 	active_marker.name = "LandlyObjectiveMarker"
 	active_marker.position = Vector3(26.0, 0.1, -26.0)
 	add_child(active_marker)
+
+	# Boss HUD overlay
+	boss_hud = BOSS_HUD.new()
+	boss_hud.name = "BossHUD"
+	add_child(boss_hud)
+
+	# Overlord Vortex 3-Stage Boss in Tactical Arena
+	overlord_boss = OVERLORD_VORTEX.new()
+	overlord_boss.name = "OverlordVortex"
+	overlord_boss.position = Vector3(-36.0, 0.1, -36.0)
+	city.add_child(overlord_boss)
+	boss_hud.connect_boss(overlord_boss)
 
 	# Props and Landmarks
 	CITY_PROPS.new().build(city)

@@ -79,22 +79,22 @@ func _control_guard() -> void:
         ability_used.emit("Control Guard")
 
 func _electric_strike(player: CharacterBody3D, damage: int) -> void:
-    _area_damage(player, damage, 6.0)
+    _area_damage(player, damage, 6.0, "electric")
     _spawn_power_fx(player, Color(1.0, 0.82, 0.08), 1.5)
     ability_used.emit("Yellow Electric Strike")
 
 func _energy_burst(player: CharacterBody3D, damage: int) -> void:
-    _area_damage(player, damage, 8.0)
+    _area_damage(player, damage, 8.0, "energy")
     _spawn_power_fx(player, Color(1.0, 0.25, 0.65), 1.7)
     ability_used.emit("Energy Burst")
 
 func _tech_construct(player: CharacterBody3D, damage: int) -> void:
-    _area_damage(player, damage, 7.0)
+    _area_damage(player, damage, 7.0, "tech")
     _spawn_power_fx(player, Color(0.2, 0.8, 1.0), 1.4)
     ability_used.emit("Tech Construct")
 
 func _blade_shot(player: CharacterBody3D, damage: int) -> void:
-    _area_damage(player, damage, 12.0)
+    _area_damage(player, damage, 12.0, "blade_pierce")
     _spawn_power_fx(player, Color(0.2, 0.55, 1.0), 1.8)
     ability_used.emit("Blade Shot")
 
@@ -155,7 +155,7 @@ func _find_target(player: CharacterBody3D, distance: float) -> Node3D:
             best = candidate
     return best
 
-func _area_damage(player: CharacterBody3D, damage: int, radius: float) -> void:
+func _area_damage(player: CharacterBody3D, damage: int, radius: float, damage_type: String = "energy") -> void:
     var space_state := player.get_world_3d().direct_space_state
     var sphere := SphereShape3D.new()
     sphere.radius = radius
@@ -167,8 +167,11 @@ func _area_damage(player: CharacterBody3D, damage: int, radius: float) -> void:
     var state := get_node_or_null("/root/BQGameState")
     for hit in hits:
         var target := hit.get("collider") as Node3D
-        if target != null and target.has_method("take_damage"):
-            target.take_damage(damage)
+        if target != null:
+            if target.has_method("take_damage_typed"):
+                target.take_damage_typed(damage, damage_type)
+            elif target.has_method("take_damage"):
+                target.take_damage(damage)
             if state != null and state.has_method("register_damage"):
                 state.register_damage(damage)
 

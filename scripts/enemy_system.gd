@@ -37,6 +37,16 @@ const ENEMY_TYPES := {
         "credits": 25,
         "behavior": "tactical_ranged"
     },
+    "overlord_vortex": {
+        "display_name": "Overlord Vortex",
+        "health": 1200,
+        "speed": 3.6,
+        "damage": 24,
+        "attack_range": 16.0,
+        "detection_range": 60.0,
+        "credits": 250,
+        "behavior": "three_stage_tactical_boss"
+    },
     "boss": {
         "display_name": "Landly Boss",
         "health": 600,

@@ -16,7 +16,7 @@ const MISSIONS := [
 	},
 	{
 		"title": "Secure Tactical Arena",
-		"objective": "Access the security relay in the tactical container perimeter.",
+		"objective": "Defeat Overlord Vortex or secure the relay in the Tactical Arena.",
 		"xp": 200,
 		"center": Vector3(-36.0, 0.1, -36.0),
 		"prompt": "SECURE RELAY"
@@ -47,7 +47,14 @@ func _setup_marker_and_start() -> void:
 	var main_scene := get_tree().current_scene
 	if main_scene != null:
 		objective_marker = main_scene.get_node_or_null("LandlyObjectiveMarker") as LandlyObjectiveMarker
+		var boss := main_scene.find_child("OverlordVortex", true, false)
+		if boss != null and boss.has_signal("defeated"):
+			boss.connect("defeated", Callable(self, "_on_boss_defeated"))
 	start_mission(0)
+
+func _on_boss_defeated() -> void:
+	if active_mission and mission_index == 1:
+		complete_current_mission()
 
 func start_mission(index: int) -> void:
 	if index >= MISSIONS.size():
