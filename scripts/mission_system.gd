@@ -27,6 +27,27 @@ const MISSIONS := [
 		"xp": 350,
 		"center": Vector3(0.0, 0.1, 38.0),
 		"prompt": "UPLOAD INTEL"
+	},
+	{
+		"title": "Dark Horizon: Power Substation",
+		"objective": "Overlord Vortex left an auxiliary grid node active. Neutralize and reboot the relay.",
+		"xp": 300,
+		"center": Vector3(45.0, 0.1, -45.0),
+		"prompt": "REBOOT GRID"
+	},
+	{
+		"title": "Dark Horizon: Cipher Bastion",
+		"objective": "Decrypt the scrambled communications terminal in Commercial Alley.",
+		"xp": 400,
+		"center": Vector3(-20.0, 0.1, 20.0),
+		"prompt": "DECRYPT DATA"
+	},
+	{
+		"title": "Dark Horizon: Skyward Extraction",
+		"objective": "Assemble the squad at the BQ Sqwad HQ Skydeck for tactical debrief.",
+		"xp": 500,
+		"center": Vector3(0.0, 0.1, 44.0),
+		"prompt": "SECURE SKYDECK"
 	}
 ]
 
