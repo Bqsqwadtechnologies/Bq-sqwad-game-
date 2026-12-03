@@ -2,147 +2,123 @@ extends Node3D
 
 const WORLD_MATERIALS := preload("res://scripts/world_materials.gd")
 const MODULAR_BUILDER := preload("res://scripts/landly_modular_builder.gd")
-const CITY_LANDMARKS := preload("res://scripts/city_landmarks.gd")
+const OBJECTIVE_MARKER := preload("res://scripts/landly_objective_marker.gd")
 const CITY_PROPS := preload("res://scripts/city_props.gd")
-const MISSION_INTERACTION := preload("res://scripts/mission_interaction.gd")
+const CITY_LANDMARKS := preload("res://scripts/city_landmarks.gd")
 const CITY_EXPANSION := preload("res://scripts/city_expansion.gd")
 const CITY_LIFE := preload("res://scripts/city_life.gd")
 
-var city: Node3D
-var landmarks: Node3D
-var night_mode := false
+@onready var player: CharacterBody3D = $Player
+@onready var sun: DirectionalLight3D = $Sun
+@onready var fill_light: DirectionalLight3D = $FillLight
+@onready var world_environment: WorldEnvironment = $WorldEnvironment
+
+var active_marker: LandlyObjectiveMarker
 
 func _ready() -> void:
 	_build_landly_city()
-	set_process(true)
+	_apply_time_of_day("dusk")
 
-func _process(_delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")
-	var player := get_node_or_null("Player")
 	if mission_system != null and player != null:
 		mission_system.update_player_position(player.global_position)
 
-func toggle_night_mode() -> void:
-	night_mode = not night_mode
-	_apply_time_of_day()
-
-func set_night_mode(enabled: bool) -> void:
-	night_mode = enabled
-	_apply_time_of_day()
-
-func is_night_mode() -> bool:
-	return night_mode
-
-func _apply_time_of_day() -> void:
-	var environment_node := get_node_or_null("Environment") as WorldEnvironment
-	var sun := get_node_or_null("Sun") as DirectionalLight3D
-	var fill := get_node_or_null("FillLight") as DirectionalLight3D
-	if environment_node == null or sun == null:
-		return
-
-	if night_mode:
-		environment_node.environment.background_color = Color(0.005, 0.01, 0.025)
-		environment_node.environment.ambient_light_color = Color(0.10, 0.14, 0.26)
-		environment_node.environment.ambient_light_energy = 0.42
-		sun.rotation_degrees = Vector3(-18, -135, 0)
-		sun.light_color = Color(0.45, 0.6, 0.95)
-		sun.light_energy = 0.3
-		if fill != null:
-			fill.light_color = Color(0.1, 0.2, 0.4)
-			fill.light_energy = 0.15
-	else:
-		# Cinematic dusk Landly City
-		environment_node.environment.background_color = Color(0.08, 0.12, 0.22)
-		environment_node.environment.ambient_light_color = Color(0.55, 0.65, 0.82)
-		environment_node.environment.ambient_light_energy = 0.95
-		sun.rotation_degrees = Vector3(-24, -42, 0)
-		sun.light_color = Color(1.0, 0.82, 0.68)
-		sun.light_energy = 1.5
-		if fill != null:
-			fill.light_color = Color(0.35, 0.55, 0.85)
-			fill.light_energy = 0.45
-
 func _build_landly_city() -> void:
-	city = Node3D.new()
+	var city := Node3D.new()
 	city.name = "LandlyCity"
 	add_child(city)
 
-	# Build high-fidelity modular 3D district (roads, HQ, commercial, arena, streetlamps)
-	MODULAR_BUILDER.new().build_district(city)
+	# Modular 10m-grid district builder (Roads, HQ Bastion, Commercial Boulevard, Tactical Arena)
+	var builder := MODULAR_BUILDER.new()
+	builder.build_district(city)
 
-	# Mount architectural props and photo reference displays
+	# Spawn safe pad for player entry
+	_add_spawn_marker(city, Vector3(0, 0.05, 0))
+
+	# Interactive 3D Objective Marker for Landly City Missions
+	active_marker = OBJECTIVE_MARKER.new()
+	active_marker.name = "LandlyObjectiveMarker"
+	active_marker.position = Vector3(26.0, 0.1, -26.0)
+	add_child(active_marker)
+
+	# Props and Landmarks
 	CITY_PROPS.new().build(city)
+	CITY_LANDMARKS.new().build(city)
+	CITY_EXPANSION.new().build(city)
 
-	# Gameplay markers and mission zone hooks
-	_add_mission_zone(city, Vector3(38, 0.1, 38))
-	_add_spawn_marker(city, Vector3(0, 0.1, -34))
-	_add_city_districts(city)
+	# Active Ambient Population and Cruising Traffic
+	var city_life := CITY_LIFE.new()
+	city_life.name = "CityLifeManager"
+	city.add_child(city_life)
+	city_life.build(city)
+
+	# District Identification World Labels
 	_add_world_markers(city)
 
-	landmarks = Node3D.new()
-	landmarks.name = "Landmarks"
-	city.add_child(landmarks)
-	CITY_LANDMARKS.new().build(landmarks)
+func _apply_time_of_day(time_name: String) -> void:
+	if sun == null or world_environment == null:
+		return
 
-	CITY_EXPANSION.new().build(city)
-	CITY_LIFE.new().build(city)
-	_apply_time_of_day()
+	var env := world_environment.environment
+	if env == null:
+		return
 
-func _add_city_districts(parent: Node3D) -> void:
-	_add_district_marker(parent, Vector3(-42, 0.14, -44), "NORTH DISTRICT")
-	_add_district_marker(parent, Vector3(42, 0.14, -44), "EAST DISTRICT")
-	_add_district_marker(parent, Vector3(-42, 0.14, 44), "TRAINING DISTRICT")
-	_add_district_marker(parent, Vector3(42, 0.14, 44), "MISSION DISTRICT")
+	match time_name:
+		"dusk":
+			sun.light_color = Color(1.0, 0.72, 0.45)
+			sun.light_energy = 1.6
+			sun.rotation_degrees = Vector3(-18.0, -42.0, 0.0)
+			if fill_light != null:
+				fill_light.light_color = Color(0.24, 0.48, 0.75)
+				fill_light.light_energy = 0.55
+			env.background_color = Color(0.08, 0.12, 0.22)
+			env.ambient_light_color = Color(0.18, 0.24, 0.38)
+			env.ambient_light_energy = 0.95
+			env.fog_light_color = Color(0.16, 0.22, 0.34)
+			env.fog_density = 0.0035
 
-func _add_district_marker(parent: Node3D, position: Vector3, title: String) -> void:
-	var root := Node3D.new()
-	root.name = title.replace(" ", "")
-	root.position = position
-	parent.add_child(root)
-	_add_box(root, Vector3(0, 1.8, 0), Vector3(0.25, 3.6, 0.25), WORLD_MATERIALS.commercial_facade(), "DistrictPost")
-	var label := Label3D.new()
-	label.text = title
-	label.font_size = 28
-	label.outline_size = 7
-	label.position = Vector3(0, 3.7, 0)
-	label.modulate = Color(0.55, 0.85, 1.0)
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	root.add_child(label)
+		"night":
+			sun.light_color = Color(0.35, 0.55, 0.85)
+			sun.light_energy = 0.4
+			sun.rotation_degrees = Vector3(-65.0, -15.0, 0.0)
+			if fill_light != null:
+				fill_light.light_energy = 0.25
+			env.background_color = Color(0.02, 0.04, 0.08)
+			env.ambient_light_color = Color(0.06, 0.09, 0.16)
+			env.ambient_light_energy = 0.65
+			env.fog_light_color = Color(0.04, 0.06, 0.12)
+			env.fog_density = 0.005
+
+		"day":
+			sun.light_color = Color(1.0, 0.96, 0.88)
+			sun.light_energy = 2.4
+			sun.rotation_degrees = Vector3(-45.0, -30.0, 0.0)
+			if fill_light != null:
+				fill_light.light_energy = 0.7
+			env.background_color = Color(0.35, 0.55, 0.75)
+			env.ambient_light_color = Color(0.4, 0.48, 0.58)
+			env.ambient_light_energy = 1.0
+			env.fog_light_color = Color(0.4, 0.5, 0.6)
+			env.fog_density = 0.002
 
 func _add_world_markers(parent: Node3D) -> void:
-	_add_marker(parent, Vector3(0, 0.16, -34), "SPAWN")
-	_add_marker(parent, Vector3(-38, 0.16, 38), "TRAINING")
-	_add_marker(parent, Vector3(38, 0.16, 38), "MISSION")
-	_add_marker(parent, Vector3(0, 0.16, 42), "HQ")
+	_add_floating_label(parent, Vector3(0, 16.0, 48.0), "BQ SQWAD HQ", Color(0.2, 0.85, 1.0))
+	_add_floating_label(parent, Vector3(26.0, 10.0, -26.0), "COMMERCIAL BOULEVARD", Color(1.0, 0.82, 0.25))
+	_add_floating_label(parent, Vector3(-36.0, 8.0, -36.0), "TACTICAL ARENA", Color(0.35, 0.95, 0.55))
 
-func _add_marker(parent: Node3D, position: Vector3, title: String) -> void:
-	var root := Node3D.new()
-	root.name = title + "Marker"
-	root.position = position
-	parent.add_child(root)
-	_add_box(root, Vector3.ZERO, Vector3(4.0, 0.08, 1.0), WORLD_MATERIALS.hq_accent_metal(), title + "Pad")
+func _add_floating_label(parent: Node3D, pos: Vector3, text: String, color: Color) -> void:
 	var label := Label3D.new()
-	label.text = title
-	label.font_size = 24
-	label.outline_size = 6
-	label.position = Vector3(0, 0.4, 0)
-	label.modulate = Color(0.65, 0.9, 1.0)
+	label.name = text.replace(" ", "_") + "_Label"
+	label.text = text
+	label.position = pos
+	label.font_size = 36
+	label.outline_size = 8
+	label.outline_modulate = Color(0.02, 0.05, 0.08, 0.95)
+	label.modulate = color
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	root.add_child(label)
-
-func _add_mission_zone(parent: Node3D, position: Vector3) -> void:
-	var interaction := Area3D.new()
-	interaction.name = "SignalInteraction"
-	interaction.position = position + Vector3(0, 1.2, 0)
-	interaction.collision_layer = 0
-	interaction.collision_mask = 1
-	interaction.set_script(MISSION_INTERACTION)
-	parent.add_child(interaction)
-	var collision := CollisionShape3D.new()
-	var shape := SphereShape3D.new()
-	shape.radius = 4.0
-	collision.shape = shape
-	interaction.add_child(collision)
+	label.no_depth_test = true
+	parent.add_child(label)
 
 func _add_spawn_marker(parent: Node3D, position: Vector3) -> void:
 	var body := StaticBody3D.new()
