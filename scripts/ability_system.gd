@@ -176,6 +176,11 @@ func _area_damage(player: CharacterBody3D, damage: int, radius: float, damage_ty
                 state.register_damage(damage)
 
 func _spawn_power_fx(player: CharacterBody3D, color: Color, scale_amount: float) -> void:
+    var scene := get_tree().current_scene
+    if scene == null:
+        return
+
+    # Energy orb burst
     var fx := MeshInstance3D.new()
     var mesh := SphereMesh.new()
     mesh.radius = 0.35
@@ -185,16 +190,37 @@ func _spawn_power_fx(player: CharacterBody3D, color: Color, scale_amount: float)
     material.albedo_color = color
     material.emission_enabled = true
     material.emission = color
-    material.emission_energy_multiplier = 3.0
+    material.emission_energy_multiplier = 3.5
     fx.material_override = material
     fx.scale = Vector3.ONE * scale_amount
     fx.global_position = player.global_position + Vector3.UP * 1.2
-    get_tree().current_scene.add_child(fx)
+    scene.add_child(fx)
     var tween := fx.create_tween()
     tween.set_parallel(true)
-    tween.tween_property(fx, "scale", Vector3.ONE * (scale_amount * 2.4), 0.28)
+    tween.tween_property(fx, "scale", Vector3.ONE * (scale_amount * 2.6), 0.28)
     tween.tween_property(fx, "transparency", 1.0, 0.32)
     tween.chain().tween_callback(fx.queue_free)
+
+    # Expanding tactical shockwave ring along the ground
+    var ring := MeshInstance3D.new()
+    var ring_mesh := CylinderMesh.new()
+    ring_mesh.top_radius = 0.55
+    ring_mesh.bottom_radius = 0.55
+    ring_mesh.height = 0.04
+    ring.mesh = ring_mesh
+    var ring_mat := StandardMaterial3D.new()
+    ring_mat.albedo_color = color
+    ring_mat.emission_enabled = true
+    ring_mat.emission = color
+    ring_mat.emission_energy_multiplier = 4.0
+    ring.material_override = ring_mat
+    ring.global_position = player.global_position + Vector3(0, 0.08, 0)
+    scene.add_child(ring)
+    var ring_tween := ring.create_tween()
+    ring_tween.set_parallel(true)
+    ring_tween.tween_property(ring, "scale", Vector3(scale_amount * 3.6, 1.0, scale_amount * 3.6), 0.36)
+    ring_tween.tween_property(ring, "transparency", 1.0, 0.36)
+    ring_tween.chain().tween_callback(ring.queue_free)
 
 func _start_cooldown(kind: String, duration: float) -> void:
     if kind == "primary":
