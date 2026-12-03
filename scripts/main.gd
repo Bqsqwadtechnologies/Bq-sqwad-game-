@@ -1,15 +1,3 @@
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F9:
-		var bench := get_node_or_null("MobileTestBench")
-		if bench != null:
-			bench.visible = not bench.visible
-		else:
-			var bench_scene := load("res://scenes/mobile_test_bench.tscn") as PackedScene
-			if bench_scene != null:
-				var instance := bench_scene.instantiate()
-				instance.name = "MobileTestBench"
-				add_child(instance)
-
 extends Node3D
 
 const WORLD_MATERIALS := preload("res://scripts/world_materials.gd")
@@ -39,6 +27,20 @@ func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")
 	if mission_system != null and player != null:
 		mission_system.update_player_position(player.global_position)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F9:
+		var bench := get_node_or_null("MobileTestBench")
+		if bench != null:
+			bench.visible = not bench.visible
+		else:
+			var bench_scene := load("res://scenes/mobile_test_bench.tscn") as PackedScene
+			if bench_scene != null:
+				var instance := bench_scene.instantiate()
+				instance.name = "MobileTestBench"
+				add_child(instance)
+
 
 func _build_landly_city() -> void:
 	var city := Node3D.new()
