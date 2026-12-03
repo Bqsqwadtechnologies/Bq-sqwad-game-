@@ -272,3 +272,41 @@ func set_area_sound_volume(linear_volume: float) -> void:
 
 func get_current_area() -> String:
     return current_area
+
+func play_sfx_tone(freq: float, duration: float, volume_db: float = -6.0) -> void:
+    var player := AudioStreamPlayer.new()
+    player.bus = "Master"
+    player.volume_db = volume_db
+    var stream := _create_tone_stream(freq, duration)
+    player.stream = stream
+    add_child(player)
+    player.play()
+    player.finished.connect(player.queue_free)
+
+func play_ability_sfx(ability_type: String) -> void:
+    match ability_type:
+        "electric", "emp":
+            play_sfx_tone(580.0, 0.22, -4.0)
+        "energy", "burst":
+            play_sfx_tone(420.0, 0.28, -5.0)
+        "control", "telekinetic":
+            play_sfx_tone(340.0, 0.35, -4.0)
+        "dash", "blink":
+            play_sfx_tone(720.0, 0.12, -7.0)
+        _:
+            play_sfx_tone(440.0, 0.18, -6.0)
+
+static func _create_tone_stream(freq: float, duration: float) -> AudioStreamWAV:
+    var stream := AudioStreamWAV.new()
+    stream.format = AudioStreamWAV.FORMAT_8_BITS
+    stream.mix_rate = 22050
+    var samples := int(stream.mix_rate * duration)
+    var data := PackedByteArray()
+    data.resize(samples)
+    for i in range(samples):
+        var t := float(i) / float(stream.mix_rate)
+        var env := 1.0 - (float(i) / float(samples))
+        var sample_val := int((sin(TAU * freq * t) * env * 0.7 + 0.5) * 255.0)
+        data[i] = clampi(sample_val, 0, 255)
+    stream.data = data
+    return stream
