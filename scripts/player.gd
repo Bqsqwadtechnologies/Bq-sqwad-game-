@@ -20,6 +20,8 @@ signal dashed
 @export var dash_speed := 16.0
 @export var dash_duration := 0.22
 @export var dash_cooldown := 1.2
+## Camera heading at spawn (degrees). 180 looks along +Z: from the spawn on Landly Avenue towards BQ Sqwad HQ.
+@export var start_camera_yaw_deg := 180.0
 
 var is_moving := false
 var health := 100
@@ -55,8 +57,9 @@ func _ready() -> void:
 		camera_rig.top_level = true
 		camera_rig.add_excluded_object(get_rid())
 		camera_rig.global_position = global_position + Vector3(0, 1.8, 0)
-		camera_yaw = camera_rig.rotation.y
-		camera_pitch = camera_rig.rotation.x
+		camera_yaw = deg_to_rad(start_camera_yaw_deg)
+		camera_pitch = -0.18
+		camera_rig.rotation = Vector3(camera_pitch, camera_yaw, 0.0)
 
 	var character_system := get_node_or_null("CharacterSystem") as BQCharacterSystem
 	if character_system != null:

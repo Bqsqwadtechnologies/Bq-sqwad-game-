@@ -3,9 +3,6 @@ extends Node3D
 const WORLD_MATERIALS := preload("res://scripts/world_materials.gd")
 const MODULAR_BUILDER := preload("res://scripts/landly_modular_builder.gd")
 const OBJECTIVE_MARKER := preload("res://scripts/landly_objective_marker.gd")
-const CITY_PROPS := preload("res://scripts/city_props.gd")
-const CITY_LANDMARKS := preload("res://scripts/city_landmarks.gd")
-const CITY_EXPANSION := preload("res://scripts/city_expansion.gd")
 const CITY_LIFE := preload("res://scripts/city_life.gd")
 const OVERLORD_VORTEX := preload("res://scripts/overlord_vortex.gd")
 const BOSS_HUD := preload("res://scripts/boss_hud.gd")
@@ -21,7 +18,7 @@ var boss_hud: BQBossHUD
 
 func _ready() -> void:
 	_build_landly_city()
-	_apply_time_of_day("dusk")
+	_apply_time_of_day("golden")
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")
@@ -42,17 +39,24 @@ func _unhandled_input(event: InputEvent) -> void:
 				add_child(instance)
 
 
+const CITY_MODEL_PATH := "res://assets/world/landly_city/models/landly_city.glb"
+
 func _build_landly_city() -> void:
 	var city := Node3D.new()
 	city.name = "LandlyCity"
 	add_child(city)
 
-	# Modular 10m-grid district builder (Roads, HQ Bastion, Commercial Boulevard, Tactical Arena)
-	var builder := MODULAR_BUILDER.new()
-	builder.build_district(city)
-
-	# Spawn safe pad for player entry
-	_add_spawn_marker(city, Vector3(0, 0.05, 0))
+	# Landly City district modelled in Blender (tools/city_builder): roads, blocks, buildings,
+	# landmarks, trees and props. Collision comes from the "-colonly" meshes inside the file.
+	var city_scene := load(CITY_MODEL_PATH) as PackedScene
+	if city_scene != null:
+		var model := city_scene.instantiate()
+		model.name = "LandlyCityModel"
+		city.add_child(model)
+	else:
+		push_error("Landly City model missing: " + CITY_MODEL_PATH)
+		# Fallback so the level stays playable: the old procedural district
+		MODULAR_BUILDER.new().build_district(city)
 
 	# Interactive 3D Objective Marker for Landly City Missions
 	active_marker = OBJECTIVE_MARKER.new()
@@ -72,12 +76,7 @@ func _build_landly_city() -> void:
 	city.add_child(overlord_boss)
 	boss_hud.connect_boss(overlord_boss)
 
-	# Props and Landmarks
-	CITY_PROPS.new().build(city)
-	CITY_LANDMARKS.new().build(city)
-	CITY_EXPANSION.new().build(city)
-
-	# Active Ambient Population and Cruising Traffic
+	# Traffic and pedestrians (Blender-made cars and people)
 	var city_life := CITY_LIFE.new()
 	city_life.name = "CityLifeManager"
 	city.add_child(city_life)
@@ -95,7 +94,26 @@ func _apply_time_of_day(time_name: String) -> void:
 		return
 
 	match time_name:
+		"golden":
+			# Default look: warm late-afternoon light like the Landly City reference photos
+			sun.light_color = Color(1.0, 0.86, 0.68)
+			sun.light_energy = 1.45
+			sun.rotation_degrees = Vector3(-32.0, -38.0, 0.0)
+			if fill_light != null:
+				fill_light.light_color = Color(0.55, 0.68, 0.9)
+				fill_light.light_energy = 0.45
+			_set_sky(env, Color(0.27, 0.48, 0.78), Color(0.96, 0.78, 0.58), Color(0.42, 0.38, 0.34))
+			env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+			env.ambient_light_sky_contribution = 0.55
+			env.ambient_light_color = Color(0.62, 0.62, 0.66)
+			env.ambient_light_energy = 0.75
+			env.tonemap_exposure = 0.92
+			env.fog_light_color = Color(0.86, 0.78, 0.68)
+			env.fog_density = 0.0016
+
 		"dusk":
+			env.background_mode = Environment.BG_COLOR
+			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			sun.light_color = Color(1.0, 0.72, 0.45)
 			sun.light_energy = 1.6
 			sun.rotation_degrees = Vector3(-18.0, -42.0, 0.0)
@@ -109,6 +127,8 @@ func _apply_time_of_day(time_name: String) -> void:
 			env.fog_density = 0.0035
 
 		"night":
+			env.background_mode = Environment.BG_COLOR
+			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			sun.light_color = Color(0.35, 0.55, 0.85)
 			sun.light_energy = 0.4
 			sun.rotation_degrees = Vector3(-65.0, -15.0, 0.0)
@@ -121,6 +141,8 @@ func _apply_time_of_day(time_name: String) -> void:
 			env.fog_density = 0.005
 
 		"day":
+			env.background_mode = Environment.BG_COLOR
+			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			sun.light_color = Color(1.0, 0.96, 0.88)
 			sun.light_energy = 2.4
 			sun.rotation_degrees = Vector3(-45.0, -30.0, 0.0)
@@ -132,10 +154,28 @@ func _apply_time_of_day(time_name: String) -> void:
 			env.fog_light_color = Color(0.4, 0.5, 0.6)
 			env.fog_density = 0.002
 
+func _set_sky(env: Environment, top: Color, horizon: Color, ground: Color) -> void:
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = top
+	sky_mat.sky_horizon_color = horizon
+	sky_mat.ground_horizon_color = horizon
+	sky_mat.ground_bottom_color = ground
+	sky_mat.sun_angle_max = 20.0
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.background_mode = Environment.BG_SKY
+
+## Called by the Settings screen's Night Mode switch (it was missing, so the switch did nothing).
+func set_night_mode(enabled: bool) -> void:
+	_apply_time_of_day("night" if enabled else "golden")
+
 func _add_world_markers(parent: Node3D) -> void:
-	_add_floating_label(parent, Vector3(0, 16.0, 48.0), "BQ SQWAD HQ", Color(0.2, 0.85, 1.0))
-	_add_floating_label(parent, Vector3(26.0, 10.0, -26.0), "COMMERCIAL BOULEVARD", Color(1.0, 0.82, 0.25))
+	_add_floating_label(parent, Vector3(0, 24.0, 52.0), "BQ SQWAD HQ", Color(0.2, 0.85, 1.0))
+	_add_floating_label(parent, Vector3(26.0, 8.0, -26.0), "BOULEVARD MARKET", Color(1.0, 0.82, 0.25))
 	_add_floating_label(parent, Vector3(-36.0, 8.0, -36.0), "TACTICAL ARENA", Color(0.35, 0.95, 0.55))
+	_add_floating_label(parent, Vector3(-38.0, 6.0, 38.0), "TRAINING GROUND", Color(0.9, 0.9, 0.9))
+	_add_floating_label(parent, Vector3(48.0, 7.0, -48.0), "LANDLY DEFENCE", Color(0.8, 0.9, 0.8))
 
 func _add_floating_label(parent: Node3D, pos: Vector3, text: String, color: Color) -> void:
 	var label := Label3D.new()

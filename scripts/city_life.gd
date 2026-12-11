@@ -1,50 +1,54 @@
 extends Node
 class_name BQCityLife
 
-## High-performance, object-pooled ambient traffic and pedestrian system for Landly City.
-## Uses pre-allocated entity pools, distance-based visibility culling (LOD),
-## and zero-allocation route cycling to prevent memory fragmentation during long sessions.
+## Landly City traffic and pedestrians, using the Blender models in
+## assets/world/landly_city/models/vehicles and .../people (built by tools/city_builder/build_actors.py).
+## Cars follow right-hand lanes on the boulevard, the avenue and the ring road, keep their distance
+## from the car ahead and stop for the hero. Citizens walk the sidewalks, stop to idle, and a few
+## stand around talking or waving. Everything far from the hero is hidden to save Android GPU time.
 
 const HUMAN_NPC := preload("res://scripts/landly_human_npc.gd")
+const VEHICLE_DIR := "res://assets/world/landly_city/models/vehicles/"
+const PEOPLE_DIR := "res://assets/world/landly_city/models/people/"
+const CITIZEN_COUNT := 8
 
-const ROAD_Y := 0.28
-const VEHICLE_POOL_SIZE := 10
-const PEDESTRIAN_POOL_SIZE := 12
-const CULL_DISTANCE := 75.0
-const CULL_DISTANCE_SQ := CULL_DISTANCE * CULL_DISTANCE
+const CULL_DISTANCE := 90.0
+const CAR_GAP := 9.0
+const STOP_AHEAD := 9.0
+
+# Lane layout (must match tools/city_builder/build_city.py)
+const BLVD_LANES := [3.6, 6.8]      # |z| of boulevard lanes, median is |z| < 2
+const AVE_LANES := [3.6, 6.8]       # |x| of avenue lanes (avenue runs z < -8.4)
+const RING_X := 64.0
+const RING_ZS := -64.0
+const RING_ZN := 72.0
+const RING_LANE := 2.25
+const EDGE := 142.0
+const ROAD_Y := 0.0
+
+# [kind, weight]
+const KINDS := [["sedan", 5], ["hatchback", 3], ["suv", 3], ["taxi", 2], ["van", 2], ["pickup", 2], ["bus", 1]]
+const PAINTS := [
+	Color(0.85, 0.86, 0.88), Color(0.06, 0.06, 0.07), Color(0.55, 0.57, 0.6), Color(0.62, 0.07, 0.06),
+	Color(0.08, 0.2, 0.42), Color(0.12, 0.3, 0.22), Color(0.75, 0.6, 0.35), Color(0.9, 0.9, 0.92)
+]
 
 var population_root: Node3D
 var traffic_root: Node3D
 var pedestrian_root: Node3D
-
+var routes: Array = []           # each: {points: PackedVector3Array, lengths: PackedFloat32Array, total: float, loop: bool}
 var vehicle_pool: Array[Dictionary] = []
 var pedestrian_pool: Array[Node3D] = []
 var player_ref: Node3D
-
-# Static routes across Landly City (pre-allocated)
-const ROUTES := [
-	[Vector3(-62.0, 0.42, 2.4), Vector3(62.0, 0.42, 2.4)],
-	[Vector3(62.0, 0.42, -2.4), Vector3(-62.0, 0.42, -2.4)],
-	[Vector3(2.4, 0.42, -62.0), Vector3(2.4, 0.42, 62.0)],
-	[Vector3(-2.4, 0.42, 62.0), Vector3(-2.4, 0.42, -62.0)],
-	[Vector3(-55.0, 0.42, -28.0), Vector3(55.0, 0.42, -28.0)],
-	[Vector3(55.0, 0.42, -33.0), Vector3(-55.0, 0.42, -33.0)]
-]
-
-const CAR_COLORS := [
-	Color(0.08, 0.16, 0.25),
-	Color(0.24, 0.24, 0.26),
-	Color(0.12, 0.28, 0.22),
-	Color(0.38, 0.15, 0.12),
-	Color(0.20, 0.20, 0.24),
-	Color(0.85, 0.70, 0.15)
-]
+var rng := RandomNumberGenerator.new()
+var _scene_cache := {}
 
 func build(parent: Node3D) -> void:
+	rng.seed = 2026
 	population_root = Node3D.new()
 	population_root.name = "LandlyCityPopulation"
 	parent.add_child(population_root)
-
+	_build_routes()
 	_init_vehicle_pool()
 	_init_pedestrian_pool()
 
@@ -52,153 +56,239 @@ func _exit_tree() -> void:
 	vehicle_pool.clear()
 	pedestrian_pool.clear()
 
+# ------------------------------------------------------------------ routes
+func _right(d: Vector3) -> Vector3:
+	return Vector3(-d.z, 0.0, d.x)
+
+func _add_route(pts: Array, loop: bool) -> void:
+	var p := PackedVector3Array(pts)
+	var lengths := PackedFloat32Array()
+	var total := 0.0
+	var n := p.size() if loop else p.size() - 1
+	for i in range(n):
+		var l := p[i].distance_to(p[(i + 1) % p.size()])
+		lengths.append(l)
+		total += l
+	routes.append({"points": p, "lengths": lengths, "total": total, "loop": loop})
+
+func _offset_loop(corners: Array, off: float) -> Array:
+	var out := []
+	var n := corners.size()
+	for i in range(n):
+		var prev: Vector3 = corners[(i - 1 + n) % n]
+		var cur: Vector3 = corners[i]
+		var nxt: Vector3 = corners[(i + 1) % n]
+		var d0 := (cur - prev).normalized()
+		var d1 := (nxt - cur).normalized()
+		out.append(cur + _right(d0) * off + _right(d1) * off)
+	return out
+
+func _build_routes() -> void:
+	var y := ROAD_Y
+	for lane in BLVD_LANES:
+		_add_route([Vector3(-EDGE, y, lane), Vector3(EDGE, y, lane)], false)        # eastbound
+		_add_route([Vector3(EDGE, y, -lane), Vector3(-EDGE, y, -lane)], false)      # westbound
+	for lane in AVE_LANES:
+		_add_route([Vector3(-lane, y, -EDGE), Vector3(-lane, y, -lane - 6.0), Vector3(-lane - 6.0, y, -lane), Vector3(-EDGE, y, -lane)], false)   # north then right turn west
+	# east then left turn south on the avenue
+	_add_route([Vector3(-EDGE, y, BLVD_LANES[0]), Vector3(-6.0, y, BLVD_LANES[0]), Vector3(AVE_LANES[0], y, -6.0), Vector3(AVE_LANES[0], y, -EDGE)], false)
+	var ring := [Vector3(RING_X, y, RING_ZS), Vector3(RING_X, y, RING_ZN), Vector3(-RING_X, y, RING_ZN), Vector3(-RING_X, y, RING_ZS)]
+	_add_route(_offset_loop(ring, RING_LANE), true)
+	ring.reverse()
+	_add_route(_offset_loop(ring, RING_LANE), true)
+
+func _route_pos(route: Dictionary, s: float) -> Array:
+	var pts: PackedVector3Array = route["points"]
+	var lengths: PackedFloat32Array = route["lengths"]
+	for i in range(lengths.size()):
+		if s <= lengths[i] or i == lengths.size() - 1:
+			var a := pts[i]
+			var b := pts[(i + 1) % pts.size()]
+			var t := clampf(s / maxf(lengths[i], 0.001), 0.0, 1.0)
+			return [a.lerp(b, t), (b - a).normalized()]
+		s -= lengths[i]
+	return [pts[0], Vector3.FORWARD]
+
+# ------------------------------------------------------------------ vehicles
+func _scene(path: String) -> PackedScene:
+	if not _scene_cache.has(path):
+		_scene_cache[path] = load(path)
+	return _scene_cache[path]
+
+func _pick_kind() -> String:
+	var total := 0
+	for k in KINDS:
+		total += int(k[1])
+	var r := rng.randi_range(1, total)
+	for k in KINDS:
+		r -= int(k[1])
+		if r <= 0:
+			return String(k[0])
+	return "sedan"
+
 func _init_vehicle_pool() -> void:
 	traffic_root = Node3D.new()
-	traffic_root.name = "PooledTraffic"
+	traffic_root.name = "Traffic"
 	population_root.add_child(traffic_root)
+	# cars per route (long boulevard lanes get more)
+	var per_route := [3, 3, 2, 2, 2, 2, 2, 3, 3]
+	for r in range(routes.size()):
+		var count: int = per_route[r] if r < per_route.size() else 2
+		var route: Dictionary = routes[r]
+		for c in range(count):
+			var kind := _pick_kind()
+			if kind == "bus" and not bool(route["loop"]) and r >= 4:
+				kind = "sedan"  # no buses on the turning routes
+			var packed := _scene(VEHICLE_DIR + kind + ".glb")
+			if packed == null:
+				continue
+			var body := AnimatableBody3D.new()
+			body.name = "Car_%02d_%s" % [vehicle_pool.size(), kind]
+			body.sync_to_physics = false
+			traffic_root.add_child(body)
+			var model := packed.instantiate()
+			body.add_child(model)
+			_paint(model, PAINTS[rng.randi_range(0, PAINTS.size() - 1)])
+			var shape := CollisionShape3D.new()
+			var box := BoxShape3D.new()
+			var dims := _dims(kind)
+			box.size = dims
+			shape.shape = box
+			shape.position = Vector3(0, dims.y * 0.5, 0)
+			body.add_child(shape)
+			var s := float(route["total"]) * (float(c) + rng.randf_range(0.0, 0.4)) / float(count)
+			vehicle_pool.append({
+				"node": body, "route": r, "s": s, "speed": 0.0,
+				"cruise": rng.randf_range(8.0, 11.5) * (0.8 if kind == "bus" else 1.0),
+				"length": dims.z
+			})
 
-	for i in range(VEHICLE_POOL_SIZE):
-		var route_idx := i % ROUTES.size()
-		var route: Array = ROUTES[route_idx]
-		var start_a: Vector3 = route[0]
-		var end_b: Vector3 = route[1]
-		var car_color: Color = CAR_COLORS[i % CAR_COLORS.size()]
+func _dims(kind: String) -> Vector3:
+	match kind:
+		"bus": return Vector3(2.5, 3.1, 11.5)
+		"van": return Vector3(1.98, 2.15, 5.0)
+		"pickup": return Vector3(1.95, 1.85, 5.2)
+		"suv": return Vector3(1.95, 1.86, 4.75)
+		"hatchback": return Vector3(1.76, 1.48, 3.95)
+	return Vector3(1.82, 1.45, 4.5)
 
-		var car := Node3D.new()
-		car.name = "VehiclePool_%02d" % i
-		traffic_root.add_child(car)
+func _paint(model: Node, color: Color) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.metallic = 0.55
+	mat.roughness = 0.28
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		for i in range(m.mesh.get_surface_count()):
+			var sm := m.mesh.surface_get_material(i)
+			if sm != null and sm.resource_name == "car_paint":
+				m.set_surface_override_material(i, mat)
 
-		# Chassis & Cabin
-		_add_mesh_box(car, Vector3(0, 0.38, 0), Vector3(1.7, 0.58, 3.2), _material(car_color, 0.35, 0.6), "Chassis")
-		_add_mesh_box(car, Vector3(0, 0.78, -0.15), Vector3(1.3, 0.42, 1.55), _material(Color(0.04, 0.08, 0.12), 0.15, 0.9), "Cabin")
-
-		# Emissive Headlights (White/Cyan)
-		var head_mat := StandardMaterial3D.new()
-		head_mat.albedo_color = Color(0.9, 0.98, 1.0)
-		head_mat.emission_enabled = true
-		head_mat.emission = Color(0.75, 0.95, 1.0)
-		head_mat.emission_energy_multiplier = 3.5
-		_add_mesh_box(car, Vector3(0, 0.42, -1.61), Vector3(1.35, 0.12, 0.06), head_mat, "Headlights")
-
-		# Emissive Taillights (Red)
-		var tail_mat := StandardMaterial3D.new()
-		tail_mat.albedo_color = Color(0.9, 0.1, 0.08)
-		tail_mat.emission_enabled = true
-		tail_mat.emission = Color(1.0, 0.12, 0.08)
-		tail_mat.emission_energy_multiplier = 3.0
-		_add_mesh_box(car, Vector3(0, 0.42, 1.61), Vector3(1.35, 0.1, 0.06), tail_mat, "Taillights")
-
-		var initial_progress := float(i) / float(VEHICLE_POOL_SIZE)
-		car.position = start_a.lerp(end_b, initial_progress)
-
-		var dir := (end_b - start_a).normalized()
-		if dir.length_squared() > 0.01:
-			car.rotation.y = atan2(dir.x, dir.z)
-
-		vehicle_pool.append({
-			"node": car,
-			"route_index": route_idx,
-			"progress": initial_progress,
-			"speed": 0.022 + float(i % 3) * 0.005,
-			"rotation_y": atan2(dir.x, dir.z)
-		})
-
-func _init_pedestrian_pool() -> void:
-	pedestrian_root = Node3D.new()
-	pedestrian_root.name = "PooledPedestrians"
-	population_root.add_child(pedestrian_root)
-
-	var spawn_waypoints := [
-		Vector3(12.0, ROAD_Y, -24.0), Vector3(22.0, ROAD_Y, -24.0), Vector3(32.0, ROAD_Y, -24.0),
-		Vector3(-12.0, ROAD_Y, -24.0), Vector3(-22.0, ROAD_Y, -24.0), Vector3(-32.0, ROAD_Y, -24.0),
-		Vector3(8.0, ROAD_Y, 24.0), Vector3(-8.0, ROAD_Y, 24.0), Vector3(14.0, ROAD_Y, 32.0),
-		Vector3(-14.0, ROAD_Y, 32.0), Vector3(8.5, ROAD_Y, -8.0), Vector3(-8.5, ROAD_Y, 8.0)
-	]
-
-	var roles := ["CITIZEN", "COMMUTER", "SHOPPER", "OFFICER", "WORKER", "RESIDENT"]
-
-	for i in range(PEDESTRIAN_POOL_SIZE):
-		var person := CharacterBody3D.new()
-		person.name = "PedestrianPool_%02d" % i
-		person.position = spawn_waypoints[i % spawn_waypoints.size()]
-		person.set_script(HUMAN_NPC)
-		person.set_meta("npc_role", roles[i % roles.size()])
-		person.set_meta("npc_variant", i)
-		person.set_meta("npc_speed", 1.1 + float(i % 4) * 0.12)
-		person.set_meta("npc_avoidance", false)
-
-		var next_pt: Vector3 = spawn_waypoints[(i + 1) % spawn_waypoints.size()]
-		person.set_meta("npc_destinations", [spawn_waypoints[i % spawn_waypoints.size()], next_pt])
-
-		pedestrian_root.add_child(person)
-		pedestrian_pool.append(person)
-
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if player_ref == null or not is_instance_valid(player_ref):
-		player_ref = get_tree().current_scene.get_node_or_null("Player")
-	var player_pos := player_ref.global_position if player_ref != null else Vector3.ZERO
-
-	# 1. Update and distance-cull vehicle pool
+		var scene := get_tree().current_scene
+		player_ref = scene.get_node_or_null("Player") if scene != null else null
+	var player_pos := player_ref.global_position if player_ref != null else Vector3(9999, 0, 9999)
 	for v in vehicle_pool:
-		var car: Node3D = v["node"]
+		var car: AnimatableBody3D = v["node"]
 		if not is_instance_valid(car):
 			continue
+		var route: Dictionary = routes[v["route"]]
+		var total: float = route["total"]
+		var s: float = v["s"]
+		var res := _route_pos(route, s)
+		var pos: Vector3 = res[0]
+		var dir: Vector3 = res[1]
+		# brake for the hero standing in the lane ahead
+		var target_speed: float = v["cruise"]
+		var to_player := player_pos - pos
+		to_player.y = 0.0
+		var ahead := to_player.dot(dir)
+		var lateral := absf(to_player.dot(_right(dir)))
+		if ahead > 0.0 and ahead < STOP_AHEAD + float(v["length"]) * 0.5 and lateral < 1.9:
+			target_speed = 0.0
+		# keep distance from the car ahead on the same route
+		for o in vehicle_pool:
+			if o == v or o["route"] != v["route"]:
+				continue
+			var gap: float = float(o["s"]) - s
+			if bool(route["loop"]) and gap < 0.0:
+				gap += total
+			if gap > 0.0 and gap < CAR_GAP + (float(o["length"]) + float(v["length"])) * 0.5:
+				target_speed = minf(target_speed, float(o["speed"]) * 0.9)
+		var speed: float = move_toward(float(v["speed"]), target_speed, (14.0 if target_speed < float(v["speed"]) else 4.0) * delta)
+		v["speed"] = speed
+		s += speed * delta
+		if s >= total:
+			if bool(route["loop"]):
+				s -= total
+			else:
+				# respawn at the start only if that's out of the hero's sight
+				var start: Vector3 = (route["points"] as PackedVector3Array)[0]
+				s = 0.0 if start.distance_to(player_pos) > 40.0 else total - 0.01
+		v["s"] = s
+		res = _route_pos(route, s)
+		pos = res[0]
+		dir = res[1]
+		var yaw := atan2(dir.x, dir.z)
+		var t := car.global_transform
+		var new_basis := Basis(Vector3.UP, lerp_angle(t.basis.get_euler().y, yaw, minf(1.0, delta * 6.0)))
+		car.global_transform = Transform3D(new_basis, pos)
+		var visible_now := pos.distance_squared_to(player_pos) <= CULL_DISTANCE * CULL_DISTANCE
+		if car.visible != visible_now:
+			car.visible = visible_now
 
-		# Distance-based LOD visibility culling
-		var dist_sq := car.global_position.distance_squared_to(player_pos)
-		var should_be_visible := dist_sq <= CULL_DISTANCE_SQ
-		if car.visible != should_be_visible:
-			car.visible = should_be_visible
-
-		var progress: float = v["progress"]
-		var speed: float = v["speed"]
-		var route_idx: int = v["route_index"]
-		var route: Array = ROUTES[route_idx]
-		var a: Vector3 = route[0]
-		var b: Vector3 = route[1]
-
-		progress += delta * speed
-		# Lightweight zero-allocation route recycle
-		if progress >= 1.0:
-			progress = 0.0
-			route_idx = (route_idx + 1) % ROUTES.size()
-			v["route_index"] = route_idx
-			route = ROUTES[route_idx]
-			a = route[0]
-			b = route[1]
-			var dir := (b - a).normalized()
-			v["rotation_y"] = atan2(dir.x, dir.z)
-
-		v["progress"] = progress
-		car.position = a.lerp(b, progress)
-		car.rotation.y = v["rotation_y"]
-
-	# 2. Distance-cull pedestrian pool
 	for ped in pedestrian_pool:
 		if not is_instance_valid(ped):
 			continue
-		var dist_sq := ped.global_position.distance_squared_to(player_pos)
-		var should_be_visible := dist_sq <= CULL_DISTANCE_SQ
-		if ped.visible != should_be_visible:
-			ped.visible = should_be_visible
-			ped.set_process(should_be_visible)
-			ped.set_physics_process(should_be_visible)
+		var near := ped.global_position.distance_squared_to(player_pos) <= CULL_DISTANCE * CULL_DISTANCE
+		if ped.visible != near:
+			ped.visible = near
+			ped.set_physics_process(near)
 
-func _add_mesh_box(parent: Node3D, pos: Vector3, size: Vector3, mat: Material, node_name: String) -> MeshInstance3D:
-	var mesh_inst := MeshInstance3D.new()
-	mesh_inst.name = node_name
-	var box := BoxMesh.new()
-	box.size = size
-	mesh_inst.mesh = box
-	mesh_inst.position = pos
-	if mat != null:
-		mesh_inst.material_override = mat
-	parent.add_child(mesh_inst)
-	return mesh_inst
+# ------------------------------------------------------------------ pedestrians
+func _init_pedestrian_pool() -> void:
+	pedestrian_root = Node3D.new()
+	pedestrian_root.name = "Pedestrians"
+	population_root.add_child(pedestrian_root)
+	var y := 0.08
+	var walks := [
+		# boulevard sidewalks
+		[Vector3(-56, y, 10.6), Vector3(-16, y, 10.6)], [Vector3(16, y, 10.6), Vector3(56, y, 10.6)],
+		[Vector3(-56, y, -10.6), Vector3(-16, y, -10.6)], [Vector3(16, y, -10.6), Vector3(56, y, -10.6)],
+		[Vector3(-12, y, 10.6), Vector3(12, y, 10.6)], [Vector3(74, y, -10.6), Vector3(120, y, -10.6)],
+		# avenue sidewalks near the spawn
+		[Vector3(10.6, y, -16), Vector3(10.6, y, -56)], [Vector3(-10.6, y, -16), Vector3(-10.6, y, -56)],
+		[Vector3(10.6, y, -60), Vector3(10.6, y, -20)], [Vector3(-10.6, y, -58), Vector3(-10.6, y, -22)],
+		# ring road sidewalks
+		[Vector3(58, y, -40), Vector3(58, y, -4)], [Vector3(-58, y, 20), Vector3(-58, y, 60)],
+		[Vector3(-40, y, 66), Vector3(40, y, 66)], [Vector3(14, y, -58), Vector3(40, y, -58)],
+	]
+	var idx := 0
+	for w in walks:
+		_spawn_citizen(idx, w, "walk")
+		idx += 1
+	# people standing around: two chatting by the HQ plaza, one waving near the spawn, a pair near the market
+	_spawn_citizen(idx, [Vector3(5.5, y, 30.0)], "talk", Vector3(6.8, y, 31.2)); idx += 1
+	_spawn_citizen(idx, [Vector3(6.8, y, 31.2)], "idle", Vector3(5.5, y, 30.0)); idx += 1
+	_spawn_citizen(idx, [Vector3(-10.4, y, -30.0)], "wave", Vector3(0, y, -34.0)); idx += 1
+	_spawn_citizen(idx, [Vector3(14.0, y, -14.5)], "talk", Vector3(15.2, y, -15.6)); idx += 1
+	_spawn_citizen(idx, [Vector3(15.2, y, -15.6)], "talk", Vector3(14.0, y, -14.5)); idx += 1
 
-func _material(color: Color, roughness: float = 0.5, metallic: float = 0.2) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = roughness
-	mat.metallic = metallic
-	return mat
+func _spawn_citizen(i: int, path: Array, mode: String, look_at_point := Vector3.INF) -> void:
+	var packed := _scene(PEOPLE_DIR + "citizen_%02d.glb" % ((i % CITIZEN_COUNT) + 1))
+	if packed == null:
+		return
+	var person := CharacterBody3D.new()
+	person.name = "Citizen_%02d" % i
+	person.set_script(HUMAN_NPC)
+	person.set_meta("npc_model", packed)
+	person.set_meta("npc_path", path)
+	person.set_meta("npc_mode", mode)
+	person.set_meta("npc_speed", 1.2 + float(i % 4) * 0.12)
+	person.set_meta("npc_seed", i)
+	if look_at_point != Vector3.INF:
+		person.set_meta("npc_face", look_at_point)
+	pedestrian_root.add_child(person)
+	person.global_position = path[0]
+	pedestrian_pool.append(person)

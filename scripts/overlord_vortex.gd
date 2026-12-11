@@ -20,6 +20,8 @@ const MORTAR_SCENE := preload("res://scripts/overlord_plasma_mortar.gd")
 @export var move_speed := 3.6
 @export var arena_center := Vector3(-36.0, 0.0, -36.0)
 @export var arena_radius := 12.0
+## How far outside the arena edge the hero can be before the boss stops attacking.
+@export var engage_margin := 6.0
 
 var health := 1200
 var phase := 1
@@ -198,6 +200,23 @@ func _physics_process(delta: float) -> void:
 			_recover_from_stagger()
 		return
 		
+	# Only fight while the hero is in or near the Tactical Arena; otherwise walk back to the centre
+	# and wait. Without this the boss crossed the whole city and stomped the hero at the spawn.
+	if not _player_engaged():
+		var home := arena_center - global_position
+		home.y = 0.0
+		if home.length() > 1.5:
+			home = home.normalized()
+			velocity.x = home.x * move_speed
+			velocity.z = home.z * move_speed
+			rotation.y = lerp_angle(rotation.y, atan2(home.x, home.z), min(1.0, delta * 4.0))
+		else:
+			velocity.x = 0.0
+			velocity.z = 0.0
+		action_timer = maxf(action_timer, 1.5)
+		move_and_slide()
+		return
+
 	# Combat AI Decision Loop
 	action_timer -= delta
 	
@@ -208,8 +227,23 @@ func _physics_process(delta: float) -> void:
 			_process_phase_2(delta)
 		3:
 			_process_phase_3(delta)
-			
+	_leash(delta)
 	move_and_slide()
+
+func _player_engaged() -> bool:
+	if target_player == null or not is_instance_valid(target_player):
+		return false
+	var flat := Vector2(target_player.global_position.x - arena_center.x, target_player.global_position.z - arena_center.z)
+	return flat.length() <= arena_radius + engage_margin
+
+func _leash(delta: float) -> void:
+	# Keep the boss inside the arena
+	var off := global_position - arena_center
+	off.y = 0.0
+	if off.length() > arena_radius - 1.0:
+		var back := -off.normalized()
+		velocity.x = back.x * move_speed
+		velocity.z = back.z * move_speed
 
 func _process_phase_1(delta: float) -> void:
 	# Kinetic Assault: Moves toward player, periodic shockwave stomp

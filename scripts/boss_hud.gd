@@ -148,7 +148,7 @@ func _create_audio_player() -> void:
 
 func connect_boss(boss_node: Node) -> void:
 	active_boss = boss_node
-	visible = true
+	visible = false  # shown by _process only while the hero is fighting in the arena
 	if boss_node.has_signal("health_changed"):
 		boss_node.connect("health_changed", Callable(self, "_on_health_changed"))
 	if boss_node.has_signal("shield_state_changed"):
@@ -167,6 +167,11 @@ func connect_boss(boss_node: Node) -> void:
 		health_bar.value = float(boss_node.health)
 
 func _process(delta: float) -> void:
+	# The boss bar used to stay on screen everywhere in the city; show it only during the fight
+	if is_instance_valid(active_boss) and active_boss.has_method("_player_engaged"):
+		var fighting: bool = (active_boss._player_engaged() and not bool(active_boss.get("defeated_state"))) or banner_timer > 0.0
+		if visible != fighting:
+			visible = fighting
 	if banner_timer > 0.0:
 		banner_timer -= delta
 		if banner_timer <= 0.0 and banner_panel != null:

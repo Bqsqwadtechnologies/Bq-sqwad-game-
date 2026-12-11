@@ -193,8 +193,8 @@ func _spawn_power_fx(player: CharacterBody3D, color: Color, scale_amount: float)
     material.emission_energy_multiplier = 3.5
     fx.material_override = material
     fx.scale = Vector3.ONE * scale_amount
+    scene.add_child(fx)  # must be in the tree before setting global_position, or the effect appears at the world origin
     fx.global_position = player.global_position + Vector3.UP * 1.2
-    scene.add_child(fx)
     var tween := fx.create_tween()
     tween.set_parallel(true)
     tween.tween_property(fx, "scale", Vector3.ONE * (scale_amount * 2.6), 0.28)
@@ -214,8 +214,8 @@ func _spawn_power_fx(player: CharacterBody3D, color: Color, scale_amount: float)
     ring_mat.emission = color
     ring_mat.emission_energy_multiplier = 4.0
     ring.material_override = ring_mat
-    ring.global_position = player.global_position + Vector3(0, 0.08, 0)
     scene.add_child(ring)
+    ring.global_position = player.global_position + Vector3(0, 0.08, 0)
     var ring_tween := ring.create_tween()
     ring_tween.set_parallel(true)
     ring_tween.tween_property(ring, "scale", Vector3(scale_amount * 3.6, 1.0, scale_amount * 3.6), 0.36)

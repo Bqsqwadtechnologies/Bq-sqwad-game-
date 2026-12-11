@@ -32,7 +32,7 @@ const ENEMY_TYPES := {
         "speed": 5.5,
         "damage": 20,
         "attack_range": 16.0,
-        "detection_range": 36.0,
+        "detection_range": 26.0,
         "credits": 25,
         "behavior": "tactical_ranged"
     },
@@ -51,8 +51,8 @@ const ENEMY_TYPES := {
         "health": 600,
         "speed": 4.0,
         "damage": 30,
-        "attack_range": 18.0,
-        "detection_range": 50.0,
+        "attack_range": 3.5,
+        "detection_range": 28.0,
         "credits": 100,
         "behavior": "boss_adaptive"
     }

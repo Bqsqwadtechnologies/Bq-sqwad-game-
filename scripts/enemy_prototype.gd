@@ -11,6 +11,8 @@ var move_speed := 3.0
 var damage := 10
 var attack_range := 3.0
 var detection_range := 24.0
+## Melee enemies must actually reach the hero before hitting (attack_range is for ranged shots)
+var melee_reach := 2.6
 var behavior := "melee_pursuit"
 var origin := Vector3.ZERO
 var patrol_time := 0.0
@@ -31,6 +33,8 @@ func _ready() -> void:
         attack_range = float(definition.get("attack_range", attack_range))
         detection_range = float(definition.get("detection_range", detection_range))
         behavior = String(definition.get("behavior", behavior))
+        if not behavior.contains("ranged"):
+            melee_reach = minf(attack_range, 3.0)
     health = max_health
     BQEnemySystem.register_enemy(self)
     add_to_group("enemies")
@@ -57,13 +61,40 @@ func _physics_process(delta: float) -> void:
         move_and_slide()
         return
 
-    if target != null and global_position.distance_to(target.global_position) <= detection_range:
-        if behavior == "ranged" or behavior == "ranged_support":
+    if _is_engaged():
+        if behavior.contains("ranged"):
             _ranged_combat(delta)
         else:
             _pursue_target(delta)
     else:
         _patrol(delta)
+
+const SPAWN_SAFE_RADIUS := 14.0
+const LEASH_EXTRA := 10.0
+
+## Chase only while the hero is near this enemy's post and outside the safe spawn area,
+## so enemies don't follow the hero across the city or attack the moment he spawns.
+func _is_engaged() -> bool:
+    if target == null or not is_instance_valid(target):
+        return false
+    if target.get("defeated_state") == true:
+        return false
+    if global_position.distance_to(target.global_position) > detection_range:
+        return false
+    if origin.distance_to(target.global_position) > detection_range + LEASH_EXTRA:
+        return false
+    var spawn = target.get("spawn_position")
+    if spawn is Vector3 and Vector2(spawn.x, spawn.z).distance_to(Vector2(target.global_position.x, target.global_position.z)) < SPAWN_SAFE_RADIUS:
+        return false
+    return true
+
+func _has_line_of_sight() -> bool:
+    var space := get_world_3d().direct_space_state
+    var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.2, target.global_position + Vector3.UP * 1.0)
+    query.exclude = [get_rid()]
+    if target is CollisionObject3D:
+        query.exclude.append((target as CollisionObject3D).get_rid())
+    return space.intersect_ray(query).is_empty()
 
 func _pursue_target(delta: float) -> void:
     var direction := target.global_position - global_position
@@ -71,7 +102,7 @@ func _pursue_target(delta: float) -> void:
     var distance := direction.length()
     if distance > 0.1:
         direction = direction.normalized()
-    if distance > attack_range:
+    if distance > melee_reach:
         velocity.x = direction.x * move_speed
         velocity.z = direction.z * move_speed
         rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), min(1.0, delta * 7.0))
@@ -97,7 +128,8 @@ func _ranged_combat(delta: float) -> void:
         velocity.z = 0.0
     if distance > 0.1:
         rotation.y = lerp_angle(rotation.y, atan2(offset.x, offset.z), min(1.0, delta * 6.0))
-    if ranged_cooldown <= 0.0 and distance <= detection_range and target.has_method("take_damage"):
+    # Only shoot from inside attack range with a clear line of sight (it used to hit through walls from any distance)
+    if ranged_cooldown <= 0.0 and distance <= attack_range and _has_line_of_sight() and target.has_method("take_damage"):
         target.take_damage(max(1, damage - 2))
         ranged_cooldown = 1.6
     _apply_gravity(delta)

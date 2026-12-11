@@ -5,6 +5,7 @@ const SETTINGS_PATH := "user://bq_sqwad_settings.cfg"
 const DEFAULT_PORT := 24580
 
 var panel: PanelContainer
+var backdrop: ColorRect
 var music_slider: HSlider
 var area_sound_slider: HSlider
 var master_slider: HSlider
@@ -23,6 +24,7 @@ func _ready() -> void:
     _build_ui()
     set_process_input(true)
     panel.visible = false
+    backdrop.visible = false  # only dim the game while the settings panel is open
     _apply_saved_settings()
     get_viewport().size_changed.connect(_on_viewport_resized)
     _on_viewport_resized()
@@ -39,7 +41,7 @@ func _save_settings() -> void:
     config.save(SETTINGS_PATH)
 
 func _build_ui() -> void:
-    var backdrop := ColorRect.new()
+    backdrop = ColorRect.new()
     backdrop.name = "SettingsBackdrop"
     backdrop.color = Color(0.005, 0.012, 0.025, 0.78)
     backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -220,12 +222,14 @@ func _unhandled_input(event: InputEvent) -> void:
 func toggle_settings() -> void:
     settings_open = not settings_open
     panel.visible = settings_open
+    backdrop.visible = settings_open
     if settings_open:
         _refresh_online_status()
 
 func close_settings() -> void:
     settings_open = false
     panel.visible = false
+    backdrop.visible = false
     _save_settings()
 
 func _on_music_volume_changed(value: float) -> void:
