@@ -93,19 +93,20 @@
       "role": "Stealth / Recon",
       "faction": "BQ Sqwad",
       "rarity": "Hero",
-      "status": "planned",
+      "status": "playable",
       "unlock_level": 12,
-      "health": 80,
+      "health": 85,
       "speed": 8.5,
-      "power": 24,
+      "power": 34,
       "abilities": [
+        "Yellow Electric Strike",
         "Disappearance",
-        "Stealth",
-        "Recon"
+        "Teleportation",
+        "Thunder Storm"
       ],
-      "lore": "Stealth-focused hero specializing in reconnaissance and controlled engagements.",
+      "lore": "Goodness Umogane vanishes from sight, teleports across the battlefield and strikes with yellow electricity.",
       "portrait": "",
-      "model": ""
+      "model": "res://assets/characters/goodshina/goodshina.glb"
     }
   ]
 }

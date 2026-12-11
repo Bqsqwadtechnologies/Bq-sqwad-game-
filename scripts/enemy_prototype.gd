@@ -79,6 +79,9 @@ func _is_engaged() -> bool:
         return false
     if target.get("defeated_state") == true:
         return false
+    var abilities := target.get_node_or_null("AbilitySystem")
+    if abilities != null and abilities.get("hidden") == true:
+        return false
     if global_position.distance_to(target.global_position) > detection_range:
         return false
     if origin.distance_to(target.global_position) > detection_range + LEASH_EXTRA:

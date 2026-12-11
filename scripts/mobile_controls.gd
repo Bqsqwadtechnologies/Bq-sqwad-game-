@@ -119,6 +119,7 @@ func _refresh_hero_labels() -> void:
 	var pwr: String = {"ep": "BLADE", "ziking": "CONTROL", "goodshina": "STRIKE", "star": "ENERGY", "ella": "CONSTRUCT"}.get(id, "PWR")
 	var spec: String = {"ep": "SPEED", "ziking": "GUARD", "goodshina": "VANISH", "star": ("LAND" if flying else "FLY"), "ella": "RING"}.get(id, "SPEC")
 	var sprint := "SPEED" if id == "star" else "SPRINT"
+	_set_label("dash", "BLINK" if id == "goodshina" else "DASH")
 	_set_label("pwr", pwr)
 	_set_label("spec", spec)
 	_set_label("sprint", sprint)

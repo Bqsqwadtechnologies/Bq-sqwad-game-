@@ -67,6 +67,8 @@ func _on_hero_changed() -> void:
         _set_flying(false)
     speed_mode_timer = 0.0
     speed_mode_changed.emit(false)
+    if hidden:
+        _end_disappearance(false)
     weapon_changed.emit(current_weapon())
 
 func get_weapons() -> Array:
@@ -116,6 +118,10 @@ func start_speed_mode(label: String) -> void:
     ability_used.emit(label)
 
 func _physics_process(delta: float) -> void:
+    if disappear_timer > 0.0:
+        disappear_timer -= delta
+        if disappear_timer <= 0.0:
+            _end_disappearance(true)
     if speed_mode_timer > 0.0:
         speed_mode_timer -= delta
         if speed_mode_timer <= 0.0:
@@ -153,13 +159,17 @@ func use_primary() -> void:
     var id := String(character.get("id", "ziking"))
     match id:
         "ziking": _control_target(player, 5.5)
-        "goodshina": _electric_strike(player, 45)
+        "goodshina": _yellow_electric_strike(player, 45)
         "star": _hand_energy(player, 48)
         "ella": _tech_construct(player, 42)
         "ep": _blade_shot(player, 50)
     _start_cooldown("primary", primary_cooldown)
 
 func use_secondary() -> void:
+    # Goodshina can always reappear at once, even while the button is cooling down.
+    if hidden and _active_id() == "goodshina":
+        _end_disappearance(true)
+        return
     if not secondary_ready:
         return
     var system := get_character_system()
@@ -170,12 +180,12 @@ func use_secondary() -> void:
     var id := String(character.get("id", "ziking"))
     match id:
         "ziking": _control_guard()
-        "goodshina": _vanish_blink(player)
+        "goodshina": _toggle_disappearance(player)
         "star": _toggle_flight()
         "ella": _ring_teleport(player)
         "ep": _speed_burst(player)
     # EP's super speed can be re-triggered quickly so he keeps running fast.
-    _start_cooldown("secondary", 0.5 if id == "ep" else (0.8 if id == "star" else secondary_cooldown))
+    _start_cooldown("secondary", 0.5 if id == "ep" else (0.8 if id in ["star", "goodshina"] else secondary_cooldown))
 
 const ULTIMATE_NAMES := {
     "ep": "Electric Surge",
@@ -347,6 +357,8 @@ func use_ultimate() -> void:
                     t.apply_control(2.5)
             _spawn_power_fx(player, Color(0.55, 0.6, 0.66), 2.2)
             _spawn_power_fx(player, Color(0.15, 0.55, 1.0), 1.2)
+        "goodshina":
+            _thunder_storm(player)
         "star":
             _area_damage(player, 75, 10.0, "energy")
             _spawn_power_fx(player, Color(1.0, 0.3, 0.75), 2.6)
@@ -358,6 +370,10 @@ func use_ultimate() -> void:
     _start_cooldown("ultimate", ultimate_cooldown)
 
 func _deal(target: Node, damage: int, damage_type: String) -> void:
+    # Goodshina striking from Disappearance lands an ambush hit for 50% more damage, then she reappears.
+    if hidden and _active_id() == "goodshina":
+        damage = int(damage * AMBUSH_MULTIPLIER)
+        _end_disappearance(true)
     if target.has_method("take_damage_typed"):
         target.take_damage_typed(damage, damage_type)
     else:
@@ -468,19 +484,231 @@ func _blade_shot(player: CharacterBody3D, damage: int) -> void:
     _spawn_power_fx(player, Color(0.2, 0.55, 1.0), 1.8)
     ability_used.emit("Blade Shot")
 
-func _vanish_blink(player: CharacterBody3D) -> void:
-    hidden = true
-    player.set_character_visibility(false)
-    power_state_changed.emit("Disappearance", true)
+# ---------------------------------------------------------------- Goodshina
+## Goodshina (Goodness Umogane): Disappearance, Teleportation and Yellow Electricity.
+const GOODSHINA_YELLOW := Color(1.0, 0.8, 0.08)
+const DISAPPEAR_DURATION := 6.0
+const AMBUSH_MULTIPLIER := 1.5
+const BLINK_DISTANCE := 9.0
+const BLINK_TARGET_RANGE := 14.0
+var disappear_timer := 0.0
+var blink_ready := true
+signal teleported(from_position: Vector3, to_position: Vector3)
+
+## PWR — Yellow Electric Strike: a bolt of yellow lightning from her hand to the nearest enemy ahead,
+## jumping on to two more enemies close by. Electric damage also overloads shields (Overlord Vortex).
+func _yellow_electric_strike(player: CharacterBody3D, damage: int) -> void:
     var forward := player.global_transform.basis.z
-    player.global_position += forward * 6.0
-    _spawn_power_fx(player, Color(1.0, 0.78, 0.08), 1.0)
-    ability_used.emit("Disappear + Teleport")
-    await get_tree().create_timer(2.0).timeout
+    forward.y = 0.0
+    forward = forward.normalized()
+    var hand := player.global_position + Vector3.UP * 1.2 + forward * 0.45 - player.global_transform.basis.x * 0.25
+    var first := _auto_aim_target(player, forward)
+    if first == null:
+        first = _find_target(player, 22.0)
+    if first == null or first.global_position.distance_to(player.global_position) > 26.0:
+        var end_point := hand + forward * 18.0
+        var query := PhysicsRayQueryParameters3D.create(hand, end_point)
+        query.exclude = [player.get_rid()]
+        var hit := player.get_world_3d().direct_space_state.intersect_ray(query)
+        if not hit.is_empty():
+            end_point = hit.position
+        _spawn_lightning(hand, end_point, GOODSHINA_YELLOW)
+        _spawn_fx_at(end_point, GOODSHINA_YELLOW, 0.8)
+        ability_used.emit("Yellow Electric Strike")
+        return
+    var hit_list: Array = [first]
+    var from := hand
+    var current: Node3D = first
+    var dmg := damage
+    for i in 3:
+        var to := current.global_position + Vector3.UP * 1.0
+        _spawn_lightning(from, to, GOODSHINA_YELLOW)
+        _spawn_fx_at(to, GOODSHINA_YELLOW, 0.9)
+        _deal(current, dmg, "electric")
+        if current.has_method("apply_control"):
+            current.apply_control(0.8)
+        dmg = int(dmg * 0.7)
+        from = to
+        var next: Node3D = null
+        var best := 8.0
+        for c in _targets_in_radius(player, 30.0):
+            if hit_list.has(c) or not is_instance_valid(c):
+                continue
+            var d: float = (c as Node3D).global_position.distance_to(current.global_position)
+            if d < best:
+                best = d
+                next = c
+        if next == null:
+            break
+        hit_list.append(next)
+        current = next
+    ability_used.emit("Yellow Electric Strike")
+
+## SPEC — Disappearance: she fades from sight for 6 seconds. Enemies lose track of her and their attacks miss.
+## Press again to reappear early; her first hit from hiding is an ambush for 50% more damage.
+func _toggle_disappearance(player: CharacterBody3D) -> void:
+    if hidden:
+        _end_disappearance(true)
+        return
+    hidden = true
+    disappear_timer = DISAPPEAR_DURATION
+    _set_stealth_visual(player, true)
+    _spawn_power_fx(player, GOODSHINA_YELLOW, 0.8)
+    power_state_changed.emit("Disappearance", true)
+    ability_used.emit("Disappearance")
+
+func _end_disappearance(with_fx: bool) -> void:
+    if not hidden:
+        return
+    hidden = false
+    disappear_timer = 0.0
+    var player := get_player()
+    if player != null:
+        _set_stealth_visual(player, false)
+        if with_fx:
+            _spawn_fx_at(player.global_position + Vector3.UP * 1.0, GOODSHINA_YELLOW, 0.7)
+    power_state_changed.emit("Disappearance", false)
+    ability_used.emit("Reappear")
+
+func _set_stealth_visual(player: CharacterBody3D, on: bool) -> void:
+    var presentation := player.get_node_or_null("CharacterPresentation")
+    if presentation != null and presentation.has_method("set_stealth"):
+        presentation.set_stealth(on)
+    elif player.has_method("set_character_visibility"):
+        player.set_character_visibility(not on)
+
+func is_disappeared() -> bool:
+    return hidden
+
+## DASH (BLINK) — Teleportation: she vanishes in a yellow flash and reappears up to 9 m away in the direction
+## she is moving, or right behind the nearest enemy ahead. She never lands inside a wall or under the ground.
+func teleport_blink() -> bool:
+    var player := get_player()
+    if player == null or not blink_ready:
+        return false
+    var space := player.get_world_3d().direct_space_state
+    var start := player.global_position
+    var dir := player.global_transform.basis.z
+    if player.has_method("get_move_direction"):
+        var md: Vector3 = player.get_move_direction()
+        if md.length_squared() > 0.01:
+            dir = md
+    dir.y = 0.0
+    dir = dir.normalized()
+    var dest := start + dir * BLINK_DISTANCE
+    var target := _auto_aim_target(player, dir)
+    if target != null and target.global_position.distance_to(start) <= BLINK_TARGET_RANGE:
+        var behind := target.global_position - start
+        behind.y = 0.0
+        dest = target.global_position + behind.normalized() * 1.6
+    # stop short of walls
+    var eye := Vector3.UP * 1.0
+    # only buildings and walls stop her: people and enemies are not obstacles
+    var ignore: Array[RID] = [player.get_rid()]
+    for n in get_tree().get_nodes_in_group("enemies"):
+        if n is CollisionObject3D:
+            ignore.append((n as CollisionObject3D).get_rid())
+    for n in get_tree().get_nodes_in_group("pedestrians"):
+        if n is CollisionObject3D:
+            ignore.append((n as CollisionObject3D).get_rid())
+    var q := PhysicsRayQueryParameters3D.create(start + eye, dest + eye)
+    q.exclude = ignore
+    var hit := space.intersect_ray(q)
+    if not hit.is_empty():
+        var back: Vector3 = (hit.position - (start + eye))
+        var dist := maxf(0.0, back.length() - 0.7)
+        dest = start + back.normalized() * dist
+        dest.y = start.y
+    # find the ground under the destination
+    var down := PhysicsRayQueryParameters3D.create(dest + Vector3.UP * 3.0, dest + Vector3.DOWN * 6.0)
+    down.exclude = ignore
+    var g := space.intersect_ray(down)
+    if not g.is_empty():
+        dest.y = g.position.y
+    else:
+        dest.y = start.y
+    _spawn_fx_at(start + Vector3.UP, GOODSHINA_YELLOW, 0.9)
+    _spawn_lightning(start + Vector3.UP * 1.0, dest + Vector3.UP * 1.0, GOODSHINA_YELLOW)
+    player.global_position = dest
+    player.velocity = Vector3(0.0, 0.0, 0.0)
+    if target != null and dest.distance_to(target.global_position) < 2.5:
+        var face := target.global_position - dest
+        player.rotation.y = atan2(face.x, face.z)
+    _spawn_fx_at(dest + Vector3.UP, GOODSHINA_YELLOW, 1.1)
+    teleported.emit(start, dest)
+    ability_used.emit("Teleport")
+    blink_ready = false
+    _blink_cooldown()
+    return true
+
+func _blink_cooldown() -> void:
+    var remaining := 1.2
+    while remaining > 0.0:
+        cooldown_changed.emit("blink", remaining, 1.2)
+        if not is_inside_tree():
+            blink_ready = true
+            return
+        await get_tree().create_timer(0.1).timeout
+        if not is_instance_valid(self):
+            return
+        remaining -= 0.1
+    cooldown_changed.emit("blink", 0.0, 1.2)
+    blink_ready = true
+
+## ULTIMATE — Thunder Storm: she calls down yellow lightning. Eight bolts strike enemies within 14 m over
+## two seconds (stunning them), then a final shockwave hits everything around her.
+func _thunder_storm(player: CharacterBody3D) -> void:
+    _spawn_power_fx(player, GOODSHINA_YELLOW, 1.4)
+    var rng := RandomNumberGenerator.new()
+    rng.randomize()
+    for i in 8:
+        if not is_instance_valid(player) or not is_inside_tree():
+            return
+        var targets := _targets_in_radius(player, 14.0)
+        var point: Vector3
+        if not targets.is_empty():
+            var t: Node3D = targets[i % targets.size()]
+            point = t.global_position
+            _deal(t, 30, "electric")
+            if t.has_method("apply_control"):
+                t.apply_control(1.5)
+        else:
+            point = player.global_position + Vector3(rng.randf_range(-10, 10), 0.0, rng.randf_range(-10, 10))
+        _spawn_lightning(point + Vector3(rng.randf_range(-2, 2), 26.0, rng.randf_range(-2, 2)), point, GOODSHINA_YELLOW, 10)
+        _spawn_fx_at(point + Vector3.UP * 0.3, GOODSHINA_YELLOW, 1.3)
+        await get_tree().create_timer(0.25).timeout
     if is_instance_valid(player):
-        hidden = false
-        player.set_character_visibility(true)
-        power_state_changed.emit("Disappearance", false)
+        _area_damage(player, 40, 9.0, "electric")
+        _spawn_power_fx(player, GOODSHINA_YELLOW, 2.4)
+        _spawn_power_fx(player, Color(1.0, 0.97, 0.75), 1.3)
+
+## A jagged lightning bolt made of short glowing segments, with a flash of light.
+func _spawn_lightning(from: Vector3, to: Vector3, color: Color, segments: int = 7) -> void:
+    var scene := get_tree().current_scene
+    if scene == null:
+        return
+    var rng := RandomNumberGenerator.new()
+    rng.randomize()
+    var length := from.distance_to(to)
+    var jitter := clampf(length * 0.06, 0.12, 1.2)
+    var prev := from
+    for i in range(1, segments + 1):
+        var t := float(i) / float(segments)
+        var p := from.lerp(to, t)
+        if i < segments:
+            p += Vector3(rng.randf_range(-jitter, jitter), rng.randf_range(-jitter, jitter), rng.randf_range(-jitter, jitter))
+        _spawn_tracer(prev, p, color)
+        _spawn_tracer(prev, p, Color(1.0, 1.0, 0.85))
+        prev = p
+    var flash := OmniLight3D.new()
+    flash.light_color = color
+    flash.light_energy = 6.0
+    flash.omni_range = 9.0
+    scene.add_child(flash)
+    flash.global_position = to + Vector3.UP * 0.5
+    var tw := flash.create_tween()
+    tw.tween_property(flash, "light_energy", 0.0, 0.25)
+    tw.tween_callback(flash.queue_free)
 
 func _toggle_flight() -> void:
     _set_flying(not flying)

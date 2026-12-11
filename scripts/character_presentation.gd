@@ -48,7 +48,11 @@ const ACTION_CLIPS := {
     "hit": ["hurt", "hit"],
     "hurt": ["hurt", "hit"],
     "defeat": ["defeat", "death", "die"],
-    "victory": ["victory", "celebrate", "cheer"]
+    "victory": ["victory", "celebrate", "cheer"],
+    "electric_strike": ["electric_strike", "electric_surge", "power", "attack"],
+    "vanish": ["vanish", "power", "attack"],
+    "teleport": ["teleport", "dodge", "dash"],
+    "thunder_storm": ["thunder_storm", "star_nova", "power", "attack"]
 }
 # Ability names emitted by BQAbilitySystem mapped to actions.
 const ABILITY_ACTIONS := {
@@ -59,13 +63,16 @@ const ABILITY_ACTIONS := {
     "Enhanced Speed": "speed_burst",
     "Star Nova": "star_nova",
     "Flight ON": "takeoff",
-    "Yellow Electric Strike": "power",
+    "Yellow Electric Strike": "electric_strike",
+    "Disappearance": "vanish",
+    "Reappear": "vanish",
+    "Teleport": "teleport",
     "Tech Construct": "power",
     "Control": "power",
     "Fire": "fire",
     "Fire — miss": "fire",
     "Command Shockwave": "power",
-    "Thunder Storm": "power",
+    "Thunder Storm": "thunder_storm",
     "Nova Flare": "power",
     "Tech Overdrive": "power"
 }
@@ -321,3 +328,40 @@ func _material(color: Color, emissive: bool) -> StandardMaterial3D:
         material.emission = color
         material.emission_energy_multiplier = 1.8
     return material
+
+## Goodshina's Disappearance: her own model fades to a faint yellow shimmer so the player can still steer her;
+## other players and enemies cannot see or target her. Restores the original materials when she reappears.
+var _stealth_on := false
+func set_stealth(on: bool) -> void:
+    _stealth_on = on
+    var root: Node = imported_model if imported_model != null and is_instance_valid(imported_model) else visual_root
+    if root == null:
+        return
+    _apply_stealth(root, on)
+
+func is_stealthed() -> bool:
+    return _stealth_on
+
+func _apply_stealth(node: Node, on: bool) -> void:
+    if node is MeshInstance3D:
+        var mi := node as MeshInstance3D
+        if mi.mesh != null:
+            for i in mi.mesh.get_surface_count():
+                if on:
+                    var base := mi.get_active_material(i)
+                    var m: StandardMaterial3D
+                    if base is StandardMaterial3D:
+                        m = (base as StandardMaterial3D).duplicate() as StandardMaterial3D
+                    else:
+                        m = StandardMaterial3D.new()
+                    m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+                    m.albedo_color = Color(1.0, 0.92, 0.55, 0.18)
+                    m.emission_enabled = true
+                    m.emission = Color(1.0, 0.78, 0.08)
+                    m.emission_energy_multiplier = 0.35
+                    m.cull_mode = BaseMaterial3D.CULL_BACK
+                    mi.set_surface_override_material(i, m)
+                else:
+                    mi.set_surface_override_material(i, null)
+    for c in node.get_children():
+        _apply_stealth(c, on)

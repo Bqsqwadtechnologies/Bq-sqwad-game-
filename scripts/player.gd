@@ -200,6 +200,12 @@ func _physics_process(delta: float) -> void:
 func _trigger_dash() -> void:
 	if dash_cooldown_timer > 0.0 or defeated_state:
 		return
+	# Goodshina's dash is Teleportation: she blinks instead of rolling.
+	var abilities := get_node_or_null("AbilitySystem")
+	var system := get_node_or_null("CharacterSystem")
+	if abilities != null and system != null and String(system.get_active_character().get("id", "")) == "goodshina":
+		abilities.teleport_blink()  # it has its own 1.2 s recharge
+		return
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if input_vector.length_squared() > 0.01:
 		var cam_yaw := camera_yaw if camera_rig != null else rotation.y
@@ -274,3 +280,13 @@ func set_character_visibility(visible_state: bool) -> void:
 	var visual := get_node_or_null("CharacterVisual")
 	if visual != null:
 		visual.visible = visible_state
+
+## World direction the player is steering in (camera-relative), or zero when not moving.
+func get_move_direction() -> Vector3:
+	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if input_vector.length_squared() < 0.01:
+		return Vector3.ZERO
+	var cam_yaw := camera_yaw if camera_rig != null else rotation.y
+	var forward := -Vector3(sin(cam_yaw), 0.0, cos(cam_yaw))
+	var right := Vector3(cos(cam_yaw), 0.0, -sin(cam_yaw))
+	return (right * input_vector.x - forward * input_vector.y).normalized()
