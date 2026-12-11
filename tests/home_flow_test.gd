@@ -29,7 +29,7 @@ func _run() -> void:
 	_check(home.mission_image != null and home.mission_image.texture != null, "active mission shows a photo")
 	for i in 6:
 		home._on_mission_picked(i)
-		_check(home.mission_image.texture != null and home.mission_image.texture.resource_path.ends_with("mission_%d.jpg" % (i + 1)), "mission %d shows its own photo" % (i + 1))
+		_check(home.mission_image.texture != null and home.mission_image.texture.resource_path == home.MISSION_IMAGES[i], "mission %d shows its own photo" % (i + 1))
 	home._on_mission_picked(0)
 	_check(home.hero_photo.texture != null, "active hero card shows a photo")
 

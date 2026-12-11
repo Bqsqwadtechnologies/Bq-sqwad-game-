@@ -2,7 +2,8 @@ extends Control
 class_name BQHomePage
 
 ## Official BQ Sqwad Game Homepage & Mission Operations Center
-## Clean White & Sky-Blue Design System, Fully Scrollable, Dynamic Credits & Missions
+## Game hub: the BQ city background with picture tiles (Play Live, Career Mode, Characters, Training Ground,
+## Boss Raid, Leaderboard, Squad Up, Hero Store). Scrolls, and re-flows its tiles to fit any screen.
 
 const MAIN_SCENE_PATH := "res://scenes/main.tscn"
 const GAME_SETTINGS := preload("res://scripts/game_settings.gd")
@@ -10,7 +11,7 @@ const GAME_SETTINGS := preload("res://scripts/game_settings.gd")
 const MISSION_IMAGES := [
 	"res://assets/ui/missions/mission_1.jpg",
 	"res://assets/ui/missions/mission_2.jpg",
-	"res://assets/ui/missions/mission_3.jpg",
+	"res://assets/ui/missions/mission_hq.jpg",
 	"res://assets/ui/missions/mission_4.jpg",
 	"res://assets/ui/missions/mission_5.jpg",
 	"res://assets/ui/missions/mission_6.jpg"
@@ -100,6 +101,18 @@ var notice_timer := 0.0
 var selected_mission_index := 0
 var current_hero_id := "ziking"
 
+const HOME_BACKGROUND := "res://assets/ui/home/home_background.jpg"
+var big_grid: GridContainer
+var small_grid: GridContainer
+var tiles: Array[Control] = []
+var big_tiles: Array[Control] = []
+var logo_spacer: Control
+var live_modal: PanelContainer
+var leaderboard_modal: PanelContainer
+var leaderboard_label: Label
+var join_address: LineEdit
+var mission_title_tile: Label
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_apply_bold_theme()
@@ -140,23 +153,29 @@ func _connect_state_signals() -> void:
 			state.profile_changed.connect(_on_profile_changed)
 
 func _build_ui() -> void:
-	# 1. Clean, Crisp White Background
-	var bg := ColorRect.new()
-	bg.name = "WhiteBackground"
+	# 1. The BQ city background with the glass BQ logo
+	var bg := TextureRect.new()
+	bg.name = "HomeBackground"
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.96, 0.97, 0.99, 1.0) # Modern light neutral
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.texture = _load_texture(HOME_BACKGROUND)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
+	var shade := TextureRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var g := Gradient.new()
+	g.set_color(0, Color(0.02, 0.08, 0.22, 0.0))
+	g.set_color(1, Color(0.02, 0.06, 0.18, 0.55))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_from = Vector2(0.5, 0.2)
+	gt.fill_to = Vector2(0.5, 1.0)
+	shade.texture = gt
+	add_child(shade)
 
-	# 2. Subtle Soft Sky-Blue Top Accent Gradient Band
-	var top_accent := ColorRect.new()
-	top_accent.name = "TopSkyAccent"
-	top_accent.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_accent.offset_bottom = 120.0
-	top_accent.color = Color(0.91, 0.95, 1.0, 0.85)
-	top_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(top_accent)
-
-	# 3. Main Full-Screen ScrollContainer (Covering all spaces and scrollable)
+	# 2. Scrollable hub
 	scroll_container = ScrollContainer.new()
 	scroll_container.name = "MainScroll"
 	scroll_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -164,43 +183,434 @@ func _build_ui() -> void:
 	scroll_container.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	add_child(scroll_container)
 
-	# 4. Margin Container for generous breathing room
 	var margin := MarginContainer.new()
 	margin.name = "ScrollMargin"
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	margin.add_theme_constant_override("margin_left", 20)
-	margin.add_theme_constant_override("margin_right", 20)
-	margin.add_theme_constant_override("margin_top", 18)
-	margin.add_theme_constant_override("margin_bottom", 24)
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 28)
 	scroll_container.add_child(margin)
 
 	var main_vbox := VBoxContainer.new()
 	main_vbox.name = "ContentVBox"
 	main_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	main_vbox.add_theme_constant_override("separation", 16)
+	main_vbox.add_theme_constant_override("separation", 18)
 	margin.add_child(main_vbox)
 
-	# Top Navigation & Status Bar
 	_build_top_bar(main_vbox)
+	# Leaves the glass BQ logo in the background visible above the tiles.
+	logo_spacer = Control.new()
+	logo_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	main_vbox.add_child(logo_spacer)
+	_build_hub_tiles(main_vbox)
 
-	# Brand & Operations Banner
-	_build_banner_card(main_vbox)
-
-	# Active Mission Operations Section (Scrollable & Dynamic)
-	_build_mission_section(main_vbox)
-
-	# Hero & Character Roster Section (1 active character, More Characters teaser)
-	_build_character_section(main_vbox)
-
-	# Additional Actions & Settings Dock
-	_build_actions_dock(main_vbox)
-
-	# Modals & Overlays
 	_build_mission_modal()
 	_build_store_modal()
 	_build_character_modal()
+	_build_live_modal()
+	_build_leaderboard_modal()
 	_build_notice_banner()
+	resized.connect(_layout_hub)
+	_layout_hub.call_deferred()
+
+# -----------------------------------------------------------------------------
+# Hub tiles
+# -----------------------------------------------------------------------------
+func _build_hub_tiles(parent: VBoxContainer) -> void:
+	big_grid = GridContainer.new()
+	big_grid.name = "FeatureTiles"
+	big_grid.columns = 2
+	big_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	big_grid.add_theme_constant_override("h_separation", 18)
+	big_grid.add_theme_constant_override("v_separation", 18)
+	parent.add_child(big_grid)
+
+	var live := _make_tile("PLAY LIVE", "Free roam  •  Squad games over Wi-Fi", "res://assets/ui/home/tile_live.jpg", Color(0.15, 0.6, 1.0), _open_live_modal, true, "● LIVE")
+	big_grid.add_child(live)
+	var career := _make_tile("CAREER MODE", "Offline story missions", MISSION_IMAGES[0], Color(1.0, 0.75, 0.15), _open_mission_modal, true, "OFFLINE")
+	big_grid.add_child(career)
+	mission_image = career.get_meta("image")
+	mission_title_tile = career.get_meta("subtitle")
+	deploy_button = Button.new()
+	deploy_button.name = "DeployButton"
+	deploy_button.text = "▶  DEPLOY"
+	deploy_button.focus_mode = Control.FOCUS_NONE
+	deploy_button.custom_minimum_size = Vector2(150, 48)
+	deploy_button.add_theme_font_size_override("font_size", 18)
+	_style_button(deploy_button, Color(1.0, 0.72, 0.1), Color(0.05, 0.08, 0.2), 24)
+	deploy_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	deploy_button.offset_left = -176
+	deploy_button.offset_top = -72
+	deploy_button.offset_right = -22
+	deploy_button.offset_bottom = -22
+	deploy_button.pressed.connect(_on_deploy_pressed)
+	career.add_child(deploy_button)
+
+	small_grid = GridContainer.new()
+	small_grid.name = "MoreTiles"
+	small_grid.columns = 3
+	small_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	small_grid.add_theme_constant_override("h_separation", 18)
+	small_grid.add_theme_constant_override("v_separation", 18)
+	parent.add_child(small_grid)
+
+	var chars := _make_tile("CHARACTERS", "Choose your hero", "res://assets/ui/home/tile_characters.jpg", Color(1.0, 0.3, 0.7), _open_character_modal)
+	small_grid.add_child(chars)
+	# Active hero inset
+	var inset := PanelContainer.new()
+	inset.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var inset_style := StyleBoxFlat.new()
+	inset_style.bg_color = Color(0.03, 0.1, 0.28, 0.85)
+	inset_style.border_color = Color(1.0, 0.8, 0.25)
+	inset_style.set_border_width_all(2)
+	inset_style.set_corner_radius_all(12)
+	inset_style.set_content_margin_all(6)
+	inset.add_theme_stylebox_override("panel", inset_style)
+	inset.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	inset.offset_left = -150
+	inset.offset_top = 12
+	inset.offset_right = -12
+	inset.offset_bottom = 70
+	chars.add_child(inset)
+	var ih := HBoxContainer.new()
+	ih.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ih.add_theme_constant_override("separation", 8)
+	inset.add_child(ih)
+	hero_photo = TextureRect.new()
+	hero_photo.custom_minimum_size = Vector2(44, 44)
+	hero_photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hero_photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	hero_photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ih.add_child(hero_photo)
+	var iv := VBoxContainer.new()
+	iv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	iv.add_theme_constant_override("separation", 0)
+	ih.add_child(iv)
+	var act := Label.new()
+	act.text = "ACTIVE"
+	act.add_theme_font_size_override("font_size", 10)
+	act.add_theme_color_override("font_color", Color(1.0, 0.8, 0.3))
+	iv.add_child(act)
+	hero_name_label = Label.new()
+	hero_name_label.add_theme_font_size_override("font_size", 16)
+	hero_name_label.add_theme_color_override("font_color", Color.WHITE)
+	iv.add_child(hero_name_label)
+
+	small_grid.add_child(_make_tile("TRAINING GROUND", "Practise powers & weapons", "res://assets/ui/home/tile_training.jpg", Color(0.3, 0.95, 0.5), _on_practice_pressed))
+	small_grid.add_child(_make_tile("BOSS RAID", "Take on Overlord Vortex", "res://assets/ui/home/tile_boss.jpg", Color(1.0, 0.25, 0.25), _on_boss_raid_pressed))
+	small_grid.add_child(_make_tile("LEADERBOARD", "Your records & rankings", "res://assets/ui/home/tile_leaders.jpg", Color(1.0, 0.8, 0.2), _open_leaderboard_modal))
+	small_grid.add_child(_make_tile("SQUAD UP", "Play with friends", "res://assets/ui/home/tile_friends.jpg", Color(0.35, 0.75, 1.0), _open_live_modal))
+	small_grid.add_child(_make_tile("HERO STORE", "Gear, suits & credits", "res://assets/ui/home/tile_store.jpg", Color(0.55, 0.45, 1.0), _open_store_modal))
+
+const ROUNDED_SHADER := """
+shader_type canvas_item;
+uniform vec2 rect_size = vec2(400.0, 220.0);
+uniform float radius = 18.0;
+void fragment() {
+	vec2 p = UV * rect_size;
+	vec2 q = abs(p - rect_size * 0.5) - (rect_size * 0.5 - vec2(radius));
+	float d = length(max(q, 0.0)) - radius;
+	COLOR = texture(TEXTURE, UV);
+	COLOR.a *= clamp(0.5 - d, 0.0, 1.0);
+}
+"""
+var _rounded_shader: Shader
+
+func _make_tile(title: String, subtitle: String, image_path: String, accent: Color, action: Callable, big := false, badge := "") -> Button:
+	var tile := Button.new()
+	tile.name = "Tile_" + title.replace(" ", "_")
+	tile.focus_mode = Control.FOCUS_NONE
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tile.clip_contents = true
+	var empty := StyleBoxEmpty.new()
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+		tile.add_theme_stylebox_override(st, empty)
+
+	if _rounded_shader == null:
+		_rounded_shader = Shader.new()
+		_rounded_shader.code = ROUNDED_SHADER
+	var img := TextureRect.new()
+	img.name = "Picture"
+	img.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	img.texture = _load_texture(image_path)
+	img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = _rounded_shader
+	img.material = mat
+	tile.add_child(img)
+
+	# Dark fade at the bottom-left so the title always reads
+	var fade := TextureRect.new()
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gr := Gradient.new()
+	gr.set_color(0, Color(0.01, 0.05, 0.18, 0.0))
+	gr.set_color(1, Color(0.01, 0.04, 0.16, 0.92))
+	var gtex := GradientTexture2D.new()
+	gtex.gradient = gr
+	gtex.fill_from = Vector2(0.5, 0.25)
+	gtex.fill_to = Vector2(0.3, 1.0)
+	fade.texture = gtex
+	fade.material = mat
+	tile.add_child(fade)
+
+	var frame := Panel.new()
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fs := StyleBoxFlat.new()
+	fs.draw_center = false
+	fs.border_color = Color(1.0, 0.78, 0.25, 0.95)
+	fs.set_border_width_all(3)
+	fs.set_corner_radius_all(18)
+	fs.shadow_color = Color(accent.r, accent.g, accent.b, 0.35)
+	fs.shadow_size = 6
+	frame.add_theme_stylebox_override("panel", fs)
+	tile.add_child(frame)
+
+	var text_box := VBoxContainer.new()
+	text_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text_box.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	text_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	text_box.offset_left = 22
+	text_box.offset_bottom = -18
+	text_box.add_theme_constant_override("separation", 0)
+	tile.add_child(text_box)
+	var t := Label.new()
+	t.name = "Title"
+	t.text = title
+	t.add_theme_font_size_override("font_size", 40 if big else 26)
+	t.add_theme_color_override("font_color", Color.WHITE)
+	t.add_theme_color_override("font_outline_color", Color(0.02, 0.08, 0.3))
+	t.add_theme_constant_override("outline_size", 8)
+	t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
+	text_box.add_child(t)
+	var accent_bar := ColorRect.new()
+	accent_bar.custom_minimum_size = Vector2(70 if big else 50, 4)
+	accent_bar.color = accent
+	accent_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	accent_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	text_box.add_child(accent_bar)
+	var sub := Label.new()
+	sub.name = "Subtitle"
+	sub.text = subtitle
+	sub.add_theme_font_size_override("font_size", 16 if big else 13)
+	sub.add_theme_color_override("font_color", Color(0.85, 0.92, 1.0))
+	sub.add_theme_color_override("font_outline_color", Color(0.02, 0.08, 0.3))
+	sub.add_theme_constant_override("outline_size", 4)
+	text_box.add_child(sub)
+
+	if not big:
+		var arrow := Label.new()
+		arrow.text = "›"
+		arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		arrow.add_theme_font_size_override("font_size", 30)
+		arrow.add_theme_color_override("font_color", Color.WHITE)
+		var ast := StyleBoxFlat.new()
+		ast.bg_color = Color(0.1, 0.45, 1.0, 0.95)
+		ast.border_color = Color(0.85, 0.95, 1.0)
+		ast.set_border_width_all(2)
+		ast.set_corner_radius_all(22)
+		arrow.add_theme_stylebox_override("normal", ast)
+		arrow.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		arrow.offset_left = -62
+		arrow.offset_top = -62
+		arrow.offset_right = -18
+		arrow.offset_bottom = -18
+		arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(arrow)
+
+	if not badge.is_empty():
+		var b := Label.new()
+		b.text = "  %s  " % badge
+		b.add_theme_font_size_override("font_size", 14)
+		b.add_theme_color_override("font_color", Color.WHITE)
+		var bst := StyleBoxFlat.new()
+		bst.bg_color = Color(0.9, 0.1, 0.15) if badge.contains("LIVE") else Color(0.1, 0.35, 0.8)
+		bst.set_corner_radius_all(12)
+		bst.set_content_margin_all(4)
+		b.add_theme_stylebox_override("normal", bst)
+		b.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		b.position = Vector2(16, 14)
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(b)
+
+	tile.set_meta("image", img)
+	tile.set_meta("subtitle", sub)
+	tile.set_meta("material", mat)
+	tile.pressed.connect(func():
+		var tw := tile.create_tween()
+		tile.pivot_offset = tile.size * 0.5
+		tw.tween_property(tile, "scale", Vector2(0.96, 0.96), 0.06)
+		tw.tween_property(tile, "scale", Vector2.ONE, 0.1)
+		action.call()
+	)
+	tile.resized.connect(func(): mat.set_shader_parameter("rect_size", tile.size))
+	tiles.append(tile)
+	if big:
+		big_tiles.append(tile)
+	return tile
+
+## Fits the tiles to the screen: two big tiles and three small ones per row on wide screens, fewer on narrow ones.
+func _layout_hub() -> void:
+	if big_grid == null:
+		return
+	var w := maxf(320.0, size.x - 48.0)
+	big_grid.columns = 2 if w >= 820.0 else 1
+	small_grid.columns = 3 if w >= 820.0 else (2 if w >= 520.0 else 1)
+	var big_w := (w - 18.0 * (big_grid.columns - 1)) / big_grid.columns
+	var small_w := (w - 18.0 * (small_grid.columns - 1)) / small_grid.columns
+	for t in tiles:
+		if t in big_tiles:
+			t.custom_minimum_size = Vector2(0, clampf(big_w * 0.46, 200.0, 380.0))
+		else:
+			t.custom_minimum_size = Vector2(0, clampf(small_w * 0.5, 150.0, 260.0))
+	if logo_spacer != null:
+		logo_spacer.custom_minimum_size = Vector2(0, clampf(size.y * 0.30, 80.0, 300.0))
+
+func _on_boss_raid_pressed() -> void:
+	_on_mission_picked(1)
+	_on_deploy_pressed()
+
+# -----------------------------------------------------------------------------
+# Play Live / Squad Up and Leaderboard windows
+# -----------------------------------------------------------------------------
+func _make_modal(modal_name: String, title: String, min_size: Vector2) -> Array:
+	var modal := PanelContainer.new()
+	modal.name = modal_name
+	modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	modal.visible = false
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.02, 0.05, 0.12, 0.7)
+	modal.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	modal.add_child(center)
+	var dialog := PanelContainer.new()
+	var ds := StyleBoxFlat.new()
+	ds.bg_color = Color(0.03, 0.1, 0.26, 0.97)
+	ds.border_color = Color(1.0, 0.78, 0.25)
+	ds.set_border_width_all(3)
+	ds.set_corner_radius_all(20)
+	ds.set_content_margin_all(26)
+	dialog.add_theme_stylebox_override("panel", ds)
+	dialog.custom_minimum_size = min_size
+	center.add_child(dialog)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 14)
+	dialog.add_child(vbox)
+	var head := HBoxContainer.new()
+	vbox.add_child(head)
+	var tl := Label.new()
+	tl.text = title
+	tl.add_theme_font_size_override("font_size", 26)
+	tl.add_theme_color_override("font_color", Color.WHITE)
+	head.add_child(tl)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(sp)
+	var close := Button.new()
+	close.text = "✕"
+	close.custom_minimum_size = Vector2(44, 44)
+	_style_button(close, Color(0.1, 0.25, 0.55), Color.WHITE, 22)
+	close.pressed.connect(func(): modal.visible = false)
+	head.add_child(close)
+	add_child(modal)
+	return [modal, vbox]
+
+func _modal_button(parent: Control, text: String, color: Color, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, 56)
+	b.add_theme_font_size_override("font_size", 18)
+	b.focus_mode = Control.FOCUS_NONE
+	_style_button(b, color, Color.WHITE, 14)
+	b.pressed.connect(cb)
+	parent.add_child(b)
+	return b
+
+func _build_live_modal() -> void:
+	var r := _make_modal("LiveModal", "PLAY LIVE  •  SQUAD UP", Vector2(620, 0))
+	live_modal = r[0]
+	var vb: VBoxContainer = r[1]
+	var info := Label.new()
+	info.text = "Jump into Landly City now, or play together with friends on the same Wi-Fi."
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.add_theme_color_override("font_color", Color(0.8, 0.88, 1.0))
+	vb.add_child(info)
+	_modal_button(vb, "▶  FREE ROAM (QUICK PLAY)", Color(0.1, 0.5, 1.0), _on_practice_pressed)
+	_modal_button(vb, "HOST A SQUAD GAME", Color(0.95, 0.6, 0.1), _on_host_pressed)
+	var jh := HBoxContainer.new()
+	jh.add_theme_constant_override("separation", 10)
+	vb.add_child(jh)
+	join_address = LineEdit.new()
+	join_address.placeholder_text = "Friend's address (e.g. 192.168.1.20)"
+	join_address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	join_address.custom_minimum_size = Vector2(0, 56)
+	jh.add_child(join_address)
+	var jb := _modal_button(jh, "JOIN", Color(0.15, 0.7, 0.4), _on_join_pressed)
+	jb.custom_minimum_size = Vector2(130, 56)
+
+func _open_live_modal() -> void:
+	_play_ui_sound(560.0)
+	live_modal.visible = true
+
+func _on_host_pressed() -> void:
+	var mm := get_node_or_null("/root/BQMultiplayerManager")
+	if mm != null and mm.has_method("host"):
+		var err: int = mm.host()
+		if err != OK:
+			_show_notice("COULD NOT HOST (ERROR %d)" % err)
+			return
+		var ip := ""
+		for a in IP.get_local_addresses():
+			if a.begins_with("192.168.") or a.begins_with("10.") or a.begins_with("172."):
+				ip = a
+				break
+		_show_notice("HOSTING ON %s" % (ip if not ip.is_empty() else "THIS DEVICE"))
+	_on_practice_pressed()
+
+func _on_join_pressed() -> void:
+	var addr := join_address.text.strip_edges()
+	if addr.is_empty():
+		_show_notice("TYPE YOUR FRIEND'S ADDRESS FIRST")
+		return
+	var mm := get_node_or_null("/root/BQMultiplayerManager")
+	if mm != null and mm.has_method("join"):
+		var err: int = mm.join(addr)
+		if err != OK:
+			_show_notice("COULD NOT JOIN %s" % addr)
+			return
+	_show_notice("JOINING %s..." % addr)
+	_on_practice_pressed()
+
+func _build_leaderboard_modal() -> void:
+	var r := _make_modal("LeaderboardModal", "LEADERBOARD  •  YOUR RECORDS", Vector2(620, 0))
+	leaderboard_modal = r[0]
+	leaderboard_label = Label.new()
+	leaderboard_label.add_theme_font_size_override("font_size", 20)
+	leaderboard_label.add_theme_color_override("font_color", Color.WHITE)
+	(r[1] as VBoxContainer).add_child(leaderboard_label)
+
+func _open_leaderboard_modal() -> void:
+	_play_ui_sound(620.0)
+	var st := get_node_or_null("/root/BQGameState")
+	var lines := []
+	if st != null:
+		lines.append("LEVEL            %d" % int(st.progression_level))
+		lines.append("MISSIONS DONE    %d" % int(st.missions_completed))
+		lines.append("ENEMIES DEFEATED %d" % int(st.enemies_defeated))
+		lines.append("DAMAGE DEALT     %d" % int(st.damage_dealt))
+		lines.append("BQ CREDITS       %d" % int(st.credits))
+		lines.append("TIME PLAYED      %d min" % int(st.play_time_seconds / 60.0))
+	leaderboard_label.text = "\n".join(lines)
+	leaderboard_modal.visible = true
 
 # -----------------------------------------------------------------------------
 # Top Bar: Profile, Real BQ Credits, Energy, Settings
@@ -979,6 +1389,8 @@ func _update_mission_display() -> void:
 		mission_image.texture = _load_texture(MISSION_IMAGES[idx])
 	if is_instance_valid(mission_title_label):
 		mission_title_label.text = String(m.get("title", ""))
+	if is_instance_valid(mission_title_tile):
+		mission_title_tile.text = "Mission %d  •  %s" % [selected_mission_index + 1, String(m.get("title", ""))]
 	if is_instance_valid(mission_sector_label):
 		mission_sector_label.text = "SECTOR: %s" % String(m.get("sector", ""))
 	if is_instance_valid(mission_desc_label):
@@ -1013,7 +1425,7 @@ func _start_game() -> void:
 		push_error("Could not load mission scene: %s (error %d)" % [MAIN_SCENE_PATH, err])
 		if is_instance_valid(deploy_button):
 			deploy_button.disabled = false
-			deploy_button.text = "DEPLOY MISSION"
+			deploy_button.text = "▶  DEPLOY"
 		_show_notice("MISSION FAILED TO LOAD")
 
 func _on_practice_pressed() -> void:
