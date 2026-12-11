@@ -7,6 +7,18 @@ class_name BQHomePage
 const MAIN_SCENE_PATH := "res://scenes/main.tscn"
 const GAME_SETTINGS := preload("res://scripts/game_settings.gd")
 
+const MISSION_IMAGES := [
+	"res://assets/ui/missions/mission_1.jpg",
+	"res://assets/ui/missions/mission_2.jpg",
+	"res://assets/ui/missions/mission_3.jpg",
+	"res://assets/ui/missions/mission_4.jpg",
+	"res://assets/ui/missions/mission_5.jpg",
+	"res://assets/ui/missions/mission_6.jpg"
+]
+
+## Heroes the player can deploy with right now. Others show as "coming soon".
+const PLAYABLE_HEROES := ["ziking", "ep"]
+
 const MISSIONS := [
 	{
 		"index": 0,
@@ -72,6 +84,14 @@ var mission_desc_label: Label
 var mission_reward_label: Label
 
 var deploy_button: Button
+var mission_image: TextureRect
+var hero_photo: TextureRect
+var hero_name_label: Label
+var hero_role_label: Label
+var hero_power_label: Label
+var hero_stats_label: Label
+var character_modal: PanelContainer
+var character_grid: GridContainer
 var mission_modal: PanelContainer
 var store_modal: PanelContainer
 var notice_label: Label
@@ -82,6 +102,7 @@ var current_hero_id := "ziking"
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_apply_bold_theme()
 	_sync_state()
 	_build_ui()
 	_refresh_all()
@@ -92,6 +113,15 @@ func _process(delta: float) -> void:
 		notice_timer -= delta
 		if notice_timer <= 0.0 and is_instance_valid(notice_label):
 			notice_label.visible = false
+
+## Makes every label and button on the homepage bold.
+func _apply_bold_theme() -> void:
+	var bold := FontVariation.new()
+	bold.base_font = ThemeDB.fallback_font
+	bold.variation_embolden = 0.85
+	var t := Theme.new()
+	t.default_font = bold
+	theme = t
 
 func _sync_state() -> void:
 	if has_node("/root/BQGameState"):
@@ -169,6 +199,7 @@ func _build_ui() -> void:
 	# Modals & Overlays
 	_build_mission_modal()
 	_build_store_modal()
+	_build_character_modal()
 	_build_notice_banner()
 
 # -----------------------------------------------------------------------------
@@ -337,6 +368,16 @@ func _build_mission_section(parent: VBoxContainer) -> void:
 	status_pill.add_theme_color_override("font_color", Color(0.10, 0.65, 0.35))
 	header_hbox.add_child(status_pill)
 
+	# Mission photo
+	mission_image = TextureRect.new()
+	mission_image.name = "MissionImage"
+	mission_image.custom_minimum_size = Vector2(0, 230)
+	mission_image.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mission_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mission_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	mission_image.clip_contents = true
+	vbox.add_child(mission_image)
+
 	# Mission Title & Sector
 	mission_title_label = Label.new()
 	mission_title_label.text = "Signal in Landly City"
@@ -414,46 +455,55 @@ func _build_character_section(parent: VBoxContainer) -> void:
 	cards_hbox.add_theme_constant_override("separation", 14)
 	parent.add_child(cards_hbox)
 
-	# Card 1: Active Hero (Ziking)
+	# Card 1: Active hero with photo
 	var hero_card := _create_white_card(18, 18, 14)
 	hero_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cards_hbox.add_child(hero_card)
 
+	var h_row := HBoxContainer.new()
+	h_row.add_theme_constant_override("separation", 14)
+	hero_card.add_child(h_row)
+
+	hero_photo = TextureRect.new()
+	hero_photo.custom_minimum_size = Vector2(96, 150)
+	hero_photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hero_photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	hero_photo.clip_contents = true
+	h_row.add_child(hero_photo)
+
 	var h_vbox := VBoxContainer.new()
+	h_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h_vbox.add_theme_constant_override("separation", 8)
-	hero_card.add_child(h_vbox)
+	h_row.add_child(h_vbox)
 
 	var h_tag := Label.new()
-	h_tag.text = "ACTIVE CHARACTER  •  1 CHARACTER IN USE"
+	h_tag.text = "ACTIVE CHARACTER  •  READY TO DEPLOY"
 	h_tag.add_theme_font_size_override("font_size", 10)
 	h_tag.add_theme_color_override("font_color", Color(0.10, 0.65, 0.35))
 	h_vbox.add_child(h_tag)
 
-	var h_name := Label.new()
-	h_name.text = "Ziking"
-	h_name.add_theme_font_size_override("font_size", 18)
-	h_name.add_theme_color_override("font_color", Color(0.08, 0.12, 0.18))
-	h_vbox.add_child(h_name)
+	hero_name_label = Label.new()
+	hero_name_label.add_theme_font_size_override("font_size", 20)
+	hero_name_label.add_theme_color_override("font_color", Color(0.08, 0.12, 0.18))
+	h_vbox.add_child(hero_name_label)
 
-	var h_role := Label.new()
-	h_role.text = "Squad Leader  •  Tactical Mind"
-	h_role.add_theme_font_size_override("font_size", 12)
-	h_role.add_theme_color_override("font_color", Color(0.40, 0.46, 0.55))
-	h_vbox.add_child(h_role)
+	hero_role_label = Label.new()
+	hero_role_label.add_theme_font_size_override("font_size", 12)
+	hero_role_label.add_theme_color_override("font_color", Color(0.40, 0.46, 0.55))
+	h_vbox.add_child(hero_role_label)
 
-	var h_power := Label.new()
-	h_power.text = "Kinetic Guard & Command Field"
-	h_power.add_theme_font_size_override("font_size", 12)
-	h_power.add_theme_color_override("font_color", Color(0.12, 0.55, 0.95))
-	h_vbox.add_child(h_power)
+	hero_power_label = Label.new()
+	hero_power_label.add_theme_font_size_override("font_size", 12)
+	hero_power_label.add_theme_color_override("font_color", Color(0.12, 0.55, 0.95))
+	hero_power_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	h_vbox.add_child(hero_power_label)
 
-	var h_stats := Label.new()
-	h_stats.text = "HP 120   SPD 7.0   PWR 40"
-	h_stats.add_theme_font_size_override("font_size", 11)
-	h_stats.add_theme_color_override("font_color", Color(0.28, 0.34, 0.42))
-	h_vbox.add_child(h_stats)
+	hero_stats_label = Label.new()
+	hero_stats_label.add_theme_font_size_override("font_size", 11)
+	hero_stats_label.add_theme_color_override("font_color", Color(0.28, 0.34, 0.42))
+	h_vbox.add_child(hero_stats_label)
 
-	# Card 2: Strictly "More Characters" (No naming individual characters!)
+	# Card 2: Character select (unlocked)
 	var more_card := _create_white_card(18, 18, 14)
 	more_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cards_hbox.add_child(more_card)
@@ -463,30 +513,201 @@ func _build_character_section(parent: VBoxContainer) -> void:
 	more_card.add_child(m_vbox)
 
 	var m_tag := Label.new()
-	m_tag.text = "CHARACTER STORE  •  LOCKED"
+	m_tag.text = "CHARACTER SELECT  •  UNLOCKED"
 	m_tag.add_theme_font_size_override("font_size", 10)
-	m_tag.add_theme_color_override("font_color", Color(0.55, 0.40, 0.10))
+	m_tag.add_theme_color_override("font_color", Color(0.10, 0.65, 0.35))
 	m_vbox.add_child(m_tag)
 
 	var m_title := Label.new()
-	m_title.text = "More Characters"
-	m_title.add_theme_font_size_override("font_size", 18)
+	m_title.text = "Choose Your Hero"
+	m_title.add_theme_font_size_override("font_size", 20)
 	m_title.add_theme_color_override("font_color", Color(0.08, 0.12, 0.18))
 	m_vbox.add_child(m_title)
 
 	var m_desc := Label.new()
-	m_desc.text = "Unlock additional characters in the character store. Pricing and characters will be configured in upcoming updates."
+	m_desc.text = "Switch between the BQ Sqwad heroes who are ready for missions. More heroes join as they are finished."
 	m_desc.add_theme_font_size_override("font_size", 12)
 	m_desc.add_theme_color_override("font_color", Color(0.40, 0.46, 0.55))
 	m_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	m_vbox.add_child(m_desc)
 
 	var m_btn := Button.new()
-	m_btn.text = "CHARACTER STORE"
-	m_btn.custom_minimum_size = Vector2(0, 36)
-	_style_button(m_btn, Color(0.95, 0.96, 0.98), Color(0.35, 0.40, 0.48), 8, true)
-	m_btn.pressed.connect(_open_store_modal)
+	m_btn.name = "CharacterSelectButton"
+	m_btn.text = "SELECT CHARACTER"
+	m_btn.custom_minimum_size = Vector2(0, 44)
+	_style_button(m_btn, Color(0.12, 0.55, 0.95), Color.WHITE, 8)
+	m_btn.pressed.connect(_open_character_modal)
 	m_vbox.add_child(m_btn)
+
+# -----------------------------------------------------------------------------
+# Character Select Modal
+# -----------------------------------------------------------------------------
+func _build_character_modal() -> void:
+	character_modal = PanelContainer.new()
+	character_modal.name = "CharacterModal"
+	character_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	character_modal.visible = false
+
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.05, 0.08, 0.12, 0.60)
+	character_modal.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	character_modal.add_child(center)
+
+	var dialog := _create_white_card(24, 24, 20)
+	dialog.custom_minimum_size = Vector2(1000, 560)
+	center.add_child(dialog)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 14)
+	dialog.add_child(vbox)
+
+	var dh_box := HBoxContainer.new()
+	vbox.add_child(dh_box)
+
+	var dh_title := Label.new()
+	dh_title.text = "SELECT CHARACTER"
+	dh_title.add_theme_font_size_override("font_size", 18)
+	dh_title.add_theme_color_override("font_color", Color(0.08, 0.12, 0.18))
+	dh_box.add_child(dh_title)
+
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dh_box.add_child(sp)
+
+	var close_btn := Button.new()
+	close_btn.text = "✕"
+	close_btn.custom_minimum_size = Vector2(32, 32)
+	_style_button(close_btn, Color(0.95, 0.96, 0.98), Color(0.35, 0.40, 0.48), 6)
+	close_btn.pressed.connect(func(): character_modal.visible = false)
+	dh_box.add_child(close_btn)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vbox.add_child(scroll)
+
+	character_grid = GridContainer.new()
+	character_grid.columns = 5
+	character_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	character_grid.add_theme_constant_override("h_separation", 12)
+	character_grid.add_theme_constant_override("v_separation", 12)
+	scroll.add_child(character_grid)
+
+	add_child(character_modal)
+	_rebuild_character_grid()
+
+func _rebuild_character_grid() -> void:
+	if not is_instance_valid(character_grid):
+		return
+	for child in character_grid.get_children():
+		child.queue_free()
+	for hero in BQCharacterSystem.ROSTER:
+		var id := String(hero.get("id", ""))
+		var playable := id in PLAYABLE_HEROES
+		var active := id == current_hero_id
+
+		var card := _create_white_card(10, 10, 12)
+		card.custom_minimum_size = Vector2(178, 0)
+		character_grid.add_child(card)
+
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 6)
+		card.add_child(cv)
+
+		var photo := TextureRect.new()
+		photo.custom_minimum_size = Vector2(0, 230)
+		photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		photo.clip_contents = true
+		photo.texture = _load_texture(_hero_photo_path(hero))
+		if not playable:
+			photo.modulate = Color(1, 1, 1, 0.45)
+		cv.add_child(photo)
+
+		var nm := Label.new()
+		nm.text = String(hero.get("codename", id))
+		nm.add_theme_font_size_override("font_size", 16)
+		nm.add_theme_color_override("font_color", Color(0.08, 0.12, 0.18))
+		cv.add_child(nm)
+
+		var rl := Label.new()
+		rl.text = String(hero.get("role", ""))
+		rl.add_theme_font_size_override("font_size", 11)
+		rl.add_theme_color_override("font_color", Color(0.40, 0.46, 0.55))
+		cv.add_child(rl)
+
+		var btn := Button.new()
+		btn.name = "Select_" + id
+		btn.custom_minimum_size = Vector2(0, 36)
+		if active:
+			btn.text = "SELECTED"
+			btn.disabled = true
+			_style_button(btn, Color(0.10, 0.65, 0.35), Color.WHITE, 8)
+			btn.add_theme_color_override("font_disabled_color", Color.WHITE)
+			btn.add_theme_stylebox_override("disabled", btn.get_theme_stylebox("normal"))
+		elif playable:
+			btn.text = "SELECT"
+			_style_button(btn, Color(0.12, 0.55, 0.95), Color.WHITE, 8)
+			btn.pressed.connect(_on_hero_picked.bind(id))
+		else:
+			btn.text = "COMING SOON"
+			btn.disabled = true
+			_style_button(btn, Color(0.93, 0.94, 0.96), Color(0.55, 0.58, 0.64), 8)
+			btn.add_theme_color_override("font_disabled_color", Color(0.55, 0.58, 0.64))
+			btn.add_theme_stylebox_override("disabled", btn.get_theme_stylebox("normal"))
+		cv.add_child(btn)
+
+func _open_character_modal() -> void:
+	_play_ui_sound(600.0)
+	_rebuild_character_grid()
+	if is_instance_valid(character_modal):
+		character_modal.visible = true
+
+func _on_hero_picked(id: String) -> void:
+	_play_ui_sound(760.0)
+	current_hero_id = id
+	if has_node("/root/BQGameState"):
+		var state := get_node("/root/BQGameState")
+		if state.has_method("set_active_character"):
+			state.set_active_character(id)
+		if state.has_method("save_profile"):
+			state.save_profile()
+	_update_hero_card()
+	_rebuild_character_grid()
+	if is_instance_valid(character_modal):
+		character_modal.visible = false
+	_show_notice("%s SELECTED" % _get_hero(id).get("codename", id).to_upper())
+
+func _get_hero(id: String) -> Dictionary:
+	for hero in BQCharacterSystem.ROSTER:
+		if String(hero.get("id", "")) == id:
+			return hero
+	return BQCharacterSystem.ROSTER[0]
+
+func _hero_photo_path(hero: Dictionary) -> String:
+	return String(hero.get("portrait", hero.get("reference_image", "")))
+
+func _update_hero_card() -> void:
+	var hero := _get_hero(current_hero_id)
+	if is_instance_valid(hero_photo):
+		hero_photo.texture = _load_texture(_hero_photo_path(hero))
+	if is_instance_valid(hero_name_label):
+		hero_name_label.text = String(hero.get("codename", ""))
+	if is_instance_valid(hero_role_label):
+		hero_role_label.text = String(hero.get("role", ""))
+	if is_instance_valid(hero_power_label):
+		hero_power_label.text = ", ".join(PackedStringArray(hero.get("abilities", [])))
+	if is_instance_valid(hero_stats_label):
+		hero_stats_label.text = "HP %d   SPD %.1f   PWR %d" % [int(hero.get("health", 100)), float(hero.get("speed", 7.0)), int(hero.get("power", 30))]
+
+func _load_texture(path: String) -> Texture2D:
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
 
 # -----------------------------------------------------------------------------
 # Bottom Actions Dock
@@ -538,7 +759,7 @@ func _build_mission_modal() -> void:
 	mission_modal.add_child(center_wrap)
 
 	var dialog := _create_white_card(24, 24, 20)
-	dialog.custom_minimum_size = Vector2(620, 520)
+	dialog.custom_minimum_size = Vector2(760, 560)
 	center_wrap.add_child(dialog)
 
 	var dialog_vbox := VBoxContainer.new()
@@ -582,9 +803,22 @@ func _build_mission_modal() -> void:
 		item_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		missions_vbox.add_child(item_card)
 
+		var item_row := HBoxContainer.new()
+		item_row.add_theme_constant_override("separation", 12)
+		item_card.add_child(item_row)
+
+		var thumb := TextureRect.new()
+		thumb.custom_minimum_size = Vector2(150, 84)
+		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		thumb.clip_contents = true
+		thumb.texture = _load_texture(MISSION_IMAGES[i] if i < MISSION_IMAGES.size() else "")
+		item_row.add_child(thumb)
+
 		var ivbox := VBoxContainer.new()
+		ivbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ivbox.add_theme_constant_override("separation", 4)
-		item_card.add_child(ivbox)
+		item_row.add_child(ivbox)
 
 		var m_header := HBoxContainer.new()
 		ivbox.add_child(m_header)
@@ -668,17 +902,19 @@ func _build_store_modal() -> void:
 	dh_box.add_child(close_btn)
 
 	var info := Label.new()
-	info.text = "You earn BQ Credits by completing missions and defeating enemies in Landly City.\n\nCharacter Store pricing and unlocking will be configured in upcoming updates."
+	info.text = "You earn BQ Credits by completing missions and defeating enemies in Landly City.\n\nCharacter select is unlocked: Ziking and EP are ready to deploy. More heroes join as they are finished."
 	info.add_theme_font_size_override("font_size", 13)
 	info.add_theme_color_override("font_color", Color(0.28, 0.34, 0.42))
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(info)
 
 	var ok_btn := Button.new()
-	ok_btn.text = "CONFIRM"
+	ok_btn.text = "SELECT CHARACTER"
 	ok_btn.custom_minimum_size = Vector2(0, 42)
 	_style_button(ok_btn, Color(0.12, 0.55, 0.95), Color.WHITE, 8)
-	ok_btn.pressed.connect(func(): store_modal.visible = false)
+	ok_btn.pressed.connect(func():
+		store_modal.visible = false
+		_open_character_modal())
 	vbox.add_child(ok_btn)
 
 	add_child(store_modal)
@@ -700,7 +936,7 @@ func _build_notice_banner() -> void:
 	var nb_style := StyleBoxFlat.new()
 	nb_style.bg_color = Color(0.10, 0.15, 0.22, 0.92)
 	nb_style.set_corner_radius_all(10)
-	notice_label.add_theme_stylebox_override("panel", nb_style)
+	notice_label.add_theme_stylebox_override("normal", nb_style)
 	notice_label.visible = false
 	add_child(notice_label)
 
@@ -710,6 +946,7 @@ func _build_notice_banner() -> void:
 func _refresh_all() -> void:
 	_update_credits_and_profile()
 	_update_mission_display()
+	_update_hero_card()
 
 func _update_credits_and_profile() -> void:
 	var credits := 0
@@ -737,6 +974,9 @@ func _update_mission_display() -> void:
 	var m: Dictionary = MISSIONS[clampi(selected_mission_index, 0, MISSIONS.size() - 1)]
 	if is_instance_valid(mission_tag_label):
 		mission_tag_label.text = "ACTIVE MISSION  •  MISSION %d OF 6" % (selected_mission_index + 1)
+	if is_instance_valid(mission_image):
+		var idx := clampi(selected_mission_index, 0, MISSION_IMAGES.size() - 1)
+		mission_image.texture = _load_texture(MISSION_IMAGES[idx])
 	if is_instance_valid(mission_title_label):
 		mission_title_label.text = String(m.get("title", ""))
 	if is_instance_valid(mission_sector_label):
@@ -754,11 +994,35 @@ func _on_deploy_pressed() -> void:
 	if has_node("/root/BQGameState"):
 		var state := get_node("/root/BQGameState")
 		state.set("selected_mission_index", selected_mission_index)
-	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
+		if state.has_method("set_active_character"):
+			state.set_active_character(current_hero_id)
+		if state.has_method("save_profile"):
+			state.save_profile()
+	_start_game()
+
+## Loads the city level. Shows a loading card first so the button visibly responds on phones.
+func _start_game() -> void:
+	if is_instance_valid(deploy_button):
+		deploy_button.disabled = true
+		deploy_button.text = "DEPLOYING..."
+	_show_notice("LOADING LANDLY CITY...")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var err := get_tree().change_scene_to_file(MAIN_SCENE_PATH)
+	if err != OK:
+		push_error("Could not load mission scene: %s (error %d)" % [MAIN_SCENE_PATH, err])
+		if is_instance_valid(deploy_button):
+			deploy_button.disabled = false
+			deploy_button.text = "DEPLOY MISSION"
+		_show_notice("MISSION FAILED TO LOAD")
 
 func _on_practice_pressed() -> void:
 	_play_ui_sound(640.0)
-	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
+	if has_node("/root/BQGameState"):
+		var state := get_node("/root/BQGameState")
+		if state.has_method("set_active_character"):
+			state.set_active_character(current_hero_id)
+	_start_game()
 
 func _on_mission_picked(index: int) -> void:
 	_play_ui_sound(720.0)

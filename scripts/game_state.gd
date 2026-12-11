@@ -26,6 +26,7 @@ var _dirty := false
 var _hud_label: Label
 var _notice_label: Label
 var _notice_timer := 0.0
+var _scene_id := 0
 
 func _ready() -> void:
     load_profile()
@@ -33,6 +34,7 @@ func _ready() -> void:
     call_deferred("_create_profile_hud")
 
 func _process(delta: float) -> void:
+    _watch_scene_change()
     play_time_seconds += delta
     _save_timer += delta
     if _notice_timer > 0.0:
@@ -58,9 +60,23 @@ func _connect_runtime_systems() -> void:
         if not progression.reward_unlocked.is_connected(_on_reward_unlocked): progression.reward_unlocked.connect(_on_reward_unlocked)
         progression.progression_changed.emit(progression.level, progression.xp, progression.get_xp_to_next_level())
 
+## Re-links mission/XP systems and the in-game HUD every time a new scene loads
+## (before, this only ran once at start-up, on the homepage).
+func _watch_scene_change() -> void:
+    var scene := get_tree().current_scene
+    if scene == null: return
+    var id := scene.get_instance_id()
+    if id == _scene_id: return
+    _scene_id = id
+    call_deferred("_connect_runtime_systems")
+    call_deferred("_create_profile_hud")
+
 func _create_profile_hud() -> void:
     var scene := get_tree().current_scene
     if scene == null: return
+    _scene_id = scene.get_instance_id()
+    # The homepage has its own credits/level bar, so the in-game HUD stays off there.
+    if scene is BQHomePage or scene.get_node_or_null("ProfileHUD") != null: return
     var layer := CanvasLayer.new()
     layer.name = "ProfileHUD"
     scene.add_child(layer)
@@ -80,9 +96,9 @@ func _create_profile_hud() -> void:
     _notice_label.add_theme_font_size_override("font_size",17)
     _notice_label.visible = false
     layer.add_child(_notice_label)
-    credits_changed.connect(_refresh_hud)
-    profile_changed.connect(_refresh_hud)
-    notification_requested.connect(_show_notification)
+    if not credits_changed.is_connected(_refresh_hud): credits_changed.connect(_refresh_hud)
+    if not profile_changed.is_connected(_refresh_hud): profile_changed.connect(_refresh_hud)
+    if not notification_requested.is_connected(_show_notification): notification_requested.connect(_show_notification)
     _refresh_hud()
 
 func _refresh_hud(_unused = null) -> void:
