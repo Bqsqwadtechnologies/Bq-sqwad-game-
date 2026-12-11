@@ -38,16 +38,8 @@ func _build_controls() -> void:
 	root_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root_control)
 
-	# 1. Right-side touch orbit swipe zone for camera look
-	var touch_look_zone := Control.new()
-	touch_look_zone.name = "TouchLookZone"
-	touch_look_zone.anchor_left = 0.35
-	touch_look_zone.anchor_right = 1.0
-	touch_look_zone.anchor_top = 0.0
-	touch_look_zone.anchor_bottom = 0.68
-	touch_look_zone.mouse_filter = Control.MOUSE_FILTER_PASS
-	root_control.add_child(touch_look_zone)
-	touch_look_zone.gui_input.connect(_on_touch_look_input)
+	# 1. Camera look: the player turns the camera for any touch drag that isn't on the joystick or a
+	#    button. (A separate look zone here used to turn it a second time, so swipes over-rotated.)
 
 	# 2. Movement Joystick (Bottom-Left)
 	joystick_instance = JOYSTICK.new()
@@ -120,7 +112,9 @@ func _refresh_hero_labels() -> void:
 		return
 	var id := String(system.get_active_character().get("id", ""))
 	var flying: bool = abilities.get("flying") == true
-	var pwr: String = {"ep": "BLADE", "ziking": "CONTROL", "goodshina": "STRIKE", "star": "ENERGY", "ella": "CONSTRUCT"}.get(id, "PWR")
+	var pwr: String = {"ep": "BLADE", "ziking": "CONTROL", "goodshina": "STRIKE", "star": "ENERGY", "ella": "DRONE"}.get(id, "PWR")
+	if id == "ella" and abilities.has_method("drone_count") and abilities.drone_count() >= 2:
+		pwr = "HACK"
 	var spec: String = {"ep": "SPEED", "ziking": "GUARD", "goodshina": "VANISH", "star": ("LAND" if flying else "FLY"), "ella": "RING"}.get(id, "SPEC")
 	var sprint := "SPEED" if id == "star" else "SPRINT"
 	_set_label("dash", "BLINK" if id == "goodshina" else "DASH")

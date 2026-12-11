@@ -32,7 +32,8 @@ var _last_health := -1
 var _last_max_health := -1
 
 # Clips that repeat; glTF files import every clip as play-once, so loops are set here.
-const LOOPING_CLIPS := ["idle", "walk", "run", "speed_run", "sprint", "talk", "breath", "stand", "fly", "fly_forward"]
+const LOOPING_CLIPS := ["idle", "walk", "run", "speed_run", "sprint", "talk", "breath", "stand", "fly", "fly_forward",
+    "rope_descend", "crouch_idle", "crouch_walk", "climb", "dance", "strafe_left", "strafe_right", "sit"]
 # What each gameplay action asks for, best clip first. Characters without a clip fall back down the list.
 const ACTION_CLIPS := {
     "attack": ["attack", "rapid_strike", "punch", "strike", "combat"],
@@ -52,7 +53,21 @@ const ACTION_CLIPS := {
     "electric_strike": ["electric_strike", "electric_surge", "power", "attack"],
     "vanish": ["vanish", "power", "attack"],
     "teleport": ["teleport", "dodge", "dash"],
-    "thunder_storm": ["thunder_storm", "star_nova", "power", "attack"]
+    "thunder_storm": ["thunder_storm", "star_nova", "power", "attack"],
+    "kick": ["kick", "attack"],
+    "tech_construct": ["tech_construct", "power", "attack"],
+    "ring_teleport": ["ring_teleport", "teleport", "dodge"],
+    "systems_override": ["systems_override", "hack", "power"],
+    "drone_command": ["drone_command", "point_command", "power"],
+    "tech_overdrive": ["tech_overdrive", "power", "attack"],
+    "hero_landing": ["hero_landing", "jump"],
+    "rope_descend": ["rope_descend", "fly", "jump"],
+    "heli_exit": ["heli_exit", "jump"],
+    "salute": ["salute", "wave"],
+    "wave": ["wave", "salute"],
+    "interact": ["interact", "pick_up"],
+    "point_command": ["point_command", "drone_command"],
+    "idle_variant": ["idle_scan", "idle_confident"]
 }
 # Ability names emitted by BQAbilitySystem mapped to actions.
 const ABILITY_ACTIONS := {
@@ -67,14 +82,17 @@ const ABILITY_ACTIONS := {
     "Disappearance": "vanish",
     "Reappear": "vanish",
     "Teleport": "teleport",
-    "Tech Construct": "power",
+    "Tech Construct": "tech_construct",
+    "Ring Teleport": "ring_teleport",
+    "Systems Override": "systems_override",
+    "Drone Support": "drone_command",
     "Control": "power",
     "Fire": "fire",
     "Fire — miss": "fire",
     "Command Shockwave": "power",
     "Thunder Storm": "thunder_storm",
     "Nova Flare": "power",
-    "Tech Overdrive": "power"
+    "Tech Overdrive": "tech_overdrive"
 }
 
 func _ready() -> void:
@@ -146,7 +164,20 @@ func _process(_delta: float) -> void:
         desired = "run"
     elif Vector2(actor.velocity.x, actor.velocity.z).length() > 0.15:
         desired = "walk"
+    # Standing still for a while: heroes with idle variations (Ella scans her surroundings, strikes a
+    # confident pose) play one now and then instead of looping the same breath forever.
+    if desired == "idle":
+        _idle_time += _delta
+        if _idle_time > 9.0:
+            _idle_time = 0.0
+            if play_action_animation("idle_variant", 4.0):
+                return
+    else:
+        _idle_time = 0.0
     _play_best_animation(desired)
+
+var _idle_time := 0.0
+var _attack_combo := 0
 
 func _on_character_changed(character: Dictionary) -> void:
     var id := String(character.get("id", "ziking"))
@@ -263,9 +294,15 @@ func set_talking(active: bool) -> void:
     if active:
         _play_best_animation("talk")
 
-func play_action_animation(action: String) -> bool:
+func play_action_animation(action: String, hold_seconds := -1.0) -> bool:
     # Gameplay systems request a one-shot by its meaning; it plays to the end before movement clips resume.
+    # hold_seconds > 0 keeps a looping clip (e.g. rope_descend) on screen for that long instead.
     var key := action.to_lower()
+    # Melee combo: heroes with a kick clip alternate punch, punch, kick.
+    if key == "attack" and animation_player != null and is_instance_valid(animation_player) and animation_player.has_animation("kick"):
+        _attack_combo = (_attack_combo + 1) % 3
+        if _attack_combo == 0:
+            key = "kick"
     if animation_player == null or not is_instance_valid(animation_player) or _holding_defeat:
         return false
     var found := _find_clip(ACTION_CLIPS.get(key, [key]))
@@ -275,6 +312,8 @@ func play_action_animation(action: String) -> bool:
     animation_player.play(found, 0.08)
     _last_animation = found
     var length := animation_player.get_animation(found).length
+    if hold_seconds > 0.0:
+        length = hold_seconds
     _action_until_msec = Time.get_ticks_msec() + int(length * 1000.0)
     if key == "defeat":
         _holding_defeat = true

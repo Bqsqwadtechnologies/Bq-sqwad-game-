@@ -1,6 +1,7 @@
 extends CharacterBody3D
 class_name LandlyHumanNPC
-## Landly City citizen: a Blender-rigged model (idle / walk / talk / wave) that walks back and forth
+## Landly City citizen: a Blender-rigged model (idle / walk / run / talk / wave / salute / guard / radio /
+## point / look_around / clap / sit) that walks back and forth
 ## along a sidewalk path, pauses now and then, and steps aside for nobody: it waits while the hero
 ## blocks the way. Standing citizens loop talk, idle or wave and face a given point.
 ## The old version relied on a navigation mesh that the level never baked, so citizens never moved.
@@ -15,6 +16,7 @@ var dir_sign := 1
 var wait_left := 0.0
 var rng := RandomNumberGenerator.new()
 var current_anim := ""
+var wait_clip := "idle"
 
 func _ready() -> void:
 	add_to_group("citizens")
@@ -36,6 +38,10 @@ func _ready() -> void:
 		if anim != null:
 			for a in anim.get_animation_list():
 				anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+			# don't march in lock-step: start each person's loop at a different point
+			if anim.has_animation("idle"):
+				anim.play("idle")
+				anim.seek(rng.randf_range(0.0, anim.get_animation("idle").length), true)
 	path = get_meta("npc_path", [])
 	mode = String(get_meta("npc_mode", "walk"))
 	speed = float(get_meta("npc_speed", 1.3))
@@ -64,7 +70,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if wait_left > 0.0:
 		wait_left -= delta
-		_play("idle")
+		_play(wait_clip if anim != null and anim.has_animation(wait_clip) else "idle")
 		return
 	var goal: Vector3 = path[target]
 	var to_goal := goal - global_position
@@ -78,6 +84,7 @@ func _physics_process(delta: float) -> void:
 		target = clampi(target + dir_sign, 0, path.size() - 1)
 		if rng.randf() < 0.6:
 			wait_left = rng.randf_range(1.5, 4.0)
+			wait_clip = ["idle", "look_around", "idle", "radio" if name.contains("olice") else "idle"][rng.randi() % 4]
 		return
 	var dir := to_goal.normalized()
 	# wait while the hero stands right in front

@@ -48,22 +48,24 @@
       "id": "ella",
       "codename": "Ella",
       "real_name": "Emmanuella Umogane",
-      "role": "Technology / Controller",
+      "role": "Technology / Teleportation",
       "faction": "BQ Sqwad",
       "rarity": "Hero",
-      "status": "planned",
+      "status": "playable",
       "unlock_level": 8,
       "health": 85,
       "speed": 6.5,
       "power": 22,
       "abilities": [
-        "Tech Control",
+        "Tech Construct",
+        "Ring Teleport",
         "Systems Override",
-        "Drone Support"
+        "Drone Support",
+        "Tech Overdrive"
       ],
-      "lore": "Technology-focused controller who changes the battlefield through systems control.",
+      "lore": "Tech prodigy of BQ Sqwad. Builds hard-light constructs and combat drones, hacks enemy systems and jumps through green teleport rings. Arrives by helicopter with her own security detail.",
       "portrait": "",
-      "model": ""
+      "model": "res://assets/characters/ella/ella.glb"
     },
     {
       "id": "ep",

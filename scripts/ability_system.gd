@@ -118,6 +118,7 @@ func start_speed_mode(label: String) -> void:
     ability_used.emit(label)
 
 func _physics_process(delta: float) -> void:
+    _update_drones(delta)
     if disappear_timer > 0.0:
         disappear_timer -= delta
         if disappear_timer <= 0.0:
@@ -359,6 +360,8 @@ func use_ultimate() -> void:
             _spawn_power_fx(player, Color(0.15, 0.55, 1.0), 1.2)
         "goodshina":
             _thunder_storm(player)
+        "ella":
+            _tech_overdrive(player)
         "star":
             _area_damage(player, 75, 10.0, "energy")
             _spawn_power_fx(player, Color(1.0, 0.3, 0.75), 2.6)
@@ -474,9 +477,16 @@ func _energy_burst(player: CharacterBody3D, damage: int) -> void:
     _spawn_power_fx(player, Color(1.0, 0.25, 0.65), 1.7)
     ability_used.emit("Energy Burst")
 
+## Ella — Tech Construct: a pulse of hard light plus a combat drone that orbits her and shoots nearby
+## enemies. With two drones already out, the same button runs Systems Override on the nearest enemy.
 func _tech_construct(player: CharacterBody3D, damage: int) -> void:
-    _area_damage(player, damage, 7.0, "tech")
-    _spawn_power_fx(player, Color(0.2, 0.8, 1.0), 1.4)
+    _prune_drones()
+    if ella_drones.size() >= ELLA_MAX_DRONES and _systems_override(player):
+        return
+    _area_damage(player, damage, 6.0, "tech")
+    _spawn_power_fx(player, ELLA_GREEN, 1.3)
+    _spawn_tech_hex(player.global_position, 1.6, 0.5)
+    _spawn_drone(player, ELLA_DRONE_LIFETIME)
     ability_used.emit("Tech Construct")
 
 func _blade_shot(player: CharacterBody3D, damage: int) -> void:
@@ -727,11 +737,304 @@ func land() -> void:
         _set_flying(false)
         ability_used.emit("Flight OFF")
 
+## Ella — Ring Teleport: opens a green ring where she stands and one up to 12 m ahead (in the
+## direction she is steering), then steps through. Walls stop the jump short instead of letting her
+## end up inside a building (the old version moved her 8 m straight through anything).
 func _ring_teleport(player: CharacterBody3D) -> void:
-    var forward := player.global_transform.basis.z
-    player.global_position += forward * 8.0
-    _spawn_power_fx(player, Color(0.2, 0.9, 1.0), 1.2)
+    var dir := player.global_transform.basis.z
+    if player.has_method("get_move_direction"):
+        var steer: Vector3 = player.get_move_direction()
+        if steer.length_squared() > 0.01:
+            dir = steer
+    dir.y = 0.0
+    dir = dir.normalized() if dir.length_squared() > 0.001 else Vector3.FORWARD
+    var from := player.global_position + Vector3.UP * 1.0
+    var distance := ELLA_RING_DISTANCE
+    var space := player.get_world_3d().direct_space_state
+    var q := PhysicsRayQueryParameters3D.create(from, from + dir * (distance + 0.6))
+    q.exclude = [player.get_rid()]
+    var hit := space.intersect_ray(q)
+    if not hit.is_empty():
+        distance = maxf(0.0, from.distance_to(hit["position"]) - 0.8)
+    var start := player.global_position
+    var dest := start + dir * distance
+    # land on the ground at the destination
+    var down := PhysicsRayQueryParameters3D.create(dest + Vector3.UP * 3.0, dest + Vector3.DOWN * 6.0)
+    down.exclude = [player.get_rid()]
+    var g := space.intersect_ray(down)
+    if not g.is_empty():
+        dest.y = float(g["position"].y) + 0.02
+    _spawn_ring_portal(start, dir)
+    _spawn_ring_portal(dest, dir)
+    player.global_position = dest
+    player.velocity = Vector3.ZERO
+    _spawn_power_fx(player, ELLA_GREEN, 0.9)
+    # drones and bodyguards come along
+    for d in ella_drones:
+        if is_instance_valid(d):
+            (d as Node3D).global_position += dest - start
     ability_used.emit("Ring Teleport")
+
+# ------------------------------------------------------------------ Ella's tech kit
+const ELLA_GREEN := Color(0.22, 1.0, 0.45)
+const ELLA_CYAN := Color(0.2, 0.95, 1.0)
+const ELLA_MAX_DRONES := 2
+const ELLA_DRONE_LIFETIME := 12.0
+const ELLA_RING_DISTANCE := 12.0
+var ella_drones: Array = []
+
+func _prune_drones() -> void:
+    ella_drones = ella_drones.filter(func(d) -> bool: return is_instance_valid(d))
+
+func drone_count() -> int:
+    _prune_drones()
+    return ella_drones.size()
+
+func _spawn_drone(player: CharacterBody3D, lifetime: float, bonus := false) -> void:
+    var scene := get_tree().current_scene
+    var host: Node = scene if scene != null else player.get_parent()
+    if host == null:
+        return
+    _prune_drones()
+    if not bonus and ella_drones.size() >= ELLA_MAX_DRONES:
+        # replace the oldest so pressing again always refreshes the squad
+        var old: Node = ella_drones.pop_front()
+        if is_instance_valid(old):
+            old.queue_free()
+    var drone := Node3D.new()
+    drone.name = "EllaDrone"
+    var body_mat := StandardMaterial3D.new()
+    body_mat.albedo_color = Color(0.06, 0.07, 0.08)
+    body_mat.metallic = 0.7
+    body_mat.roughness = 0.3
+    var glow := StandardMaterial3D.new()
+    glow.albedo_color = ELLA_GREEN
+    glow.emission_enabled = true
+    glow.emission = ELLA_GREEN
+    glow.emission_energy_multiplier = 4.0
+    var core := MeshInstance3D.new()
+    var cm := SphereMesh.new()
+    cm.radius = 0.16
+    cm.height = 0.18
+    core.mesh = cm
+    core.material_override = body_mat
+    drone.add_child(core)
+    var eye := MeshInstance3D.new()
+    var em := SphereMesh.new()
+    em.radius = 0.055
+    em.height = 0.11
+    eye.mesh = em
+    eye.material_override = glow
+    eye.position = Vector3(0, -0.02, 0.14)
+    drone.add_child(eye)
+    for i in 4:
+        var ang := PI * 0.25 + i * PI * 0.5
+        var arm := MeshInstance3D.new()
+        var am := BoxMesh.new()
+        am.size = Vector3(0.3, 0.025, 0.04)
+        arm.mesh = am
+        arm.material_override = body_mat
+        arm.position = Vector3(cos(ang), 0, sin(ang)) * 0.15
+        arm.rotation.y = -ang
+        drone.add_child(arm)
+        var rotor := MeshInstance3D.new()
+        var rm := CylinderMesh.new()
+        rm.top_radius = 0.1
+        rm.bottom_radius = 0.1
+        rm.height = 0.01
+        rotor.mesh = rm
+        rotor.material_override = glow
+        rotor.transparency = 0.45
+        rotor.position = Vector3(cos(ang), 0.04, sin(ang)) * 0.3 + Vector3(0, 0.04, 0)
+        drone.add_child(rotor)
+    host.add_child(drone)
+    drone.global_position = player.global_position + Vector3(0, 2.2, 0)
+    drone.set_meta("life", lifetime)
+    drone.set_meta("shot", 0.3)
+    drone.set_meta("slot", float(ella_drones.size()))
+    ella_drones.append(drone)
+    drone.scale = Vector3.ONE * 0.1
+    drone.create_tween().tween_property(drone, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK)
+
+func _update_drones(delta: float) -> void:
+    if ella_drones.is_empty():
+        return
+    var player := get_player()
+    _prune_drones()
+    if player == null or _active_id() != "ella":
+        for d in ella_drones:
+            d.queue_free()
+        ella_drones.clear()
+        return
+    var t := Time.get_ticks_msec() / 1000.0
+    var n := ella_drones.size()
+    var enemies := get_node_or_null("/root/BQEnemySystem")
+    for i in n:
+        var d: Node3D = ella_drones[i]
+        var life := float(d.get_meta("life")) - delta
+        d.set_meta("life", life)
+        if life <= 0.0:
+            ella_drones[i] = null
+            var tw := d.create_tween()
+            tw.tween_property(d, "scale", Vector3.ONE * 0.05, 0.25)
+            tw.tween_callback(d.queue_free)
+            continue
+        var ang := t * 1.6 + TAU * float(i) / float(n)
+        var goal := player.global_position + Vector3(cos(ang) * 1.3, 2.0 + sin(t * 3.0 + i) * 0.12, sin(ang) * 1.3)
+        d.global_position = d.global_position.lerp(goal, minf(1.0, delta * 6.0))
+        for c in d.get_children():
+            if c is MeshInstance3D and (c as MeshInstance3D).mesh is CylinderMesh:
+                c.rotation.y += delta * 40.0
+        var shot := float(d.get_meta("shot")) - delta
+        if shot <= 0.0:
+            shot = 0.7
+            var target: Node3D = null
+            if enemies != null and enemies.has_method("find_nearest_enemy"):
+                target = enemies.find_nearest_enemy(player.global_position, 16.0)
+            if target == null:
+                for c in _targets_in_radius(player, 16.0):
+                    if not (c is CharacterBody3D and c.is_in_group("citizens")) and not c.is_in_group("player") and not c.is_in_group("bodyguards"):
+                        target = c
+                        break
+            if target != null and is_instance_valid(target) and target.has_method("take_damage"):
+                var aim := target.global_position + Vector3.UP * 1.0
+                d.look_at(aim, Vector3.UP, true)
+                _spawn_tracer(d.global_position, aim, ELLA_GREEN)
+                _deal(target, 9, "tech")
+        d.set_meta("shot", shot)
+    ella_drones = ella_drones.filter(func(x) -> bool: return x != null and is_instance_valid(x))
+
+## Ella — Systems Override: hack the nearest enemy, freezing its systems and frying it.
+func _systems_override(player: CharacterBody3D) -> bool:
+    var target: Node3D = null
+    var enemies := get_node_or_null("/root/BQEnemySystem")
+    if enemies != null and enemies.has_method("find_nearest_enemy"):
+        target = enemies.find_nearest_enemy(player.global_position, 18.0)
+    if target == null:
+        target = _find_target(player, 18.0)
+    if target == null or not is_instance_valid(target):
+        # nothing to hack in range: the drones dump an EMP pulse around her instead (the OVERRIDE
+        # button never does nothing)
+        _spawn_tech_hex(player.global_position, 3.0, 0.6)
+        _spawn_ring_wave(player.global_position, 7.0)
+        for t in _targets_in_radius(player, 7.0):
+            if t.has_method("apply_control"):
+                t.apply_control(2.0)
+        ability_used.emit("Systems Override")
+        return true
+    var aim := target.global_position + Vector3.UP * 1.0
+    for d in ella_drones:
+        if is_instance_valid(d):
+            _spawn_tracer((d as Node3D).global_position, aim, ELLA_CYAN)
+    _spawn_tracer(player.global_position + Vector3.UP * 1.3, aim, ELLA_GREEN)
+    if target.has_method("apply_control"):
+        target.apply_control(4.0)
+    _deal(target, 32, "tech")
+    _spawn_tech_hex(target.global_position, 1.2, 0.8)
+    ability_used.emit("Systems Override")
+    return true
+
+## Ella — Tech Overdrive: a city-block-wide systems crash: three waves of hard light knock out and
+## damage everything around her and two extra drones join the fight for a while.
+func _tech_overdrive(player: CharacterBody3D) -> void:
+    _area_damage(player, 80, 14.0, "tech")
+    for t in _targets_in_radius(player, 14.0):
+        if t.has_method("apply_control"):
+            t.apply_control(3.0)
+    _spawn_power_fx(player, ELLA_GREEN, 2.6)
+    _spawn_power_fx(player, ELLA_CYAN, 1.5)
+    _spawn_tech_hex(player.global_position, 4.5, 1.2)
+    var pos := player.global_position
+    for k in 3:
+        get_tree().create_timer(0.18 * (k + 1)).timeout.connect(func() -> void:
+            if is_instance_valid(self) and is_inside_tree():
+                _spawn_ring_wave(pos, 14.0 - k * 3.0))
+    _spawn_drone(player, 9.0, true)
+    _spawn_drone(player, 9.0, true)
+
+func _spawn_ring_portal(at: Vector3, facing: Vector3) -> void:
+    var scene := get_tree().current_scene
+    if scene == null:
+        return
+    var ring := MeshInstance3D.new()
+    var tm := TorusMesh.new()
+    tm.inner_radius = 0.85
+    tm.outer_radius = 1.0
+    ring.mesh = tm
+    var m := StandardMaterial3D.new()
+    m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    m.albedo_color = ELLA_GREEN
+    m.emission_enabled = true
+    m.emission = ELLA_GREEN
+    m.emission_energy_multiplier = 5.0
+    m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    ring.material_override = m
+    scene.add_child(ring)
+    ring.global_position = at + Vector3.UP * 1.0
+    # stand the ring upright, facing the travel direction
+    ring.look_at(ring.global_position + facing, Vector3.UP)
+    ring.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+    ring.scale = Vector3.ONE * 0.2
+    var tw := ring.create_tween()
+    tw.tween_property(ring, "scale", Vector3.ONE * 1.1, 0.18).set_trans(Tween.TRANS_BACK)
+    tw.tween_interval(0.25)
+    tw.tween_property(ring, "transparency", 1.0, 0.3)
+    tw.tween_callback(ring.queue_free)
+
+func _spawn_ring_wave(at: Vector3, radius: float) -> void:
+    var scene := get_tree().current_scene
+    if scene == null:
+        return
+    var ring := MeshInstance3D.new()
+    var tm := TorusMesh.new()
+    tm.inner_radius = 0.92
+    tm.outer_radius = 1.0
+    ring.mesh = tm
+    var m := StandardMaterial3D.new()
+    m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    m.albedo_color = ELLA_GREEN
+    m.emission_enabled = true
+    m.emission = ELLA_GREEN
+    m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    ring.material_override = m
+    scene.add_child(ring)
+    ring.global_position = at + Vector3.UP * 0.15
+    var tw := ring.create_tween()
+    tw.set_parallel(true)
+    tw.tween_property(ring, "scale", Vector3(radius, 1.0, radius), 0.5)
+    tw.tween_property(ring, "transparency", 1.0, 0.55)
+    tw.chain().tween_callback(ring.queue_free)
+
+## Translucent hex-grid dome (hard-light construct look).
+func _spawn_tech_hex(at: Vector3, radius: float, duration: float) -> void:
+    var scene := get_tree().current_scene
+    if scene == null:
+        return
+    var dome := MeshInstance3D.new()
+    var sm := SphereMesh.new()
+    sm.radius = radius
+    sm.height = radius * 2.0
+    sm.radial_segments = 6
+    sm.rings = 4
+    sm.is_hemisphere = true
+    dome.mesh = sm
+    var m := StandardMaterial3D.new()
+    m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    m.albedo_color = Color(ELLA_GREEN.r, ELLA_GREEN.g, ELLA_GREEN.b, 0.28)
+    m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    m.cull_mode = BaseMaterial3D.CULL_DISABLED
+    m.emission_enabled = true
+    m.emission = ELLA_GREEN
+    m.emission_energy_multiplier = 1.5
+    dome.material_override = m
+    scene.add_child(dome)
+    dome.global_position = at
+    dome.scale = Vector3.ONE * 0.3
+    var tw := dome.create_tween()
+    tw.tween_property(dome, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK)
+    tw.tween_interval(duration)
+    tw.tween_property(dome, "transparency", 1.0, 0.3)
+    tw.tween_callback(dome.queue_free)
 
 func _speed_burst(_player: CharacterBody3D) -> void:
     start_speed_mode("Speed Burst")

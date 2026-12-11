@@ -267,17 +267,35 @@ func _init_pedestrian_pool() -> void:
 	]
 	var idx := 0
 	for w in walks:
-		_spawn_citizen(idx, w, "walk")
+		_spawn_citizen(idx, w, "walk", Vector3.INF, String(WALKER_MODELS[idx % WALKER_MODELS.size()]))
 		idx += 1
-	# people standing around: two chatting by the HQ plaza, one waving near the spawn, a pair near the market
-	_spawn_citizen(idx, [Vector3(5.5, y, 30.0)], "talk", Vector3(6.8, y, 31.2)); idx += 1
-	_spawn_citizen(idx, [Vector3(6.8, y, 31.2)], "idle", Vector3(5.5, y, 30.0)); idx += 1
-	_spawn_citizen(idx, [Vector3(-10.4, y, -30.0)], "wave", Vector3(0, y, -34.0)); idx += 1
-	_spawn_citizen(idx, [Vector3(14.0, y, -14.5)], "talk", Vector3(15.2, y, -15.6)); idx += 1
-	_spawn_citizen(idx, [Vector3(15.2, y, -15.6)], "talk", Vector3(14.0, y, -14.5)); idx += 1
+	# people standing around: chatting by the HQ plaza, waving near the spawn, a pair near the market
+	_spawn_citizen(idx, [Vector3(5.5, y, 30.0)], "talk", Vector3(6.8, y, 31.2), "citizen_03"); idx += 1
+	_spawn_citizen(idx, [Vector3(6.8, y, 31.2)], "idle", Vector3(5.5, y, 30.0), "business_01"); idx += 1
+	_spawn_citizen(idx, [Vector3(-10.4, y, -30.0)], "wave", Vector3(0, y, -34.0), "citizen_04"); idx += 1
+	_spawn_citizen(idx, [Vector3(14.0, y, -14.5)], "talk", Vector3(15.2, y, -15.6), "paramedic_01"); idx += 1
+	_spawn_citizen(idx, [Vector3(15.2, y, -15.6)], "talk", Vector3(14.0, y, -14.5), "citizen_07"); idx += 1
+	# security around the city: police on the avenue corners, soldiers guarding the HQ plaza, a pilot
+	# briefing a soldier, an officer on the radio
+	_spawn_citizen(idx, [Vector3(10.6, y, -20.0)], "radio", Vector3(0, y, -20.0), "police_01"); idx += 1
+	_spawn_citizen(idx, [Vector3(-10.6, y, -24.0)], "guard", Vector3(0, y, -24.0), "police_02"); idx += 1
+	_spawn_citizen(idx, [Vector3(3.6, y, 27.6)], "guard", Vector3(3.6, y, 20.0), "soldier_01"); idx += 1
+	_spawn_citizen(idx, [Vector3(8.6, y, 27.6)], "guard", Vector3(8.6, y, 20.0), "soldier_02"); idx += 1
+	_spawn_citizen(idx, [Vector3(-12.0, y, 10.6)], "talk", Vector3(-13.2, y, 11.6), "pilot_01"); idx += 1
+	_spawn_citizen(idx, [Vector3(-13.2, y, 11.6)], "salute", Vector3(-12.0, y, 10.6), "soldier_01"); idx += 1
+	_spawn_citizen(idx, [Vector3(-10.4, y, -40.0)], "look_around", Vector3(0, y, -40.0), "citizen_06"); idx += 1
+	_spawn_citizen(idx, [Vector3(10.4, y, -40.0)], "clap", Vector3(0, y, -40.0), "citizen_08"); idx += 1
 
-func _spawn_citizen(i: int, path: Array, mode: String, look_at_point := Vector3.INF) -> void:
-	var packed := _scene(PEOPLE_DIR + "citizen_%02d.glb" % ((i % CITIZEN_COUNT) + 1))
+## Who walks the sidewalks: everyday people mixed with police patrols and office workers.
+const WALKER_MODELS := ["citizen_01", "citizen_02", "police_01", "citizen_03", "citizen_04", "business_01", "citizen_05",
+	"citizen_06", "police_02", "citizen_07", "paramedic_01", "citizen_08", "citizen_02", "citizen_05"]
+
+func _spawn_citizen(i: int, path: Array, mode: String, look_at_point := Vector3.INF, model_name := "") -> void:
+	if model_name.is_empty():
+		model_name = "citizen_%02d" % ((i % CITIZEN_COUNT) + 1)
+	var packed := _scene(PEOPLE_DIR + model_name + ".glb")
+	if packed == null:
+		packed = _scene(PEOPLE_DIR + "citizen_%02d.glb" % ((i % CITIZEN_COUNT) + 1))
 	if packed == null:
 		return
 	var person := CharacterBody3D.new()
