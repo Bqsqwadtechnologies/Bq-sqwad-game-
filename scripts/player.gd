@@ -29,7 +29,18 @@ var defeated_state := false
 var spawn_position := Vector3.ZERO
 var spawn_rotation := Vector3.ZERO
 
-# Camera Orbit & Look
+# Camera: a side-on view from behind the hero (over the right shoulder). Players can rotate it any time; while
+# moving it slowly swings back behind the hero. The only zoom is FACE ZOOM: while the hero is moving, the camera
+# can swing round and close in on their face; it returns to the normal view as soon as they stop.
+const CAMERA_DISTANCE := 5.0
+const CAMERA_SIDE_ANGLE := 0.0   # the side view comes from the shoulder offset, so steering never drifts
+const CAMERA_SHOULDER := 0.75
+const FACE_DISTANCE := 1.15
+var face_zoom := 0.0          # 0 normal view .. 1 full face close-up (eased)
+var face_zoom_target := 0.0
+var _look_idle := 10.0
+var _move_yaw := 0.0          # steering stays relative to the normal view while the camera looks at the face
+var _still_time := 0.0
 var camera_pitch := -0.18
 var camera_yaw := 0.0
 var is_dragging_mouse := false
@@ -76,26 +87,76 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			is_dragging_mouse = event.pressed
-		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and camera_rig != null:
-			camera_rig.spring_length = clampf(camera_rig.spring_length - 0.5, 3.0, 12.0)
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and camera_rig != null:
-			camera_rig.spring_length = clampf(camera_rig.spring_length + 0.5, 3.0, 12.0)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+			zoom_face(0.25)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+			zoom_face(-0.25)
+	elif event is InputEventMagnifyGesture:
+		zoom_face((event.factor - 1.0) * 1.5)
 	elif event is InputEventMouseMotion and (is_dragging_mouse or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED):
 		_rotate_camera(event.relative)
 	elif event is InputEventScreenDrag:
 		_rotate_camera(event.relative)
 
 
+## FACE ZOOM in (positive) or out (negative). Only works while the hero is moving.
+func zoom_face(amount: float) -> void:
+	if amount > 0.0 and not is_face_zoom_allowed():
+		return
+	face_zoom_target = clampf(face_zoom_target + amount, 0.0, 1.0)
+
+func is_face_zoom_allowed() -> bool:
+	return Vector2(velocity.x, velocity.z).length() > 0.6 and not defeated_state
+
 func _rotate_camera(relative: Vector2) -> void:
+	_look_idle = 0.0
 	camera_yaw -= relative.x * mouse_sensitivity
 	camera_pitch = clampf(camera_pitch - relative.y * mouse_sensitivity, deg_to_rad(-65.0), deg_to_rad(28.0))
 	if camera_rig != null:
 		camera_rig.rotation = Vector3(camera_pitch, camera_yaw, 0.0)
 
-func _process(_delta: float) -> void:
-	# Follow player smoothly with camera rig
-	if camera_rig != null:
-		camera_rig.global_position = global_position + Vector3(0, 1.8, 0)
+func _process(delta: float) -> void:
+	if camera_rig == null:
+		return
+	_look_idle += delta
+	var moving := is_face_zoom_allowed()
+	if Input.is_action_just_pressed("face_zoom"):
+		zoom_face(-1.0 if face_zoom_target > 0.5 else 1.0)
+	# face zoom only while moving: once the hero has stood still briefly, go back to the normal view
+	_still_time = 0.0 if moving else _still_time + delta
+	if _still_time > 0.3:
+		face_zoom_target = 0.0
+	if face_zoom <= 0.01 and face_zoom_target <= 0.0:
+		_move_yaw = camera_yaw
+	face_zoom = move_toward(face_zoom, face_zoom_target, delta * 2.2)
+	var f := face_zoom * face_zoom * (3.0 - 2.0 * face_zoom)   # smoothstep
+	# swing back behind the hero (slightly to the side) while moving, unless the player is turning the camera
+	if face_zoom > 0.01:
+		var front_yaw := rotation.y + deg_to_rad(20.0)
+		camera_yaw = lerp_angle(camera_yaw, front_yaw, minf(1.0, delta * 6.0 * f))
+		camera_pitch = lerpf(camera_pitch, -0.04, minf(1.0, delta * 5.0))
+	elif moving and _look_idle > 1.5 and absf(Input.get_axis("move_left", "move_right")) < 0.5:
+		var back_yaw := rotation.y + PI - CAMERA_SIDE_ANGLE
+		camera_yaw = lerp_angle(camera_yaw, back_yaw, minf(1.0, delta * 1.8))
+		camera_pitch = lerpf(camera_pitch, -0.2, minf(1.0, delta * 1.2))
+	camera_rig.rotation = Vector3(camera_pitch, camera_yaw, 0.0)
+	var head := _head_height()
+	camera_rig.global_position = global_position + Vector3(0, lerpf(1.8, head, f), 0)
+	camera_rig.spring_length = lerpf(CAMERA_DISTANCE, FACE_DISTANCE, f)
+	if camera_3d != null:
+		camera_3d.h_offset = lerpf(CAMERA_SHOULDER, 0.0, f)
+		camera_3d.rotation.x = lerpf(deg_to_rad(-10.0), 0.0, f)
+
+## Eye level of the current hero's model (falls back to 1.55 m).
+func _head_height() -> float:
+	var pres := get_node_or_null("CharacterPresentation")
+	if pres != null and pres.get("imported_model") != null and is_instance_valid(pres.imported_model):
+		var top := -INF
+		for mi in pres.imported_model.find_children("*", "MeshInstance3D", true, false):
+			top = maxf(top, (mi.global_transform * mi.get_aabb()).end.y)
+		if top > -INF:
+			return top - global_position.y - 0.13
+	return 1.55
 
 func _physics_process(delta: float) -> void:
 	if defeated_state:
@@ -137,7 +198,7 @@ func _physics_process(delta: float) -> void:
 
 	if input_vector.length_squared() > 0.01:
 		# Calculate heading based on current camera rotation
-		var cam_yaw := camera_yaw if camera_rig != null else rotation.y
+		var cam_yaw := _control_yaw()
 		var forward := -Vector3(sin(cam_yaw), 0.0, cos(cam_yaw))
 		var right := Vector3(cos(cam_yaw), 0.0, -sin(cam_yaw))
 		direction = (right * input_vector.x - forward * input_vector.y).normalized()
@@ -208,7 +269,7 @@ func _trigger_dash() -> void:
 		return
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if input_vector.length_squared() > 0.01:
-		var cam_yaw := camera_yaw if camera_rig != null else rotation.y
+		var cam_yaw := _control_yaw()
 		var forward := -Vector3(sin(cam_yaw), 0.0, cos(cam_yaw))
 		var right := Vector3(cos(cam_yaw), 0.0, -sin(cam_yaw))
 		dash_direction = (right * input_vector.x - forward * input_vector.y).normalized()
@@ -225,8 +286,8 @@ func burst_forward(speed: float, duration: float) -> void:
 	dash_direction = transform.basis.z.normalized()
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if input_vector.length_squared() > 0.01:
-		var forward := -Vector3(sin(camera_yaw), 0.0, cos(camera_yaw))
-		var right := Vector3(cos(camera_yaw), 0.0, -sin(camera_yaw))
+		var forward := -Vector3(sin(_control_yaw()), 0.0, cos(_control_yaw()))
+		var right := Vector3(cos(_control_yaw()), 0.0, -sin(_control_yaw()))
 		dash_direction = (right * input_vector.x - forward * input_vector.y).normalized()
 	dash_speed_override = speed
 	dash_timer = duration
@@ -286,7 +347,12 @@ func get_move_direction() -> Vector3:
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if input_vector.length_squared() < 0.01:
 		return Vector3.ZERO
-	var cam_yaw := camera_yaw if camera_rig != null else rotation.y
+	var cam_yaw := _control_yaw()
 	var forward := -Vector3(sin(cam_yaw), 0.0, cos(cam_yaw))
 	var right := Vector3(cos(cam_yaw), 0.0, -sin(cam_yaw))
 	return (right * input_vector.x - forward * input_vector.y).normalized()
+
+func _control_yaw() -> float:
+	if camera_rig == null:
+		return rotation.y
+	return _move_yaw if (face_zoom > 0.01 or face_zoom_target > 0.0) else camera_yaw

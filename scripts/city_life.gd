@@ -205,7 +205,8 @@ func _physics_process(delta: float) -> void:
 		to_player.y = 0.0
 		var ahead := to_player.dot(dir)
 		var lateral := absf(to_player.dot(_right(dir)))
-		if ahead > 0.0 and ahead < STOP_AHEAD + float(v["length"]) * 0.5 and lateral < 1.9:
+		# (also when the hero is already beside/inside the car, so a car never shoves or carries the hero along)
+		if ahead > -float(v["length"]) * 0.5 - 0.6 and ahead < STOP_AHEAD + float(v["length"]) * 0.5 and lateral < 1.9:
 			target_speed = 0.0
 		# keep distance from the car ahead on the same route
 		for o in vehicle_pool:

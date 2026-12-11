@@ -1,5 +1,5 @@
 extends SceneTree
-## Plays the city level with EP and saves screenshots while he walks, runs, jumps, attacks and uses powers.
+## Plays the city level with a hero (EP by default, or pass a hero id after the folder) and saves screenshots while he walks, runs, jumps, attacks and uses powers.
 ## Needs a display (use xvfb-run). Example:
 ##   xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --script res://tests/city_play_capture.gd -- /tmp/shots
 ## Prints the player position/animation per step so the run can be checked without looking at images.
@@ -17,26 +17,31 @@ var errors := 0
 # [name, frames, actions held, camera yaw degrees or null, one-shot action at start]
 var STEPS := [
 	["spawn_idle", 50, [], 180.0, ""],
-	["walk_to_hq", 70, ["move_forward"], 180.0, ""],
-	["run_sprint", 70, ["move_forward", "sprint"], 180.0, ""],
-	["turn_left_walk", 50, ["move_left"], 180.0, ""],
-	["jump", 30, ["move_forward"], 180.0, "jump"],
-	["attack", 30, [], 180.0, "attack"],
-	["blade_shot", 35, [], 180.0, "ability_primary"],
-	["speed_burst", 35, ["move_forward"], 180.0, "ability_secondary"],
-	["dash", 30, ["move_forward"], 180.0, "dash"],
+	["walk_side_street", 40, ["move_left"], 180.0, ""],
+	["face_zoom_walking", 70, ["move_left"], null, "face_zoom"],
+	["stop_face_zoom_ends", 60, [], null, ""],
+	["walk_back_view", 60, ["move_forward"], null, ""],
+	["jump", 30, ["move_forward"], null, "jump"],
+	["attack", 30, [], null, "attack"],
+	["power_primary", 35, [], null, "ability_primary"],
+	["power_secondary", 40, [], null, "ability_secondary"],
+	["dash", 30, ["move_forward"], null, "dash"],
+	["ultimate", 60, [], null, "ability_ultimate"],
+	["run_sprint", 50, ["move_forward", "sprint"], null, ""],
 	["look_back_gate", 40, [], 0.0, ""],
-	["side_view", 40, ["move_right"], 90.0, ""],
 ]
+var hero := "ep"
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		out_dir = args[0]
+	if args.size() > 1:
+		hero = args[1]
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var state := root.get_node_or_null("BQGameState")
 	if state != null:
-		state.active_character_id = "ep"
+		state.active_character_id = hero
 	level = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(level)
 	current_scene = level
@@ -48,8 +53,8 @@ func _process(_delta: float) -> bool:
 		if player == null:
 			return false
 		var cs := player.get_node_or_null("CharacterSystem")
-		if cs != null and cs.active_character_id != "ep":
-			cs.select_character("ep")
+		if cs != null and cs.active_character_id != hero:
+			cs.select_character(hero)
 	if frame < 30:
 		return false  # let the level settle
 	if step >= STEPS.size():
@@ -86,7 +91,7 @@ func _process(_delta: float) -> bool:
 		var pres := player.get_node_or_null("CharacterPresentation")
 		if pres != null and pres.animation_player != null:
 			anim = pres.animation_player.current_animation
-		log_lines.append("%s pos=%s on_floor=%s vel=%.2f anim=%s" % [name, str(player.global_position.snapped(Vector3(0.01, 0.01, 0.01))), str(player.is_on_floor()), Vector2(player.velocity.x, player.velocity.z).length(), anim])
+		log_lines.append("%s pos=%s on_floor=%s vel=%.2f anim=%s face_zoom=%.2f cam_dist=%.2f" % [name, str(player.global_position.snapped(Vector3(0.01, 0.01, 0.01))), str(player.is_on_floor()), Vector2(player.velocity.x, player.velocity.z).length(), anim, float(player.get("face_zoom")), (player.get_node("CameraRig/Camera3D") as Node3D).global_position.distance_to(player.global_position + Vector3.UP * 1.5)])
 	if step_frame >= int(s[1]):
 		log_lines.append("%s animations played: %s" % [s[0], ", ".join(anims_seen.keys())])
 		anims_seen.clear()
@@ -95,5 +100,5 @@ func _process(_delta: float) -> bool:
 	return false
 
 func _release_all() -> void:
-	for a in ["move_forward", "move_back", "move_left", "move_right", "sprint", "jump", "attack", "ability_primary", "ability_secondary", "dash"]:
+	for a in ["move_forward", "move_back", "move_left", "move_right", "sprint", "jump", "attack", "ability_primary", "ability_secondary", "ability_ultimate", "dash", "face_zoom"]:
 		Input.action_release(a)

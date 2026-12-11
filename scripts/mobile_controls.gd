@@ -68,6 +68,9 @@ func _build_controls() -> void:
 	buttons_dict["weapon"] = _create_action_button("WEAPON", "weapon_next", Color(0.95, 0.95, 0.95))
 	buttons_dict["descend"] = _create_action_button("DOWN", "descend", Color(1.0, 0.4, 0.75))
 	buttons_dict["descend"].visible = false
+	# FACE ZOOM: shows only while the hero is moving
+	buttons_dict["face"] = _create_action_button("FACE", "face_zoom", Color(1.0, 0.82, 0.3))
+	buttons_dict["face"].visible = false
 	# Hero switching lives on the HUD's CHARACTER button (no duplicate button over the minimap).
 
 func _on_viewport_resized() -> void:
@@ -98,6 +101,7 @@ func _on_viewport_resized() -> void:
 	_position_btn(buttons_dict.get("ultimate"), Vector2(vp.x - safe_right - 230.0 * scale_factor, vp.y - safe_bottom - 280.0 * scale_factor), Vector2(98, 70) * scale_factor)
 	_position_btn(buttons_dict.get("sprint"), Vector2(safe_left + 40.0 * scale_factor, vp.y - safe_bottom - 300.0 * scale_factor), Vector2(110, 64) * scale_factor)
 	_position_btn(buttons_dict.get("weapon"), Vector2(vp.x - safe_right - 345.0 * scale_factor, vp.y - safe_bottom - 280.0 * scale_factor), Vector2(105, 62) * scale_factor)
+	_position_btn(buttons_dict.get("face"), Vector2(safe_left + 40.0 * scale_factor, vp.y - safe_bottom - 380.0 * scale_factor), Vector2(110, 64) * scale_factor)
 	_position_btn(buttons_dict.get("descend"), Vector2(vp.x - safe_right - 145.0 * scale_factor, vp.y - safe_bottom - 375.0 * scale_factor), Vector2(90, 70) * scale_factor)
 	_refresh_ultimate_label()
 
@@ -126,6 +130,13 @@ func _refresh_hero_labels() -> void:
 	if abilities.has_method("current_weapon"):
 		var w := String(abilities.current_weapon()).replace("Established ", "").replace("Advanced ", "").replace(" Equipment", "").to_upper()
 		_set_label("weapon", "⟳ " + w)
+	var face: Button = buttons_dict.get("face")
+	var player := scene.get_node_or_null("Player")
+	if face != null and player != null and player.has_method("is_face_zoom_allowed"):
+		var show: bool = player.is_face_zoom_allowed() or float(player.get("face_zoom_target")) > 0.0
+		if face.visible != show:
+			face.visible = show
+		_set_label("face", "BACK" if float(player.get("face_zoom_target")) > 0.5 else "FACE")
 	var down: Button = buttons_dict.get("descend")
 	if down != null and down.visible != flying:
 		down.visible = flying
@@ -261,5 +272,5 @@ func _apply_camera_drag(relative: Vector2) -> void:
 		player_ref._rotate_camera(relative * 1.3)
 
 func _release_all() -> void:
-	for action in ["move_left", "move_right", "move_forward", "move_back", "jump", "dash", "sprint", "attack", "interact", "ability_primary", "ability_secondary", "ability_ultimate", "fire", "character_select", "weapon_next", "descend"]:
+	for action in ["move_left", "move_right", "move_forward", "move_back", "jump", "dash", "sprint", "attack", "interact", "ability_primary", "ability_secondary", "ability_ultimate", "fire", "character_select", "weapon_next", "descend", "face_zoom"]:
 		Input.action_release(action)
