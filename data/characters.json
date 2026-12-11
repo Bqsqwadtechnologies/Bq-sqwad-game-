@@ -13,7 +13,11 @@
       "health": 100,
       "speed": 7.0,
       "power": 25,
-      "abilities": ["Leadership", "Close Combat", "Tactical Command"],
+      "abilities": [
+        "Leadership",
+        "Close Combat",
+        "Tactical Command"
+      ],
       "lore": "Leader and first playable hero of BQ Sqwad.",
       "portrait": "",
       "model": ""
@@ -30,7 +34,11 @@
       "health": 90,
       "speed": 8.0,
       "power": 30,
-      "abilities": ["Flight", "Energy Burst", "Aerial Mobility"],
+      "abilities": [
+        "Flight",
+        "Energy Burst",
+        "Aerial Mobility"
+      ],
       "lore": "Aerial-focused hero with high mobility and energy abilities.",
       "portrait": "",
       "model": ""
@@ -47,7 +55,11 @@
       "health": 85,
       "speed": 6.5,
       "power": 22,
-      "abilities": ["Tech Control", "Systems Override", "Drone Support"],
+      "abilities": [
+        "Tech Control",
+        "Systems Override",
+        "Drone Support"
+      ],
       "lore": "Technology-focused controller who changes the battlefield through systems control.",
       "portrait": "",
       "model": ""
@@ -59,15 +71,19 @@
       "role": "Speed / Electric",
       "faction": "BQ Sqwad",
       "rarity": "Hero",
-      "status": "planned",
+      "status": "playable",
       "unlock_level": 10,
       "health": 90,
       "speed": 12.0,
       "power": 28,
-      "abilities": ["Super Speed", "Electric Surge", "Rapid Strike"],
+      "abilities": [
+        "Super Speed",
+        "Electric Surge",
+        "Rapid Strike"
+      ],
       "lore": "Speed-focused hero built around rapid traversal and electric abilities.",
       "portrait": "",
-      "model": ""
+      "model": "res://assets/characters/ep/ep.glb"
     },
     {
       "id": "goodshina",
@@ -81,7 +97,11 @@
       "health": 80,
       "speed": 8.5,
       "power": 24,
-      "abilities": ["Disappearance", "Stealth", "Recon"],
+      "abilities": [
+        "Disappearance",
+        "Stealth",
+        "Recon"
+      ],
       "lore": "Stealth-focused hero specializing in reconnaissance and controlled engagements.",
       "portrait": "",
       "model": ""

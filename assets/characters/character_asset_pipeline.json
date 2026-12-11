@@ -24,11 +24,42 @@
     "mobile_lod_required": true
   },
   "characters": {
-    "ziking": {"reference": "res://assets/characters/ziking/grok_1789575920234.jpg", "power": "Control"},
-    "goodshina": {"reference": "res://assets/characters/goodshina/grok_1789576237435.jpg", "power": "Disappearance / Teleportation / Yellow Electricity"},
-    "star": {"reference": "res://assets/characters/star/grok_1789574690102.jpg", "power": "Flight / Hand Energy / Enhanced Speed", "locked": ["shirt_front", "logo_marking", "mask"]},
-    "ella": {"reference": "res://assets/characters/ella/grok_1789576830599.jpg", "power": "Ring Teleportation / Technology Constructs"},
-    "ep": {"reference": "res://assets/characters/ep/grok_1789576589991.jpg", "power": "Super Speed / Energy Blade Projection"}
+    "ziking": {
+      "reference": "res://assets/characters/ziking/grok_1789575920234.jpg",
+      "power": "Control"
+    },
+    "goodshina": {
+      "reference": "res://assets/characters/goodshina/grok_1789576237435.jpg",
+      "power": "Disappearance / Teleportation / Yellow Electricity"
+    },
+    "star": {
+      "reference": "res://assets/characters/star/grok_1789574690102.jpg",
+      "power": "Flight / Hand Energy / Enhanced Speed",
+      "locked": [
+        "shirt_front",
+        "logo_marking",
+        "mask"
+      ]
+    },
+    "ella": {
+      "reference": "res://assets/characters/ella/grok_1789576830599.jpg",
+      "power": "Ring Teleportation / Technology Constructs"
+    },
+    "ep": {
+      "reference": "res://assets/characters/ep/grok_1789576589991.jpg",
+      "power": "Super Speed / Energy Blade Projection",
+      "model": "res://assets/characters/ep/ep.glb",
+      "animations": [
+        "idle",
+        "walk",
+        "run",
+        "jump",
+        "attack",
+        "talk"
+      ],
+      "rigged": true,
+      "status": "playable"
+    }
   },
   "implementation_note": "A JPG reference is not itself a rigged 3D character. The runtime should use an actual rigged mesh when supplied; until then the reference remains the canonical visual specification and must not be falsely treated as a 3D model."
 }
