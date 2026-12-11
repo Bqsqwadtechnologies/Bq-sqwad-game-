@@ -108,6 +108,8 @@ var tiles: Array[Control] = []
 var big_tiles: Array[Control] = []
 var logo_spacer: Control
 var live_modal: PanelContainer
+var live_name: LineEdit
+var live_status: Label
 var leaderboard_modal: PanelContainer
 var leaderboard_label: Label
 var join_address: LineEdit
@@ -227,7 +229,7 @@ func _build_hub_tiles(parent: VBoxContainer) -> void:
 	big_grid.add_theme_constant_override("v_separation", 18)
 	parent.add_child(big_grid)
 
-	var live := _make_tile("PLAY LIVE", "Free roam  •  Squad games over Wi-Fi", "res://assets/ui/home/tile_live.jpg", Color(0.15, 0.6, 1.0), _open_live_modal, true, "● LIVE")
+	var live := _make_tile("PLAY LIVE", "Free roam  •  Online squads with friends", "res://assets/ui/home/tile_live.jpg", Color(0.15, 0.6, 1.0), _open_live_modal, true, "● LIVE")
 	big_grid.add_child(live)
 	var career := _make_tile("CAREER MODE", "Offline story missions", MISSION_IMAGES[0], Color(1.0, 0.75, 0.15), _open_mission_modal, true, "OFFLINE")
 	big_grid.add_child(career)
@@ -536,59 +538,96 @@ func _modal_button(parent: Control, text: String, color: Color, cb: Callable) ->
 	return b
 
 func _build_live_modal() -> void:
-	var r := _make_modal("LiveModal", "PLAY LIVE  •  SQUAD UP", Vector2(620, 0))
+	var r := _make_modal("LiveModal", "PLAY LIVE  •  SQUAD UP", Vector2(640, 0))
 	live_modal = r[0]
 	var vb: VBoxContainer = r[1]
 	var info := Label.new()
-	info.text = "Jump into Landly City now, or play together with friends on the same Wi-Fi."
+	info.text = "Play online with friends anywhere over the internet. Up to 4 heroes per room — no sign-in needed."
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_theme_color_override("font_color", Color(0.8, 0.88, 1.0))
 	vb.add_child(info)
-	_modal_button(vb, "▶  FREE ROAM (QUICK PLAY)", Color(0.1, 0.5, 1.0), _on_practice_pressed)
-	_modal_button(vb, "HOST A SQUAD GAME", Color(0.95, 0.6, 0.1), _on_host_pressed)
+	var online := get_node_or_null("/root/BQOnline")
+	var nh := HBoxContainer.new()
+	nh.add_theme_constant_override("separation", 10)
+	vb.add_child(nh)
+	var nl := Label.new()
+	nl.text = "YOUR NAME"
+	nl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+	nh.add_child(nl)
+	live_name = LineEdit.new()
+	live_name.max_length = 16
+	live_name.text = String(online.player_name) if online != null else "Hero"
+	live_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	live_name.custom_minimum_size = Vector2(0, 48)
+	nh.add_child(live_name)
+	_modal_button(vb, "⚡  QUICK MATCH (ONLINE)", Color(0.1, 0.5, 1.0), _on_quick_match_pressed)
+	_modal_button(vb, "CREATE A SQUAD ROOM", Color(0.95, 0.6, 0.1), _on_host_pressed)
 	var jh := HBoxContainer.new()
 	jh.add_theme_constant_override("separation", 10)
 	vb.add_child(jh)
 	join_address = LineEdit.new()
-	join_address.placeholder_text = "Friend's address (e.g. 192.168.1.20)"
+	join_address.placeholder_text = "Friend's room code (5 letters)"
+	join_address.max_length = 5
 	join_address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	join_address.custom_minimum_size = Vector2(0, 56)
 	jh.add_child(join_address)
 	var jb := _modal_button(jh, "JOIN", Color(0.15, 0.7, 0.4), _on_join_pressed)
 	jb.custom_minimum_size = Vector2(130, 56)
+	_modal_button(vb, "▶  FREE ROAM (SOLO)", Color(0.12, 0.25, 0.5), _on_practice_pressed)
+	live_status = Label.new()
+	live_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	live_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	live_status.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+	vb.add_child(live_status)
+	if online != null:
+		online.status_changed.connect(_on_online_status)
+		online.room_failed.connect(_on_online_failed)
+		online.room_joined.connect(_on_online_joined)
+
+func _on_online_status(t: String) -> void:
+	if live_status != null:
+		live_status.text = t
 
 func _open_live_modal() -> void:
 	_play_ui_sound(560.0)
+	live_status.text = ""
 	live_modal.visible = true
 
+func _online() -> Node:
+	var online := get_node_or_null("/root/BQOnline")
+	if online != null and live_name != null:
+		online.set_player_name(live_name.text)
+	return online
+
+func _on_quick_match_pressed() -> void:
+	var online := _online()
+	if online != null:
+		online.quick_match()
+
 func _on_host_pressed() -> void:
-	var mm := get_node_or_null("/root/BQMultiplayerManager")
-	if mm != null and mm.has_method("host"):
-		var err: int = mm.host()
-		if err != OK:
-			_show_notice("COULD NOT HOST (ERROR %d)" % err)
-			return
-		var ip := ""
-		for a in IP.get_local_addresses():
-			if a.begins_with("192.168.") or a.begins_with("10.") or a.begins_with("172."):
-				ip = a
-				break
-		_show_notice("HOSTING ON %s" % (ip if not ip.is_empty() else "THIS DEVICE"))
-	_on_practice_pressed()
+	var online := _online()
+	if online != null:
+		online.create_room()
 
 func _on_join_pressed() -> void:
-	var addr := join_address.text.strip_edges()
-	if addr.is_empty():
-		_show_notice("TYPE YOUR FRIEND'S ADDRESS FIRST")
+	var code := join_address.text.strip_edges().to_upper()
+	if code.length() != 5:
+		_show_notice("TYPE YOUR FRIEND'S 5-LETTER ROOM CODE")
 		return
-	var mm := get_node_or_null("/root/BQMultiplayerManager")
-	if mm != null and mm.has_method("join"):
-		var err: int = mm.join(addr)
-		if err != OK:
-			_show_notice("COULD NOT JOIN %s" % addr)
-			return
-	_show_notice("JOINING %s..." % addr)
+	var online := _online()
+	if online != null:
+		online.join_room(code)
+
+func _on_online_joined(code: String) -> void:
+	if not is_inside_tree() or not live_modal.visible:
+		return
+	_show_notice("ROOM %s — SHARE THIS CODE WITH YOUR SQUAD" % code)
 	_on_practice_pressed()
+
+func _on_online_failed(reason: String) -> void:
+	if live_status != null:
+		live_status.text = reason
+	_show_notice(reason)
 
 func _build_leaderboard_modal() -> void:
 	var r := _make_modal("LeaderboardModal", "LEADERBOARD  •  YOUR RECORDS", Vector2(620, 0))
