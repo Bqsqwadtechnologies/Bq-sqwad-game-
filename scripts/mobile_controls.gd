@@ -13,6 +13,9 @@ var player_ref: Node3D
 var root_control: Control
 var joystick_instance: BQTouchJoystick
 var buttons_dict: Dictionary = {}
+## Which finger holds which button, so several buttons can be held at once while moving with the joystick.
+var touch_buttons: Dictionary = {}
+var button_actions: Dictionary = {}
 
 func _ready() -> void:
 	layer = 50
@@ -61,6 +64,10 @@ func _build_controls() -> void:
 	buttons_dict["spec"] = _create_action_button("SPEC", "ability_secondary", Color(0.85, 0.55, 0.98))
 	buttons_dict["fire"] = _create_action_button("FIRE", "fire", Color(1.0, 0.55, 0.12))
 	buttons_dict["ultimate"] = _create_action_button("SURGE", "ability_ultimate", Color(0.25, 0.75, 1.0))
+	buttons_dict["sprint"] = _create_action_button("SPRINT", "sprint", Color(0.3, 0.95, 0.85))
+	buttons_dict["weapon"] = _create_action_button("WEAPON", "weapon_next", Color(0.95, 0.95, 0.95))
+	buttons_dict["descend"] = _create_action_button("DOWN", "descend", Color(1.0, 0.4, 0.75))
+	buttons_dict["descend"].visible = false
 	# Hero switching lives on the HUD's CHARACTER button (no duplicate button over the minimap).
 
 func _on_viewport_resized() -> void:
@@ -89,10 +96,43 @@ func _on_viewport_resized() -> void:
 	_position_btn(buttons_dict.get("spec"), Vector2(vp.x - safe_right - 365.0 * scale_factor, vp.y - safe_bottom - 150.0 * scale_factor), Vector2(82, 58) * scale_factor)
 	_position_btn(buttons_dict.get("fire"), Vector2(vp.x - safe_right - 120.0 * scale_factor, vp.y - safe_bottom - 285.0 * scale_factor), Vector2(100, 76) * scale_factor)
 	_position_btn(buttons_dict.get("ultimate"), Vector2(vp.x - safe_right - 230.0 * scale_factor, vp.y - safe_bottom - 280.0 * scale_factor), Vector2(98, 70) * scale_factor)
+	_position_btn(buttons_dict.get("sprint"), Vector2(safe_left + 40.0 * scale_factor, vp.y - safe_bottom - 300.0 * scale_factor), Vector2(110, 64) * scale_factor)
+	_position_btn(buttons_dict.get("weapon"), Vector2(vp.x - safe_right - 345.0 * scale_factor, vp.y - safe_bottom - 280.0 * scale_factor), Vector2(105, 62) * scale_factor)
+	_position_btn(buttons_dict.get("descend"), Vector2(vp.x - safe_right - 145.0 * scale_factor, vp.y - safe_bottom - 375.0 * scale_factor), Vector2(90, 70) * scale_factor)
 	_refresh_ultimate_label()
 
 func _process(_delta: float) -> void:
 	_refresh_ultimate_label()
+	_refresh_hero_labels()
+
+## Buttons show what they do for the current hero (power name, flight, weapon).
+func _refresh_hero_labels() -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var system := scene.get_node_or_null("Player/CharacterSystem")
+	var abilities := scene.get_node_or_null("Player/AbilitySystem")
+	if system == null or abilities == null:
+		return
+	var id := String(system.get_active_character().get("id", ""))
+	var flying: bool = abilities.get("flying") == true
+	var pwr: String = {"ep": "BLADE", "ziking": "CONTROL", "goodshina": "STRIKE", "star": "ENERGY", "ella": "CONSTRUCT"}.get(id, "PWR")
+	var spec: String = {"ep": "SPEED", "ziking": "GUARD", "goodshina": "VANISH", "star": ("LAND" if flying else "FLY"), "ella": "RING"}.get(id, "SPEC")
+	var sprint := "SPEED" if id == "star" else "SPRINT"
+	_set_label("pwr", pwr)
+	_set_label("spec", spec)
+	_set_label("sprint", sprint)
+	if abilities.has_method("current_weapon"):
+		var w := String(abilities.current_weapon()).replace("Established ", "").replace("Advanced ", "").replace(" Equipment", "").to_upper()
+		_set_label("weapon", "⟳ " + w)
+	var down: Button = buttons_dict.get("descend")
+	if down != null and down.visible != flying:
+		down.visible = flying
+
+func _set_label(key: String, text: String) -> void:
+	var b: Button = buttons_dict.get(key)
+	if b != null and b.text != text:
+		b.text = text
 
 ## The SURGE button shows the active hero's signature move name.
 func _refresh_ultimate_label() -> void:
@@ -149,17 +189,60 @@ func _create_action_button(caption: String, action: String, accent_color: Color,
 	style_pressed.corner_radius_bottom_right = 8
 	btn.add_theme_stylebox_override("pressed", style_pressed)
 
+	btn.clip_text = true
+	btn.focus_mode = Control.FOCUS_NONE
+	# Touches are routed in _input (multi-touch); the button itself only draws.
+	btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_control.add_child(btn)
-
-	btn.button_down.connect(func():
-		Input.action_press(action)
-		btn.scale = Vector2(0.94, 0.94)
-	)
-	btn.button_up.connect(func():
-		Input.action_release(action)
-		btn.scale = Vector2(1.0, 1.0)
-	)
+	button_actions[btn] = action
 	return btn
+
+func _button_at(pos: Vector2) -> Button:
+	for btn in button_actions.keys():
+		var b := btn as Button
+		if b != null and b.is_visible_in_tree() and b.get_global_rect().grow(6.0).has_point(pos):
+			return b
+	return null
+
+func _press_button(id: int, b: Button) -> void:
+	touch_buttons[id] = b
+	Input.action_press(String(button_actions[b]))
+	b.button_pressed = true
+	b.scale = Vector2(0.94, 0.94)
+
+func _release_touch(id: int) -> void:
+	var b: Button = touch_buttons.get(id)
+	touch_buttons.erase(id)
+	if b == null or not is_instance_valid(b):
+		return
+	if not touch_buttons.values().has(b):
+		Input.action_release(String(button_actions[b]))
+		b.button_pressed = false
+		b.scale = Vector2.ONE
+
+func _input(event: InputEvent) -> void:
+	if not visible or root_control == null:
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			var b := _button_at(event.position)
+			if b != null:
+				_press_button(event.index, b)
+				get_viewport().set_input_as_handled()
+		elif touch_buttons.has(event.index):
+			_release_touch(event.index)
+			get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag and touch_buttons.has(event.index):
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not DisplayServer.is_touchscreen_available():
+		# Desktop testing with a mouse.
+		if event.pressed:
+			var b := _button_at(event.position)
+			if b != null:
+				_press_button(-100, b)
+				get_viewport().set_input_as_handled()
+		elif touch_buttons.has(-100):
+			_release_touch(-100)
 
 func _on_touch_look_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
@@ -177,5 +260,5 @@ func _apply_camera_drag(relative: Vector2) -> void:
 		player_ref._rotate_camera(relative * 1.3)
 
 func _release_all() -> void:
-	for action in ["move_left", "move_right", "move_forward", "move_back", "jump", "dash", "sprint", "attack", "interact", "ability_primary", "ability_secondary", "ability_ultimate", "fire", "character_select"]:
+	for action in ["move_left", "move_right", "move_forward", "move_back", "jump", "dash", "sprint", "attack", "interact", "ability_primary", "ability_secondary", "ability_ultimate", "fire", "character_select", "weapon_next", "descend"]:
 		Input.action_release(action)

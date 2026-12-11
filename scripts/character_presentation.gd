@@ -32,7 +32,7 @@ var _last_health := -1
 var _last_max_health := -1
 
 # Clips that repeat; glTF files import every clip as play-once, so loops are set here.
-const LOOPING_CLIPS := ["idle", "walk", "run", "speed_run", "sprint", "talk", "breath", "stand"]
+const LOOPING_CLIPS := ["idle", "walk", "run", "speed_run", "sprint", "talk", "breath", "stand", "fly", "fly_forward"]
 # What each gameplay action asks for, best clip first. Characters without a clip fall back down the list.
 const ACTION_CLIPS := {
     "attack": ["attack", "rapid_strike", "punch", "strike", "combat"],
@@ -40,6 +40,9 @@ const ACTION_CLIPS := {
     "speed_burst": ["speed_burst", "dash", "dodge"],
     "electric_surge": ["electric_surge", "electric", "attack"],
     "power": ["power", "cast", "attack"],
+    "energy_burst": ["energy_burst", "power", "attack"],
+    "star_nova": ["star_nova", "electric_surge", "power", "attack"],
+    "takeoff": ["takeoff", "jump"],
     "fire": ["shoot", "fire", "blade_shot", "attack"],
     "dodge": ["dodge", "dash", "roll"],
     "hit": ["hurt", "hit"],
@@ -52,7 +55,10 @@ const ABILITY_ACTIONS := {
     "Blade Shot": "blade_shot",
     "Speed Burst": "speed_burst",
     "Electric Surge": "electric_surge",
-    "Energy Burst": "power",
+    "Energy Burst": "energy_burst",
+    "Enhanced Speed": "speed_burst",
+    "Star Nova": "star_nova",
+    "Flight ON": "takeoff",
     "Yellow Electric Strike": "power",
     "Tech Construct": "power",
     "Control": "power",
@@ -92,7 +98,7 @@ func _connect_gameplay_signals() -> void:
         abilities.ability_used.connect(_on_ability_used)
 
 func _on_ability_used(ability_name: String) -> void:
-    if ability_name.ends_with("no target"):
+    if ability_name.ends_with("no target") or ability_name.begins_with("Weapon:") or ability_name == "Flight OFF":
         return
     play_action_animation(String(ABILITY_ACTIONS.get(ability_name, "power")))
 
@@ -119,8 +125,12 @@ func _process(_delta: float) -> void:
         return
     var desired := "idle"
     var ground_speed := Vector2(actor.velocity.x, actor.velocity.z).length()
+    var abilities := actor.get_node_or_null("AbilitySystem")
+    var flying: bool = abilities != null and abilities.get("flying") == true
     if talk_requested:
         desired = "talk"
+    elif flying:
+        desired = "fly_forward" if ground_speed > 1.5 else "fly"
     elif not actor.is_on_floor():
         desired = "jump"
     elif ground_speed > 14.5:
@@ -220,6 +230,10 @@ func _play_best_animation(intent: String) -> void:
             candidates = ["speed_run", "sprint", "run", "running"]
         "jump":
             candidates = ["jump", "fall", "air"]
+        "fly":
+            candidates = ["fly", "jump"]
+        "fly_forward":
+            candidates = ["fly_forward", "fly", "jump"]
         "talk":
             candidates = ["talk", "speaking", "gesture", "idle"]
         "attack":

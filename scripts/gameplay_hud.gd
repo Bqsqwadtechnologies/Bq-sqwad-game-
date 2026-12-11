@@ -64,6 +64,12 @@ func _build_ui() -> void:
     ability_secondary = _ability_button(root, "R  SPECIAL", Vector2(-160, -104), Vector2(130, 52))
     ability_primary.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
     ability_secondary.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+    # Desktop: these buttons work with the mouse. On touch screens the touch controls cover the same actions.
+    ability_primary.pressed.connect(func(): Input.action_press("ability_primary"); _release_next_frame("ability_primary"))
+    ability_secondary.pressed.connect(func(): Input.action_press("ability_secondary"); _release_next_frame("ability_secondary"))
+    if OS.has_feature("mobile") or DisplayServer.is_touchscreen_available():
+        ability_primary.visible = false
+        ability_secondary.visible = false
 
     var select_button := Button.new()
     select_button.text = "C  CHARACTER"
@@ -87,9 +93,14 @@ func _ability_button(root: Control, caption: String, position: Vector2, size: Ve
     button.text = caption
     button.position = position
     button.size = size
-    button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    button.focus_mode = Control.FOCUS_NONE
     root.add_child(button)
     return button
+
+func _release_next_frame(action: String) -> void:
+    await get_tree().physics_frame
+    await get_tree().physics_frame
+    Input.action_release(action)
 
 func _bind_player() -> void:
     player = get_node_or_null("../Player") as BQPlayer

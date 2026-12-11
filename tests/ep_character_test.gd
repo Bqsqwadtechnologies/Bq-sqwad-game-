@@ -94,6 +94,12 @@ func _run() -> void:
 		await process_frame
 		_check(String(ap.current_animation).to_lower().contains(pair[1]), "%s plays for %s (got %s)" % [pair[1], pair[0], ap.current_animation])
 		await create_timer(1.6).timeout
+	_check(abil.is_speed_mode() and abil.speed_multiplier() > 1.5, "EP's Speed Burst keeps him fast (not a single push)")
+	await create_timer(0.6).timeout
+	abil.use_secondary()
+	_check(abil.speed_mode_timer > 5.0, "EP's Speed Burst can be pressed again")
+	_check(abil.get_weapons().size() >= 2, "EP has weapons to choose from")
+	await create_timer(1.0).timeout
 	if player.has_signal("dashed"):
 		player._trigger_dash()
 		await process_frame

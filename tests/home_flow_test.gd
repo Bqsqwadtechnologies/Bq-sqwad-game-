@@ -39,7 +39,9 @@ func _run() -> void:
 	var ep_btn := home.character_grid.find_child("Select_ep", true, false) as Button
 	_check(ep_btn != null and not ep_btn.disabled, "EP can be selected")
 	var star_btn := home.character_grid.find_child("Select_star", true, false) as Button
-	_check(star_btn != null and star_btn.disabled, "unfinished heroes show as coming soon")
+	_check(star_btn != null and not star_btn.disabled, "Star can be selected")
+	var ella_btn := home.character_grid.find_child("Select_ella", true, false) as Button
+	_check(ella_btn != null and ella_btn.disabled, "unfinished heroes show as coming soon")
 	if ep_btn != null:
 		ep_btn.pressed.emit()
 	await _frames(2)

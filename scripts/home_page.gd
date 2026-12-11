@@ -17,7 +17,7 @@ const MISSION_IMAGES := [
 ]
 
 ## Heroes the player can deploy with right now. Others show as "coming soon".
-const PLAYABLE_HEROES := ["ziking", "ep"]
+const PLAYABLE_HEROES := ["ziking", "ep", "star"]
 
 const MISSIONS := [
 	{

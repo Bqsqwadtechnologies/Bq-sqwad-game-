@@ -4,6 +4,8 @@ class_name BQAbilitySystem
 signal ability_used(ability_name: String)
 signal power_state_changed(state_name: String, enabled: bool)
 signal cooldown_changed(slot: String, remaining: float, duration: float)
+signal weapon_changed(weapon_name: String)
+signal speed_mode_changed(active: bool)
 
 @export var primary_cooldown := 1.0
 @export var secondary_cooldown := 2.5
@@ -20,7 +22,111 @@ var invulnerable := false
 var hidden := false
 var flying := false
 
-func _physics_process(_delta: float) -> void:
+## Super speed: EP's Speed Burst and Star's Enhanced Speed keep the hero fast for a while and can be re-triggered any time.
+@export var speed_mode_duration := 6.0
+@export var speed_mode_multiplier := 2.1
+var speed_mode_timer := 0.0
+
+## Weapons: every hero carries a sidearm plus their own gear; WEAPON (T, or 1-3) switches, FIRE uses the selected one.
+const WEAPON_STATS := {
+    "Sidearm": {"damage": 18, "cooldown": 0.22, "range": 40.0, "color": Color(1.0, 0.62, 0.15), "melee": false},
+    "Advanced Sidearm": {"damage": 24, "cooldown": 0.2, "range": 45.0, "color": Color(0.35, 0.75, 1.0), "melee": false},
+    "Advanced Heavy Weapon": {"damage": 46, "cooldown": 0.75, "range": 60.0, "color": Color(1.0, 0.35, 0.15), "melee": false},
+    "Established Firearm Equipment": {"damage": 16, "cooldown": 0.11, "range": 50.0, "color": Color(0.25, 0.7, 1.0), "melee": false},
+    "Glove Blades": {"damage": 36, "cooldown": 0.32, "range": 4.5, "color": Color(0.3, 0.8, 1.0), "melee": true},
+    "Twin Blades": {"damage": 34, "cooldown": 0.3, "range": 4.5, "color": Color(1.0, 0.3, 0.7), "melee": true},
+    "Hand Energy": {"damage": 26, "cooldown": 0.28, "range": 38.0, "color": Color(1.0, 0.3, 0.75), "melee": false},
+    "Established Equipment": {"damage": 22, "cooldown": 0.25, "range": 42.0, "color": Color(1.0, 0.85, 0.15), "melee": false},
+    "Established Tech Equipment": {"damage": 24, "cooldown": 0.3, "range": 44.0, "color": Color(0.2, 0.9, 1.0), "melee": false}
+}
+var weapon_index := 0
+var _weapons_for: String = ""
+
+func _ready() -> void:
+    _ensure_input("weapon_next", [KEY_T])
+    _ensure_input("weapon_1", [KEY_1])
+    _ensure_input("weapon_2", [KEY_2])
+    _ensure_input("weapon_3", [KEY_3])
+    _ensure_input("descend", [KEY_Z])
+    var system := get_character_system()
+    if system != null:
+        system.character_changed.connect(func(_c): _on_hero_changed())
+
+static func _ensure_input(action: String, keys: Array) -> void:
+    if InputMap.has_action(action):
+        return
+    InputMap.add_action(action)
+    for k in keys:
+        var ev := InputEventKey.new()
+        ev.physical_keycode = k
+        InputMap.action_add_event(action, ev)
+
+func _on_hero_changed() -> void:
+    weapon_index = 0
+    if flying:
+        _set_flying(false)
+    speed_mode_timer = 0.0
+    speed_mode_changed.emit(false)
+    weapon_changed.emit(current_weapon())
+
+func get_weapons() -> Array:
+    var system := get_character_system()
+    var out: Array = []
+    if system != null:
+        for w in system.get_active_character().get("weapon_types", []):
+            if WEAPON_STATS.has(String(w)) and not out.has(String(w)):
+                out.append(String(w))
+    if _active_id() == "star" and not out.has("Hand Energy"):
+        out.insert(0, "Hand Energy")
+    if not out.has("Sidearm") and not out.has("Advanced Sidearm"):
+        out.append("Sidearm")
+    return out
+
+func current_weapon() -> String:
+    var list := get_weapons()
+    return String(list[clampi(weapon_index, 0, list.size() - 1)]) if not list.is_empty() else "Sidearm"
+
+func select_weapon(index: int) -> void:
+    var list := get_weapons()
+    if list.is_empty():
+        return
+    weapon_index = posmod(index, list.size())
+    weapon_changed.emit(current_weapon())
+    ability_used.emit("Weapon: " + current_weapon())
+
+func cycle_weapon() -> void:
+    select_weapon(weapon_index + 1)
+
+func is_speed_mode() -> bool:
+    return speed_mode_timer > 0.0
+
+func speed_multiplier() -> float:
+    return speed_mode_multiplier if speed_mode_timer > 0.0 else 1.0
+
+func start_speed_mode(label: String) -> void:
+    var was := speed_mode_timer > 0.0
+    speed_mode_timer = speed_mode_duration
+    var player := get_player()
+    if player != null:
+        _spawn_power_fx(player, Color(1.0, 0.3, 0.7) if _active_id() == "star" else Color(0.2, 0.55, 1.0), 0.9)
+        if player.has_method("burst_forward"):
+            player.burst_forward(22.0, 0.25)
+    if not was:
+        speed_mode_changed.emit(true)
+    ability_used.emit(label)
+
+func _physics_process(delta: float) -> void:
+    if speed_mode_timer > 0.0:
+        speed_mode_timer -= delta
+        if speed_mode_timer <= 0.0:
+            speed_mode_changed.emit(false)
+    if Input.is_action_just_pressed("weapon_next"):
+        cycle_weapon()
+    for i in 3:
+        if Input.is_action_just_pressed("weapon_%d" % (i + 1)):
+            select_weapon(i)
+    if Input.is_action_just_pressed("sprint") and _active_id() == "star":
+        start_speed_mode("Enhanced Speed")
     if Input.is_action_just_pressed("ability_primary") and primary_ready:
         use_primary()
     if Input.is_action_just_pressed("ability_secondary") and secondary_ready:
@@ -48,7 +154,7 @@ func use_primary() -> void:
     match id:
         "ziking": _control_target(player, 5.5)
         "goodshina": _electric_strike(player, 45)
-        "star": _energy_burst(player, 48)
+        "star": _hand_energy(player, 48)
         "ella": _tech_construct(player, 42)
         "ep": _blade_shot(player, 50)
     _start_cooldown("primary", primary_cooldown)
@@ -68,13 +174,14 @@ func use_secondary() -> void:
         "star": _toggle_flight()
         "ella": _ring_teleport(player)
         "ep": _speed_burst(player)
-    _start_cooldown("secondary", secondary_cooldown)
+    # EP's super speed can be re-triggered quickly so he keeps running fast.
+    _start_cooldown("secondary", 0.5 if id == "ep" else (0.8 if id == "star" else secondary_cooldown))
 
 const ULTIMATE_NAMES := {
     "ep": "Electric Surge",
     "ziking": "Command Shockwave",
     "goodshina": "Thunder Storm",
-    "star": "Nova Flare",
+    "star": "Star Nova",
     "ella": "Tech Overdrive"
 }
 
@@ -87,41 +194,138 @@ func _active_id() -> String:
         return "ziking"
     return String(system.get_active_character().get("id", "ziking"))
 
-## FIRE: fast hitscan shot straight ahead of the hero (hold to keep firing).
+## FIRE: uses the selected weapon (hold to keep firing). Blades strike close; guns and hand energy shoot straight ahead.
 func use_fire() -> void:
     if not fire_ready:
         return
     var player := get_player()
     if player == null:
         return
+    var weapon := current_weapon()
+    var stats: Dictionary = WEAPON_STATS.get(weapon, WEAPON_STATS["Sidearm"])
+    var damage := int(stats["damage"])
+    var reach := float(stats["range"])
+    var color: Color = stats["color"]
     var forward := player.global_transform.basis.z
     forward.y = 0.0
     forward = forward.normalized()
+    var hit_enemy := false
+    if bool(stats["melee"]):
+        var target := _auto_aim_target(player, forward)
+        if target != null and target.global_position.distance_to(player.global_position) <= reach + 1.0:
+            _deal(target, damage, "blade")
+            hit_enemy = true
+        _spawn_slash(player, color)
+        ability_used.emit(weapon if hit_enemy else weapon + " — miss")
+        _start_cooldown("fire", float(stats["cooldown"]))
+        return
     var origin := player.global_position + Vector3.UP * 1.3 + forward * 0.6
-    var target := origin + forward * fire_range
-    var query := PhysicsRayQueryParameters3D.create(origin, target)
+    var target_point := origin + forward * reach
+    var query := PhysicsRayQueryParameters3D.create(origin, target_point)
     query.exclude = [player.get_rid()]
     var hit := player.get_world_3d().direct_space_state.intersect_ray(query)
-    var end_point := target
-    var hit_enemy := false
+    var end_point := target_point
     if not hit.is_empty():
         end_point = hit.position
         var collider := hit.collider as Node
         if collider == null or not collider.has_method("take_damage"):
             collider = _auto_aim_target(player, forward)
         if collider != null and collider.has_method("take_damage"):
-            _deal(collider, fire_damage, "ballistic")
+            _deal(collider, damage, "ballistic")
             hit_enemy = true
     else:
         var assist := _auto_aim_target(player, forward)
         if assist != null:
             end_point = assist.global_position + Vector3.UP
-            _deal(assist, fire_damage, "ballistic")
+            _deal(assist, damage, "ballistic")
             hit_enemy = true
-    var color := Color(1.0, 0.55, 0.12) if _active_id() != "ep" else Color(0.25, 0.7, 1.0)
     _spawn_tracer(origin, end_point, color)
     ability_used.emit("Fire" if hit_enemy else "Fire — miss")
-    _start_cooldown("fire", fire_cooldown)
+    _start_cooldown("fire", float(stats["cooldown"]))
+
+func _spawn_slash(player: CharacterBody3D, color: Color) -> void:
+    var scene := get_tree().current_scene
+    if scene == null:
+        return
+    var arc := MeshInstance3D.new()
+    var mesh := TorusMesh.new()
+    mesh.inner_radius = 1.1
+    mesh.outer_radius = 1.25
+    arc.mesh = mesh
+    var mat := StandardMaterial3D.new()
+    mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    mat.albedo_color = color
+    mat.emission_enabled = true
+    mat.emission = color
+    mat.emission_energy_multiplier = 4.0
+    arc.material_override = mat
+    scene.add_child(arc)
+    arc.global_position = player.global_position + Vector3.UP * 1.1 + player.global_transform.basis.z * 1.2
+    arc.rotation = Vector3(0.0, player.rotation.y, deg_to_rad(20))
+    var tw := arc.create_tween()
+    tw.set_parallel(true)
+    tw.tween_property(arc, "scale", Vector3.ONE * 1.6, 0.15)
+    tw.tween_property(arc, "transparency", 1.0, 0.18)
+    tw.chain().tween_callback(arc.queue_free)
+
+## Star — Hand Energy: a pink energy blast from both palms at the nearest enemy ahead, bursting on impact.
+func _hand_energy(player: CharacterBody3D, damage: int) -> void:
+    var forward := player.global_transform.basis.z
+    forward.y = 0.0
+    forward = forward.normalized()
+    var origin := player.global_position + Vector3.UP * 1.25 + forward * 0.5
+    var end_point := origin + forward * 30.0
+    var target := _auto_aim_target(player, forward)
+    if target != null and target.global_position.distance_to(player.global_position) < 30.0:
+        end_point = target.global_position + Vector3.UP
+    else:
+        var query := PhysicsRayQueryParameters3D.create(origin, end_point)
+        query.exclude = [player.get_rid()]
+        var hit := player.get_world_3d().direct_space_state.intersect_ray(query)
+        if not hit.is_empty():
+            end_point = hit.position
+    var color := Color(1.0, 0.25, 0.7)
+    for side in [-0.18, 0.18]:
+        var off: Vector3 = player.global_transform.basis.x * float(side)
+        _spawn_tracer(origin + off, end_point, color)
+    # burst on impact
+    var space_state := player.get_world_3d().direct_space_state
+    var sphere := SphereShape3D.new()
+    sphere.radius = 3.0
+    var q := PhysicsShapeQueryParameters3D.new()
+    q.shape = sphere
+    q.transform = Transform3D(Basis.IDENTITY, end_point)
+    q.exclude = [player]
+    for h in space_state.intersect_shape(q, 24):
+        var c := h.get("collider") as Node
+        if c != null and c.has_method("take_damage"):
+            _deal(c, damage, "energy")
+    _spawn_fx_at(end_point, color, 1.2)
+    ability_used.emit("Energy Burst")
+
+func _spawn_fx_at(point: Vector3, color: Color, scale_amount: float) -> void:
+    var scene := get_tree().current_scene
+    if scene == null:
+        return
+    var fx := MeshInstance3D.new()
+    var mesh := SphereMesh.new()
+    mesh.radius = 0.35
+    mesh.height = 0.7
+    fx.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.emission_enabled = true
+    material.emission = color
+    material.emission_energy_multiplier = 4.0
+    fx.material_override = material
+    scene.add_child(fx)
+    fx.global_position = point
+    fx.scale = Vector3.ONE * scale_amount
+    var tween := fx.create_tween()
+    tween.set_parallel(true)
+    tween.tween_property(fx, "scale", Vector3.ONE * scale_amount * 2.8, 0.25)
+    tween.tween_property(fx, "transparency", 1.0, 0.3)
+    tween.chain().tween_callback(fx.queue_free)
 
 ## ULTIMATE: hero signature move. EP = Electric Surge.
 func use_ultimate() -> void:
@@ -143,6 +347,10 @@ func use_ultimate() -> void:
                     t.apply_control(2.5)
             _spawn_power_fx(player, Color(0.55, 0.6, 0.66), 2.2)
             _spawn_power_fx(player, Color(0.15, 0.55, 1.0), 1.2)
+        "star":
+            _area_damage(player, 75, 10.0, "energy")
+            _spawn_power_fx(player, Color(1.0, 0.3, 0.75), 2.6)
+            _spawn_power_fx(player, Color(1.0, 0.85, 0.95), 1.5)
         _:
             _area_damage(player, 55, 8.0, "energy")
             _spawn_power_fx(player, Color(1.0, 0.8, 0.2), 2.0)
@@ -275,9 +483,21 @@ func _vanish_blink(player: CharacterBody3D) -> void:
         power_state_changed.emit("Disappearance", false)
 
 func _toggle_flight() -> void:
-    flying = not flying
-    power_state_changed.emit("Flight", flying)
+    _set_flying(not flying)
     ability_used.emit("Flight %s" % ("ON" if flying else "OFF"))
+
+func _set_flying(value: bool) -> void:
+    flying = value
+    var player := get_player()
+    if flying and player != null:
+        player.velocity.y = maxf(player.velocity.y, 6.0)
+    power_state_changed.emit("Flight", flying)
+
+## Called by the player when Star touches the ground while descending.
+func land() -> void:
+    if flying:
+        _set_flying(false)
+        ability_used.emit("Flight OFF")
 
 func _ring_teleport(player: CharacterBody3D) -> void:
     var forward := player.global_transform.basis.z
@@ -285,11 +505,8 @@ func _ring_teleport(player: CharacterBody3D) -> void:
     _spawn_power_fx(player, Color(0.2, 0.9, 1.0), 1.2)
     ability_used.emit("Ring Teleport")
 
-func _speed_burst(player: CharacterBody3D) -> void:
-    var forward := player.global_transform.basis.z
-    player.velocity += forward * 16.0
-    _spawn_power_fx(player, Color(0.2, 0.55, 1.0), 1.1)
-    ability_used.emit("Speed Burst")
+func _speed_burst(_player: CharacterBody3D) -> void:
+    start_speed_mode("Speed Burst")
 
 func _find_target(player: CharacterBody3D, distance: float) -> Node3D:
     var space_state := player.get_world_3d().direct_space_state

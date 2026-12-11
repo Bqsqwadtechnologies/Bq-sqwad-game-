@@ -29,7 +29,7 @@
       "role": "Aerial / Energy",
       "faction": "BQ Sqwad",
       "rarity": "Hero",
-      "status": "planned",
+      "status": "playable",
       "unlock_level": 5,
       "health": 90,
       "speed": 8.0,
@@ -37,11 +37,12 @@
       "abilities": [
         "Flight",
         "Energy Burst",
-        "Aerial Mobility"
+        "Enhanced Speed",
+        "Star Nova"
       ],
       "lore": "Aerial-focused hero with high mobility and energy abilities.",
       "portrait": "",
-      "model": ""
+      "model": "res://assets/characters/star/star.glb"
     },
     {
       "id": "ella",

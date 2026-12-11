@@ -9,11 +9,11 @@ signal dashed
 
 @export var move_speed := 7.0
 @export var sprint_multiplier := 1.45
-@export var acceleration := 26.0
-@export var deceleration := 22.0
+@export var acceleration := 60.0
+@export var deceleration := 48.0
 @export var gravity := 20.0
 @export var jump_velocity := 7.5
-@export var turn_speed := 14.0
+@export var turn_speed := 22.0
 @export var max_health := 100
 @export var respawn_delay := 2.5
 @export var mouse_sensitivity := 0.003
@@ -40,6 +40,7 @@ var jump_buffer_timer := 0.0
 var dash_timer := 0.0
 var dash_cooldown_timer := 0.0
 var dash_direction := Vector3.ZERO
+var dash_speed_override := 0.0
 
 @onready var ability_system: BQAbilitySystem = get_node_or_null("AbilitySystem")
 @onready var camera_rig: SpringArm3D = get_node_or_null("CameraRig")
@@ -84,13 +85,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		_rotate_camera(event.relative)
 
-	# Jump Buffer Input
-	if Input.is_action_just_pressed("jump"):
-		jump_buffer_timer = 0.15
-
-	# Dash Input (Action or double-tap)
-	if Input.is_action_just_pressed("dodge") or Input.is_action_just_pressed("dash"):
-		_trigger_dash()
 
 func _rotate_camera(relative: Vector2) -> void:
 	camera_yaw -= relative.x * mouse_sensitivity
@@ -108,6 +102,12 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		return
 
+	# Button presses are read here (not in _unhandled_input) so on-screen buttons, which the GUI consumes, work too.
+	if Input.is_action_just_pressed("jump"):
+		jump_buffer_timer = 0.15
+	if Input.is_action_just_pressed("dash"):
+		_trigger_dash()
+
 	# Update timers
 	if dash_cooldown_timer > 0.0:
 		dash_cooldown_timer -= delta
@@ -123,8 +123,11 @@ func _physics_process(delta: float) -> void:
 	# Handle Active Dash Burst
 	if dash_timer > 0.0:
 		dash_timer -= delta
-		velocity.x = dash_direction.x * dash_speed
-		velocity.z = dash_direction.z * dash_speed
+		var burst_speed := dash_speed_override if dash_speed_override > 0.0 else dash_speed
+		velocity.x = dash_direction.x * burst_speed
+		velocity.z = dash_direction.z * burst_speed
+		if dash_timer <= 0.0:
+			dash_speed_override = 0.0
 		move_and_slide()
 		return
 
@@ -146,6 +149,10 @@ func _physics_process(delta: float) -> void:
 	# Sprint check (Shift key or sprint action)
 	var sprinting := Input.is_key_pressed(KEY_SHIFT) or Input.is_action_pressed("sprint")
 	var target_speed := character_speed * (sprint_multiplier if sprinting else 1.0)
+	if ability_system != null:
+		target_speed *= ability_system.speed_multiplier()
+		if ability_system.flying:
+			target_speed *= 1.5
 	var target_velocity := direction * target_speed
 
 	# Smooth Acceleration and Inertial Deceleration
@@ -155,12 +162,17 @@ func _physics_process(delta: float) -> void:
 
 	# Flying Ability Override or Gravity
 	if ability_system != null and ability_system.flying:
-		if Input.is_action_just_pressed("jump"):
-			velocity.y = 7.0
-		elif Input.is_action_pressed("jump"):
-			velocity.y = move_toward(velocity.y, 5.5, 18.0 * delta)
+		# JUMP climbs, DOWN (Z) descends; touching the ground while descending lands Star.
+		if Input.is_action_pressed("jump"):
+			velocity.y = move_toward(velocity.y, 7.5, 30.0 * delta)
+		elif Input.is_action_pressed("descend"):
+			velocity.y = move_toward(velocity.y, -7.5, 30.0 * delta)
+			if is_on_floor():
+				ability_system.land()
 		else:
-			velocity.y = move_toward(velocity.y, 0.0, 12.0 * delta)
+			velocity.y = move_toward(velocity.y, 0.0, 14.0 * delta)
+		if global_position.y > 120.0 and velocity.y > 0.0:
+			velocity.y = 0.0
 	elif not is_on_floor():
 		velocity.y -= gravity * delta
 		# Variable Jump Height (cutting jump height on release)
@@ -197,9 +209,21 @@ func _trigger_dash() -> void:
 	else:
 		dash_direction = transform.basis.z.normalized()  # hero model faces +Z
 
+	dash_speed_override = 0.0
 	dash_timer = dash_duration
 	dash_cooldown_timer = dash_cooldown
 	dashed.emit()
+
+## Short forward burst used by super speed (keeps the hero's facing).
+func burst_forward(speed: float, duration: float) -> void:
+	dash_direction = transform.basis.z.normalized()
+	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if input_vector.length_squared() > 0.01:
+		var forward := -Vector3(sin(camera_yaw), 0.0, cos(camera_yaw))
+		var right := Vector3(cos(camera_yaw), 0.0, -sin(camera_yaw))
+		dash_direction = (right * input_vector.x - forward * input_vector.y).normalized()
+	dash_speed_override = speed
+	dash_timer = duration
 
 func take_damage(amount: int) -> void:
 	if defeated_state or amount <= 0:
