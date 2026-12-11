@@ -1,5 +1,4 @@
 extends Node
-class_name BQVoiceSystem
 
 signal listening_started
 signal listening_stopped

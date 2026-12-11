@@ -173,10 +173,10 @@ func _animate_body(is_walking: bool, _delta: float) -> void:
         head.position.y = lerp(head.position.y, 1.87, 0.18)
 
 func _build_human_body() -> void:
-    var skin := SKIN_TONES[variant % SKIN_TONES.size()]
-    var hair_color := HAIR_TONES[(variant * 3) % HAIR_TONES.size()]
-    var outfit := CLOTHING[(variant * 5 + 1) % CLOTHING.size()]
-    var trouser := CLOTHING[(variant * 3 + 3) % CLOTHING.size()]
+    var skin: Color = SKIN_TONES[variant % SKIN_TONES.size()]
+    var hair_color: Color = HAIR_TONES[(variant * 3) % HAIR_TONES.size()]
+    var outfit: Color = CLOTHING[(variant * 5 + 1) % CLOTHING.size()]
+    var trouser: Color = CLOTHING[(variant * 3 + 3) % CLOTHING.size()]
     var height_scale := 0.92 + float(variant % 7) * 0.025
     var shoulder_scale := 0.90 + float((variant * 2) % 6) * 0.035
 

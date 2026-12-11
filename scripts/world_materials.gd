@@ -31,6 +31,10 @@ static func asphalt_mark_white() -> StandardMaterial3D:
 	mat.metallic = 0.0
 	return mat
 
+# Centre-line road markings used by the modular district builder.
+static func lane_markings() -> StandardMaterial3D:
+	return asphalt_mark_white()
+
 static func sidewalk_paver() -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.24, 0.27, 0.32, 1.0)

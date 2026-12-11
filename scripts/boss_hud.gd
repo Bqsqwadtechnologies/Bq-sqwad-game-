@@ -6,13 +6,13 @@ class_name BQBossHUD
 
 signal boss_hud_closed
 
-@onready var root_container: Control = $RootContainer
-@onready var boss_name_label: Label = $RootContainer/Margin/VBox/Header/BossName
-@onready var phase_label: Label = $RootContainer/Margin/VBox/Header/PhaseLabel
-@onready var health_bar: ProgressBar = $RootContainer/Margin/VBox/HealthBar
-@onready var shield_bar: ProgressBar = $RootContainer/Margin/VBox/ShieldBar
-@onready var banner_panel: PanelContainer = $RootContainer/BannerPanel
-@onready var banner_label: Label = $RootContainer/BannerPanel/BannerLabel
+@onready var root_container: Control = get_node_or_null("RootContainer")
+@onready var boss_name_label: Label = get_node_or_null("RootContainer/Margin/VBox/Header/BossName")
+@onready var phase_label: Label = get_node_or_null("RootContainer/Margin/VBox/Header/PhaseLabel")
+@onready var health_bar: ProgressBar = get_node_or_null("RootContainer/Margin/VBox/HealthBar")
+@onready var shield_bar: ProgressBar = get_node_or_null("RootContainer/Margin/VBox/ShieldBar")
+@onready var banner_panel: PanelContainer = get_node_or_null("RootContainer/BannerPanel")
+@onready var banner_label: Label = get_node_or_null("RootContainer/BannerPanel/BannerLabel")
 
 var active_boss: Node = null
 var banner_timer := 0.0

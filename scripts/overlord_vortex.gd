@@ -287,8 +287,8 @@ func _trigger_shockwave_telegraph() -> void:
 	
 	# Spawn shockwave ring
 	var wave := SHOCKWAVE_SCENE.new()
-	wave.global_position = global_position
 	get_parent().add_child(wave)
+	wave.global_position = global_position
 
 func _trigger_plasma_barrage_telegraph() -> void:
 	telegraph_warning.emit("⚠ PLASMA BARRAGE TARGETING YOU — EVADE!", "plasma")
@@ -306,9 +306,8 @@ func _trigger_plasma_barrage_telegraph() -> void:
 	for i in range(4):
 		var offset := Vector3(randf_range(-6.0, 6.0), 0, randf_range(-6.0, 6.0))
 		var mortar := MORTAR_SCENE.new()
-		mortar.global_position = p_pos + offset
-		mortar.global_position.y = 0.05
 		get_parent().add_child(mortar)
+		mortar.global_position = Vector3(p_pos.x + offset.x, 0.05, p_pos.z + offset.z)
 		await get_tree().create_timer(0.2).timeout
 		
 	await get_tree().create_timer(0.8).timeout

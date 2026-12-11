@@ -1,5 +1,4 @@
 extends Node
-class_name BQMultiplayerManager
 
 ## Stage 8 networking foundation.
 ## Keeps the current single-player game intact while providing a clean

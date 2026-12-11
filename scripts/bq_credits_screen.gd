@@ -32,7 +32,7 @@ func _build_ui() -> void:
 
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vbox.theme_override_constants/separation = 18
+	vbox.add_theme_constant_override("separation", 18)
 	scroll.add_child(vbox)
 
 	# Title
@@ -74,7 +74,7 @@ func _build_ui() -> void:
 	# Close Button (Fixed at bottom)
 	var close_btn := Button.new()
 	close_btn.text = "RETURN TO GAME"
-	close_btn.set_anchors_preset(Control.PRESET_BOTTOM_CENTER)
+	close_btn.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	close_btn.position = Vector2(-120, -65)
 	close_btn.size = Vector2(240, 48)
 	close_btn.add_theme_font_size_override("font_size", 16)
@@ -118,7 +118,7 @@ func _add_label(parent: Control, text: String, color: Color, size: int, center :
 
 func _add_section(parent: Control, title: String, content: String) -> void:
 	var vbox := VBoxContainer.new()
-	vbox.theme_override_constants/separation = 2
+	vbox.add_theme_constant_override("separation", 2)
 	var t_lbl := Label.new()
 	t_lbl.text = title
 	t_lbl.add_theme_font_size_override("font_size", 13)

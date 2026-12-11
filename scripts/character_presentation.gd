@@ -26,12 +26,80 @@ var imported_model: Node3D
 var animation_player: AnimationPlayer
 var talk_requested := false
 var _last_animation := ""
+var _action_until_msec := 0
+var _holding_defeat := false
+var _last_health := -1
+var _last_max_health := -1
+
+# Clips that repeat; glTF files import every clip as play-once, so loops are set here.
+const LOOPING_CLIPS := ["idle", "walk", "run", "speed_run", "sprint", "talk", "breath", "stand"]
+# What each gameplay action asks for, best clip first. Characters without a clip fall back down the list.
+const ACTION_CLIPS := {
+    "attack": ["attack", "rapid_strike", "punch", "strike", "combat"],
+    "blade_shot": ["blade_shot", "energy_blade", "attack"],
+    "speed_burst": ["speed_burst", "dash", "dodge"],
+    "electric_surge": ["electric_surge", "electric", "attack"],
+    "power": ["power", "cast", "attack"],
+    "dodge": ["dodge", "dash", "roll"],
+    "hit": ["hurt", "hit"],
+    "hurt": ["hurt", "hit"],
+    "defeat": ["defeat", "death", "die"],
+    "victory": ["victory", "celebrate", "cheer"]
+}
+# Ability names emitted by BQAbilitySystem mapped to actions.
+const ABILITY_ACTIONS := {
+    "Blade Shot": "blade_shot",
+    "Speed Burst": "speed_burst",
+    "Electric Surge": "electric_surge",
+    "Energy Burst": "power",
+    "Yellow Electric Strike": "power",
+    "Tech Construct": "power",
+    "Control": "power"
+}
 
 func _ready() -> void:
     if character_system == null:
         return
     character_system.character_changed.connect(_on_character_changed)
+    _connect_gameplay_signals()
     _on_character_changed(character_system.get_active_character())
+
+func _connect_gameplay_signals() -> void:
+    var actor := get_parent()
+    if actor.has_signal("dashed"):
+        actor.dashed.connect(func() -> void: play_action_animation("dodge"))
+    if actor.has_signal("health_changed"):
+        actor.health_changed.connect(_on_health_changed)
+    if actor.has_signal("defeated"):
+        actor.defeated.connect(func() -> void: play_action_animation("defeat"))
+    if actor.has_signal("respawned"):
+        actor.respawned.connect(_on_respawned)
+    var combat := actor.get_node_or_null("CombatSystem")
+    if combat != null and combat.has_signal("attack_started"):
+        combat.attack_started.connect(func() -> void: play_action_animation("attack"))
+    var missions := actor.get_parent().get_node_or_null("MissionSystem") if actor.get_parent() != null else null
+    if missions != null and missions.has_signal("mission_completed"):
+        missions.mission_completed.connect(func(_a = null, _b = null, _c = null) -> void: play_action_animation("victory"))
+    var abilities := actor.get_node_or_null("AbilitySystem")
+    if abilities != null and abilities.has_signal("ability_used"):
+        abilities.ability_used.connect(_on_ability_used)
+
+func _on_ability_used(ability_name: String) -> void:
+    if ability_name.ends_with("no target"):
+        return
+    play_action_animation(String(ABILITY_ACTIONS.get(ability_name, "power")))
+
+func _on_health_changed(current: int, maximum: int) -> void:
+    # Only real damage counts; switching hero changes maximum health and must not look like a hit.
+    if _last_health >= 0 and maximum == _last_max_health and current < _last_health and current > 0:
+        play_action_animation("hurt")
+    _last_health = current
+    _last_max_health = maximum
+
+func _on_respawned() -> void:
+    _holding_defeat = false
+    _action_until_msec = 0
+    _last_animation = ""
 
 func _process(_delta: float) -> void:
     if imported_model == null or not is_instance_valid(imported_model):
@@ -40,12 +108,17 @@ func _process(_delta: float) -> void:
     if actor == null:
         return
 
+    if _holding_defeat or Time.get_ticks_msec() < _action_until_msec:
+        return
     var desired := "idle"
+    var ground_speed := Vector2(actor.velocity.x, actor.velocity.z).length()
     if talk_requested:
         desired = "talk"
     elif not actor.is_on_floor():
         desired = "jump"
-    elif Vector2(actor.velocity.x, actor.velocity.z).length() > 8.0:
+    elif ground_speed > 14.5:
+        desired = "sprint"
+    elif ground_speed > 8.0:
         desired = "run"
     elif Vector2(actor.velocity.x, actor.velocity.z).length() > 0.15:
         desired = "walk"
@@ -76,6 +149,7 @@ func _on_character_changed(character: Dictionary) -> void:
                 if head != null:
                     head.visible = false
                 animation_player = _find_animation_player(imported_model)
+                _configure_loops()
                 _play_best_animation("idle")
                 return
 
@@ -98,6 +172,29 @@ func _find_animation_player(root: Node) -> AnimationPlayer:
             return found
     return null
 
+func _configure_loops() -> void:
+    if animation_player == null:
+        return
+    for animation_name in animation_player.get_animation_list():
+        var lower := String(animation_name).to_lower()
+        var animation := animation_player.get_animation(animation_name)
+        for loop_name in LOOPING_CLIPS:
+            if lower == loop_name or lower.ends_with("_" + loop_name) or lower.begins_with(loop_name + "_"):
+                if lower != "speed_burst":
+                    animation.loop_mode = Animation.LOOP_LINEAR
+
+func _find_clip(candidates: Array) -> String:
+    var animations := animation_player.get_animation_list()
+    for candidate in candidates:
+        for animation_name in animations:
+            if String(animation_name).to_lower() == candidate:
+                return animation_name
+    for candidate in candidates:
+        for animation_name in animations:
+            if String(animation_name).to_lower().contains(candidate):
+                return animation_name
+    return ""
+
 func _play_best_animation(intent: String) -> void:
     if animation_player == null or not is_instance_valid(animation_player):
         return
@@ -112,6 +209,8 @@ func _play_best_animation(intent: String) -> void:
             candidates = ["walk", "walking", "move"]
         "run":
             candidates = ["run", "running", "sprint"]
+        "sprint":
+            candidates = ["speed_run", "sprint", "run", "running"]
         "jump":
             candidates = ["jump", "fall", "air"]
         "talk":
@@ -120,13 +219,12 @@ func _play_best_animation(intent: String) -> void:
             candidates = ["attack", "punch", "strike", "combat"]
         _:
             candidates = [intent]
-    for candidate in candidates:
-        for animation_name in animations:
-            if String(animation_name).to_lower().contains(candidate):
-                if _last_animation != animation_name:
-                    animation_player.play(animation_name)
-                    _last_animation = animation_name
-                return
+    var found := _find_clip(candidates)
+    if not found.is_empty():
+        if _last_animation != found:
+            animation_player.play(found, 0.15)
+            _last_animation = found
+        return
     # If the GLB uses unfamiliar clip names, leave its default/first clip usable.
     if _last_animation.is_empty():
         animation_player.play(animations[0])
@@ -137,10 +235,22 @@ func set_talking(active: bool) -> void:
     if active:
         _play_best_animation("talk")
 
-func play_action_animation(action: String) -> void:
-    # Gameplay systems can request a non-looping action by its semantic name.
-    if action.to_lower() in ["attack", "hit", "hurt", "defeat", "victory", "dodge"]:
-        _play_best_animation(action.to_lower())
+func play_action_animation(action: String) -> bool:
+    # Gameplay systems request a one-shot by its meaning; it plays to the end before movement clips resume.
+    var key := action.to_lower()
+    if animation_player == null or not is_instance_valid(animation_player) or _holding_defeat:
+        return false
+    var found := _find_clip(ACTION_CLIPS.get(key, [key]))
+    if found.is_empty():
+        return false
+    animation_player.stop()
+    animation_player.play(found, 0.08)
+    _last_animation = found
+    var length := animation_player.get_animation(found).length
+    _action_until_msec = Time.get_ticks_msec() + int(length * 1000.0)
+    if key == "defeat":
+        _holding_defeat = true
+    return true
 
 func _build_humanoid(style: Dictionary, id: String) -> void:
     var primary: Color = style["primary"]

@@ -53,7 +53,7 @@ func _build_ui() -> void:
 	root.add_child(card)
 
 	var vbox := VBoxContainer.new()
-	vbox.theme_override_constants/separation = 14
+	vbox.add_theme_constant_override("separation", 14)
 	card.add_child(vbox)
 
 	# Header
@@ -79,8 +79,8 @@ func _build_ui() -> void:
 	# Stats Grid
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.theme_override_constants/h_separation = 20
-	grid.theme_override_constants/v_separation = 8
+	grid.add_theme_constant_override("h_separation", 20)
+	grid.add_theme_constant_override("v_separation", 8)
 	vbox.add_child(grid)
 
 	_add_stat(grid, "XP REWARD EARNED:", "+%d XP" % total_xp, Color(0.35, 1.0, 0.55))
@@ -95,7 +95,7 @@ func _build_ui() -> void:
 	# Action Buttons
 	var btn_box := HBoxContainer.new()
 	btn_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	btn_box.theme_override_constants/separation = 12
+	btn_box.add_theme_constant_override("separation", 12)
 	vbox.add_child(btn_box)
 
 	# Replay Button

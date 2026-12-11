@@ -73,9 +73,9 @@ func _check_collision() -> void:
 		
 		# Check ability immunities
 		var ability_sys := player.get_node_or_null("AbilitySystem")
-		var is_flying := ability_sys != null and ability_sys.get("flying") == true
-		var is_invulnerable := ability_sys != null and ability_sys.get("invulnerable") == true
-		var is_hidden := ability_sys != null and ability_sys.get("hidden") == true
+		var is_flying: bool = ability_sys != null and ability_sys.get("flying") == true
+		var is_invulnerable: bool = ability_sys != null and ability_sys.get("invulnerable") == true
+		var is_hidden: bool = ability_sys != null and ability_sys.get("hidden") == true
 		var is_dashing := player.get("dash_timer") != null and float(player.get("dash_timer")) > 0.0
 		
 		if is_jumping or is_flying or is_invulnerable or is_hidden or is_dashing:

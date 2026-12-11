@@ -75,6 +75,9 @@ func _add_online_city_landmarks(parent: Node3D) -> void:
 
 func _add_online_model(parent: Node3D, position: Vector3, uniform_scale: float, filename: String, node_name: String, title: String) -> void:
     var path := ONLINE_CITY_ROOT + filename
+    # Optional downloaded city models; skip quietly when they are not in the build.
+    if not ResourceLoader.exists(path):
+        return
     var packed := ResourceLoader.load(path) as PackedScene
     if packed == null:
         return
@@ -110,7 +113,7 @@ func _add_detailed_building(parent: Node3D, position: Vector3, size: Vector3, re
     root.add_child(body)
     _box(body, Vector3.ZERO, size, Color(0.045, 0.075, 0.11), "Structure")
 
-    var reference := BUILDING_REFERENCES[reference_index % BUILDING_REFERENCES.size()]
+    var reference: Texture2D = BUILDING_REFERENCES[reference_index % BUILDING_REFERENCES.size()]
     _add_facade(root, reference, Vector3(0, 0.2, -size.z * 0.505), Vector2(size.x * 0.9, size.y * 0.88), 0.0, "ReferenceFacadeFront")
     _add_facade(root, reference, Vector3(0, 0.2, size.z * 0.505), Vector2(size.x * 0.9, size.y * 0.88), PI, "ReferenceFacadeBack")
 
@@ -119,12 +122,12 @@ func _add_detailed_building(parent: Node3D, position: Vector3, size: Vector3, re
     _box(root, Vector3(0, size.y * 0.47, -size.z * 0.53), Vector3(size.x * 0.96, 0.34, 0.36), Color(0.18, 0.28, 0.38), "RoofTrim")
     _box(root, Vector3(0, -size.y * 0.47, -size.z * 0.53), Vector3(size.x * 0.96, 0.34, 0.36), Color(0.08, 0.12, 0.18), "BaseTrim")
 
-    var rows := max(3, int(size.y / 2.7))
-    var cols := max(4, int(size.x / 3.2))
+    var rows: int = maxi(3, int(size.y / 2.7))
+    var cols: int = maxi(4, int(size.x / 3.2))
     for row in range(rows):
         for col in range(cols):
-            var wx := -size.x * 0.42 + float(col) * (size.x * 0.84 / max(1, cols - 1))
-            var wy := -size.y * 0.38 + float(row) * (size.y * 0.76 / max(1, rows - 1))
+            var wx: float = -size.x * 0.42 + float(col) * (size.x * 0.84 / max(1, cols - 1))
+            var wy: float = -size.y * 0.38 + float(row) * (size.y * 0.76 / max(1, rows - 1))
             _box(root, Vector3(wx, wy, -size.z * 0.545), Vector3(1.35, 1.15, 0.08), Color(0.10, 0.40, 0.62), "WindowFrame")
 
     _box(root, Vector3(0, -size.y * 0.31, -size.z * 0.60), Vector3(min(5.0, size.x * 0.3), size.y * 0.22, 0.18), Color(0.08, 0.22, 0.34), "EntranceCanopy")

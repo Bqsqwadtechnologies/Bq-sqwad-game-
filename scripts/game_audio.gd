@@ -1,5 +1,4 @@
 extends Node
-class_name BQGameAudio
 
 ## Landly City audio layer.
 ## Uploaded .m4a files are converted to temporary .ogg files by the Android build workflow;

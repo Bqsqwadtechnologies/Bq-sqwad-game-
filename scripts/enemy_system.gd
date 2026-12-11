@@ -1,5 +1,4 @@
 extends Node
-class_name BQEnemySystem
 
 signal enemy_spawned(enemy: Node)
 signal enemy_defeated(enemy: Node)

@@ -199,8 +199,8 @@ func _add_slider(parent: VBoxContainer, title_text: String, min_value: float, ma
 func _on_viewport_resized() -> void:
     if panel == null:
         return
-    var viewport_size := get_viewport().size
-    var compact := viewport_size.x < 760.0 or viewport_size.y < 680.0
+    var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+    var compact: bool = viewport_size.x < 760.0 or viewport_size.y < 680.0
     if compact:
         panel.size = Vector2(max(300.0, viewport_size.x - 28.0), max(420.0, viewport_size.y - 90.0))
         panel.position = Vector2(14, 45)

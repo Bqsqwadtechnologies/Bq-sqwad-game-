@@ -107,8 +107,8 @@ func _apply_splash_damage() -> void:
 	var flat_dist := Vector2(player.global_position.x - global_position.x, player.global_position.z - global_position.z).length()
 	if flat_dist <= blast_radius:
 		var ability_sys := player.get_node_or_null("AbilitySystem")
-		var is_invulnerable := ability_sys != null and ability_sys.get("invulnerable") == true
-		var is_hidden := ability_sys != null and ability_sys.get("hidden") == true
+		var is_invulnerable: bool = ability_sys != null and ability_sys.get("invulnerable") == true
+		var is_hidden: bool = ability_sys != null and ability_sys.get("hidden") == true
 		var is_dashing := player.get("dash_timer") != null and float(player.get("dash_timer")) > 0.0
 		
 		if is_invulnerable or is_hidden or is_dashing:
