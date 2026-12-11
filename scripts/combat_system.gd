@@ -50,7 +50,7 @@ func _find_attack_target(player: CharacterBody3D) -> Node3D:
     query.exclude = [player]
     query.collide_with_bodies = true
     var hits := space_state.intersect_shape(query, 32)
-    var forward := -player.global_transform.basis.z
+    var forward := player.global_transform.basis.z  # hero faces +Z
     var best: Node3D
     var best_score := -INF
     for hit in hits:

@@ -32,8 +32,8 @@ func _build_ui() -> void:
     add_child(root)
 
     var info := PanelContainer.new()
-    info.position = Vector2(22, 18)
-    info.size = Vector2(270, 100)
+    info.position = Vector2(22, 14)
+    info.size = Vector2(300, 96)
     info.mouse_filter = Control.MOUSE_FILTER_IGNORE
     root.add_child(info)
     var column := VBoxContainer.new()
@@ -49,7 +49,15 @@ func _build_ui() -> void:
     health_bar.max_value = 100
     health_bar.value = 100
     health_bar.show_percentage = false
-    health_bar.custom_minimum_size = Vector2(240, 18)
+    health_bar.custom_minimum_size = Vector2(260, 16)
+    var bar_bg := StyleBoxFlat.new()
+    bar_bg.bg_color = Color(0.08, 0.12, 0.18, 0.9)
+    bar_bg.set_corner_radius_all(6)
+    var bar_fill := StyleBoxFlat.new()
+    bar_fill.bg_color = Color(0.2, 0.85, 0.45)
+    bar_fill.set_corner_radius_all(6)
+    health_bar.add_theme_stylebox_override("background", bar_bg)
+    health_bar.add_theme_stylebox_override("fill", bar_fill)
     column.add_child(health_bar)
 
     ability_primary = _ability_button(root, "Q  POWER", Vector2(-300, -104), Vector2(130, 52))
@@ -109,6 +117,8 @@ func _on_ability_used(name: String) -> void:
     message_time = 1.6
 
 func _on_cooldown_changed(slot: String, remaining: float, duration: float) -> void:
+    if slot != "primary" and slot != "secondary":
+        return
     var button := ability_primary if slot == "primary" else ability_secondary
     if not is_instance_valid(button):
         return

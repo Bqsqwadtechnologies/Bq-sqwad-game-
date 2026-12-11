@@ -7,9 +7,15 @@ signal cooldown_changed(slot: String, remaining: float, duration: float)
 
 @export var primary_cooldown := 1.0
 @export var secondary_cooldown := 2.5
+@export var fire_cooldown := 0.25
+@export var ultimate_cooldown := 6.0
+@export var fire_range := 40.0
+@export var fire_damage := 22
 
 var primary_ready := true
 var secondary_ready := true
+var fire_ready := true
+var ultimate_ready := true
 var invulnerable := false
 var hidden := false
 var flying := false
@@ -19,6 +25,10 @@ func _physics_process(_delta: float) -> void:
         use_primary()
     if Input.is_action_just_pressed("ability_secondary") and secondary_ready:
         use_secondary()
+    if Input.is_action_pressed("fire") and fire_ready:
+        use_fire()
+    if Input.is_action_just_pressed("ability_ultimate") and ultimate_ready:
+        use_ultimate()
 
 func get_character_system() -> BQCharacterSystem:
     return get_parent().get_node_or_null("CharacterSystem") as BQCharacterSystem
@@ -59,6 +69,158 @@ func use_secondary() -> void:
         "ella": _ring_teleport(player)
         "ep": _speed_burst(player)
     _start_cooldown("secondary", secondary_cooldown)
+
+const ULTIMATE_NAMES := {
+    "ep": "Electric Surge",
+    "ziking": "Command Shockwave",
+    "goodshina": "Thunder Storm",
+    "star": "Nova Flare",
+    "ella": "Tech Overdrive"
+}
+
+static func ultimate_name_for(id: String) -> String:
+    return String(ULTIMATE_NAMES.get(id, "Hero Surge"))
+
+func _active_id() -> String:
+    var system := get_character_system()
+    if system == null:
+        return "ziking"
+    return String(system.get_active_character().get("id", "ziking"))
+
+## FIRE: fast hitscan shot straight ahead of the hero (hold to keep firing).
+func use_fire() -> void:
+    if not fire_ready:
+        return
+    var player := get_player()
+    if player == null:
+        return
+    var forward := player.global_transform.basis.z
+    forward.y = 0.0
+    forward = forward.normalized()
+    var origin := player.global_position + Vector3.UP * 1.3 + forward * 0.6
+    var target := origin + forward * fire_range
+    var query := PhysicsRayQueryParameters3D.create(origin, target)
+    query.exclude = [player.get_rid()]
+    var hit := player.get_world_3d().direct_space_state.intersect_ray(query)
+    var end_point := target
+    var hit_enemy := false
+    if not hit.is_empty():
+        end_point = hit.position
+        var collider := hit.collider as Node
+        if collider == null or not collider.has_method("take_damage"):
+            collider = _auto_aim_target(player, forward)
+        if collider != null and collider.has_method("take_damage"):
+            _deal(collider, fire_damage, "ballistic")
+            hit_enemy = true
+    else:
+        var assist := _auto_aim_target(player, forward)
+        if assist != null:
+            end_point = assist.global_position + Vector3.UP
+            _deal(assist, fire_damage, "ballistic")
+            hit_enemy = true
+    var color := Color(1.0, 0.55, 0.12) if _active_id() != "ep" else Color(0.25, 0.7, 1.0)
+    _spawn_tracer(origin, end_point, color)
+    ability_used.emit("Fire" if hit_enemy else "Fire — miss")
+    _start_cooldown("fire", fire_cooldown)
+
+## ULTIMATE: hero signature move. EP = Electric Surge.
+func use_ultimate() -> void:
+    if not ultimate_ready:
+        return
+    var player := get_player()
+    if player == null:
+        return
+    var id := _active_id()
+    match id:
+        "ep":
+            _area_damage(player, 70, 9.0, "electric")
+            _spawn_power_fx(player, Color(0.25, 0.75, 1.0), 2.4)
+            _spawn_power_fx(player, Color(0.85, 0.95, 1.0), 1.4)
+        "ziking":
+            _area_damage(player, 60, 8.0, "kinetic")
+            for t in _targets_in_radius(player, 8.0):
+                if t.has_method("apply_control"):
+                    t.apply_control(2.5)
+            _spawn_power_fx(player, Color(0.55, 0.6, 0.66), 2.2)
+            _spawn_power_fx(player, Color(0.15, 0.55, 1.0), 1.2)
+        _:
+            _area_damage(player, 55, 8.0, "energy")
+            _spawn_power_fx(player, Color(1.0, 0.8, 0.2), 2.0)
+    ability_used.emit(ultimate_name_for(id))
+    _start_cooldown("ultimate", ultimate_cooldown)
+
+func _deal(target: Node, damage: int, damage_type: String) -> void:
+    if target.has_method("take_damage_typed"):
+        target.take_damage_typed(damage, damage_type)
+    else:
+        target.take_damage(damage)
+    var state := get_node_or_null("/root/BQGameState")
+    if state != null and state.has_method("register_damage"):
+        state.register_damage(damage)
+
+func _targets_in_radius(player: CharacterBody3D, radius: float) -> Array:
+    var space_state := player.get_world_3d().direct_space_state
+    var sphere := SphereShape3D.new()
+    sphere.radius = radius
+    var query := PhysicsShapeQueryParameters3D.new()
+    query.shape = sphere
+    query.transform = Transform3D(Basis.IDENTITY, player.global_position + Vector3.UP)
+    query.exclude = [player]
+    var out: Array = []
+    for hit in space_state.intersect_shape(query, 48):
+        var c := hit.get("collider") as Node3D
+        if c != null and c.has_method("take_damage") and not out.has(c):
+            out.append(c)
+    return out
+
+## Soft aim assist: nearest enemy inside a 20 degree cone ahead.
+func _auto_aim_target(player: CharacterBody3D, forward: Vector3) -> Node3D:
+    var best: Node3D
+    var best_dist := INF
+    for c in _targets_in_radius(player, fire_range):
+        var offset: Vector3 = c.global_position - player.global_position
+        offset.y = 0.0
+        if offset.length() < 0.1:
+            continue
+        if forward.dot(offset.normalized()) < 0.94:
+            continue
+        if offset.length() < best_dist:
+            best_dist = offset.length()
+            best = c
+    return best
+
+func _spawn_tracer(from: Vector3, to: Vector3, color: Color) -> void:
+    var scene := get_tree().current_scene
+    if scene == null:
+        return
+    var length := from.distance_to(to)
+    if length < 0.05:
+        return
+    var tracer := MeshInstance3D.new()
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 0.03
+    mesh.bottom_radius = 0.03
+    mesh.height = length
+    tracer.mesh = mesh
+    var mat := StandardMaterial3D.new()
+    mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    mat.albedo_color = color
+    mat.emission_enabled = true
+    mat.emission = color
+    mat.emission_energy_multiplier = 5.0
+    tracer.material_override = mat
+    scene.add_child(tracer)
+    var mid := (from + to) * 0.5
+    var dir := (to - from).normalized()
+    var up := Vector3.UP if absf(dir.dot(Vector3.UP)) < 0.99 else Vector3.FORWARD
+    var b := Basis()
+    b.y = dir
+    b.x = up.cross(dir).normalized()
+    b.z = b.x.cross(dir).normalized()
+    tracer.global_transform = Transform3D(b, mid)
+    var tw := tracer.create_tween()
+    tw.tween_property(tracer, "transparency", 1.0, 0.12)
+    tw.tween_callback(tracer.queue_free)
 
 func _control_target(player: CharacterBody3D, distance: float) -> void:
     var target := _find_target(player, distance)
@@ -102,7 +264,7 @@ func _vanish_blink(player: CharacterBody3D) -> void:
     hidden = true
     player.set_character_visibility(false)
     power_state_changed.emit("Disappearance", true)
-    var forward := -player.global_transform.basis.z
+    var forward := player.global_transform.basis.z
     player.global_position += forward * 6.0
     _spawn_power_fx(player, Color(1.0, 0.78, 0.08), 1.0)
     ability_used.emit("Disappear + Teleport")
@@ -118,13 +280,13 @@ func _toggle_flight() -> void:
     ability_used.emit("Flight %s" % ("ON" if flying else "OFF"))
 
 func _ring_teleport(player: CharacterBody3D) -> void:
-    var forward := -player.global_transform.basis.z
+    var forward := player.global_transform.basis.z
     player.global_position += forward * 8.0
     _spawn_power_fx(player, Color(0.2, 0.9, 1.0), 1.2)
     ability_used.emit("Ring Teleport")
 
 func _speed_burst(player: CharacterBody3D) -> void:
-    var forward := -player.global_transform.basis.z
+    var forward := player.global_transform.basis.z
     player.velocity += forward * 16.0
     _spawn_power_fx(player, Color(0.2, 0.55, 1.0), 1.1)
     ability_used.emit("Speed Burst")
@@ -138,7 +300,7 @@ func _find_target(player: CharacterBody3D, distance: float) -> Node3D:
     query.transform = Transform3D(Basis.IDENTITY, player.global_position + Vector3.UP)
     query.exclude = [player]
     var hits := space_state.intersect_shape(query, 32)
-    var forward := -player.global_transform.basis.z
+    var forward := player.global_transform.basis.z
     var best: Node3D
     var best_score := -INF
     for hit in hits:
@@ -223,17 +385,22 @@ func _spawn_power_fx(player: CharacterBody3D, color: Color, scale_amount: float)
     ring_tween.chain().tween_callback(ring.queue_free)
 
 func _start_cooldown(kind: String, duration: float) -> void:
-    if kind == "primary":
-        primary_ready = false
-    else:
-        secondary_ready = false
+    _set_ready(kind, false)
     var remaining := duration
     while remaining > 0.0:
         cooldown_changed.emit(kind, remaining, duration)
+        if not is_inside_tree():
+            return
         await get_tree().create_timer(0.1).timeout
+        if not is_instance_valid(self) or not is_inside_tree():
+            return
         remaining -= 0.1
     cooldown_changed.emit(kind, 0.0, duration)
-    if kind == "primary":
-        primary_ready = true
-    else:
-        secondary_ready = true
+    _set_ready(kind, true)
+
+func _set_ready(kind: String, value: bool) -> void:
+    match kind:
+        "primary": primary_ready = value
+        "secondary": secondary_ready = value
+        "fire": fire_ready = value
+        "ultimate": ultimate_ready = value

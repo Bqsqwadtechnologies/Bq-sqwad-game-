@@ -195,7 +195,7 @@ func _trigger_dash() -> void:
 		var right := Vector3(cos(cam_yaw), 0.0, -sin(cam_yaw))
 		dash_direction = (right * input_vector.x - forward * input_vector.y).normalized()
 	else:
-		dash_direction = -transform.basis.z.normalized()
+		dash_direction = transform.basis.z.normalized()  # hero model faces +Z
 
 	dash_timer = dash_duration
 	dash_cooldown_timer = dash_cooldown

@@ -40,6 +40,7 @@ const ACTION_CLIPS := {
     "speed_burst": ["speed_burst", "dash", "dodge"],
     "electric_surge": ["electric_surge", "electric", "attack"],
     "power": ["power", "cast", "attack"],
+    "fire": ["shoot", "fire", "blade_shot", "attack"],
     "dodge": ["dodge", "dash", "roll"],
     "hit": ["hurt", "hit"],
     "hurt": ["hurt", "hit"],
@@ -54,7 +55,13 @@ const ABILITY_ACTIONS := {
     "Energy Burst": "power",
     "Yellow Electric Strike": "power",
     "Tech Construct": "power",
-    "Control": "power"
+    "Control": "power",
+    "Fire": "fire",
+    "Fire — miss": "fire",
+    "Command Shockwave": "power",
+    "Thunder Storm": "power",
+    "Nova Flare": "power",
+    "Tech Overdrive": "power"
 }
 
 func _ready() -> void:

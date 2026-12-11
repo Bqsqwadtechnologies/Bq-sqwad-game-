@@ -101,6 +101,7 @@ theme_override_colors/font_color = Color(0.72, 0.88, 1, 1)
 theme_override_colors/font_shadow_color = Color(0.0, 0.0, 0.0, 0.65)
 theme_override_constants/shadow_offset_x = 2
 theme_override_constants/shadow_offset_y = 2
+visible = false
 theme_override_font_sizes/font_size = 28
 text = "BQ SQWAD"
 
@@ -110,6 +111,7 @@ offset_top = 58.0
 offset_right = 650.0
 offset_bottom = 82.0
 theme_override_colors/font_color = Color(0.48, 0.62, 0.76, 1)
+visible = false
 theme_override_font_sizes/font_size = 12
 text = "LANDLY CITY  /  ACTION DISTRICT"
 

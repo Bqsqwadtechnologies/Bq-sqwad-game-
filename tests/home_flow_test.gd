@@ -17,6 +17,7 @@ func _frames(n: int) -> void:
 		await process_frame
 
 func _run() -> void:
+	root.get_node("BQGameState").set_active_character("ziking")  # start from a known hero
 	change_scene_to_file("res://scenes/home_page.tscn")
 	await _frames(6)
 	var home := current_scene

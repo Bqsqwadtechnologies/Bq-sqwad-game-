@@ -39,8 +39,11 @@ func _style_panel() -> void:
 		return
 	# Ensure compact positioning in the top-left with safe margins
 	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	panel.position = Vector2(24, 20)
-	panel.custom_minimum_size = Vector2(310, 110)
+	# Sits under the hero health panel (GameplayHUD, top-left) so they never overlap.
+	panel.position = Vector2(22, 122)
+	panel.custom_minimum_size = Vector2(330, 0)
+	panel.size = Vector2(360, 0)
+	panel.call_deferred("reset_size")
 
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.04, 0.08, 0.14, 0.88)
@@ -145,6 +148,8 @@ func _update_distance_tracker() -> void:
 		distance_label.text = "⌖ ALL SECTOR OBJECTIVES SECURED"
 
 func _on_mission_changed(title: String, objective: String, xp_reward: int) -> void:
+	if panel != null:
+		panel.call_deferred("reset_size")
 	current_objective_base = objective
 	if mission_title_label != null:
 		mission_title_label.text = "MISSION // " + title.to_upper()

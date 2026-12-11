@@ -59,7 +59,9 @@ func _build_controls() -> void:
 	buttons_dict["attack"] = _create_action_button("ATTACK", "attack", Color(0.95, 0.35, 0.35))
 	buttons_dict["pwr"] = _create_action_button("PWR", "ability_primary", Color(0.72, 0.42, 0.95))
 	buttons_dict["spec"] = _create_action_button("SPEC", "ability_secondary", Color(0.85, 0.55, 0.98))
-	buttons_dict["hero"] = _create_action_button("HERO", "character_select", Color(0.35, 0.55, 0.75), false)
+	buttons_dict["fire"] = _create_action_button("FIRE", "fire", Color(1.0, 0.55, 0.12))
+	buttons_dict["ultimate"] = _create_action_button("SURGE", "ability_ultimate", Color(0.25, 0.75, 1.0))
+	# Hero switching lives on the HUD's CHARACTER button (no duplicate button over the minimap).
 
 func _on_viewport_resized() -> void:
 	if root_control == null:
@@ -85,7 +87,26 @@ func _on_viewport_resized() -> void:
 	_position_btn(buttons_dict.get("attack"), Vector2(vp.x - safe_right - 170.0 * scale_factor, vp.y - safe_bottom - 195.0 * scale_factor), Vector2(88, 65) * scale_factor)
 	_position_btn(buttons_dict.get("pwr"), Vector2(vp.x - safe_right - 270.0 * scale_factor, vp.y - safe_bottom - 195.0 * scale_factor), Vector2(85, 65) * scale_factor)
 	_position_btn(buttons_dict.get("spec"), Vector2(vp.x - safe_right - 365.0 * scale_factor, vp.y - safe_bottom - 150.0 * scale_factor), Vector2(82, 58) * scale_factor)
-	_position_btn(buttons_dict.get("hero"), Vector2(vp.x - safe_right - 120.0 * scale_factor, safe_bottom + 10.0 * scale_factor), Vector2(96, 42) * scale_factor)
+	_position_btn(buttons_dict.get("fire"), Vector2(vp.x - safe_right - 120.0 * scale_factor, vp.y - safe_bottom - 285.0 * scale_factor), Vector2(100, 76) * scale_factor)
+	_position_btn(buttons_dict.get("ultimate"), Vector2(vp.x - safe_right - 230.0 * scale_factor, vp.y - safe_bottom - 280.0 * scale_factor), Vector2(98, 70) * scale_factor)
+	_refresh_ultimate_label()
+
+func _process(_delta: float) -> void:
+	_refresh_ultimate_label()
+
+## The SURGE button shows the active hero's signature move name.
+func _refresh_ultimate_label() -> void:
+	var btn: Button = buttons_dict.get("ultimate")
+	if btn == null:
+		return
+	var scene := get_tree().current_scene
+	var system := scene.get_node_or_null("Player/CharacterSystem") if scene != null else null
+	var label := "SURGE"
+	if system != null and system.has_method("get_active_character"):
+		var id := String(system.get_active_character().get("id", ""))
+		label = {"ep": "SURGE", "ziking": "SHOCK", "goodshina": "STORM", "star": "NOVA", "ella": "OVERDRIVE"}.get(id, "ULT")
+	if btn.text != label:
+		btn.text = label
 
 func _position_btn(btn: Button, pos: Vector2, b_size: Vector2) -> void:
 	if btn == null:
@@ -156,5 +177,5 @@ func _apply_camera_drag(relative: Vector2) -> void:
 		player_ref._rotate_camera(relative * 1.3)
 
 func _release_all() -> void:
-	for action in ["move_left", "move_right", "move_forward", "move_back", "jump", "dash", "sprint", "attack", "interact", "ability_primary", "ability_secondary", "character_select"]:
+	for action in ["move_left", "move_right", "move_forward", "move_back", "jump", "dash", "sprint", "attack", "interact", "ability_primary", "ability_secondary", "ability_ultimate", "fire", "character_select"]:
 		Input.action_release(action)

@@ -81,10 +81,11 @@ func _create_profile_hud() -> void:
     layer.name = "ProfileHUD"
     scene.add_child(layer)
     _hud_label = Label.new()
-    _hud_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    _hud_label.position = Vector2(-300, 18)
-    _hud_label.size = Vector2(280, 70)
-    _hud_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    # Top-centre so it never covers the minimap (top-right) or hero panel (top-left).
+    _hud_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+    _hud_label.position = Vector2(-150, 12)
+    _hud_label.size = Vector2(300, 70)
+    _hud_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     _hud_label.add_theme_font_size_override("font_size", 15)
     _hud_label.add_theme_color_override("font_color", Color(0.65,0.9,1.0))
     layer.add_child(_hud_label)
