@@ -132,6 +132,13 @@ func _refresh_hero_labels() -> void:
 			fire_text = "THROW" if cw == "Electric Blades" else ("PUNCH" if cw == "Fists" else "SHOOT")
 			_set_label("weapon", "⟳ " + ("BLADES" if cw == "Electric Blades" else cw.to_upper()))
 		_set_label("fire", fire_text)
+	# ACTION says what can be done right here: ENTER CAR, HIRE TAXI, TALK, SIT, BUY DRINK ...
+	var interact := scene.get_node_or_null("Player/CityInteract")
+	if interact != null and interact.has_method("action_label"):
+		var ctx := String(interact.action_label())
+		const SHORT := {"STOP & GET OUT": "STOP", "HIRE TAXI": "TAXI", "ENTER CLUB": "ENTER", "LEAVE CLUB": "LEAVE",
+			"BUY DRINK": "DRINK", "RENT CAR": "RENT", "ENTER CAR": "DRIVE", "EXIT CAR": "EXIT", "RETURN CAR": "RETURN", "STAND UP": "STAND"}
+		_set_label("action", String(SHORT.get(ctx, ctx)) if not ctx.is_empty() else "ACTION")
 	var face: Button = buttons_dict.get("face")
 	var player := scene.get_node_or_null("Player")
 	if face != null and player != null and player.has_method("is_face_zoom_allowed"):

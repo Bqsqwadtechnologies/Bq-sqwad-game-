@@ -483,7 +483,7 @@ func _process(delta: float) -> void:
     if not active:
         return
     _first_press_hints()
-    var basis := player.global_transform.basis.orthonormalized()
+    var basis := player.global_transform.basis.orthonormalized().scaled(Vector3.ONE * 1.35)
     if _gun_right != null and is_instance_valid(_gun_right):
         _gun_right.global_transform = Transform3D(basis, bone_position("hand.R"))
     if _gun_left != null and is_instance_valid(_gun_left):

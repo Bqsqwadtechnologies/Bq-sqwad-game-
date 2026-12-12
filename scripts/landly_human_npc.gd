@@ -17,6 +17,43 @@ var wait_left := 0.0
 var rng := RandomNumberGenerator.new()
 var current_anim := ""
 var wait_clip := "idle"
+## Conversations (scripts/city_interact.gd): "approach" walks up to hold_target, "talk" faces it and
+## talks/gestures, "" = back to normal. reached_target turns true when an approach arrives.
+var hold_mode := ""
+var hold_target: Node3D
+var hold_clip := "talk"
+var reached_target := false
+
+func hold(mode_name: String, target: Node3D, clip := "talk") -> void:
+	hold_mode = mode_name
+	hold_target = target
+	hold_clip = clip
+	reached_target = false
+	current_anim = ""
+
+func release() -> void:
+	hold_mode = ""
+	hold_target = null
+	current_anim = ""
+	if mode != "walk" or path.size() < 2:
+		_play(mode if mode != "walk" else "idle")
+
+func _held(delta: float) -> void:
+	if not is_instance_valid(hold_target):
+		release()
+		return
+	var rel := hold_target.global_position - global_position
+	rel.y = 0.0
+	if hold_mode == "approach" and rel.length() > 1.7:
+		global_position += rel.normalized() * minf(speed * 1.25 * delta, rel.length() - 1.6)
+		_face(rel, delta)
+		_play("walk")
+		return
+	if hold_mode == "approach":
+		hold_mode = "talk"
+		reached_target = true
+	_face(rel, delta)
+	_play(hold_clip if anim != null and anim.has_animation(hold_clip) else "talk")
 
 func _ready() -> void:
 	add_to_group("citizens")
@@ -66,6 +103,9 @@ func _play(name: String) -> void:
 	anim.speed_scale = (speed / 1.3) if name == "walk" else 1.0
 
 func _physics_process(delta: float) -> void:
+	if hold_mode != "":
+		_held(delta)
+		return
 	if mode != "walk" or path.size() < 2:
 		return
 	if wait_left > 0.0:

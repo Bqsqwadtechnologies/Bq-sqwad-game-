@@ -615,9 +615,9 @@ func _process(delta: float) -> void:
     if not is_open() or preview_cam == null:
         return
     _orbit += delta * 0.35
-    var cam_target := Vector3(0, 1.0, 0)
-    var dist := 3.6
-    preview_cam.position = Vector3(sin(_orbit * 0.6) * dist * 0.55 + 1.2, 1.55, cos(_orbit * 0.6) * dist * 0.4 + dist * 0.7)
+    var cam_target := Vector3(0.15, 1.0, 0)
+    var dist := 2.5
+    preview_cam.position = Vector3(sin(_orbit * 0.6) * dist * 0.5 + 0.7, 1.3, cos(_orbit * 0.6) * dist * 0.35 + dist * 0.75)
     preview_cam.look_at(cam_target, Vector3.UP)
     if Engine.get_process_frames() % 30 == 0:
         refresh()

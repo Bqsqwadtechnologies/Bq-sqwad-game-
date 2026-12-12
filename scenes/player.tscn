@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/combat_system.gd" id="2_combat"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/character_presentation.gd" id="5_presentation"]
 [ext_resource type="Script" path="res://scripts/ella_entourage.gd" id="6_entourage"]
 [ext_resource type="Script" path="res://scripts/ep_kit.gd" id="7_epkit"]
+[ext_resource type="Script" path="res://scripts/city_interact.gd" id="8_cityinteract"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape_player"]
 radius = 0.45
@@ -76,3 +77,6 @@ light_energy = 0.35
 
 [node name="EPKit" type="Node" parent="."]
 script = ExtResource("7_epkit")
+
+[node name="CityInteract" type="Node" parent="."]
+script = ExtResource("8_cityinteract")
