@@ -5,7 +5,55 @@
   "world": "LANDLY CITY",
   "role": "leader",
   "superpower": "control",
-  "reference_image": "res://assets/characters/ziking/ziking_reference.jpg",
+  "reference_image": "res://assets/characters/ziking/ziking_steel_reference.jpg",
   "visual_reference_is_source_of_truth": true,
-  "notes": "Use the supplied Ziking reference image as the canonical visual reference. Preserve identity, face, hairstyle, skin tone, costume, proportions, and established equipment when building the in-game character."
+  "notes": "Canonical look: the revised Ziking photo (ziking_steel_reference.jpg) \u2014 masked, blue-and-black outfit, no sword on the back and no thigh weapon in the photo. His Ash Steel Sword was made separately in Blender.",
+  "model": "res://assets/characters/ziking/ziking.glb",
+  "rig": {
+    "bones": 29,
+    "sockets": [
+      "weapon.R",
+      "sword_back",
+      "muzzle.R"
+    ],
+    "script": "tools/character_rigging/ziking/rig_ziking.py"
+  },
+  "animations": [
+    "idle",
+    "sword_idle",
+    "walk",
+    "run",
+    "sprint",
+    "talk",
+    "jump",
+    "attack",
+    "kick",
+    "block",
+    "sword_draw",
+    "sword_sheathe",
+    "sword_attack",
+    "sword_heavy",
+    "shoot",
+    "control",
+    "control_guard",
+    "command_wave",
+    "rally",
+    "dodge",
+    "hurt",
+    "defeat",
+    "victory"
+  ],
+  "weapon": {
+    "name": "Ash Steel Sword",
+    "look": "steel-ash blade, bright honed edges, glowing BQ-blue fuller, gunmetal octagon guard with a blue core, black grip with ash bands",
+    "carried": "black scabbard on his back, hilt over the right shoulder"
+  },
+  "controls": {
+    "attack": "F / ATTACK - jab, cross, front kick",
+    "fire": "G / FIRE - selected weapon; with the sword: cut, cut, spin slash",
+    "weapon": "T / WEAPON - Advanced Sidearm, Advanced Heavy Weapon, Ash Steel Sword (draws/sheathes the sword)",
+    "power": "Q / CONTROL - lock the enemy in front for 3 s",
+    "special": "R / GUARD - Control Guard, 3 s without damage",
+    "ultimate": "SHOCK - Command Shockwave: leap and ground slam, damages and stuns everyone within 8 m"
+  }
 }

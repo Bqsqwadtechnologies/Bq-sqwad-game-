@@ -104,6 +104,13 @@ jobs:
           mkdir -p build
           godot --headless --path . --editor --quit --verbose
 
+      - name: Hero gameplay tests (Ziking, EP, combat)
+        run: |
+          set -euo pipefail
+          godot --headless --path . -s res://tests/ziking_character_test.gd
+          godot --headless --path . -s res://tests/ep_character_test.gd
+          godot --headless --path . -s res://tests/hero_combat_test.gd
+
       - name: Export test APK
         run: |
           set -euo pipefail

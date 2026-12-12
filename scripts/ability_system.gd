@@ -37,8 +37,16 @@ const WEAPON_STATS := {
     "Twin Blades": {"damage": 34, "cooldown": 0.3, "range": 4.5, "color": Color(1.0, 0.3, 0.7), "melee": true},
     "Hand Energy": {"damage": 26, "cooldown": 0.28, "range": 38.0, "color": Color(1.0, 0.3, 0.75), "melee": false},
     "Established Equipment": {"damage": 22, "cooldown": 0.25, "range": 42.0, "color": Color(1.0, 0.85, 0.15), "melee": false},
-    "Established Tech Equipment": {"damage": 24, "cooldown": 0.3, "range": 44.0, "color": Color(0.2, 0.9, 1.0), "melee": false}
+    "Established Tech Equipment": {"damage": 24, "cooldown": 0.3, "range": 44.0, "color": Color(0.2, 0.9, 1.0), "melee": false},
+    # Ziking's own sword: steel-ash blade with a BQ-blue fuller. FIRE swings it: cut, cut, then a spin slash that hits everyone around him.
+    "Ash Steel Sword": {"damage": 38, "cooldown": 0.34, "range": 3.8, "color": Color(0.62, 0.72, 0.85), "melee": true}
 }
+const SWORD_WEAPON := "Ash Steel Sword"
+const SWORD_COMBO_WINDOW := 1.3     # seconds after a cut that the next press continues the combo
+const SWORD_HEAVY_DAMAGE := 62
+const SWORD_HEAVY_RADIUS := 3.6
+var sword_combo := 0
+var _last_sword_msec := -100000
 var weapon_index := 0
 var _weapons_for: String = ""
 
@@ -221,6 +229,10 @@ func use_fire() -> void:
     forward.y = 0.0
     forward = forward.normalized()
     var hit_enemy := false
+    if weapon == SWORD_WEAPON:
+        _sword_swing(player, forward, damage, reach, color)
+        _start_cooldown("fire", float(stats["cooldown"]))
+        return
     if bool(stats["melee"]):
         var target := _auto_aim_target(player, forward)
         if target != null and target.global_position.distance_to(player.global_position) <= reach + 1.0:
@@ -253,6 +265,42 @@ func use_fire() -> void:
     _spawn_tracer(origin, end_point, color)
     ability_used.emit("Fire" if hit_enemy else "Fire — miss")
     _start_cooldown("fire", float(stats["cooldown"]))
+
+## Ziking's sword: presses within SWORD_COMBO_WINDOW chain cut 1, cut 2, then a heavy spin slash around him.
+func is_sword_drawn() -> bool:
+    return current_weapon() == SWORD_WEAPON
+
+func _sword_swing(player: CharacterBody3D, forward: Vector3, damage: int, reach: float, color: Color) -> void:
+    var now := Time.get_ticks_msec()
+    if now - _last_sword_msec > int(SWORD_COMBO_WINDOW * 1000.0):
+        sword_combo = 0
+    _last_sword_msec = now
+    sword_combo += 1
+    if sword_combo >= 3:
+        sword_combo = 0
+        var hits := 0
+        for t in _targets_in_radius(player, SWORD_HEAVY_RADIUS):
+            _deal(t, SWORD_HEAVY_DAMAGE, "blade")
+            hits += 1
+        _spawn_power_fx(player, color, 1.6)
+        _spawn_power_fx(player, Color(0.15, 0.55, 1.0), 0.9)
+        _start_cooldown("fire", 0.7)
+        ability_used.emit("Sword Heavy" if hits > 0 else "Sword Heavy — miss")
+        return
+    var target := _auto_aim_target(player, forward)
+    if target == null:
+        # close enemies slightly off the aim line still get cut
+        for t in _targets_in_radius(player, reach + 0.5):
+            var off: Vector3 = t.global_position - player.global_position
+            off.y = 0.0
+            if off.length() > 0.1 and forward.dot(off.normalized()) > 0.5:
+                target = t
+                break
+    var hit := target != null and target.global_position.distance_to(player.global_position) <= reach + 1.0
+    if hit:
+        _deal(target, damage, "blade")
+    _spawn_slash(player, color)
+    ability_used.emit("Sword Cut" if hit else "Sword Cut — miss")
 
 func _spawn_slash(player: CharacterBody3D, color: Color) -> void:
     var scene := get_tree().current_scene
@@ -461,11 +509,14 @@ func _control_target(player: CharacterBody3D, distance: float) -> void:
 func _control_guard() -> void:
     invulnerable = true
     power_state_changed.emit("Control Guard", true)
+    ability_used.emit("Control Guard")   # announce at the start so the guard animation plays while the shield is up
+    var player := get_player()
+    if player != null:
+        _spawn_power_fx(player, Color(0.15, 0.55, 1.0), 1.1)
     await get_tree().create_timer(3.0).timeout
     if is_instance_valid(self):
         invulnerable = false
         power_state_changed.emit("Control Guard", false)
-        ability_used.emit("Control Guard")
 
 func _electric_strike(player: CharacterBody3D, damage: int) -> void:
     _area_damage(player, damage, 6.0, "electric")

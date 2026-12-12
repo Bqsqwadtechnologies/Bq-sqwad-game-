@@ -122,8 +122,10 @@ func _refresh_hero_labels() -> void:
 	_set_label("spec", spec)
 	_set_label("sprint", sprint)
 	if abilities.has_method("current_weapon"):
-		var w := String(abilities.current_weapon()).replace("Established ", "").replace("Advanced ", "").replace(" Equipment", "").to_upper()
+		var w := String(abilities.current_weapon()).replace("Established ", "").replace("Advanced ", "").replace(" Equipment", "").replace("Ash Steel ", "").to_upper()
 		_set_label("weapon", "⟳ " + w)
+		# FIRE swings the blade when Ziking has his sword out
+		_set_label("fire", "SLASH" if abilities.has_method("is_sword_drawn") and abilities.is_sword_drawn() else "FIRE")
 	var face: Button = buttons_dict.get("face")
 	var player := scene.get_node_or_null("Player")
 	if face != null and player != null and player.has_method("is_face_zoom_allowed"):

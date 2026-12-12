@@ -33,7 +33,7 @@ var _last_max_health := -1
 
 # Clips that repeat; glTF files import every clip as play-once, so loops are set here.
 const LOOPING_CLIPS := ["idle", "walk", "run", "speed_run", "sprint", "talk", "breath", "stand", "fly", "fly_forward",
-    "rope_descend", "crouch_idle", "crouch_walk", "climb", "dance", "strafe_left", "strafe_right", "sit"]
+    "rope_descend", "sword_idle", "crouch_idle", "crouch_walk", "climb", "dance", "strafe_left", "strafe_right", "sit"]
 # What each gameplay action asks for, best clip first. Characters without a clip fall back down the list.
 const ACTION_CLIPS := {
     "attack": ["attack", "rapid_strike", "punch", "strike", "combat"],
@@ -67,7 +67,14 @@ const ACTION_CLIPS := {
     "wave": ["wave", "salute"],
     "interact": ["interact", "pick_up"],
     "point_command": ["point_command", "drone_command"],
-    "idle_variant": ["idle_scan", "idle_confident"]
+    "idle_variant": ["idle_scan", "idle_confident"],
+    "control": ["control", "power", "attack"],
+    "control_guard": ["control_guard", "block", "power"],
+    "command_wave": ["command_wave", "power", "attack"],
+    "sword_attack": ["sword_attack", "attack"],
+    "sword_heavy": ["sword_heavy", "sword_attack", "attack"],
+    "sword_draw": ["sword_draw"],
+    "sword_sheathe": ["sword_sheathe"]
 }
 # Ability names emitted by BQAbilitySystem mapped to actions.
 const ABILITY_ACTIONS := {
@@ -86,10 +93,13 @@ const ABILITY_ACTIONS := {
     "Ring Teleport": "ring_teleport",
     "Systems Override": "systems_override",
     "Drone Support": "drone_command",
-    "Control": "power",
+    "Control": "control",
+    "Control Guard": "control_guard",
+    "Sword Cut": "sword_attack",
+    "Sword Heavy": "sword_heavy",
     "Fire": "fire",
     "Fire — miss": "fire",
-    "Command Shockwave": "power",
+    "Command Shockwave": "command_wave",
     "Thunder Storm": "thunder_storm",
     "Nova Flare": "power",
     "Tech Overdrive": "tech_overdrive"
@@ -121,11 +131,58 @@ func _connect_gameplay_signals() -> void:
     var abilities := actor.get_node_or_null("AbilitySystem")
     if abilities != null and abilities.has_signal("ability_used"):
         abilities.ability_used.connect(_on_ability_used)
+    if abilities != null and abilities.has_signal("weapon_changed"):
+        abilities.weapon_changed.connect(_on_weapon_changed)
 
 func _on_ability_used(ability_name: String) -> void:
-    if ability_name.ends_with("no target") or ability_name.begins_with("Weapon:") or ability_name == "Flight OFF":
+    if ability_name.begins_with("Weapon:") or ability_name == "Flight OFF":
         return
-    play_action_animation(String(ABILITY_ACTIONS.get(ability_name, "power")))
+    # A power used with nobody in range still shows the move (the player pressed the button).
+    var key := ability_name.trim_suffix(" — no target").trim_suffix(" — miss")
+    if ability_name.ends_with("no target") and not ABILITY_ACTIONS.has(key):
+        return
+    play_action_animation(String(ABILITY_ACTIONS.get(key, ABILITY_ACTIONS.get(ability_name, "power"))))
+
+## Ziking's Ash Steel Sword: in his fist while it is the selected weapon, otherwise sheathed on his back.
+const SWORD_HAND_NODE := "Ziking_Sword_Hand"
+const SWORD_BACK_NODE := "Ziking_Sword_Back"
+var sword_drawn := false
+
+func _sword_selected() -> bool:
+    var abilities := get_parent().get_node_or_null("AbilitySystem")
+    return abilities != null and abilities.has_method("is_sword_drawn") and abilities.is_sword_drawn()
+
+func _on_weapon_changed(_weapon_name: String) -> void:
+    var want := _sword_selected()
+    if want == sword_drawn or imported_model == null or not is_instance_valid(imported_model):
+        sword_drawn = want
+        _apply_sword_visibility()
+        return
+    sword_drawn = want
+    if play_action_animation("sword_draw" if want else "sword_sheathe"):
+        # the hand reaches the hilt over his shoulder about a quarter of a second in
+        get_tree().create_timer(0.25).timeout.connect(_apply_sword_visibility)
+    else:
+        _apply_sword_visibility()
+
+func _apply_sword_visibility() -> void:
+    if imported_model == null or not is_instance_valid(imported_model):
+        return
+    var hand := imported_model.find_child(SWORD_HAND_NODE, true, false) as Node3D
+    var back := imported_model.find_child(SWORD_BACK_NODE, true, false) as Node3D
+    if hand != null:
+        hand.visible = sword_drawn
+    if back != null:
+        back.visible = not sword_drawn
+
+func has_sword_model() -> bool:
+    return imported_model != null and is_instance_valid(imported_model) and imported_model.find_child(SWORD_HAND_NODE, true, false) != null
+
+func is_hand_sword_visible() -> bool:
+    if imported_model == null or not is_instance_valid(imported_model):
+        return false
+    var hand := imported_model.find_child(SWORD_HAND_NODE, true, false) as Node3D
+    return hand != null and hand.visible
 
 func _on_health_changed(current: int, maximum: int) -> void:
     # Only real damage counts; switching hero changes maximum health and must not look like a hit.
@@ -166,6 +223,8 @@ func _process(_delta: float) -> void:
         desired = "walk"
     # Standing still for a while: heroes with idle variations (Ella scans her surroundings, strikes a
     # confident pose) play one now and then instead of looping the same breath forever.
+    if desired == "idle" and sword_drawn and animation_player != null and animation_player.has_animation("sword_idle"):
+        desired = "sword_idle"
     if desired == "idle":
         _idle_time += _delta
         if _idle_time > 9.0:
@@ -204,6 +263,8 @@ func _on_character_changed(character: Dictionary) -> void:
                 if head != null:
                     head.visible = false
                 animation_player = _find_animation_player(imported_model)
+                sword_drawn = _sword_selected()
+                _apply_sword_visibility()
                 _configure_loops()
                 _play_best_animation("idle")
                 return
