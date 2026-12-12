@@ -38,6 +38,18 @@ func _initialize() -> void:
 		out_dir = args[0]
 	if args.size() > 1:
 		hero = args[1]
+	if hero == "ziking":
+		# Ziking's Ash Steel Sword: draw, cut, cut, spin slash, walk with it, sheathe, then FIRE the sidearm
+		STEPS.append_array([
+			["sword_draw", 50, [], null, "@weapon:Ash Steel Sword"],
+			["sword_idle", 30, [], 210.0, ""],
+			["sword_cut_1", 22, [], null, "fire"],
+			["sword_cut_2", 22, [], null, "fire"],
+			["sword_spin_slash", 45, [], null, "fire"],
+			["sword_walk", 40, ["move_forward"], null, ""],
+			["sword_sheathe", 50, [], null, "@weapon:Advanced Sidearm"],
+			["fire_sidearm", 30, [], null, "fire"],
+		])
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var state := root.get_node_or_null("BQGameState")
 	if state != null:
@@ -75,9 +87,12 @@ func _process(_delta: float) -> bool:
 			var rig := player.get_node_or_null("CameraRig") as Node3D
 			if rig != null:
 				rig.rotation = Vector3(player.camera_pitch, player.camera_yaw, 0)
-		if String(s[4]) != "":
+		if String(s[4]).begins_with("@weapon:"):
+			var ab := player.get_node("AbilitySystem")
+			ab.select_weapon(ab.get_weapons().find(String(s[4]).substr(8)))
+		elif String(s[4]) != "":
 			Input.action_press(s[4])
-	elif step_frame == 2 and String(s[4]) != "":
+	elif step_frame == 2 and String(s[4]) != "" and not String(s[4]).begins_with("@"):
 		Input.action_release(s[4])
 	step_frame += 1
 	var pres0 := player.get_node_or_null("CharacterPresentation")
@@ -100,5 +115,5 @@ func _process(_delta: float) -> bool:
 	return false
 
 func _release_all() -> void:
-	for a in ["move_forward", "move_back", "move_left", "move_right", "sprint", "jump", "attack", "ability_primary", "ability_secondary", "ability_ultimate", "dash", "face_zoom"]:
+	for a in ["move_forward", "move_back", "move_left", "move_right", "sprint", "jump", "attack", "ability_primary", "ability_secondary", "ability_ultimate", "dash", "face_zoom", "fire"]:
 		Input.action_release(a)
