@@ -38,13 +38,6 @@ const WEAPON_STATS := {
     "Hand Energy": {"damage": 26, "cooldown": 0.28, "range": 38.0, "color": Color(1.0, 0.3, 0.75), "melee": false},
     "Established Equipment": {"damage": 22, "cooldown": 0.25, "range": 42.0, "color": Color(1.0, 0.85, 0.15), "melee": false},
     "Established Tech Equipment": {"damage": 24, "cooldown": 0.3, "range": 44.0, "color": Color(0.2, 0.9, 1.0), "melee": false},
-    # Ella's STORE weapons (BQEllaCatalog) — appear on her weapon wheel once bought
-    "Pulse Pistol": {"damage": 26, "cooldown": 0.2, "range": 46.0, "color": Color(0.2, 1.0, 0.5), "melee": false},
-    "Arc SMG": {"damage": 14, "cooldown": 0.08, "range": 40.0, "color": Color(0.3, 0.8, 1.0), "melee": false},
-    "Rail Carbine": {"damage": 40, "cooldown": 0.42, "range": 70.0, "color": Color(0.6, 0.9, 1.0), "melee": false},
-    "Plasma Shotgun": {"damage": 55, "cooldown": 0.7, "range": 16.0, "color": Color(1.0, 0.45, 0.2), "melee": false},
-    "EMP Launcher": {"damage": 48, "cooldown": 0.9, "range": 50.0, "color": Color(0.4, 0.6, 1.0), "melee": false},
-    "Nano Sniper": {"damage": 90, "cooldown": 1.3, "range": 110.0, "color": Color(0.9, 0.3, 1.0), "melee": false},
     # Ziking's own sword: steel-ash blade with a BQ-blue fuller. FIRE swings it: cut, cut, then a spin slash that hits everyone around him.
     "Ash Steel Sword": {"damage": 38, "cooldown": 0.34, "range": 3.8, "color": Color(0.62, 0.72, 0.85), "melee": true}
 }
@@ -86,19 +79,21 @@ func _on_hero_changed() -> void:
         _end_disappearance(false)
     weapon_changed.emit(current_weapon())
 
+func ep_kit() -> Node:
+    var kit: Node = get_parent().get_node_or_null("EPKit") if get_parent() != null else null
+    return kit if kit != null and kit.has_method("weapon_names") else null
+
 func get_weapons() -> Array:
+    # EP's weapons come from his kit: Fists, Electric Blades and every gun bought in EP STORE.
+    var kit := ep_kit()
+    if kit != null and _active_id() == "ep":
+        return kit.weapon_names()
     var system := get_character_system()
     var out: Array = []
     if system != null:
         for w in system.get_active_character().get("weapon_types", []):
             if WEAPON_STATS.has(String(w)) and not out.has(String(w)):
                 out.append(String(w))
-    if _active_id() == "ella":
-        var state := get_node_or_null("/root/BQGameState")
-        if state != null and state.has_method("owned_weapons"):
-            for w in state.owned_weapons():
-                if not out.has(String(w)):
-                    out.append(String(w))
     if _active_id() == "star" and not out.has("Hand Energy"):
         out.insert(0, "Hand Energy")
     if not out.has("Sidearm") and not out.has("Advanced Sidearm"):
@@ -124,7 +119,12 @@ func is_speed_mode() -> bool:
     return speed_mode_timer > 0.0
 
 func speed_multiplier() -> float:
-    return speed_mode_multiplier if speed_mode_timer > 0.0 else 1.0
+    if speed_mode_timer <= 0.0:
+        return 1.0
+    var kit := ep_kit()
+    if kit != null and _active_id() == "ep":
+        return kit.speed_multiplier()
+    return speed_mode_multiplier
 
 func start_speed_mode(label: String) -> void:
     var was := speed_mode_timer > 0.0
@@ -153,6 +153,11 @@ func _physics_process(delta: float) -> void:
     for i in 3:
         if Input.is_action_just_pressed("weapon_%d" % (i + 1)):
             select_weapon(i)
+    # EP: holding SPEED keeps super speed running; letting go ends it shortly after.
+    if _active_id() == "ep" and Input.is_action_pressed("ability_secondary") and speed_mode_timer > 0.0:
+        speed_mode_timer = maxf(speed_mode_timer, 0.35)
+    elif _active_id() == "ep" and Input.is_action_just_released("ability_secondary") and speed_mode_timer > 0.35:
+        speed_mode_timer = 0.35
     if Input.is_action_just_pressed("sprint") and _active_id() == "star":
         start_speed_mode("Enhanced Speed")
     if Input.is_action_just_pressed("ability_primary") and primary_ready:
@@ -184,7 +189,13 @@ func use_primary() -> void:
         "goodshina": _yellow_electric_strike(player, 45)
         "star": _hand_energy(player, 48)
         "ella": _tech_construct(player, 42)
-        "ep": _blade_shot(player, 50)
+        "ep":
+            var kit := ep_kit()
+            if kit != null:
+                if not kit.blade_storm():
+                    return
+            else:
+                _blade_shot(player, 50)
     _start_cooldown("primary", primary_cooldown)
 
 func use_secondary() -> void:
@@ -232,6 +243,10 @@ func use_fire() -> void:
         return
     var player := get_player()
     if player == null:
+        return
+    var kit := ep_kit()
+    if kit != null and _active_id() == "ep":
+        _start_cooldown("fire", kit.fire())
         return
     var weapon := current_weapon()
     var stats: Dictionary = WEAPON_STATS.get(weapon, WEAPON_STATS["Sidearm"])
@@ -407,9 +422,14 @@ func use_ultimate() -> void:
     if player == null:
         return
     var id := _active_id()
+    var kit := ep_kit()
+    if id == "ep" and kit != null and not kit.can_surge():
+        return
     match id:
         "ep":
             _area_damage(player, 70, 9.0, "electric")
+            if kit != null:
+                kit.surge_extra()
             _spawn_power_fx(player, Color(0.25, 0.75, 1.0), 2.4)
             _spawn_power_fx(player, Color(0.85, 0.95, 1.0), 1.4)
         "ziking":

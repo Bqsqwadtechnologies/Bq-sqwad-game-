@@ -59,6 +59,13 @@ func _run() -> void:
 		system.select_character(hero)
 		await _frames(5)
 		_check(String(system.get_active_character().get("id")) == hero, "%s is active" % hero)
+		if hero == "ep":
+			# EP's blades and bought powers come from EP STORE; give him a stock so FIRE/POWER/SURGE can be checked.
+			state.ep_blades = 50
+			for pid in ["power_blade_storm", "power_surge"]:
+				if not state.ep_owned.has(pid):
+					state.ep_owned.append(pid)
+			ability.select_weapon(1)
 
 		var e := await _spawn_enemy(player, 3.0)
 		var h0: int = e.health
@@ -79,7 +86,7 @@ func _run() -> void:
 		h0 = e.health
 		ability.fire_ready = true
 		ability.use_fire()
-		await _frames(2)
+		await _frames(45 if hero == "ep" else 2)  # EP's blade flies there
 		_check(is_instance_valid(e) and e.health < h0, "%s FIRE hits enemy 15 m ahead" % hero)
 		e.queue_free()
 
@@ -87,12 +94,12 @@ func _run() -> void:
 		h0 = e.health
 		ability.primary_ready = true
 		ability.use_primary()
-		await _frames(2)
+		await _frames(30 if hero == "ep" else 2)
 		if hero == "ziking":
 			_check(is_instance_valid(e) and e.control_time_remaining > 0.0, "ziking POWER (Control) locks enemy")
 		else:
-			_check(is_instance_valid(e) and e.health < h0, "ep POWER (Blade Shot) damages enemy")
-		e.queue_free()
+			_check(not is_instance_valid(e) or e.health < h0, "ep POWER (Blade Storm) damages enemy")
+		if is_instance_valid(e): e.queue_free()
 
 		e = await _spawn_enemy(player, 4.0)
 		h0 = e.health

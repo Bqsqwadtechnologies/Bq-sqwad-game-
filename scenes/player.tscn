@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/combat_system.gd" id="2_combat"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/ability_system.gd" id="4_ability"]
 [ext_resource type="Script" path="res://scripts/character_presentation.gd" id="5_presentation"]
 [ext_resource type="Script" path="res://scripts/ella_entourage.gd" id="6_entourage"]
+[ext_resource type="Script" path="res://scripts/ep_kit.gd" id="7_epkit"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape_player"]
 radius = 0.45
@@ -72,3 +73,6 @@ current = true
 [node name="DirectionLight" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-45, -25, 0)
 light_energy = 0.35
+
+[node name="EPKit" type="Node" parent="."]
+script = ExtResource("7_epkit")

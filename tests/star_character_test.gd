@@ -147,7 +147,8 @@ func _run() -> void:
 	_check(String(ap.assigned_animation).to_lower() == "defeat", "defeat pose holds after the clip ends (got %s)" % ap.assigned_animation)
 	if player.has_method("_respawn_after_delay"):
 		player.set_physics_process(true)
-		await create_timer(player.respawn_delay + 0.8).timeout
+		var kit := player.get_node_or_null("EPKit")
+		await create_timer((kit.revive_window if kit != null else player.respawn_delay) + 0.8).timeout
 		_check(String(ap.current_animation).to_lower() == "idle", "idle returns after respawn (got %s)" % ap.current_animation)
 	_finish()
 

@@ -79,6 +79,9 @@ const ACTION_CLIPS := {
 # Ability names emitted by BQAbilitySystem mapped to actions.
 const ABILITY_ACTIONS := {
     "Blade Shot": "blade_shot",
+    "Blade Throw": "blade_shot",
+    "Punch": "attack",
+    "Rapid Strike": "attack",
     "Speed Burst": "speed_burst",
     "Electric Surge": "electric_surge",
     "Energy Burst": "energy_burst",

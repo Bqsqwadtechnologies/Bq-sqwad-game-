@@ -252,6 +252,8 @@ func _run() -> void:
 	_check(_clip() == "hurt", "taking a hit plays hurt (got %s)" % _clip())
 	await _wait(0.7)
 	player.respawn_delay = 0.5
+	if player.get_node_or_null("EPKit") != null:
+		player.get_node("EPKit").revive_window = 0.5
 	player.take_damage(9999)
 	await _frames(2)
 	_check(_clip() == "defeat", "defeat plays when health hits 0 (got %s)" % _clip())

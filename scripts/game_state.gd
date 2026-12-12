@@ -4,6 +4,8 @@ signal profile_changed
 signal credits_changed(credits: int)
 signal notification_requested(title: String, message: String)
 signal bodyguards_changed(count: int, seconds_left: float)
+## EP STORE: fired whenever EP's blades, guns, powers, drones or boosts change.
+signal ep_inventory_changed
 
 ## Ella's security detail, hired with credits. Each contract runs for a number of minutes of
 ## time with the guards deployed; buying again adds time and keeps the bigger squad.
@@ -11,9 +13,7 @@ const BODYGUARD_TIERS := [
     {"id": "escort", "name": "ESCORT", "guards": 1, "cost": 150, "minutes": 10, "blurb": "One close-protection officer."},
     {"id": "close_protection", "name": "CLOSE PROTECTION", "guards": 2, "cost": 260, "minutes": 15, "blurb": "Two armed guards flank Ella."},
     {"id": "elite_detail", "name": "ELITE DETAIL", "guards": 4, "cost": 600, "minutes": 20, "blurb": "Four-guard diamond formation."},
-    {"id": "tactical_team", "name": "TACTICAL TEAM", "guards": 6, "cost": 950, "minutes": 25, "blurb": "Six guards, rear guards suppress attackers."},
 ]
-signal store_changed(item_id: String)
 
 const SAVE_PATH := "user://bq_sqwad_profile.json"
 const SAVE_VERSION := 2
@@ -40,9 +40,13 @@ var _notice_timer := 0.0
 var _scene_id := 0
 var bodyguard_count := 0
 var bodyguard_seconds_left := 0.0
-## Ella's STORE (BQEllaCatalog): rentals = item id -> seconds left, owned = items bought for good.
-var rentals := {}
-var owned_items: Array[String] = []
+## EP's kit (see scripts/ep_catalog.gd). blade_pass_until is a Unix time; drones hold seconds of play left.
+var ep_blades := 0
+var ep_blade_pass_until := 0.0
+var ep_owned: Array[String] = ["power_speed"]
+var ep_ammo := {}
+var ep_drones := {}
+var ep_health_boosts := 0
 
 func _ready() -> void:
     load_profile()
@@ -56,7 +60,6 @@ func _process(delta: float) -> void:
     if _notice_timer > 0.0:
         _notice_timer = max(0.0, _notice_timer - delta)
         if _notice_timer <= 0.0 and is_instance_valid(_notice_label): _notice_label.visible = false
-    _tick_rentals(delta)
     if _dirty and _save_timer >= 5.0: save_profile()
 
 func _connect_runtime_systems() -> void:
@@ -202,85 +205,6 @@ func consume_bodyguard_time(seconds: float) -> void:
         save_profile()
         bodyguards_changed.emit(0, 0.0)
 
-# ------------------------------------------------------------------ Ella's store
-## Buys / hires a BQEllaCatalog item. Returns {"ok", "reason", "item"}. Rentals add time when bought
-## again; owned items can't be bought twice. Guard contracts go through hire_bodyguards().
-func buy_store_item(item_id: String) -> Dictionary:
-    var item := BQEllaCatalog.get_item(item_id)
-    if item.is_empty(): return {"ok": false, "reason": "unknown_item"}
-    var kind := String(item["kind"])
-    if kind == "guards":
-        var r := hire_bodyguards(String(item["tier"]))
-        r["item"] = item
-        if r["ok"]: store_changed.emit(item_id)
-        return r
-    if int(item["minutes"]) == 0 and item_id in owned_items:
-        return {"ok": false, "reason": "already_owned", "item": item}
-    var price := int(item["price"])
-    if not spend_credits(price):
-        notification_requested.emit("NOT ENOUGH CREDITS", "%s costs %d credits — you have %d" % [item["name"], price, credits])
-        return {"ok": false, "reason": "not_enough_credits", "missing": price - credits, "item": item}
-    if int(item["minutes"]) > 0:
-        rentals[item_id] = float(rentals.get(item_id, 0.0)) + float(item["minutes"]) * 60.0
-        notification_requested.emit("HIRED", "%s  •  %d min  •  -%d credits" % [item["name"], item["minutes"], price])
-    else:
-        owned_items.append(item_id)
-        notification_requested.emit("PURCHASED", "%s  •  -%d credits" % [item["name"], price])
-    _dirty = true
-    save_profile()
-    store_changed.emit(item_id)
-    return {"ok": true, "reason": "", "item": item}
-
-func is_item_active(item_id: String) -> bool:
-    var item := BQEllaCatalog.get_item(item_id)
-    if item.is_empty(): return false
-    if String(item["kind"]) == "guards":
-        return has_hired_bodyguards() and bodyguard_count >= int(get_bodyguard_tier(String(item["tier"])).get("guards", 99))
-    if int(item["minutes"]) == 0: return item_id in owned_items
-    return float(rentals.get(item_id, 0.0)) > 0.0
-
-func item_seconds_left(item_id: String) -> float:
-    var item := BQEllaCatalog.get_item(item_id)
-    if not item.is_empty() and String(item["kind"]) == "guards": return bodyguard_seconds_left
-    return float(rentals.get(item_id, 0.0))
-
-## Active rentals of one kind ("car", "heli", "jet", "yacht"), most recently useful first.
-func active_rentals(kind: String) -> Array:
-    var out: Array = []
-    for it in BQEllaCatalog.ITEMS:
-        if String(it["kind"]) == kind and float(rentals.get(String(it["id"]), 0.0)) > 0.0:
-            out.append(it)
-    return out
-
-func has_tech(effect: String) -> bool:
-    for id in owned_items:
-        var it := BQEllaCatalog.get_item(id)
-        if String(it.get("effect", "")) == effect: return true
-    return false
-
-func owned_weapons() -> Array:
-    var out: Array = []
-    for it in BQEllaCatalog.weapon_items():
-        if String(it["id"]) in owned_items: out.append(String(it["weapon"]))
-    return out
-
-## Rental clocks run during play (not on the homepage).
-func _tick_rentals(delta: float) -> void:
-    if rentals.is_empty(): return
-    var scene := get_tree().current_scene
-    if scene == null or scene is BQHomePage: return
-    for id in rentals.keys():
-        var left := float(rentals[id]) - delta
-        if left <= 0.0:
-            rentals.erase(id)
-            var it := BQEllaCatalog.get_item(String(id))
-            notification_requested.emit("RENTAL ENDED", "%s has been returned. Hire again in the STORE." % it.get("name", id))
-            store_changed.emit(String(id))
-            save_profile()
-        else:
-            rentals[id] = left
-    _dirty = true
-
 func add_enemy_defeat(reward: int, enemy_type: String) -> void:
     enemies_defeated += 1
     add_credits(reward)
@@ -318,7 +242,7 @@ func unlock_feature(feature_id: String) -> void:
     profile_changed.emit()
 
 func save_profile() -> void:
-    var data := {"save_version":SAVE_VERSION,"credits":credits,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards,"bodyguard_count":bodyguard_count,"bodyguard_seconds_left":bodyguard_seconds_left,"rentals":rentals,"owned_items":owned_items}
+    var data := {"save_version":SAVE_VERSION,"credits":credits,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards,"bodyguard_count":bodyguard_count,"bodyguard_seconds_left":bodyguard_seconds_left,"ep":{"blades":ep_blades,"blade_pass_until":ep_blade_pass_until,"owned":ep_owned,"ammo":ep_ammo,"drones":ep_drones,"health_boosts":ep_health_boosts}}
     var file := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
     if file == null: return
     file.store_string(JSON.stringify(data)); file.close()
@@ -332,12 +256,167 @@ func load_profile() -> void:
     if not parsed is Dictionary: return
     credits=int(parsed.get("credits",0)); enemies_defeated=int(parsed.get("enemies_defeated",0)); missions_completed=int(parsed.get("missions_completed",0)); damage_dealt=int(parsed.get("damage_dealt",0)); play_time_seconds=float(parsed.get("play_time_seconds",0.0)); active_character_id=String(parsed.get("active_character_id","ziking")); selected_mission_index=int(parsed.get("selected_mission_index",0)); unlocked_features.assign(Array(parsed.get("unlocked_features",[]))); progression_level=int(parsed.get("progression_level",1)); progression_xp=int(parsed.get("progression_xp",0)); progression_total_xp=int(parsed.get("progression_total_xp",0)); progression_rewards.assign(Array(parsed.get("progression_rewards",[])))
     bodyguard_count=int(parsed.get("bodyguard_count",0)); bodyguard_seconds_left=float(parsed.get("bodyguard_seconds_left",0.0))
-    rentals = {}
-    var saved_rentals = parsed.get("rentals", {})
-    if saved_rentals is Dictionary:
-        for k in saved_rentals: rentals[String(k)] = float(saved_rentals[k])
-    owned_items.assign(Array(parsed.get("owned_items", [])))
+    var ep = parsed.get("ep", {})
+    if ep is Dictionary:
+        ep_blades = int(ep.get("blades", 0)); ep_blade_pass_until = float(ep.get("blade_pass_until", 0.0))
+        ep_owned.assign(Array(ep.get("owned", ["power_speed"])))
+        if not ep_owned.has("power_speed"): ep_owned.append("power_speed")
+        ep_ammo = {}
+        var ammo = ep.get("ammo", {})
+        if ammo is Dictionary:
+            for k in ammo: ep_ammo[String(k)] = int(ammo[k])
+        ep_drones = {}
+        var dr = ep.get("drones", {})
+        if dr is Dictionary:
+            for k in dr: ep_drones[String(k)] = float(dr[k])
+        ep_health_boosts = int(ep.get("health_boosts", 0))
     credits_changed.emit(credits); profile_changed.emit()
 
 func get_profile() -> Dictionary:
     return {"credits":credits,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features.duplicate(),"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards.duplicate()}
+
+
+# ------------------------------------------------------------------ EP STORE
+## Every purchase returns {"ok": bool, "reason": String, "missing": int}. Reasons: unknown_item,
+## not_enough_credits, already_owned, limit_reached. A purchase takes effect at once.
+
+func _ep_pay(cost: int, label: String) -> Dictionary:
+    if cost > 0 and not spend_credits(cost):
+        notification_requested.emit("NOT ENOUGH COINS", "%s costs %d coins — you have %d" % [label, cost, credits])
+        return {"ok": false, "reason": "not_enough_credits", "missing": cost - credits}
+    return {"ok": true, "reason": "", "missing": 0}
+
+func _ep_done(title: String, msg: String) -> Dictionary:
+    _dirty = true
+    save_profile()
+    notification_requested.emit(title, msg)
+    ep_inventory_changed.emit()
+    return {"ok": true, "reason": "", "missing": 0}
+
+func ep_owns(item_id: String) -> bool:
+    return ep_owned.has(item_id)
+
+func ep_has_blade_pass() -> bool:
+    return ep_blade_pass_until > Time.get_unix_time_from_system()
+
+func ep_blade_pass_seconds_left() -> int:
+    return maxi(0, int(ep_blade_pass_until - Time.get_unix_time_from_system()))
+
+func ep_can_throw_blade() -> bool:
+    return ep_has_blade_pass() or ep_blades > 0
+
+## Uses one blade. Returns false when EP has none left (the HUD then offers a refill).
+func ep_use_blade() -> bool:
+    if ep_has_blade_pass():
+        return true
+    if ep_blades <= 0:
+        return false
+    ep_blades -= 1
+    _dirty = true
+    ep_inventory_changed.emit()
+    return true
+
+func ep_buy_blade_pack(pack_id: String) -> Dictionary:
+    var pack := BQEPCatalog.blade_pack(pack_id)
+    if pack.is_empty(): return {"ok": false, "reason": "unknown_item", "missing": 0}
+    var paid := _ep_pay(int(pack["cost"]), "%s blades" % BQEPCatalog.format_count(int(pack["count"])))
+    if not paid["ok"]: return paid
+    ep_blades += int(pack["count"])
+    return _ep_done("BLADES ADDED", "+%s electric blades  •  %s in stock" % [BQEPCatalog.format_count(int(pack["count"])), BQEPCatalog.format_count(ep_blades)])
+
+func ep_buy_blade_pass(sub_id: String) -> Dictionary:
+    var sub := BQEPCatalog.find(BQEPCatalog.BLADE_SUBSCRIPTIONS, sub_id)
+    if sub.is_empty(): return {"ok": false, "reason": "unknown_item", "missing": 0}
+    var paid := _ep_pay(int(sub["cost"]), String(sub["name"]))
+    if not paid["ok"]: return paid
+    ep_blade_pass_until = maxf(ep_blade_pass_until, Time.get_unix_time_from_system()) + float(sub["minutes"]) * 60.0
+    return _ep_done("BLADE PASS ACTIVE", "Unlimited blades  •  %d min left" % (ep_blade_pass_seconds_left() / 60))
+
+func ep_buy_power(power_id: String) -> Dictionary:
+    var p := BQEPCatalog.power(power_id)
+    if p.is_empty(): return {"ok": false, "reason": "unknown_item", "missing": 0}
+    if ep_owns(power_id): return {"ok": false, "reason": "already_owned", "missing": 0}
+    var paid := _ep_pay(int(p["cost"]), String(p["name"]))
+    if not paid["ok"]: return paid
+    ep_owned.append(power_id)
+    return _ep_done("POWER UNLOCKED", "%s is ready  •  button: %s" % [p["name"], p["button"]])
+
+func ep_buy_gun(gun_id: String) -> Dictionary:
+    var g := BQEPCatalog.gun(gun_id)
+    if g.is_empty(): return {"ok": false, "reason": "unknown_item", "missing": 0}
+    if ep_owns(gun_id): return {"ok": false, "reason": "already_owned", "missing": 0}
+    var paid := _ep_pay(int(g["cost"]), String(g["name"]))
+    if not paid["ok"]: return paid
+    ep_owned.append(gun_id)
+    ep_ammo[gun_id] = int(ep_ammo.get(gun_id, 0)) + int(g["ammo"])
+    return _ep_done("WEAPON UNLOCKED", "%s equipped  •  %d rounds" % [g["name"], ep_ammo[gun_id]])
+
+func ep_buy_ammo(gun_id: String) -> Dictionary:
+    var g := BQEPCatalog.gun(gun_id)
+    if g.is_empty(): return {"ok": false, "reason": "unknown_item", "missing": 0}
+    if not ep_owns(gun_id): return {"ok": false, "reason": "not_owned", "missing": 0}
+    var paid := _ep_pay(int(g["ammo_cost"]), "%s ammo" % g["name"])
+    if not paid["ok"]: return paid
+    ep_ammo[gun_id] = int(ep_ammo.get(gun_id, 0)) + int(g["ammo_pack"])
+    return _ep_done("AMMO ADDED", "%s  •  %d rounds" % [g["name"], ep_ammo[gun_id]])
+
+func ep_gun_ammo(gun_id: String) -> int:
+    return int(ep_ammo.get(gun_id, 0))
+
+func ep_use_ammo(gun_id: String, amount := 1) -> bool:
+    var have := ep_gun_ammo(gun_id)
+    if have < amount: return false
+    ep_ammo[gun_id] = have - amount
+    _dirty = true
+    ep_inventory_changed.emit()
+    return true
+
+func ep_rent_drone(drone_id: String, plan_index: int) -> Dictionary:
+    var d := BQEPCatalog.find(BQEPCatalog.DRONES, drone_id)
+    if d.is_empty() or plan_index < 0 or plan_index >= (d["plans"] as Array).size(): return {"ok": false, "reason": "unknown_item", "missing": 0}
+    var plan: Dictionary = d["plans"][plan_index]
+    var paid := _ep_pay(int(plan["cost"]), "%s %d min" % [d["name"], plan["minutes"]])
+    if not paid["ok"]: return paid
+    ep_drones[drone_id] = float(ep_drones.get(drone_id, 0.0)) + float(plan["minutes"]) * 60.0
+    return _ep_done("DRONE DEPLOYED", "%s  •  %d:%02d of flight time" % [d["name"], int(ep_drones[drone_id]) / 60, int(ep_drones[drone_id]) % 60])
+
+func ep_drone_seconds(drone_id: String) -> float:
+    return float(ep_drones.get(drone_id, 0.0))
+
+## Called each frame by EP's kit while a drone is flying with him.
+func ep_consume_drone_time(drone_id: String, seconds: float) -> void:
+    var left := ep_drone_seconds(drone_id)
+    if left <= 0.0: return
+    left = maxf(0.0, left - seconds)
+    ep_drones[drone_id] = left
+    _dirty = true
+    if left <= 0.0:
+        var d := BQEPCatalog.find(BQEPCatalog.DRONES, drone_id)
+        notification_requested.emit("DRONE RETURNED", "%s flight time is over. Rent more in EP STORE." % d.get("name", "Drone"))
+        ep_inventory_changed.emit()
+
+func ep_buy_health_boost() -> Dictionary:
+    if ep_health_boosts >= BQEPCatalog.MAX_HEALTH_BOOST_LIMIT: return {"ok": false, "reason": "limit_reached", "missing": 0}
+    var item := BQEPCatalog.find(BQEPCatalog.LIFE, "life_max_boost")
+    var paid := _ep_pay(int(item["cost"]), String(item["name"]))
+    if not paid["ok"]: return paid
+    ep_health_boosts += 1
+    return _ep_done("TOUGHER", "EP max health +%d (%d/%d boosts)" % [BQEPCatalog.MAX_HEALTH_BOOST, ep_health_boosts, BQEPCatalog.MAX_HEALTH_BOOST_LIMIT])
+
+## Pays for a heal or revive. The caller restores the health.
+func ep_pay_life(item_id: String) -> Dictionary:
+    var item := BQEPCatalog.find(BQEPCatalog.LIFE, item_id)
+    if item.is_empty(): return {"ok": false, "reason": "unknown_item", "missing": 0}
+    var paid := _ep_pay(int(item["cost"]), String(item["name"]))
+    if not paid["ok"]: return paid
+    _dirty = true
+    ep_inventory_changed.emit()
+    return paid
+
+## TEST MODE coin pack: adds coins without payment while billing is being set up.
+func ep_claim_coin_pack(pack_id: String) -> Dictionary:
+    var pack := BQEPCatalog.find(BQEPCatalog.COIN_PACKS, pack_id)
+    if pack.is_empty(): return {"ok": false, "reason": "unknown_item", "missing": 0}
+    if not BQEPCatalog.TEST_MODE: return {"ok": false, "reason": "payments_not_ready", "missing": 0}
+    add_credits(int(pack["coins"]))
+    return _ep_done("COINS ADDED", "+%d coins (test mode)  •  balance %d" % [pack["coins"], credits])

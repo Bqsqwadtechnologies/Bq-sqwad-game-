@@ -112,7 +112,7 @@ func _refresh_hero_labels() -> void:
 		return
 	var id := String(system.get_active_character().get("id", ""))
 	var flying: bool = abilities.get("flying") == true
-	var pwr: String = {"ep": "BLADE", "ziking": "CONTROL", "goodshina": "STRIKE", "star": "ENERGY", "ella": "DRONE"}.get(id, "PWR")
+	var pwr: String = {"ep": "STORM", "ziking": "CONTROL", "goodshina": "STRIKE", "star": "ENERGY", "ella": "DRONE"}.get(id, "PWR")
 	if id == "ella" and abilities.has_method("drone_count") and abilities.drone_count() >= 2:
 		pwr = "HACK"
 	var spec: String = {"ep": "SPEED", "ziking": "GUARD", "goodshina": "VANISH", "star": ("LAND" if flying else "FLY"), "ella": "RING"}.get(id, "SPEC")
@@ -123,9 +123,15 @@ func _refresh_hero_labels() -> void:
 	_set_label("sprint", sprint)
 	if abilities.has_method("current_weapon"):
 		var w := String(abilities.current_weapon()).replace("Established ", "").replace("Advanced ", "").replace(" Equipment", "").replace("Ash Steel ", "").to_upper()
-		_set_label("weapon", "⟳ " + w)
+		if id != "ep":
+			_set_label("weapon", "⟳ " + w)
 		# FIRE swings the blade when Ziking has his sword out
-		_set_label("fire", "SLASH" if abilities.has_method("is_sword_drawn") and abilities.is_sword_drawn() else "FIRE")
+		var fire_text := "SLASH" if abilities.has_method("is_sword_drawn") and abilities.is_sword_drawn() else "FIRE"
+		if id == "ep":
+			var cw := String(abilities.current_weapon())
+			fire_text = "THROW" if cw == "Electric Blades" else ("PUNCH" if cw == "Fists" else "SHOOT")
+			_set_label("weapon", "⟳ " + ("BLADES" if cw == "Electric Blades" else cw.to_upper()))
+		_set_label("fire", fire_text)
 	var face: Button = buttons_dict.get("face")
 	var player := scene.get_node_or_null("Player")
 	if face != null and player != null and player.has_method("is_face_zoom_allowed"):
@@ -228,8 +234,19 @@ func _release_touch(id: int) -> void:
 		b.button_pressed = false
 		b.scale = Vector2.ONE
 
+func _modal_open() -> bool:
+	# Shops and the revive screen take touches; gameplay buttons underneath must not fire.
+	for n in get_tree().get_nodes_in_group("bq_modal"):
+		if n is CanvasItem and (n as CanvasItem).is_visible_in_tree():
+			return true
+	return false
+
 func _input(event: InputEvent) -> void:
 	if not visible or root_control == null:
+		return
+	if event is InputEventScreenTouch and event.pressed and _modal_open():
+		return
+	if event is InputEventMouseButton and event.pressed and _modal_open():
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed:

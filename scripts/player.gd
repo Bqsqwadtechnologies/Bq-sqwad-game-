@@ -27,8 +27,6 @@ var is_moving := false
 var health := 100
 var defeated_state := false
 var spawn_position := Vector3.ZERO
-## True while Ella rides in a hired car/helicopter/jet (scripts/ella_ops.gd): no damage, no control.
-var in_vehicle := false
 var spawn_rotation := Vector3.ZERO
 
 # Camera: a side-on view from behind the hero (over the right shoulder). Players can rotate it any time; while
@@ -299,12 +297,9 @@ func take_damage(amount: int) -> void:
 		return
 	if ability_system != null and ability_system.invulnerable:
 		return
-	if in_vehicle:
-		return   # inside Ella's armoured car / helicopter
-	var state := get_node_or_null("/root/BQGameState")
-	var cs := get_node_or_null("CharacterSystem")
-	if state != null and cs != null and String(cs.get_active_character().get("id", "")) == "ella" and state.has_method("has_tech") and state.has_tech("shield"):
-		amount = maxi(1, int(round(amount * 0.67)))   # Personal Shield Emitter (Ella's STORE)
+	var kit := get_node_or_null("EPKit")
+	if kit != null and kit.has_method("damage_taken_multiplier"):
+		amount = maxi(1, int(round(amount * kit.damage_taken_multiplier())))
 	health = max(0, health - amount)
 	health_changed.emit(health, max_health)
 	if health == 0:
@@ -325,9 +320,16 @@ func reset_health() -> void:
 	health_changed.emit(health, max_health)
 
 func _respawn_after_delay() -> void:
-	await get_tree().create_timer(respawn_delay).timeout
-	if not is_instance_valid(self):
-		return
+	# While the REVIVE offer is on screen the player gets longer to decide (see scripts/ep_kit.gd).
+	var kit := get_node_or_null("EPKit")
+	var wait := respawn_delay
+	if kit != null and kit.has_method("is_revive_offered"):
+		await get_tree().process_frame
+		if kit.is_revive_offered():
+			wait = kit.revive_window
+	await get_tree().create_timer(wait).timeout
+	if not is_instance_valid(self) or not defeated_state:
+		return  # revived with coins in the meantime
 	global_position = spawn_position
 	rotation = spawn_rotation
 	velocity = Vector3.ZERO
@@ -336,8 +338,36 @@ func _respawn_after_delay() -> void:
 	health_changed.emit(health, max_health)
 	respawned.emit()
 
+## Revive with coins: back up on the spot with full health.
+func revive_here() -> void:
+	if not defeated_state:
+		return
+	defeated_state = false
+	velocity = Vector3.ZERO
+	health = max_health
+	health_changed.emit(health, max_health)
+	respawned.emit()
+
+## EP's TOUGHNESS boosts from EP STORE raise his maximum health.
+func apply_ep_health_boosts() -> void:
+	var system := get_node_or_null("CharacterSystem")
+	if system == null or String(system.get_active_character().get("id", "")) != "ep":
+		return
+	var state := get_node_or_null("/root/BQGameState")
+	var boosts := int(state.get("ep_health_boosts")) if state != null else 0
+	var base := int(system.get_active_character().get("health", 100))
+	var extra := base + boosts * 25 - max_health
+	max_health = base + boosts * 25
+	if extra > 0:
+		health = mini(max_health, health + extra)
+	health_changed.emit(health, max_health)
+
 func _on_character_changed(character: Dictionary) -> void:
 	max_health = int(character.get("health", 100))
+	if String(character.get("id", "")) == "ep":
+		var state := get_node_or_null("/root/BQGameState")
+		if state != null:
+			max_health += int(state.get("ep_health_boosts")) * 25
 	health = max_health
 	defeated_state = false
 	health_changed.emit(health, max_health)
