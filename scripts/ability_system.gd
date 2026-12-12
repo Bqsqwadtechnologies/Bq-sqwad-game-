@@ -38,6 +38,13 @@ const WEAPON_STATS := {
     "Hand Energy": {"damage": 26, "cooldown": 0.28, "range": 38.0, "color": Color(1.0, 0.3, 0.75), "melee": false},
     "Established Equipment": {"damage": 22, "cooldown": 0.25, "range": 42.0, "color": Color(1.0, 0.85, 0.15), "melee": false},
     "Established Tech Equipment": {"damage": 24, "cooldown": 0.3, "range": 44.0, "color": Color(0.2, 0.9, 1.0), "melee": false},
+    # Ella's STORE weapons (BQEllaCatalog) — appear on her weapon wheel once bought
+    "Pulse Pistol": {"damage": 26, "cooldown": 0.2, "range": 46.0, "color": Color(0.2, 1.0, 0.5), "melee": false},
+    "Arc SMG": {"damage": 14, "cooldown": 0.08, "range": 40.0, "color": Color(0.3, 0.8, 1.0), "melee": false},
+    "Rail Carbine": {"damage": 40, "cooldown": 0.42, "range": 70.0, "color": Color(0.6, 0.9, 1.0), "melee": false},
+    "Plasma Shotgun": {"damage": 55, "cooldown": 0.7, "range": 16.0, "color": Color(1.0, 0.45, 0.2), "melee": false},
+    "EMP Launcher": {"damage": 48, "cooldown": 0.9, "range": 50.0, "color": Color(0.4, 0.6, 1.0), "melee": false},
+    "Nano Sniper": {"damage": 90, "cooldown": 1.3, "range": 110.0, "color": Color(0.9, 0.3, 1.0), "melee": false},
     # Ziking's own sword: steel-ash blade with a BQ-blue fuller. FIRE swings it: cut, cut, then a spin slash that hits everyone around him.
     "Ash Steel Sword": {"damage": 38, "cooldown": 0.34, "range": 3.8, "color": Color(0.62, 0.72, 0.85), "melee": true}
 }
@@ -94,6 +101,12 @@ func get_weapons() -> Array:
         for w in system.get_active_character().get("weapon_types", []):
             if WEAPON_STATS.has(String(w)) and not out.has(String(w)):
                 out.append(String(w))
+    if _active_id() == "ella":
+        var state := get_node_or_null("/root/BQGameState")
+        if state != null and state.has_method("owned_weapons"):
+            for w in state.owned_weapons():
+                if not out.has(String(w)):
+                    out.append(String(w))
     if _active_id() == "star" and not out.has("Hand Energy"):
         out.insert(0, "Hand Energy")
     if not out.has("Sidearm") and not out.has("Advanced Sidearm"):
