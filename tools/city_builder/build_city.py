@@ -9,10 +9,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 from citylib import *
 import vehicles
+import vehicles_pro
 
 OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/tmp/landly_city.glb"
 reset_scene()
 R = random.Random(2026)
+RD = random.Random(4242)   # decoration only, so the layout stays the same as before
+PARKED = []                # (x, base_y, z, yaw, kind, paint) built with vehicles_pro after the city mesh
 B = Builder(96.0)
 
 SW_H = 0.08       # sidewalk / lot height above the road
@@ -83,6 +86,13 @@ for s in ("gate", "college", "hq", "hills", "arena", "defence", "mall", "bus"):
 mk("emblem", tex="emblem_bq.png", clip=True, emit_tex="emblem_bq.png", emit=1.2, rough=0.4)
 mk("tower_white", color=(0.92, 0.92, 0.90), rough=0.5)
 mk("umbrella", color=(0.95, 0.93, 0.85), double=True)
+mk("solar", color=(0.06, 0.10, 0.22), rough=0.15, metal=0.6)
+mk("roof_gravel", color=(0.40, 0.40, 0.39), tile=(6, 6), rough=0.95)
+mk("cornice", color=(0.90, 0.88, 0.83), tile=(4, 4), rough=0.55)
+mk("mullion", color=(0.16, 0.18, 0.21), tile=(4, 4), rough=0.3, metal=0.8)
+mk("ac_unit", color=(0.78, 0.79, 0.80), rough=0.5, metal=0.3)
+mk("tank", color=(0.88, 0.88, 0.86), rough=0.5)
+vehicles_pro.make_materials()
 
 # ------------------------------------------------------------------ layout constants
 # Boulevard (E-W, z=0) and Avenue (N-S, x=0, only z<0): median 4 m, 2 lanes each way, sidewalks to 13 m.
@@ -342,16 +352,96 @@ def bollards(x0, z0, x1, z1, n):
 
 # parked car (same proportions as the traffic models)
 def car(x, z, yaw, paint=None, base_y=0.0, kind=None):
-    """Parked vehicle (same models as the traffic in the game, see vehicles.py)."""
+    """Parked vehicle: same detailed models as the traffic in the game (vehicles_pro.py), added after the city mesh."""
     paint = paint or R.choice(CAR_PAINTS)
     kind = kind or R.choice(["sedan", "sedan", "hatchback", "suv", "taxi", "van", "pickup"])
+    dims = {"sedan": (4.6, 1.84, 1.45), "taxi": (4.6, 1.84, 1.45), "hatchback": (3.98, 1.78, 1.48), "suv": (4.75, 1.95, 1.86),
+            "van": (5.0, 1.98, 2.15), "pickup": (5.2, 1.95, 1.85)}[kind]
+    L, W, H = dims
     xf = Xf((x, base_y, z), yaw)
-    L, W, H = vehicles.build_vehicle(B, kind, xf, paint)
     B.col_box((0, H / 2 + 0.1, 0), (W, H - 0.2, L), xf=xf)
+    PARKED.append((x, base_y, z, yaw, kind, paint))
+
+def build_parked(collection):
+    from mathutils import Vector
+    out = []
+    for i, (x, y, z, yaw, kind, paint) in enumerate(PARKED):
+        body, wheels, _ = vehicles_pro.build(kind, collection, paint)
+        ob = vehicles_pro.join_parked(body, wheels, "ParkedCar_%02d_%s" % (i, kind))
+        ob.location = Vector((x, -z, y))
+        ob.rotation_euler = (0.0, 0.0, math.radians(yaw))
+        out.append(ob)
+    if len(out) > 1:   # one mesh for all parked cars keeps draw calls low on phones
+        out = [vehicles_pro.join(out, "ParkedCars")]
+    return out
 
 # ------------------------------------------------------------------ buildings
 def snap(v, step=3.5):
     return max(step, round(v / step) * step)
+
+def roof_clutter(x0, z0, x1, z1, y, garden=True):
+    """Rooftop services so roofs don't read as flat slabs: AC units, water tank, stair hut, antenna, solar panels."""
+    w, d = x1 - x0, z1 - z0
+    B.flat(x0 + 0.3, z0 + 0.3, x1 - 0.3, z1 - 0.3, y + 0.02, M["roof_gravel"])
+    # AC units along the back edge
+    n = max(1, min(6, int(w / 3.2)))
+    for k in range(n):
+        ax = x0 + 1.4 + k * 2.3
+        if ax > x0 + (w * 0.32 if garden and w > 8 else w - 1.2):
+            break
+        B.box((ax, y + 0.5, z0 + 1.1), (1.5, 1.0, 1.0), {"side": M["ac_unit"], "top": M["metal"]})
+        B.cyl((ax, y + 1.0, z0 + 1.1), 0.36, 0.06, M["dark"], 8)
+    # stair / lift hut with a door
+    if w > 7 and d > 7:
+        hx, hz = x1 - 2.4, z1 - 2.2
+        B.box((hx, y + 1.4, hz), (3.0, 2.8, 2.6), {"side": M["concrete"], "top": M["roof"]})
+        B.box((hx - 1.51, y + 1.1, hz), (0.04, 2.1, 1.0), M["metal_dark"])
+        B.box((hx, y + 2.9, hz), (3.2, 0.2, 2.8), M["cornice"])
+    # water tank on legs
+    if w > 9 and d > 9 and RD.random() < 0.7:
+        tx, tz = x1 - 2.0, z0 + 2.2
+        for (lx, lz) in ((-0.7, -0.7), (0.7, -0.7), (-0.7, 0.7), (0.7, 0.7)):
+            B.box((tx + lx, y + 0.6, tz + lz), (0.12, 1.2, 0.12), M["metal"])
+        B.cyl((tx, y + 1.2, tz), 1.05, 1.8, M["tank"], 10)
+    # antenna mast with aviation light
+    if RD.random() < 0.6:
+        ax, az = x0 + 1.0, z1 - 1.0
+        B.cyl((ax, y, az), 0.08, 5.5, M["metal"], 5, r_top=0.03)
+        B.sphere((ax, y + 5.6, az), 0.14, M["neon_red"], 2, 5)
+    # solar panels on big roofs without a garden
+    if w > 14 and d > 10 and not garden:
+        for r in range(int((d - 5) / 2.4)):
+            zz = z0 + 3.0 + r * 2.4
+            xa, xb = x0 + 3.0, x1 - 4.5
+            if xb - xa < 2:
+                break
+            B.card([(xa, y + 0.35, zz), (xb, y + 0.35, zz), (xb, y + 1.05, zz + 1.3), (xa, y + 1.05, zz + 1.3)], M["solar"])
+            B.box(((xa + xb) / 2, y + 0.2, zz + 0.1), (xb - xa, 0.4, 0.08), M["metal"])
+
+def facade_trim(x0, z0, x1, z1, y0, H, floors, plain_faces, shop_faces=()):
+    """Stone plinth, corner pilasters, top cornice and floor bands on faces without balconies."""
+    w, d = x1 - x0, z1 - z0
+    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+    for face, (c, sz) in (("front", ((cx, y0 + 0.35, z1 + 0.06), (w + 0.24, 0.7, 0.12))), ("back", ((cx, y0 + 0.35, z0 - 0.06), (w + 0.24, 0.7, 0.12))),
+                          ("right", ((x1 + 0.06, y0 + 0.35, cz), (0.12, 0.7, d))), ("left", ((x0 - 0.06, y0 + 0.35, cz), (0.12, 0.7, d)))):
+        if face not in shop_faces:
+            B.box(c, sz, M["stone"])
+    for (px, pz) in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)):
+        B.box((px, y0 + H / 2, pz), (0.55, H, 0.55), M["cornice"])
+    for (c, sz) in (((cx, y0 + H - 0.2, z1 + 0.15), (w + 0.6, 0.4, 0.3)), ((cx, y0 + H - 0.2, z0 - 0.15), (w + 0.6, 0.4, 0.3)),
+                    ((x1 + 0.15, y0 + H - 0.2, cz), (0.3, 0.4, d)), ((x0 - 0.15, y0 + H - 0.2, cz), (0.3, 0.4, d))):
+        B.box(c, sz, M["cornice"])
+    for f in range(1, floors):
+        y = y0 + f * 3.2
+        for face in plain_faces:
+            if face == "front":
+                B.box((cx, y, z1 + 0.05), (w, 0.14, 0.1), M["cornice"])
+            elif face == "back":
+                B.box((cx, y, z0 - 0.05), (w, 0.14, 0.1), M["cornice"])
+            elif face == "right":
+                B.box((x1 + 0.05, y, cz), (0.1, 0.14, d), M["cornice"])
+            else:
+                B.box((x0 - 0.05, y, cz), (0.1, 0.14, d), M["cornice"])
 
 def apartment(x0, z0, x1, z1, floors, facade=None, balconies=("front", "back"), shops_on=None, roof_garden=True):
     """Axis aligned mid-rise apartment block: facade texture, balcony slabs with glass rails, roof parapet,
@@ -362,6 +452,8 @@ def apartment(x0, z0, x1, z1, floors, facade=None, balconies=("front", "back"), 
     cx, cz = (x0 + x1) / 2, (z0 + z1) / 2; w, d = x1 - x0, z1 - z0
     B.box((cx, y0 + H / 2, cz), (w, H, d), {"side": M[facade], "top": M["roof"], "bottom": None}, v_base=y0)
     B.col_box((cx, y0 + H / 2, cz), (w, H, d))
+    facade_trim(x0, z0, x1, z1, y0, H, floors, [f for f in ("front", "back", "left", "right") if f not in balconies], shops_on or ())
+    roof_clutter(x0, z0, x1, z1, y0 + H, roof_garden and w > 8 and d > 8)
     # parapet
     B.box((cx, y0 + H + 0.45, cz), (w + 0.3, 0.9, d + 0.3), {"side": M["white"], "top": M["white"]}, faces=("front", "back", "left", "right", "top")) if False else None
     for (c, s) in (((cx, y0 + H + 0.45, z0 + 0.15), (w, 0.9, 0.3)), ((cx, y0 + H + 0.45, z1 - 0.15), (w, 0.9, 0.3)),
@@ -417,10 +509,35 @@ def tower(cx, cz, w, d, floors, glass=None, crown=True):
         H2 = floors * 3.6 * 0.25
         B.box((cx, y0 + H + H2 / 2, cz), (w * 0.7, H2, d * 0.7), {"side": M[glass], "top": M["roof"]}, v_base=y0)
         H += H2
+    tower_skin(cx, cz, w, d, y0 + 6, y0 + floors * 3.6)
+    B.box((cx, y0 + 6.05, cz), (w + 4.1, 0.12, d + 4.1), M["neon_gold"] if glass == "glass_gold" else M["neon_cyan"])
     if crown:
+        B.box((cx, y0 + H + 1.2, cz), (w * 0.45, 2.4, d * 0.45), {"side": M["metal_dark"], "top": M["roof"]})
+        B.cyl((cx, y0 + H + 2.4, cz), 0.25, 9 + floors * 0.3, M["metal"], 6, r_top=0.04)
+        B.sphere((cx, y0 + H + 11.5 + floors * 0.3, cz), 0.35, M["neon_red"], 3, 6)
         for s in (-1, 1):
             B.box((cx + s * w * 0.3, y0 + H + 2, cz), (0.4, 4, d * 0.5), M["metal"])
         B.box((cx, y0 + H + 0.3, cz), (w * 0.72, 0.6, d * 0.72), M["neon_gold"] if glass == "glass_gold" else M["neon_cyan"])
+
+def tower_skin(cx, cz, w, d, y_lo, y_hi):
+    """Vertical mullion fins and floor spandrels on the glass shaft (curtain-wall look)."""
+    h = y_hi - y_lo
+    for (ax, n, L) in (("x", max(3, int(w / 2.8)), w), ("z", max(3, int(d / 2.8)), d)):
+        for k in range(n + 1):
+            t = -L / 2 + k * L / n
+            if ax == "x":
+                for zf, sg in ((cz + d / 2, 1), (cz - d / 2, -1)):
+                    B.box((cx + t, y_lo + h / 2, zf + sg * 0.12), (0.16, h, 0.24), M["mullion"])
+            else:
+                for xf_, sg in ((cx + w / 2, 1), (cx - w / 2, -1)):
+                    B.box((xf_ + sg * 0.12, y_lo + h / 2, cz + t), (0.24, h, 0.16), M["mullion"])
+    y = y_lo + 10.8
+    while y < y_hi - 1:
+        B.box((cx, y, cz + d / 2 + 0.06), (w, 0.35, 0.12), M["mullion"])
+        B.box((cx, y, cz - d / 2 - 0.06), (w, 0.35, 0.12), M["mullion"])
+        B.box((cx + w / 2 + 0.06, y, cz), (0.12, 0.35, d), M["mullion"])
+        B.box((cx - w / 2 - 0.06, y, cz), (0.12, 0.35, d), M["mullion"])
+        y += 10.8
 
 def villa(cx, cz, yaw):
     xf = Xf((cx, SW_H, cz), yaw)
@@ -816,7 +933,8 @@ scatter_trees_outer()
 
 col = bpy.data.collections.new("LandlyCity"); bpy.context.scene.collection.children.link(col)
 objs = B.emit("City", col)
-print("objects", len(objs), "triangles", B.tris)
+parked = build_parked(col)
+print("objects", len(objs), "triangles", B.tris, "parked cars", len(parked))
 os.makedirs(os.path.dirname(OUT) or ".", exist_ok=True)
 export_glb(OUT)
 print("exported", OUT, os.path.getsize(OUT))

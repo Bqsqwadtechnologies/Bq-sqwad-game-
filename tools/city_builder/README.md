@@ -37,3 +37,12 @@ godot --headless --path . --script res://tests/ep_character_test.gd
 ```
 
 The capture test plays EP through the city (walk, sprint, jump, attack, Blade Shot, Speed Burst, dash) and saves screenshots.
+
+## Detailed traffic vehicles and building trim (Dec 2026)
+- `vehicles_pro.py` / `build_vehicles_pro.py`: detailed traffic cars (sedan, hatchback, SUV, taxi, van, pickup, bus) with
+  separate `wheel_FL/FR/RL/RR` nodes at the axle centres; `scripts/city_life.gd` spins them as the cars drive.
+  `blender --background --factory-startup --python tools/city_builder/build_vehicles_pro.py`
+- `build_city.py` now adds facade trim (plinth, corner pilasters, cornice, floor bands), rooftop services (AC units,
+  stair huts, water tanks, antennas, solar panels), curtain-wall mullions on the glass towers, and parks the same
+  detailed cars (merged into one `ParkedCars` mesh). Decoration uses its own random seed so the layout is unchanged.
+- Check: `xvfb-run godot --path . --rendering-driver opengl3 --script res://tests/city_overview_capture.gd -- /tmp/shots`

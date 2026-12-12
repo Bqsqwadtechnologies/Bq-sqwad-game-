@@ -37,6 +37,10 @@ func _run() -> void:
 	world.add_child(player)
 	await process_frame
 	var cs := player.get_node("CharacterSystem")
+	# Bodyguards are hired with credits: give her a two-guard contract for the arrival checks.
+	var state := root.get_node("BQGameState")
+	state.bodyguard_count = 2
+	state.bodyguard_seconds_left = 600.0
 	_check(cs.select_character("ella"), "Ella can be selected")
 	for i in 5:
 		await physics_frame

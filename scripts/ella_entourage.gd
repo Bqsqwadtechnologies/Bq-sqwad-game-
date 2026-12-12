@@ -8,13 +8,16 @@ class_name BQEllaEntourage
 ## return fire at enemies that come close. If she gets far away (ring teleport, a long sprint) they
 ## catch up.
 ##
-## Hiring: bodyguards are meant to be hired with credits later. Until that shop exists they come free;
-## set BODYGUARD_HIRE_COST and BQGameState.has_hired_bodyguards() to switch the paid version on.
+## Hiring: bodyguards are hired with credits from the GUARDS shop (scripts/bodyguard_shop.gd), which
+## appears while Ella is in the city. BQGameState holds the contract (squad size + time left); the
+## contract clock only runs while the guards are deployed. Hiring mid-mission sends the new guards
+## jogging in; when the contract runs out they stand down.
 
 const HELICOPTER_PATH := "res://assets/world/landly_city/models/vehicles/bq_helicopter.glb"
 const GUARD_MODELS := ["res://assets/world/landly_city/models/people/bodyguard_01.glb", "res://assets/world/landly_city/models/people/bodyguard_02.glb"]
-const BODYGUARD_HIRE_COST := 0
-const GUARD_OFFSETS := [Vector3(-1.4, 0, -1.6), Vector3(1.4, 0, -1.6)]   # behind-left, behind-right (hero space, +Z = facing)
+const SHOP_SCRIPT := preload("res://scripts/bodyguard_shop.gd")
+# behind-left, behind-right, then the flanks of a diamond for the elite detail (hero space, +Z = facing)
+const GUARD_OFFSETS := [Vector3(-1.4, 0, -1.6), Vector3(1.4, 0, -1.6), Vector3(-2.3, 0, 0.6), Vector3(2.3, 0, 0.6)]
 const GUARD_RANGE := 15.0
 const GUARD_DAMAGE := 7
 const ARRIVAL_HOVER := 9.0
@@ -24,6 +27,7 @@ var guards: Array = []
 var _arriving := false
 var _heli: Node3D
 var _last_id := ""
+var shop: CanvasLayer
 
 func _ready() -> void:
     player = get_parent() as CharacterBody3D
@@ -31,16 +35,25 @@ func _ready() -> void:
     if system != null:
         system.character_changed.connect(_on_character_changed)
         _on_character_changed.call_deferred(system.get_active_character())
+    var state := _state()
+    if state != null and state.has_signal("bodyguards_changed"):
+        state.bodyguards_changed.connect(_on_bodyguards_changed)
+
+func _state() -> Node:
+    return get_node_or_null("/root/BQGameState")
+
+func hired_count() -> int:
+    var state := _state()
+    if state == null or not state.has_method("get_bodyguard_count"):
+        return 0
+    return mini(int(state.get_bodyguard_count()), GUARD_OFFSETS.size())
 
 func _in_city() -> bool:
     var scene := get_tree().current_scene
     return scene != null and scene.get_node_or_null("LandlyCity") != null and player.is_inside_tree()
 
 func bodyguards_available() -> bool:
-    if BODYGUARD_HIRE_COST <= 0:
-        return true
-    var state := get_node_or_null("/root/BQGameState")
-    return state != null and state.has_method("has_hired_bodyguards") and state.has_hired_bodyguards()
+    return hired_count() > 0
 
 func _on_character_changed(character: Dictionary) -> void:
     var id := String(character.get("id", ""))
@@ -49,12 +62,42 @@ func _on_character_changed(character: Dictionary) -> void:
     _last_id = id
     if id != "ella":
         _dismiss()
+        _show_shop(false)
         return
     if not _in_city():
         return
+    _show_shop(true)
     if bodyguards_available():
-        _spawn_guards()
+        _spawn_guards(hired_count())
     start_arrival()
+
+func _show_shop(on: bool) -> void:
+    if on and shop == null:
+        shop = SHOP_SCRIPT.new()
+        shop.name = "BodyguardShop"
+        add_child(shop)
+    if shop != null:
+        shop.visible = on
+        if not on and shop.has_method("close"):
+            shop.close()
+
+## Contract bought or ended: bring in the new guards on foot, or stand the extras down.
+func _on_bodyguards_changed(count: int, _seconds_left: float) -> void:
+    if _last_id != "ella" or player == null or not _in_city():
+        return
+    count = mini(count, GUARD_OFFSETS.size())
+    while guards.size() > count:
+        var g = guards.pop_back()
+        if is_instance_valid(g):
+            g.queue_free()
+    if guards.size() < count:
+        var first_new := guards.size()
+        _spawn_guards(count)
+        if not _arriving:
+            var back := -player.global_transform.basis.z.normalized()
+            for i in range(first_new, guards.size()):
+                var g: Node3D = guards[i]
+                g.global_position = _guard_goal(i) + back * 14.0 + player.global_transform.basis.x * (i - 1.5) * 2.0
 
 # ------------------------------------------------------------------ helicopter arrival
 func start_arrival() -> void:
@@ -191,12 +234,10 @@ func _land_fx(at: Vector3) -> void:
     tw.chain().tween_callback(ring.queue_free)
 
 # ------------------------------------------------------------------ bodyguards
-func _spawn_guards() -> void:
-    if not guards.is_empty():
-        return
+func _spawn_guards(count: int = 2) -> void:
     var scene := get_tree().current_scene
-    for i in GUARD_MODELS.size():
-        var packed := load(GUARD_MODELS[i]) as PackedScene
+    for i in range(guards.size(), mini(count, GUARD_OFFSETS.size())):
+        var packed := load(GUARD_MODELS[i % GUARD_MODELS.size()]) as PackedScene
         if packed == null:
             continue
         var g := Node3D.new()
@@ -245,6 +286,11 @@ func _play(g: Node3D, clip: String) -> void:
 func _physics_process(delta: float) -> void:
     if guards.is_empty() or _arriving or player == null:
         return
+    var state := _state()
+    if state != null and state.has_method("consume_bodyguard_time"):
+        state.consume_bodyguard_time(delta)
+        if guards.is_empty():
+            return
     var enemies := get_node_or_null("/root/BQEnemySystem")
     var threat: Node3D = null
     if enemies != null and enemies.has_method("find_nearest_enemy"):

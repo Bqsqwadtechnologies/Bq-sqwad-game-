@@ -157,11 +157,22 @@ func _init_vehicle_pool() -> void:
 			shape.position = Vector3(0, dims.y * 0.5, 0)
 			body.add_child(shape)
 			var s := float(route["total"]) * (float(c) + rng.randf_range(0.0, 0.4)) / float(count)
+			var wheels: Array = []
+			for w in model.find_children("wheel_*", "Node3D", true, false):
+				wheels.append(w)
 			vehicle_pool.append({
-				"node": body, "route": r, "s": s, "speed": 0.0,
+				"node": body, "route": r, "s": s, "speed": 0.0, "wheels": wheels,
+				"wheel_r": 0.5 if kind == "bus" else (0.4 if kind in ["suv", "pickup"] else 0.34),
 				"cruise": rng.randf_range(8.0, 11.5) * (0.8 if kind == "bus" else 1.0),
 				"length": dims.z
 			})
+
+func _spin_wheels(v: Dictionary, distance: float) -> void:
+	# roll each wheel by the distance driven (wheels rotate around their axle, the local X axis)
+	var angle := distance / float(v.get("wheel_r", 0.34))
+	for w in v.get("wheels", []):
+		if is_instance_valid(w):
+			(w as Node3D).rotate_object_local(Vector3.RIGHT, angle)
 
 func _dims(kind: String) -> Vector3:
 	match kind:
@@ -228,6 +239,8 @@ func _physics_process(delta: float) -> void:
 				var start: Vector3 = (route["points"] as PackedVector3Array)[0]
 				s = 0.0 if start.distance_to(player_pos) > 40.0 else total - 0.01
 		v["s"] = s
+		if car.visible and speed > 0.01:
+			_spin_wheels(v, speed * delta)
 		res = _route_pos(route, s)
 		pos = res[0]
 		dir = res[1]

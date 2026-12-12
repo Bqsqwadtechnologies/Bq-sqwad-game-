@@ -3,6 +3,15 @@ extends Node
 signal profile_changed
 signal credits_changed(credits: int)
 signal notification_requested(title: String, message: String)
+signal bodyguards_changed(count: int, seconds_left: float)
+
+## Ella's security detail, hired with credits. Each contract runs for a number of minutes of
+## time with the guards deployed; buying again adds time and keeps the bigger squad.
+const BODYGUARD_TIERS := [
+    {"id": "escort", "name": "ESCORT", "guards": 1, "cost": 150, "minutes": 10, "blurb": "One close-protection officer."},
+    {"id": "close_protection", "name": "CLOSE PROTECTION", "guards": 2, "cost": 260, "minutes": 15, "blurb": "Two armed guards flank Ella."},
+    {"id": "elite_detail", "name": "ELITE DETAIL", "guards": 4, "cost": 600, "minutes": 20, "blurb": "Four-guard diamond formation."},
+]
 
 const SAVE_PATH := "user://bq_sqwad_profile.json"
 const SAVE_VERSION := 2
@@ -27,6 +36,8 @@ var _hud_label: Label
 var _notice_label: Label
 var _notice_timer := 0.0
 var _scene_id := 0
+var bodyguard_count := 0
+var bodyguard_seconds_left := 0.0
 
 func _ready() -> void:
     load_profile()
@@ -139,6 +150,52 @@ func add_credits(amount: int) -> void:
     credits_changed.emit(credits)
     profile_changed.emit()
 
+func spend_credits(amount: int) -> bool:
+    if amount < 0 or credits < amount: return false
+    credits -= amount
+    _dirty = true
+    credits_changed.emit(credits)
+    profile_changed.emit()
+    return true
+
+func get_bodyguard_tier(tier_id: String) -> Dictionary:
+    for t in BODYGUARD_TIERS:
+        if String(t["id"]) == tier_id: return t
+    return {}
+
+## Returns {"ok": bool, "reason": String}. Reasons: "unknown_tier", "not_enough_credits".
+func hire_bodyguards(tier_id: String) -> Dictionary:
+    var tier := get_bodyguard_tier(tier_id)
+    if tier.is_empty(): return {"ok": false, "reason": "unknown_tier"}
+    var cost := int(tier["cost"])
+    if not spend_credits(cost):
+        notification_requested.emit("NOT ENOUGH CREDITS", "%s costs %d credits — you have %d" % [tier["name"], cost, credits])
+        return {"ok": false, "reason": "not_enough_credits", "missing": cost - credits}
+    bodyguard_count = maxi(bodyguard_count, int(tier["guards"]))
+    bodyguard_seconds_left += float(tier["minutes"]) * 60.0
+    _dirty = true
+    save_profile()
+    notification_requested.emit("SECURITY HIRED", "%s  •  %d guard%s  •  -%d credits" % [tier["name"], bodyguard_count, "" if bodyguard_count == 1 else "s", cost])
+    bodyguards_changed.emit(bodyguard_count, bodyguard_seconds_left)
+    return {"ok": true, "reason": ""}
+
+func has_hired_bodyguards() -> bool:
+    return bodyguard_count > 0 and bodyguard_seconds_left > 0.0
+
+func get_bodyguard_count() -> int:
+    return bodyguard_count if has_hired_bodyguards() else 0
+
+## Called by the entourage while guards are deployed with Ella.
+func consume_bodyguard_time(seconds: float) -> void:
+    if not has_hired_bodyguards() or seconds <= 0.0: return
+    bodyguard_seconds_left = maxf(0.0, bodyguard_seconds_left - seconds)
+    _dirty = true
+    if bodyguard_seconds_left <= 0.0:
+        bodyguard_count = 0
+        notification_requested.emit("CONTRACT ENDED", "Ella's security detail has stood down. Rehire from GUARDS.")
+        save_profile()
+        bodyguards_changed.emit(0, 0.0)
+
 func add_enemy_defeat(reward: int, enemy_type: String) -> void:
     enemies_defeated += 1
     add_credits(reward)
@@ -176,7 +233,7 @@ func unlock_feature(feature_id: String) -> void:
     profile_changed.emit()
 
 func save_profile() -> void:
-    var data := {"save_version":SAVE_VERSION,"credits":credits,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards}
+    var data := {"save_version":SAVE_VERSION,"credits":credits,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards,"bodyguard_count":bodyguard_count,"bodyguard_seconds_left":bodyguard_seconds_left}
     var file := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
     if file == null: return
     file.store_string(JSON.stringify(data)); file.close()
@@ -189,6 +246,7 @@ func load_profile() -> void:
     var parsed = JSON.parse_string(file.get_as_text()); file.close()
     if not parsed is Dictionary: return
     credits=int(parsed.get("credits",0)); enemies_defeated=int(parsed.get("enemies_defeated",0)); missions_completed=int(parsed.get("missions_completed",0)); damage_dealt=int(parsed.get("damage_dealt",0)); play_time_seconds=float(parsed.get("play_time_seconds",0.0)); active_character_id=String(parsed.get("active_character_id","ziking")); selected_mission_index=int(parsed.get("selected_mission_index",0)); unlocked_features.assign(Array(parsed.get("unlocked_features",[]))); progression_level=int(parsed.get("progression_level",1)); progression_xp=int(parsed.get("progression_xp",0)); progression_total_xp=int(parsed.get("progression_total_xp",0)); progression_rewards.assign(Array(parsed.get("progression_rewards",[])))
+    bodyguard_count=int(parsed.get("bodyguard_count",0)); bodyguard_seconds_left=float(parsed.get("bodyguard_seconds_left",0.0))
     credits_changed.emit(credits); profile_changed.emit()
 
 func get_profile() -> Dictionary:
