@@ -14,12 +14,20 @@ class_name BQEllaEntourage
 ## jogging in; when the contract runs out they stand down.
 
 const HELICOPTER_PATH := "res://assets/world/landly_city/models/vehicles/bq_helicopter.glb"
-const GUARD_MODELS := ["res://assets/world/landly_city/models/people/bodyguard_01.glb", "res://assets/world/landly_city/models/people/bodyguard_02.glb"]
+const GUARD_MODELS := ["res://assets/world/landly_city/models/people/bodyguard_01.glb", "res://assets/world/landly_city/models/people/bodyguard_02.glb",
+    "res://assets/world/landly_city/models/people/bodyguard_04.glb", "res://assets/world/landly_city/models/people/bodyguard_03.glb"]
+const GUARD_SCRIPT := preload("res://scripts/ella_guard.gd")
+const OPS_SCRIPT := preload("res://scripts/ella_ops.gd")
 const SHOP_SCRIPT := preload("res://scripts/bodyguard_shop.gd")
 # behind-left, behind-right, then the flanks of a diamond for the elite detail (hero space, +Z = facing)
-const GUARD_OFFSETS := [Vector3(-1.4, 0, -1.6), Vector3(1.4, 0, -1.6), Vector3(-2.3, 0, 0.6), Vector3(2.3, 0, 0.6)]
+const GUARD_OFFSETS := [Vector3(-1.4, 0, -1.6), Vector3(1.4, 0, -1.6), Vector3(-2.3, 0, 0.6), Vector3(2.3, 0, 0.6), Vector3(-1.0, 0, -3.3), Vector3(1.0, 0, -3.3)]
+# evacuation: a tight ring around Ella
+const EVAC_OFFSETS := [Vector3(-0.9, 0, -0.7), Vector3(0.9, 0, -0.7), Vector3(-0.9, 0, 0.9), Vector3(0.9, 0, 0.9), Vector3(0, 0, -1.2), Vector3(0, 0, 1.3)]
+const THREAT_MEMORY_MS := 8000
+const SUPPRESS_TIME := 2.5
+const EVAC_HEALTH := 0.4
 const GUARD_RANGE := 15.0
-const GUARD_DAMAGE := 7
+const GUARD_DAMAGE := 9
 const ARRIVAL_HOVER := 9.0
 
 var player: CharacterBody3D
@@ -28,9 +36,19 @@ var _arriving := false
 var _heli: Node3D
 var _last_id := ""
 var shop: CanvasLayer
+var ops: Node
+var evacuating := false
+var _evac_quiet := 0.0
+var _regen := 0.0
+var _decoy_cd := 0.0
+var _last_attacker: Node3D
 
 func _ready() -> void:
+    add_to_group("bq_protectors")
     player = get_parent() as CharacterBody3D
+    ops = OPS_SCRIPT.new()
+    ops.name = "EllaOps"
+    add_child(ops)
     var system := player.get_node_or_null("CharacterSystem") if player != null else null
     if system != null:
         system.character_changed.connect(_on_character_changed)
@@ -63,10 +81,12 @@ func _on_character_changed(character: Dictionary) -> void:
     if id != "ella":
         _dismiss()
         _show_shop(false)
+        if ops != null: ops.set_enabled(false)
         return
     if not _in_city():
         return
     _show_shop(true)
+    if ops != null: ops.set_enabled(true)
     if bodyguards_available():
         _spawn_guards(hired_count())
     start_arrival()
@@ -240,20 +260,9 @@ func _spawn_guards(count: int = 2) -> void:
         var packed := load(GUARD_MODELS[i % GUARD_MODELS.size()]) as PackedScene
         if packed == null:
             continue
-        var g := Node3D.new()
+        var g: BQEllaGuard = GUARD_SCRIPT.new()
         g.name = "EllaBodyguard_%d" % (i + 1)
-        g.add_to_group("bodyguards")
-        var model := packed.instantiate()
-        g.add_child(model)
-        var players := model.find_children("*", "AnimationPlayer", true, false)
-        var ap: AnimationPlayer = players[0] if not players.is_empty() else null
-        if ap != null:
-            for a in ap.get_animation_list():
-                if a in ["idle", "walk", "run", "guard", "radio", "look_around"]:
-                    ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
-        g.set_meta("anim", ap)
-        g.set_meta("clip", "")
-        g.set_meta("shot", 0.0)
+        g.setup(packed, i)
         scene.add_child(g)
         g.global_position = _guard_goal(i)
         guards.append(g)
@@ -268,20 +277,69 @@ func _dismiss() -> void:
         if is_instance_valid(g):
             g.queue_free()
     guards.clear()
+    evacuating = false
 
 func _guard_goal(i: int) -> Vector3:
     var b := player.global_transform.basis
-    var off: Vector3 = GUARD_OFFSETS[i % GUARD_OFFSETS.size()]
+    var table: Array = EVAC_OFFSETS if evacuating else GUARD_OFFSETS
+    var off: Vector3 = table[i % table.size()]
     var p := player.global_position + b.x.normalized() * off.x + b.z.normalized() * off.z
     p.y = player.global_position.y
     return p
 
 func _play(g: Node3D, clip: String) -> void:
-    var ap: AnimationPlayer = g.get_meta("anim")
-    if ap == null or String(g.get_meta("clip")) == clip or not ap.has_animation(clip):
-        return
-    g.set_meta("clip", clip)
-    ap.play(clip, 0.25)
+    if g is BQEllaGuard:
+        (g as BQEllaGuard).play(clip)
+
+func active_guards() -> Array:
+    var out: Array = []
+    for g in guards:
+        if is_instance_valid(g) and (g as BQEllaGuard).is_active():
+            out.append(g)
+    return out
+
+# ------------------------------------------------------------------ threats
+## Called (group "bq_protectors") by an enemy the moment it hits Ella.
+func on_principal_attacked(attacker: Node) -> void:
+    if attacker is Node3D:
+        _last_attacker = attacker
+    if _last_id == "ella" and not guards.is_empty():
+        _evac_quiet = 0.0
+
+func guard_range() -> float:
+    var state := _state()
+    return GUARD_RANGE * (1.6 if state != null and state.has_method("has_tech") and state.has_tech("drone_swarm") else 1.0)
+
+## Anyone coming against Ella: enemies that hit her recently, then enemies engaging her (targeting her and
+## close). Citizens and idle patrols are never shot. Attackers come first, nearest first.
+func current_threats() -> Array:
+    var out: Array = []
+    if player == null:
+        return out
+    var now := Time.get_ticks_msec()
+    var r := guard_range()
+    var attackers: Array = []
+    var engaged: Array = []
+    for e in get_tree().get_nodes_in_group("enemies"):
+        if not is_instance_valid(e) or not e is Node3D or e.get("defeated_state") == true:
+            continue
+        var d: float = (e as Node3D).global_position.distance_to(player.global_position)
+        var hit_ms = e.get("last_hit_principal_ms")
+        if hit_ms != null and now - int(hit_ms) < THREAT_MEMORY_MS and d < r * 2.0:
+            attackers.append([d, e])
+        elif d < r and e.has_method("_is_engaged") and e._is_engaged():
+            engaged.append([d, e])
+        elif d < r * 0.6 and e.is_in_group("boss"):
+            engaged.append([d, e])
+    attackers.sort_custom(func(a, b): return a[0] < b[0])
+    engaged.sort_custom(func(a, b): return a[0] < b[0])
+    for pair in attackers + engaged:
+        out.append(pair[1])
+    return out
+
+func evacuate(on := true) -> void:
+    evacuating = on
+    _evac_quiet = 0.0
 
 func _physics_process(delta: float) -> void:
     if guards.is_empty() or _arriving or player == null:
@@ -291,56 +349,151 @@ func _physics_process(delta: float) -> void:
         state.consume_bodyguard_time(delta)
         if guards.is_empty():
             return
-    var enemies := get_node_or_null("/root/BQEnemySystem")
-    var threat: Node3D = null
-    if enemies != null and enemies.has_method("find_nearest_enemy"):
-        threat = enemies.find_nearest_enemy(player.global_position, GUARD_RANGE)
+    var threats := current_threats()
+    _support_tech(delta, threats, state)
+    # evacuation: Ella hurt while under attack (or ordered) -> tight ring, rear guards hold and suppress
+    var hp_frac := float(player.get("health")) / maxf(1.0, float(player.get("max_health")))
+    if not threats.is_empty() and hp_frac <= EVAC_HEALTH and not evacuating:
+        evacuate(true)
+        _notify("SECURITY", "Guards: \"Principal hit — moving her out!\"")
+    if evacuating:
+        _evac_quiet = 0.0 if not threats.is_empty() else _evac_quiet + delta
+        if _evac_quiet > 5.0:
+            evacuating = false
     var flying: bool = player.get_node_or_null("AbilitySystem") != null and player.get_node("AbilitySystem").get("flying") == true
+    var riding: bool = player.get("in_vehicle") == true
+    var rear_count := 2 if evacuating and guards.size() >= 3 else 0
     for i in guards.size():
-        var g: Node3D = guards[i]
+        var g: BQEllaGuard = guards[i]
         if not is_instance_valid(g):
             continue
+        g.tick(delta)
+        if g.defeated_state or g.role == "ride":
+            continue
+        var threat: Node3D = null
+        if not threats.is_empty():
+            threat = threats[i % threats.size()] if i < threats.size() else threats[0]
         var goal := _guard_goal(i)
+        var hold := false
+        var is_rear := rear_count > 0 and i >= guards.size() - rear_count and threat != null
+        match g.role:
+            "door", "block", "board":
+                goal = g.order_point
+            "hold":
+                hold = true
+        if is_rear:
+            # stand between Ella and the attacker, crouched, firing
+            var away := (threat.global_position - player.global_position)
+            away.y = 0.0
+            goal = player.global_position + away.normalized() * 3.0 + player.global_transform.basis.x * (1.2 if i % 2 == 0 else -1.2)
+        if g.role == "block" and is_instance_valid(g.order_node):
+            goal = g.order_node.global_position.lerp(g.order_point, 0.35)
         var to := goal - g.global_position
         to.y = 0.0
         var dist := to.length()
-        if dist > 25.0 or flying:
+        if (dist > 25.0 and g.role == "follow") or (flying and g.role == "follow"):
             g.global_position = goal   # catch up after teleports / long jumps
             dist = 0.0
         var speed := 0.0
-        if dist > 0.35:
-            speed = clampf(dist * 2.2, 1.4, 9.0)
+        if dist > 0.35 and not hold:
+            speed = clampf(dist * 2.2, 1.4, 9.5 if evacuating else 9.0)
             g.global_position += to.normalized() * minf(speed * delta, dist)
-        g.global_position.y = lerpf(g.global_position.y, player.global_position.y, minf(1.0, delta * 8.0))
+        g.global_position.y = lerpf(g.global_position.y, player.global_position.y if not riding else g.global_position.y, minf(1.0, delta * 8.0))
         var look_dir := to if speed > 0.0 else player.global_transform.basis.z
-        if threat != null and is_instance_valid(threat):
+        if threat != null and is_instance_valid(threat) and g.role != "door":
             look_dir = threat.global_position - g.global_position
+        elif g.role == "block" and is_instance_valid(g.order_node):
+            look_dir = g.order_node.global_position - g.global_position
         look_dir.y = 0.0
         if look_dir.length_squared() > 0.001:
-            g.rotation.y = lerp_angle(g.rotation.y, atan2(look_dir.x, look_dir.z), minf(1.0, delta * 8.0))
+            g.rotation.y = lerp_angle(g.rotation.y, atan2(look_dir.x, look_dir.z), minf(1.0, delta * 9.0))
+        if g.role in ["door", "block"] and speed < 0.5:
+            continue   # ops drives the door / stop / push actions
         if threat != null and is_instance_valid(threat):
-            _play(g, "point" if speed < 0.5 else ("run" if speed > 4.0 else "walk"))
-            var shot := float(g.get_meta("shot")) - delta
-            if shot <= 0.0:
-                shot = 1.1 + 0.2 * i
+            if is_rear and speed < 0.5:
+                g.play("crouch_aim")
+            elif speed > 4.0:
+                g.play("escort_run" if evacuating else "run_armed")
+            elif speed > 0.0:
+                g.play("walk_armed")
+            else:
+                g.play("aim")
+            if g.shot_timer <= 0.0 and speed < 6.0:
+                g.shot_timer = (0.55 if evacuating else 0.8) + 0.12 * i
                 _guard_shoot(g, threat)
-            g.set_meta("shot", shot)
         elif speed > 4.0:
-            _play(g, "run")
+            g.play("escort_run" if evacuating else "run_armed")
         elif speed > 0.0:
-            _play(g, "walk")
+            g.play("walk_armed")
         else:
-            _play(g, "guard" if i == 0 else ("radio" if int(Time.get_ticks_msec() / 6000) % 3 == 0 else "guard"))
+            g.play("idle_armed" if i % 2 == 0 else ("signal" if int(Time.get_ticks_msec() / 7000) % 4 == 0 and i == 1 else "idle_armed"))
 
 func _guard_shoot(g: Node3D, target: Node3D) -> void:
     if not target.has_method("take_damage"):
         return
-    var from := g.global_position + Vector3.UP * 1.4 + g.global_transform.basis.z * 0.5
+    var from: Vector3 = (g as BQEllaGuard).muzzle_position() if g is BQEllaGuard else g.global_position + Vector3.UP * 1.4
     var to := target.global_position + Vector3.UP * 1.0
     var abilities := player.get_node_or_null("AbilitySystem")
     if abilities != null and abilities.has_method("_spawn_tracer"):
-        abilities._spawn_tracer(from, to, Color(1.0, 0.75, 0.3))
+        abilities._spawn_tracer(from, to, Color(1.0, 0.8, 0.35))
+    _muzzle_flash(from)
+    if g is BQEllaGuard:
+        var gg := g as BQEllaGuard
+        if gg.lock_time <= 0.0 and gg.clip == "aim":
+            gg.act("fire")
     if target.has_method("take_damage_typed"):
         target.take_damage_typed(GUARD_DAMAGE, "kinetic")
     else:
         target.take_damage(GUARD_DAMAGE)
+    if is_instance_valid(target) and target.has_method("apply_suppression"):
+        var state := _state()
+        var t := SUPPRESS_TIME * (2.0 if state != null and state.has_method("has_tech") and state.has_tech("hack_glove") else 1.0)
+        target.apply_suppression(t, g)
+
+func _muzzle_flash(at: Vector3) -> void:
+    var scene := get_tree().current_scene
+    if scene == null:
+        return
+    var light := OmniLight3D.new()
+    light.light_color = Color(1.0, 0.8, 0.4)
+    light.light_energy = 3.0
+    light.omni_range = 3.0
+    scene.add_child(light)
+    light.global_position = at
+    var tw := light.create_tween()
+    tw.tween_property(light, "light_energy", 0.0, 0.08)
+    tw.tween_callback(light.queue_free)
+
+## Med-Nano regeneration and the Holo Decoy (Ella's STORE tech).
+func _support_tech(delta: float, threats: Array, state: Node) -> void:
+    if state == null or not state.has_method("has_tech"):
+        return
+    _decoy_cd = maxf(0.0, _decoy_cd - delta)
+    if threats.is_empty() and state.has_tech("med_nano") and player.has_method("heal"):
+        _regen += delta * 2.0
+        if _regen >= 1.0:
+            player.heal(int(_regen))
+            _regen -= int(_regen)
+    var hp_frac := float(player.get("health")) / maxf(1.0, float(player.get("max_health")))
+    if not threats.is_empty() and hp_frac < 0.3 and _decoy_cd <= 0.0 and state.has_tech("holo_decoy"):
+        _decoy_cd = 25.0
+        _spawn_decoy(threats)
+
+func _spawn_decoy(threats: Array) -> void:
+    var scene := get_tree().current_scene
+    var decoy := Node3D.new()
+    decoy.name = "EllaHoloDecoy"
+    decoy.set_script(load("res://scripts/ella_decoy.gd"))
+    scene.add_child(decoy)
+    decoy.global_position = player.global_position - player.global_transform.basis.z * 4.0
+    for e in threats:
+        if is_instance_valid(e):
+            e.set("target", decoy)
+            if e.has_method("apply_suppression"):
+                e.set("suppressed_time", maxf(float(e.get("suppressed_time")), 6.0))
+    _notify("HOLO DECOY", "A hologram of Ella draws their fire")
+
+func _notify(title: String, msg: String) -> void:
+    var state := _state()
+    if state != null:
+        state.notification_requested.emit(title, msg)

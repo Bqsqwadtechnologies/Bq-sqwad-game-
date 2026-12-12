@@ -51,7 +51,7 @@ func _run() -> void:
 	_check(shop.open_button.visible and shop.open_button.text == "GUARDS", "GUARDS button shown")
 	shop.open_button.pressed.emit()
 	_check(shop.is_open(), "tapping GUARDS opens the shop")
-	_check(shop.buy_buttons.size() == 3, "three contracts listed")
+	_check(shop.buy_buttons.size() == 4, "four contracts listed")
 
 	# Not enough credits
 	var ok: bool = shop.buy_tier("close_protection")

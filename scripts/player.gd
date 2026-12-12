@@ -27,6 +27,8 @@ var is_moving := false
 var health := 100
 var defeated_state := false
 var spawn_position := Vector3.ZERO
+## True while Ella rides in a hired car/helicopter/jet (scripts/ella_ops.gd): no damage, no control.
+var in_vehicle := false
 var spawn_rotation := Vector3.ZERO
 
 # Camera: a side-on view from behind the hero (over the right shoulder). Players can rotate it any time; while
@@ -297,6 +299,12 @@ func take_damage(amount: int) -> void:
 		return
 	if ability_system != null and ability_system.invulnerable:
 		return
+	if in_vehicle:
+		return   # inside Ella's armoured car / helicopter
+	var state := get_node_or_null("/root/BQGameState")
+	var cs := get_node_or_null("CharacterSystem")
+	if state != null and cs != null and String(cs.get_active_character().get("id", "")) == "ella" and state.has_method("has_tech") and state.has_tech("shield"):
+		amount = maxi(1, int(round(amount * 0.67)))   # Personal Shield Emitter (Ella's STORE)
 	health = max(0, health - amount)
 	health_changed.emit(health, max_health)
 	if health == 0:
