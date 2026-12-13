@@ -21,7 +21,7 @@ func _run() -> void:
 	await _frames(10)
 	state.add_credits(500)
 	_check(ci.enabled, "city interactions are on in Landly City")
-	_check(ci.cars.size() == 6, "4 rental cars and 2 taxis are parked (got %d)" % ci.cars.size())
+	_check(ci.cars.size() == 11, "9 rental cars (5 of them 2026 models in the new districts) and 2 taxis are parked (got %d)" % ci.cars.size())
 	_check(ci.club != null and ci.club.tiles.size() == 48, "Club Verde is built with its dance floor")
 
 	# ---- rental car
@@ -54,8 +54,44 @@ func _run() -> void:
 	_check(car.global_position.distance_to(start) > 3.0, "the hero drives the car (moved %.1f m)" % car.global_position.distance_to(start))
 	_check(player.global_position.distance_to(car.seat_point()) < 2.0, "the hero moves with the car")
 	_check(state.credits < c0 and ci.meter_paid > 0, "the meter charges while inside (%d paid)" % ci.meter_paid)
+	# ---- drive HUD: wheel, pedals, camera views
+	var hud: BQDriveHUD = ci.drive_hud
+	_check(hud != null and hud.is_inside_tree() and car.hud == hud, "the drive HUD (wheel, GAS, BRAKE, CAMERA, HORN) shows while driving")
+	var mobile := current_scene.find_child("MobileControls", true, false)
+	if mobile != null and mobile.get("joystick_instance") != null:
+		await _frames(2)
+		_check(not mobile.joystick_instance.visible, "the joystick hides while driving (the wheel replaces it)")
+	hud._touch[7] = "gas"
+	await _frames(60)
+	var v0: float = car.speed
+	_check(v0 > 5.0, "holding GAS accelerates the car (%.1f m/s)" % v0)
+	var y0: float = car.rotation.y
+	hud._touch[8] = "wheel"
+	hud._wheel_steer = 1.0
+	await _frames(40)
+	_check(absf(wrapf(car.rotation.y - y0, -PI, PI)) > 0.15, "turning the wheel steers the car")
+	hud._touch.clear()
+	hud._wheel_steer = 0.0
+	hud._touch[9] = "brake"
+	await _frames(50)
+	_check(car.speed < v0 * 0.4, "BRAKE slows the car (%.1f m/s)" % car.speed)
+	await _frames(90)
+	_check(car.speed < 0.0, "holding BRAKE at a stop reverses")
+	hud._touch.clear()
+	await _frames(40)
+	var rig: SpringArm3D = player.camera_rig
+	hud.cycle_view(); hud.cycle_view()   # HOOD
+	await _frames(3)
+	_check(hud.view == 2 and rig.spring_length == 0.0 and rig.global_position.distance_to(car.global_position) < car.length, "HOOD camera sits on the bonnet")
+	hud.cycle_view()   # COCKPIT
+	await _frames(3)
+	_check(rig.global_position.distance_to(car.seat_point()) < 2.0 and ci.hero_hidden_for_cockpit(), "COCKPIT camera looks out of the driver's eyes")
+	hud.cycle_view()   # CHASE
+	await _frames(3)
+	_check(rig.spring_length > 5.0 and not ci.hero_hidden_for_cockpit(), "CHASE camera is back behind the car")
 	ci.do_action("EXIT CAR")
 	await _frames(2)
+	_check(ci.drive_hud == null and not is_instance_valid(hud) or hud.is_queued_for_deletion(), "the drive HUD goes away on EXIT CAR")
 	var after_exit: int = state.credits
 	await _frames(60)
 	_check(not ci.meter_on and state.credits == after_exit, "getting out stops the meter")

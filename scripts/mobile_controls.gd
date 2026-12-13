@@ -97,9 +97,31 @@ func _on_viewport_resized() -> void:
 	_position_btn(buttons_dict.get("descend"), Vector2(vp.x - safe_right - 145.0 * scale_factor, vp.y - safe_bottom - 375.0 * scale_factor), Vector2(90, 70) * scale_factor)
 	_refresh_ultimate_label()
 
+var _driving := false
+
 func _process(_delta: float) -> void:
 	_refresh_ultimate_label()
 	_refresh_hero_labels()
+	_refresh_driving()
+
+## While the hero drives, the drive HUD (wheel, pedals, camera, horn) replaces the joystick and the
+## combat buttons; only ACTION (EXIT) stays.
+func _refresh_driving() -> void:
+	var scene := get_tree().current_scene
+	var interact := scene.get_node_or_null("Player/CityInteract") if scene != null else null
+	var driving: bool = interact != null and interact.get("in_car") != null and String(interact.get("car_role")) == "driver"
+	if driving == _driving:
+		return
+	_driving = driving
+	if joystick_instance != null:
+		joystick_instance.visible = not driving
+	for key in buttons_dict.keys():
+		var b: Button = buttons_dict[key]
+		if key == "action":
+			continue
+		b.visible = not driving and key != "face" and key != "descend"
+	if not driving:
+		_release_all()
 
 ## Buttons show what they do for the current hero (power name, flight, weapon).
 func _refresh_hero_labels() -> void:
@@ -150,10 +172,28 @@ func _refresh_hero_labels() -> void:
 	if down != null and down.visible != flying:
 		down.visible = flying
 
+## Default picture for each button; the picture changes with what the button does right now.
+const ICONS := {"jump": "jump", "dash": "dash", "action": "action", "attack": "attack", "pwr": "power", "spec": "shield",
+	"fire": "fire", "ultimate": "surge", "sprint": "sprint", "weapon": "weapon", "descend": "down", "face": "face"}
+
 func _set_label(key: String, text: String) -> void:
 	var b: Button = buttons_dict.get(key)
-	if b != null and b.text != text:
-		b.text = text
+	if b == null:
+		return
+	var cap := b.get_node_or_null("Caption") as Label
+	var clean := text.replace("⟳ ", "")
+	if cap != null and cap.text != clean:
+		cap.text = clean
+		var ic := b.get_node_or_null("Icon") as BQControlIcon
+		if ic != null:
+			var fallback: String = ICONS.get(key, "action")
+			ic.kind = BQControlIcon.kind_for(clean, fallback) if key in ["action", "fire", "dash", "spec", "pwr", "face"] else fallback
+
+## Current caption of a button (the picture sits above it).
+func button_caption(key: String) -> String:
+	var b: Button = buttons_dict.get(key)
+	var cap := b.get_node_or_null("Caption") as Label if b != null else null
+	return cap.text if cap != null else ""
 
 ## The SURGE button shows the active hero's signature move name.
 func _refresh_ultimate_label() -> void:
@@ -166,8 +206,7 @@ func _refresh_ultimate_label() -> void:
 	if system != null and system.has_method("get_active_character"):
 		var id := String(system.get_active_character().get("id", ""))
 		label = {"ep": "SURGE", "ziking": "SHOCK", "goodshina": "STORM", "star": "NOVA", "ella": "OVERDRIVE"}.get(id, "ULT")
-	if btn.text != label:
-		btn.text = label
+	_set_label("ultimate", label)
 
 func _position_btn(btn: Button, pos: Vector2, b_size: Vector2) -> void:
 	if btn == null:
@@ -210,6 +249,28 @@ func _create_action_button(caption: String, action: String, accent_color: Color,
 	style_pressed.corner_radius_bottom_right = 8
 	btn.add_theme_stylebox_override("pressed", style_pressed)
 
+	# picture icon + small caption underneath (the button itself has no text)
+	btn.text = ""
+	var ic := BQControlIcon.new()
+	ic.name = "Icon"
+	ic.kind = String(ICONS.get(_key_for_action(action), "action"))
+	ic.accent = accent_color
+	ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ic.offset_top = 6
+	ic.offset_bottom = -17
+	btn.add_child(ic)
+	var cap := Label.new()
+	cap.name = "Caption"
+	cap.text = caption
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cap.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	cap.offset_top = -18
+	cap.offset_bottom = -2
+	cap.add_theme_font_size_override("font_size", 11)
+	cap.add_theme_color_override("font_color", accent_color.lightened(0.25))
+	cap.clip_text = true
+	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(cap)
 	btn.clip_text = true
 	btn.focus_mode = Control.FOCUS_NONE
 	# Touches are routed in _input (multi-touch); the button itself only draws.
@@ -217,6 +278,12 @@ func _create_action_button(caption: String, action: String, accent_color: Color,
 	root_control.add_child(btn)
 	button_actions[btn] = action
 	return btn
+
+func _key_for_action(action: String) -> String:
+	const A := {"jump": "jump", "dash": "dash", "interact": "action", "attack": "attack", "ability_primary": "pwr",
+		"ability_secondary": "spec", "fire": "fire", "ability_ultimate": "ultimate", "sprint": "sprint",
+		"weapon_next": "weapon", "descend": "descend", "face_zoom": "face"}
+	return String(A.get(action, "action"))
 
 func _button_at(pos: Vector2) -> Button:
 	for btn in button_actions.keys():

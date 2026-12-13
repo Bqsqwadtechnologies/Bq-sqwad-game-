@@ -22,6 +22,12 @@ const CARS := [
 	["suv", "SUV", Vector3(-7.6, 0, -44.0), PI, "business_01", 9],
 	["hatchback", "HATCHBACK", Vector3(7.6, 0, -62.0), 0.0, "citizen_02", 4],
 	["pickup", "PICKUP", Vector3(26.0, 0, 7.6), PI * 0.5, "citizen_07", 7],
+	# 2026 cars to drive in the new districts
+	["ev_sedan", "EV SEDAN 2026", Vector3(-7.6, 0, -244.0), 0.0, "citizen_03", 8],
+	["supercar", "SUPERCAR 2026", Vector3(209.8, 0, 60.0), 0.0, "business_01", 25],
+	["ev_crossover", "EV CROSSOVER 2026", Vector3(7.6, 0, 168.0), PI, "citizen_04", 10],
+	["grand_coupe", "GRAND COUPE 2026", Vector3(-196.0, 0, 7.6), PI * 0.5, "citizen_08", 15],
+	["luxury_suv", "LUXURY SUV 2026", Vector3(204.0, 0, -7.6), -PI * 0.5, "business_01", 18],
 ]
 const TAXIS := [
 	["taxi", "TAXI", Vector3(-7.6, 0, -18.0), 0.0, "citizen_01", 12],
@@ -44,6 +50,7 @@ var enabled := false
 
 # car / ride
 var in_car: BQCityCar
+var drive_hud: BQDriveHUD
 var car_role := ""             # driver | passenger
 var rented_car: BQCityCar
 var meter_on := false
@@ -562,6 +569,13 @@ func enter_car(car: BQCityCar, role: String) -> void:
 	if role == "driver":
 		car.mode = "drive"
 		car.set_lights(true)
+		drive_hud = BQDriveHUD.new()
+		drive_hud.car = car
+		car.hud = drive_hud
+		get_tree().current_scene.add_child(drive_hud)
+	var rig := player.get("camera_rig") as SpringArm3D
+	if rig != null and car.body != null:
+		rig.add_excluded_object(car.body.get_rid())
 		if car == rented_car:
 			_start_meter(float(car.price_per_min) / 60.0, "RENTAL • %s" % car.display_name)
 	_place_in_car()
@@ -573,6 +587,14 @@ func exit_car() -> void:
 	if car_role == "driver":
 		car.park()
 		_stop_meter()
+	car.hud = null
+	if is_instance_valid(drive_hud):
+		drive_hud.queue_free()
+	drive_hud = null
+	_show_hero(true)
+	var rig := player.get("camera_rig") as SpringArm3D
+	if rig != null and car.body != null:
+		rig.remove_excluded_object(car.body.get_rid())
 	in_car = null
 	car_role = ""
 	_apply_pose("", false)
@@ -593,7 +615,56 @@ func _place_in_car() -> void:
 	# camera swings behind the car while it moves
 	if absf(in_car.speed) > 1.0:
 		var want := in_car.rotation.y + PI
-		player.set("camera_yaw", lerp_angle(float(player.get("camera_yaw")), want, 0.06))
+		player.set("camera_yaw", lerp_angle(float(player.get("camera_yaw")), want, 0.06 if car_role != "driver" else 0.1))
+
+## Camera views while driving: CHASE (close behind), FAR (high behind), HOOD (on the bonnet), COCKPIT (driver's eyes).
+func _drive_camera() -> void:
+	var rig := player.get("camera_rig") as SpringArm3D
+	if rig == null or in_car == null:
+		return
+	var cam := player.get("camera_3d") as Camera3D
+	var view := drive_hud.view if is_instance_valid(drive_hud) else 0
+	var yaw := in_car.rotation.y + PI
+	match view:
+		0, 1:
+			_show_hero(true)
+			var far := view == 1
+			player.set("camera_pitch", lerpf(float(player.get("camera_pitch")), -0.36 if far else -0.2, 0.08))
+			rig.rotation = Vector3(float(player.get("camera_pitch")), float(player.get("camera_yaw")), 0.0)
+			rig.global_position = in_car.global_position + Vector3(0, in_car.height + (2.2 if far else 1.0), 0)
+			rig.spring_length = 15.0 if far else 8.5
+		2, 3:
+			_show_hero(view == 2)
+			player.set("camera_yaw", yaw)
+			player.set("camera_pitch", -0.06)
+			var eye := Vector3(0, in_car.height * 0.92, in_car.length * 0.42) if view == 2 else Vector3(-0.36, in_car.height * 0.8, 0.05)
+			rig.global_position = in_car.to_global(eye)
+			rig.rotation = Vector3(-0.06 if view == 2 else -0.08, yaw, 0.0)
+			rig.spring_length = 0.0
+			if cam != null:
+				cam.h_offset = 0.0
+				cam.rotation.x = 0.0
+
+var _cockpit_hidden: Array = []
+
+## Hide the hero's own body for the COCKPIT view (the camera sits where the eyes are).
+func _show_hero(on: bool) -> void:
+	if on:
+		for n in _cockpit_hidden:
+			if is_instance_valid(n):
+				(n as Node3D).visible = true
+		_cockpit_hidden.clear()
+		return
+	if not _cockpit_hidden.is_empty():
+		return
+	for ch in player.get_children():
+		if ch is Node3D and not (ch is CollisionShape3D) and not (ch is Light3D) and not (ch is SpringArm3D) and not (ch is Camera3D) and (ch as Node3D).visible:
+			if ch.find_children("*", "VisualInstance3D", true, false).size() > 0 or ch is VisualInstance3D:
+				(ch as Node3D).visible = false
+				_cockpit_hidden.append(ch)
+
+func hero_hidden_for_cockpit() -> bool:
+	return not _cockpit_hidden.is_empty()
 
 func _player_feet_offset() -> float:
 	# distance from the player's origin down to the soles
@@ -964,10 +1035,7 @@ func _process(delta: float) -> void:
 			dialog.visible = false
 	if in_car != null:
 		_place_in_car()
-		var rig := player.get("camera_rig") as SpringArm3D
-		if rig != null:
-			rig.spring_length = 8.5   # pull the camera back to see the whole car
-			rig.global_position.y += 0.9
+		_drive_camera()
 	elif not seated.is_empty():
 		_place_on_seat()
 	_tick_meter(delta)

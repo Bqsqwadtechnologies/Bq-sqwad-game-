@@ -129,8 +129,8 @@ func _run() -> void:
 	var mobile := scene.get_node_or_null("MobileControls")
 	if mobile != null and mobile.buttons_dict.has("fire"):
 		mobile._refresh_hero_labels()
-		_check(String(mobile.buttons_dict["fire"].text) == "SLASH", "FIRE button reads SLASH with the sword out")
-		_check(String(mobile.buttons_dict["weapon"].text).contains("SWORD"), "WEAPON button shows SWORD")
+		_check(mobile.button_caption("fire") == "SLASH", "FIRE button reads SLASH with the sword out")
+		_check(mobile.button_caption("weapon").contains("SWORD"), "WEAPON button shows SWORD")
 
 	# --- sword combo: cut, cut, spin slash (hits all round)
 	e = await _spawn_enemy(2.2)

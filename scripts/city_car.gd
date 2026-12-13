@@ -8,9 +8,10 @@ class_name BQCityCar
 ## The body is solid (heroes can't walk through it) and the car stops at walls, buildings and people.
 signal arrived(car: Node3D)
 
-const MAX_SPEED := 20.0
+const MAX_SPEED := 30.0      # ~108 km/h
+const REVERSE_SPEED := 8.0
 const AUTO_SPEED := 13.0
-const WORLD_LIMIT := 146.0
+const WORLD_LIMIT := 266.0   # the city is +-270 m since batch 2
 
 var kind := "rental"
 var display_name := "SEDAN"
@@ -29,6 +30,11 @@ var door_marker: Node3D
 var _wheels: Array = []
 var _lights: Array = []
 var _brake: Array = []
+var hud: Node                 # BQDriveHUD while a hero drives (steer / gas / brake / handbrake)
+var steer_angle := 0.0        # front-wheel angle (visual + turning)
+var engine: AudioStreamPlayer3D
+var horn: AudioStreamPlayer3D
+var _front_wheels: Array = []
 
 func setup(packed: PackedScene, name_text: String, car_kind: String, price: int) -> void:
 	display_name = name_text
@@ -47,6 +53,10 @@ func setup(packed: PackedScene, name_text: String, car_kind: String, price: int)
 		model.position.z = -(box.position.z + box.size.z * 0.5)
 	for m in model.find_children("wheel*", "MeshInstance3D", true, false):
 		_wheels.append(m)
+		var mi := m as Node3D
+		if _local_xform(model, mi).origin.z > 0.0:
+			_front_wheels.append(mi)
+	_build_audio()
 	# solid body
 	body = StaticBody3D.new()
 	body.name = "Body"
@@ -160,6 +170,54 @@ func forward() -> Vector3:
 	f.y = 0
 	return f.normalized()
 
+## Engine hum (pitch follows speed) and a horn, both generated (no audio files).
+func _build_audio() -> void:
+	engine = AudioStreamPlayer3D.new()
+	engine.name = "Engine"
+	engine.stream = _tone_loop(true)
+	engine.volume_db = -80.0
+	engine.max_distance = 40.0
+	engine.unit_size = 6.0
+	add_child(engine)
+	horn = AudioStreamPlayer3D.new()
+	horn.name = "Horn"
+	horn.stream = _tone_loop(false)
+	horn.volume_db = -2.0
+	horn.max_distance = 60.0
+	horn.unit_size = 10.0
+	add_child(horn)
+
+static func _tone_loop(is_engine: bool) -> AudioStreamWAV:
+	var rate := 22050
+	var n := rate if is_engine else int(rate * 0.6)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / rate
+		var v := 0.0
+		if is_engine:
+			lp += (rng.randf_range(-1, 1) - lp) * 0.05
+			v = 0.35 * sin(TAU * 55.0 * t) + 0.2 * sin(TAU * 110.0 * t) + 0.08 * sin(TAU * 165.0 * t) + lp * 0.5
+		else:
+			var env := clampf(t * 40.0, 0.0, 1.0) * clampf((0.6 - t) * 20.0, 0.0, 1.0)
+			v = env * 0.45 * (signf(sin(TAU * 415.0 * t)) * 0.4 + signf(sin(TAU * 523.0 * t)) * 0.4)
+		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 30000.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = rate
+	w.data = data
+	if is_engine:
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_end = n
+	return w
+
+func honk() -> void:
+	if horn != null and horn.is_inside_tree():
+		horn.play()
+
 func set_lights(on: bool) -> void:
 	for l in _lights:
 		(l as SpotLight3D).light_energy = 2.2 if on else 0.0
@@ -184,24 +242,61 @@ func _physics_process(delta: float) -> void:
 	for w in _wheels:
 		if is_instance_valid(w):
 			(w as Node3D).rotate_object_local(Vector3.RIGHT, speed * delta / 0.36)
-	var braking := mode != "parked" and absf(speed) < 0.5
+	if engine != null and engine.is_inside_tree():
+		if mode != "parked" and not engine.playing:
+			engine.play()
+		elif mode == "parked" and engine.playing:
+			engine.stop()
+		engine.volume_db = -14.0 + 10.0 * clampf(absf(speed) / MAX_SPEED, 0.0, 1.0)
+		engine.pitch_scale = 0.7 + 1.5 * clampf(absf(speed) / MAX_SPEED, 0.0, 1.0)
+	for fw in _front_wheels:
+		if is_instance_valid(fw):
+			var r := (fw as Node3D).rotation
+			(fw as Node3D).rotation = Vector3(r.x, steer_angle, r.z)
+	var pedal_brake := mode == "drive" and hud != null and float(hud.get("brake")) > 0.0 and speed > 0.5
+	var braking := pedal_brake or (mode != "parked" and absf(speed) < 0.5)
 	for mat in _brake:
 		(mat as StandardMaterial3D).emission_energy_multiplier = 2.5 if braking else (0.8 if mode != "parked" else 0.2)
 	if is_instance_valid(person) and kind == "taxi":
 		person.global_transform = Transform3D(global_transform.basis.orthonormalized(), seat_point(false) + Vector3(0, -0.05, 0))
 
+## Steering wheel + GAS + BRAKE from the drive HUD (or the keyboard / joystick when there is no HUD).
+## BRAKE slows the car; held at a stop it reverses. SPACE is the handbrake.
 func _player_drive(delta: float) -> void:
-	var v := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var throttle := -v.y
-	var steer := -v.x
-	if throttle > 0.05:
-		speed = move_toward(speed, MAX_SPEED * throttle, 13.0 * delta)
-	elif throttle < -0.05:
-		speed = move_toward(speed, -7.0, 18.0 * delta)
+	var steer := 0.0
+	var gas := 0.0
+	var brk := 0.0
+	var hand := false
+	if hud != null and is_instance_valid(hud):
+		steer = float(hud.get("steer"))
+		gas = float(hud.get("gas"))
+		brk = float(hud.get("brake"))
+		hand = bool(hud.get("handbrake"))
 	else:
-		speed = move_toward(speed, 0.0, 7.0 * delta)
+		var v := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		steer = v.x
+		gas = maxf(0.0, -v.y)
+		brk = maxf(0.0, v.y)
+	if hand:
+		speed = move_toward(speed, 0.0, 30.0 * delta)
+	elif gas > 0.05:
+		# accelerate (faster at low speed, like a real car); pressing GAS while rolling back brakes first
+		var accel := 9.0 if speed >= 0.0 else 22.0
+		accel *= lerpf(1.3, 0.6, clampf(speed / MAX_SPEED, 0.0, 1.0))
+		speed = move_toward(speed, MAX_SPEED * gas, accel * delta)
+	elif brk > 0.05:
+		if speed > 0.3:
+			speed = move_toward(speed, 0.0, 26.0 * delta)
+		else:
+			speed = move_toward(speed, -REVERSE_SPEED, 6.0 * delta)
+	else:
+		speed = move_toward(speed, 0.0, 3.5 * delta)    # rolling resistance
+	steer_angle = lerpf(steer_angle, -steer * 0.55, minf(1.0, delta * 8.0))
 	if absf(speed) > 0.3:
-		rotation.y += steer * delta * 1.9 * clampf(absf(speed) / 6.0, 0.3, 1.0) * signf(speed)
+		# bicycle model: turn rate = v / wheelbase * tan(angle), less grip at speed
+		var wheelbase := maxf(2.4, length * 0.6)
+		var turn := speed / wheelbase * tan(steer_angle) * lerpf(1.0, 0.55, clampf(absf(speed) / MAX_SPEED, 0.0, 1.0))
+		rotation.y += turn * delta
 	_move(delta)
 
 func _auto(delta: float) -> void:
