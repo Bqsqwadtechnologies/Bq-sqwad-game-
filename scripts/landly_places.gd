@@ -37,6 +37,18 @@ const PLACES := [
 	{"id": "landly_auto", "name": "Landly Auto", "pos": Vector3(110, 0, -134), "kind": "shop", "color": Color(1.0, 0.3, 0.8), "info": "Neon supercar showroom.", "photo": "IMG-20261212-WA0031.jpg"},
 	{"id": "district_one", "name": "District One", "pos": Vector3(100, 0, -70), "kind": "landmark", "color": Color(0.7, 0.5, 1.0), "info": "Downtown glass towers, neon at night.", "photo": "IMG-20261212-WA0031.jpg"},
 	{"id": "hill_sign", "name": "LANDLY Hill Sign", "pos": Vector3(0, 52, 560), "kind": "landmark", "color": Color(1.0, 1.0, 1.0), "info": "The LANDLY letters on the hills far north of the city.", "photo": "grok_1789481903780.jpg"},
+	# --- Dec 2026 photo batch 2 (built in tools/city_builder/expansion_districts.py) ---
+	{"id": "transit_square", "name": "Transit Square", "pos": Vector3(8, 0, -205), "kind": "transit", "color": Color(0.35, 0.8, 1.0), "info": "Busy crossing with the Daily Mart, blue city buses and cyclists.", "photo": "IMG-20261212-WA0032.jpg"},
+	{"id": "landly_avenue", "name": "Landly Avenue", "pos": Vector3(130, 0, -205), "kind": "shop", "color": Color(1.0, 0.8, 0.3), "info": "Luxury shopping avenue with palms and glowing boutiques.", "photo": "IMG-20261212-WA0039.jpg"},
+	{"id": "financial", "name": "Financial District", "pos": Vector3(215, 0, 8), "kind": "landmark", "color": Color(0.7, 0.5, 1.0), "info": "Glass skyscrapers, the LANDLY CITY sign and Central Plaza.", "photo": "IMG-20261212-WA0033.jpg"},
+	{"id": "casino", "name": "Landly City Casino & Hotel", "pos": Vector3(210, 0, 109), "kind": "fun", "color": Color(1.0, 0.3, 0.8), "info": "Neon casino and hotel towers. Best at night.", "photo": "IMG-20261212-WA0037.jpg"},
+	{"id": "police", "name": "Police Precinct 12", "pos": Vector3(226, 0, -113), "kind": "service", "color": Color(0.35, 0.55, 1.0), "info": "Landly City Police HQ with patrol SUVs and motorbikes.", "photo": "IMG-20261212-WA0041.jpg"},
+	{"id": "hospital", "name": "General Hospital", "pos": Vector3(186, 0, -62), "kind": "service", "color": Color(1.0, 0.3, 0.3), "info": "Landly City General Hospital: emergency bays, ambulances and rooftop helipad.", "photo": "IMG-20261212-WA0042.jpg"},
+	{"id": "library", "name": "College Library Square", "pos": Vector3(-70, 0, 215), "kind": "park", "color": Color(0.6, 0.85, 1.0), "info": "Landly College Library, fountain, lawns, cafés and students.", "photo": "IMG-20261212-WA0038.jpg"},
+	{"id": "airport", "name": "Landly International Airport", "pos": Vector3(95, 0, 178), "kind": "transit", "color": Color(0.85, 0.9, 1.0), "info": "Terminal, runway and jets.", "photo": "IMG-20261212-WA0040.jpg"},
+	{"id": "cargo_port", "name": "Cargo Port", "pos": Vector3(-150, 0, -210), "kind": "transit", "color": Color(0.9, 0.6, 0.3), "info": "Container cranes, ships and stacked containers.", "photo": "IMG-20261212-WA0040.jpg"},
+	{"id": "beachfront", "name": "Beachfront Boardwalk & Marina", "pos": Vector3(-215, 0, -60), "kind": "park", "color": Color(0.3, 0.7, 1.0), "info": "Colourful beach houses, boardwalk, boats and marina.", "photo": "IMG-20261212-WA0035.jpg"},
+	{"id": "cliffside", "name": "Cliffside Estates", "pos": Vector3(-205, 0, 190), "kind": "home", "color": Color(0.5, 1.0, 0.7), "info": "Sea-view villas, pools and the stone castle above the yachts.", "photo": "IMG-20261212-WA0034.jpg"},
 ]
 
 static func get_place(id: String) -> Dictionary:
