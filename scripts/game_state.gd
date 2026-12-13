@@ -6,6 +6,8 @@ signal notification_requested(title: String, message: String)
 signal bodyguards_changed(count: int, seconds_left: float)
 ## EP STORE: fired whenever EP's blades, guns, powers, drones or boosts change.
 signal ep_inventory_changed
+## ZKING STORE: fired whenever Zking gets or equips a sword, power, gun, clothes or glasses.
+signal zk_inventory_changed
 
 ## Ella's security detail, hired with credits. Each contract runs for a number of minutes of
 ## time with the guards deployed; buying again adds time and keeps the bigger squad.
@@ -52,6 +54,9 @@ var ep_owned: Array[String] = ["power_speed"]
 var ep_ammo := {}
 var ep_drones := {}
 var ep_health_boosts := 0
+## Zking's kit (see scripts/zking_catalog.gd): owned item ids and what is equipped in each slot.
+var zk_owned: Array[String] = []
+var zk_equipped := {}
 
 func _ready() -> void:
     load_profile()
@@ -327,7 +332,7 @@ func unlock_feature(feature_id: String) -> void:
     profile_changed.emit()
 
 func save_profile() -> void:
-    var data := {"save_version":SAVE_VERSION,"credits":credits,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards,"bodyguard_count":bodyguard_count,"bodyguard_seconds_left":bodyguard_seconds_left,"rentals":rentals,"owned_items":owned_items,"ep":{"blades":ep_blades,"blade_pass_until":ep_blade_pass_until,"owned":ep_owned,"ammo":ep_ammo,"drones":ep_drones,"health_boosts":ep_health_boosts}}
+    var data := {"save_version":SAVE_VERSION,"credits":credits,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards,"bodyguard_count":bodyguard_count,"bodyguard_seconds_left":bodyguard_seconds_left,"rentals":rentals,"owned_items":owned_items,"ep":{"blades":ep_blades,"blade_pass_until":ep_blade_pass_until,"owned":ep_owned,"ammo":ep_ammo,"drones":ep_drones,"health_boosts":ep_health_boosts},"zk":{"owned":zk_owned,"equipped":zk_equipped}}
     var file := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
     if file == null: return
     file.store_string(JSON.stringify(data)); file.close()
@@ -360,6 +365,14 @@ func load_profile() -> void:
         if dr is Dictionary:
             for k in dr: ep_drones[String(k)] = float(dr[k])
         ep_health_boosts = int(ep.get("health_boosts", 0))
+    var zk = parsed.get("zk", {})
+    if zk is Dictionary:
+        zk_owned.assign(Array(zk.get("owned", [])))
+        var eq = zk.get("equipped", {})
+        zk_equipped = {}
+        if eq is Dictionary:
+            for k in eq: zk_equipped[String(k)] = String(eq[k])
+    _zk_ensure_starter()
     credits_changed.emit(credits); profile_changed.emit()
 
 func get_profile() -> Dictionary:
@@ -510,3 +523,71 @@ func ep_claim_coin_pack(pack_id: String) -> Dictionary:
     if not BQEPCatalog.TEST_MODE: return {"ok": false, "reason": "payments_not_ready", "missing": 0}
     add_credits(int(pack["coins"]))
     return _ep_done("COINS ADDED", "+%d coins (test mode)  •  balance %d" % [pack["coins"], credits])
+
+
+# ------------------------------------------------------------------ ZKING STORE
+## Purchases return {"ok": bool, "reason": String, "missing": int} like EP STORE.
+## Items with cost -1 have no price yet: free while BQZkingCatalog.TEST_MODE is on.
+
+func _zk_ensure_starter() -> void:
+    for id in BQZkingCatalog.STARTER_OWNED:
+        if not zk_owned.has(id):
+            zk_owned.append(id)
+    for slot in BQZkingCatalog.STARTER_EQUIPPED:
+        var cur := String(zk_equipped.get(slot, ""))
+        if not zk_equipped.has(slot) or (cur != "" and not zk_owned.has(cur)):
+            zk_equipped[slot] = BQZkingCatalog.STARTER_EQUIPPED[slot]
+
+func zk_owns(item_id: String) -> bool:
+    _zk_ensure_starter()
+    return zk_owned.has(item_id)
+
+func zk_equipped_id(slot: String) -> String:
+    _zk_ensure_starter()
+    return String(zk_equipped.get(slot, ""))
+
+func zk_get_item(item_id: String) -> Dictionary:
+    var item := BQZkingCatalog.find(item_id)
+    if item.is_empty():
+        return {"ok": false, "reason": "unknown_item", "missing": 0}
+    if zk_owns(item_id):
+        return {"ok": false, "reason": "already_owned", "missing": 0}
+    var cost := int(item.get("cost", -1))
+    if cost < 0 and not BQZkingCatalog.TEST_MODE:
+        notification_requested.emit("COMING SOON", "%s is not on sale yet." % item["name"])
+        return {"ok": false, "reason": "not_on_sale", "missing": 0}
+    if cost > 0 and not spend_credits(cost):
+        notification_requested.emit("NOT ENOUGH COINS", "%s costs %d coins — you have %d" % [item["name"], cost, credits])
+        return {"ok": false, "reason": "not_enough_credits", "missing": cost - credits}
+    zk_owned.append(item_id)
+    var slot := BQZkingCatalog.slot_of(item_id)
+    if slot != "":
+        zk_equipped[slot] = item_id   # a new item is put on straight away
+    _dirty = true
+    save_profile()
+    notification_requested.emit("ZKING STORE", "%s is yours%s" % [item["name"], " — equipped" if slot != "" else ""])
+    zk_inventory_changed.emit()
+    return {"ok": true, "reason": "", "missing": 0}
+
+func zk_equip(item_id: String) -> bool:
+    var slot := BQZkingCatalog.slot_of(item_id)
+    if slot == "" or not zk_owns(item_id):
+        return false
+    zk_equipped[slot] = item_id
+    _dirty = true
+    save_profile()
+    zk_inventory_changed.emit()
+    return true
+
+func zk_unequip_power() -> void:
+    zk_equipped["power"] = ""
+    _dirty = true
+    save_profile()
+    zk_inventory_changed.emit()
+
+func zk_owned_guns() -> Array:
+    var out: Array = []
+    for g in BQZkingCatalog.GUNS:
+        if zk_owns(String(g["id"])):
+            out.append(String(g["name"]))
+    return out

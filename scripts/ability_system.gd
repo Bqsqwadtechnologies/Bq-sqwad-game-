@@ -107,11 +107,43 @@ func get_weapons() -> Array:
             for w in state.owned_weapons():
                 if not out.has(String(w)):
                     out.append(String(w))
+    if _active_id() == "ziking":
+        out = _zking_weapons(out)
     if _active_id() == "star" and not out.has("Hand Energy"):
         out.insert(0, "Hand Energy")
     if not out.has("Sidearm") and not out.has("Advanced Sidearm"):
         out.append("Sidearm")
     return out
+
+## Zking: his equipped ZKING STORE sword takes the sword slot; bought guns join the wheel.
+func _zking_weapons(base: Array) -> Array:
+    var state := get_node_or_null("/root/BQGameState")
+    if state == null or not state.has_method("zk_equipped_id"):
+        return base
+    var sword := BQZkingCatalog.find(state.zk_equipped_id("sword"))
+    var out: Array = []
+    for w in base:
+        if String(w) == SWORD_WEAPON and not sword.is_empty():
+            out.append(String(sword["name"]))
+        else:
+            out.append(w)
+    for g in state.zk_owned_guns():
+        if not out.has(g):
+            out.append(g)
+    return out
+
+static func is_zking_sword(weapon_name: String) -> bool:
+    return weapon_name == SWORD_WEAPON or not BQZkingCatalog.sword_by_name(weapon_name).is_empty()
+
+func weapon_stats(weapon_name: String) -> Dictionary:
+    if WEAPON_STATS.has(weapon_name):
+        return WEAPON_STATS[weapon_name]
+    var zk := BQZkingCatalog.weapon_stats(weapon_name)
+    return zk if not zk.is_empty() else WEAPON_STATS["Sidearm"]
+
+func _zking_aura_on() -> bool:
+    var state := get_node_or_null("/root/BQGameState")
+    return _active_id() == "ziking" and state != null and state.has_method("zk_owns") and state.zk_owns("power_commanders_aura")
 
 func current_weapon() -> String:
     var list := get_weapons()
@@ -262,7 +294,7 @@ func use_fire() -> void:
         _start_cooldown("fire", kit.fire())
         return
     var weapon := current_weapon()
-    var stats: Dictionary = WEAPON_STATS.get(weapon, WEAPON_STATS["Sidearm"])
+    var stats: Dictionary = weapon_stats(weapon)
     var damage := int(stats["damage"])
     var reach := float(stats["range"])
     var color: Color = stats["color"]
@@ -270,7 +302,9 @@ func use_fire() -> void:
     forward.y = 0.0
     forward = forward.normalized()
     var hit_enemy := false
-    if weapon == SWORD_WEAPON:
+    if is_zking_sword(weapon):
+        if _zking_aura_on():
+            damage = int(round(damage * BQZkingCatalog.AURA_SWORD_BONUS))
         _sword_swing(player, forward, damage, reach, color)
         _start_cooldown("fire", float(stats["cooldown"]))
         return
@@ -309,7 +343,7 @@ func use_fire() -> void:
 
 ## Ziking's sword: presses within SWORD_COMBO_WINDOW chain cut 1, cut 2, then a heavy spin slash around him.
 func is_sword_drawn() -> bool:
-    return current_weapon() == SWORD_WEAPON
+    return is_zking_sword(current_weapon())
 
 func _sword_swing(player: CharacterBody3D, forward: Vector3, damage: int, reach: float, color: Color) -> void:
     var now := Time.get_ticks_msec()
@@ -320,8 +354,10 @@ func _sword_swing(player: CharacterBody3D, forward: Vector3, damage: int, reach:
     if sword_combo >= 3:
         sword_combo = 0
         var hits := 0
+        # the heavy spin scales with the sword: Ash Steel (38) gives the original 62
+        var heavy := maxi(SWORD_HEAVY_DAMAGE, int(round(damage * 1.63)))
         for t in _targets_in_radius(player, SWORD_HEAVY_RADIUS):
-            _deal(t, SWORD_HEAVY_DAMAGE, "blade")
+            _deal(t, heavy, "blade")
             hits += 1
         _spawn_power_fx(player, color, 1.6)
         _spawn_power_fx(player, Color(0.15, 0.55, 1.0), 0.9)
