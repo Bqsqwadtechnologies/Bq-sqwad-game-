@@ -42,6 +42,8 @@ Next batches: the owner will upload ~18 more photos, 10 at a time. Put each new 
 - [PUSHED] Combat: another AI fixed FIRE/auto-aim among the busy city in scripts/ability_system.gd (commit 89686fb). I also raised the melee search limit in scripts/combat_system.gd (~line 52, 32 → 128). hero_combat_test, zking_store_test, city_interact_test, city_map_test, landly_live_city_test: 0 failures.
 - [PUSHED] Airfield DONE (LIVE, photo 1 background): BQPhotoDistricts.build_airfield — runway x 72…148 z 128…140 with edge lights + LANDLY marking, heliport pads H1 (92,122) / H2 (112,122), BQ AIR hangar, control tower, ground crew. 2 helicopters (bq_helicopter.glb) wait, lift off, circle the city at 45 m and land (heli_state, 120 s cycle); BQ jet (private_jet.glb) taxis, takes off west, loops south, lands from the east, taxis back (jet_state, 160 s cycle). All on the shared clock; paths tested smooth. Rotor/engine sound rides on each aircraft (BQCitySounds flyers).
 
+- [PUSHED] Moving camera DONE: `scripts/landly_city_flyover.gd` (BQCityFlyover) — 24 s cinematic flight on first city entry each session: Welcome Home Gate → monorail → Café Row → Grand Arch/waterfront → College → villas → lands behind the hero, then the normal follow camera takes over. Tap/click/key skips. Skipped in headless/test runs. Wired in main.gd _build_live_landly; tested.
+
 ## 3. Remaining — CONTINUE FROM HERE (in this order, push after each)
 Everything from batch 1 (8 photos) is built, live, tested and pushed (see status log above).
 What is left:
@@ -52,10 +54,7 @@ What is left:
    `scripts/landly_photo_districts.gd` (people with `K.person`, signs with `K.text_sign`, night glow with
    `K.mat(..., night=true)`/`K.neon`), add a sound spot in `scripts/landly_city_sounds.gd`, add checks
    to `tests/landly_live_city_test.gd`, a screenshot spot in `tests/landly_live_capture.gd`, then push.
-2. **Moving camera (owner asked):** a short cinematic flyover of Landly City when the player first
-   enters the city (start at the Welcome Home Gate, fly along the monorail, over the Grand Arch, end
-   behind the hero). Not built yet. Put it in a new `scripts/landly_city_flyover.gd`, skippable by tap,
-   once per session; do not change the normal follow camera in `scripts/player.gd`.
+2. ~~Moving camera~~ DONE (see status log). Possible extra: replay button in Settings.
 3. **Map:** another AI owns `scripts/city_map.gd` / `scripts/city_navigator.gd` (zoomable full map,
    one target, route arrow). It reads `BQLandlyPlaces`, so new places appear automatically. Do not
    rewrite it; only add places to the registry.

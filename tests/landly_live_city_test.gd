@@ -41,6 +41,7 @@ func _initialize() -> void:
 	await _more_checks(level)
 	await _atrium_checks(level)
 	_sound_checks(level)
+	await _flyover_checks(level)
 	print("RESULT: %d failure(s)" % failures)
 	quit(failures)
 
@@ -153,3 +154,20 @@ func _sound_checks(level: Node) -> void:
 	snd._process(0.0)
 	check(night_vol > snd.crickets.volume_db + 20.0, "crickets at night, quiet in the day")
 	check(snd.birds[0].volume_db > -20.0, "birds sing at the villas in the day")
+
+## Moving camera (city flyover)
+func _flyover_checks(level: Node) -> void:
+	check(not BQCityFlyover.should_play() or DisplayServer.get_name() != "headless", "flyover is skipped in headless test runs")
+	var player := level.get_node("Player") as Node3D
+	var pc := player.get_node("CameraRig/Camera3D") as Camera3D
+	var fly := BQCityFlyover.new()
+	level.add_child(fly)
+	fly.start(player)
+	await process_frame
+	var p0 := fly.cam.global_position
+	for i in 30:
+		await process_frame
+	check(fly.cam.global_position.distance_to(p0) > 0.05, "flyover camera moves over the city")
+	fly.finish()
+	await process_frame
+	check(pc.current, "after the flyover the normal follow camera is back")

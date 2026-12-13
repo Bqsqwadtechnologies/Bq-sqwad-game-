@@ -40,6 +40,10 @@ func _build_live_landly() -> void:
 	for h in districts.helicopters:
 		flyers.append(h["node"])
 	sounds.build(day_night, districts.train, flyers)
+	if BQCityFlyover.should_play():
+		var fly := BQCityFlyover.new()
+		add_child(fly)
+		fly.call_deferred("start", player)
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")
