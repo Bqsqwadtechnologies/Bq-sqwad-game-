@@ -14,7 +14,8 @@ var train: Node3D
 var train_cars: Array[Node3D] = []
 var riders: Array[Dictionary] = []   # cyclists: {node, lane_z, x0, x1, speed, phase, anim}
 var buses: Array[Node3D] = []
-var boats: Array[Dictionary] = []    # {node, x0, x1, z, speed, phase}
+var boats: Array[Dictionary] = []
+var turntables: Array[Node3D] = []    # {node, x0, x1, z, speed, phase}
 var built_places: PackedStringArray = []
 var _cull_t := 0.0
 
@@ -33,6 +34,9 @@ func build(p_player: Node3D, p_city_life: Node) -> void:
 	build_cafe_row()
 	build_welcome_gate()
 	build_grand_arch_waterfront()
+	build_college_towers()
+	build_villa_life()
+	build_landly_auto()
 
 static func shared_time() -> float:
 	return fmod(Time.get_unix_time_from_system(), 86400.0)
@@ -442,6 +446,162 @@ func build_grand_arch_waterfront() -> void:
 	_mark("heritage_hall")
 	_mark("waterfront")
 
+# =====================================================================================
+# PHOTO 6  IMG-20261212-WA0021.jpg — Landly College among modern glass towers.
+# Two glass towers west of the college (-138,-52) and (-138,-28), campus walk + students.
+# =====================================================================================
+func build_college_towers() -> void:
+	var root := Node3D.new()
+	root.name = "CollegeTowers"
+	add_child(root)
+	var specs := [[Vector3(-138, 0, -52), Vector2(14, 14), 46.0, Color(0.45, 0.68, 0.85)], [Vector3(-138, 0, -27), Vector2(12, 14), 62.0, Color(0.5, 0.75, 0.88)]]
+	var white := K.mat(Color(0.95, 0.95, 0.95), 0.5)
+	for t in specs:
+		var p: Vector3 = t[0]
+		var sz: Vector2 = t[1]
+		var hgt: float = t[2]
+		K.box(root, p + Vector3(0, hgt * 0.5, 0), Vector3(sz.x, hgt, sz.y), K.mat(t[3], 0.08, 0.6, Color(1.0, 0.85, 0.55), 0.5, true), true)
+		for fl in range(4, int(hgt), 4):
+			K.box(root, p + Vector3(0, fl, 0), Vector3(sz.x + 0.3, 0.35, sz.y + 0.3), white)
+		K.box(root, p + Vector3(0, hgt + 0.6, 0), Vector3(sz.x - 2, 1.2, sz.y - 2), white)
+		K.box(root, p + Vector3(0, hgt + 1.25, 0), Vector3(sz.x - 1.8, 0.1, sz.y - 1.8), K.neon(Color(0.5, 0.85, 1.0), 1.5))
+	K.text_sign(root, Vector3(-130.9, 40.0, -27), "LANDLY COLLEGE  •  SCIENCE TOWER", Color(0.85, 0.95, 1.0), 1.6, 90.0, 1.8, false)
+	# campus walk between the towers and the college with students
+	K.box(root, Vector3(-127, 0.12, -40), Vector3(8, 0.1, 44), K.mat(Color(0.78, 0.76, 0.72), 0.9))
+	for z in [-58.0, -46.0, -34.0, -22.0]:
+		K.palm(root, Vector3(-124, 0.17, z), 7.0)
+		K.lamp(root, Vector3(-130, 0.17, z + 6), 5.0, Color(0.85, 0.92, 1.0))
+	var s := 1400
+	for i in 6:
+		var z0 := -60.0 + i * 3.0
+		var path := [Vector3(-126.5 + (i % 2), 0.17, z0), Vector3(-126.5 + (i % 2), 0.17, z0 + 38.0)] if i % 2 == 0 else [Vector3(-127.5, 0.17, z0 + 38.0), Vector3(-127.5, 0.17, z0)]
+		K.person(root, path, "walk", "citizen_%02d" % ((i % 8) + 1), s, Vector3.INF); s += 1
+	K.person(root, [Vector3(-125.5, 0.17, -40.0)], "talk", "citizen_04", s, Vector3(-125.5, 0, -39)); s += 1
+	K.person(root, [Vector3(-125.5, 0.17, -39.0)], "talk", "citizen_06", s, Vector3(-125.5, 0, -40)); s += 1
+	_mark("college_towers")
+
+# =====================================================================================
+# PHOTO 7  IMG-20261212-WA0028.jpg — luxury villas with pools and palms.
+# The villas are in the city model (x=-84 yaw 90, x=-118 yaw 270); here they get pool life:
+# loungers + umbrellas, sunbathers, pool lights at night, cars in the driveways, garden lamps.
+# =====================================================================================
+const VILLAS := [[-84.0, 30.0, 90.0], [-84.0, 55.0, 90.0], [-84.0, 80.0, 90.0], [-84.0, 105.0, 90.0], [-84.0, 130.0, 90.0],
+	[-118.0, 30.0, 270.0], [-118.0, 55.0, 270.0], [-118.0, 80.0, 270.0], [-118.0, 105.0, 270.0]]
+
+static func villa_point(v: Array, local: Vector3) -> Vector3:
+	return Vector3(v[0], 0, v[1]) + Basis(Vector3.UP, deg_to_rad(v[2])) * local
+
+func build_villa_life() -> void:
+	var root := Node3D.new()
+	root.name = "VillaLife"
+	add_child(root)
+	var cars := ["emerald_coupe", "executive_sedan", "armored_suv", "convoy_suv"]
+	var stripe := [Color(0.95, 0.35, 0.3), Color(0.2, 0.6, 0.9), Color(0.98, 0.8, 0.25)]
+	var s := 1500
+	for i in VILLAS.size():
+		var v: Array = VILLAS[i]
+		var yaw: float = v[2]
+		# glowing pool light (pool is at local (4.5, -6), 8 x 4)
+		var glow := K.box(root, villa_point(v, Vector3(4.5, 0.26, -6)), Vector3(7.4, 0.02, 3.4), K.mat(Color(0.2, 0.7, 0.9, 0.6), 0.05, 0.0, Color(0.3, 0.85, 1.0), 1.2, true))
+		glow.rotation_degrees.y = yaw
+		# two loungers + umbrella beside the pool
+		for k in 2:
+			var lp := villa_point(v, Vector3(2.5 + k * 3.0, 0.3, -9.4))
+			var l := K.box(root, lp, Vector3(0.8, 0.12, 2.0), K.mat(Color(0.97, 0.97, 0.95), 0.6))
+			l.rotation_degrees.y = yaw + 90.0
+		var up := villa_point(v, Vector3(4.0, 0.1, -9.4))
+		K.cyl(root, up, 0.04, 2.3, K.mat(Color(0.9, 0.9, 0.9), 0.4), false, -1.0, 4)
+		K.cyl(root, up + Vector3(0, 2.0, 0), 0.0, 0.45, K.mat(stripe[i % 3], 0.9), false, 1.4, 10)
+		# sunbather / family on the lawn
+		K.person(root, [villa_point(v, Vector3(2.5, 0.2, -9.4))], "sit", "citizen_%02d" % ((i % 8) + 1), s, villa_point(v, Vector3(4.5, 0, -6))); s += 1
+		if i % 2 == 0:
+			K.person(root, [villa_point(v, Vector3(-6, 0.1, -5)), villa_point(v, Vector3(-6, 0.1, 6))], "walk", "citizen_%02d" % (((i + 3) % 8) + 1), s, Vector3.INF); s += 1
+		# car in the driveway (street side = local +z)
+		var packed := K._scene("res://assets/world/landly_city/models/ella_fleet/%s.glb" % cars[i % cars.size()])
+		if packed != null and i % 3 != 2:
+			var car := packed.instantiate() as Node3D
+			car.position = villa_point(v, Vector3(-7.0, 0.1, 7.5))
+			car.rotation_degrees.y = yaw
+			root.add_child(car)
+		# garden lamps at the gate, palms
+		for gx in [-9.5, 9.5]:
+			K.lamp(root, villa_point(v, Vector3(gx, 0.1, 10.2)), 3.2, Color(1.0, 0.85, 0.6))
+		K.palm(root, villa_point(v, Vector3(9.0, 0.1, -9.5)), 7.5)
+	_mark("villas")
+
+# =====================================================================================
+# PHOTO 8  IMG-20261212-WA0031.jpg — neon LANDLY AUTO supercar showroom (night).
+# Walk-in showroom at (110,-134): glass front facing north, supercars on glowing turntables.
+# =====================================================================================
+func build_landly_auto() -> void:
+	var root := Node3D.new()
+	root.name = "LandlyAuto"
+	root.position = Vector3(110, 0, -134)
+	add_child(root)
+	var dark := K.mat(Color(0.08, 0.08, 0.1), 0.3, 0.4)
+	var pink := Color(1.0, 0.25, 0.75)
+	var cyan := Color(0.25, 0.9, 1.0)
+	var W := 28.0
+	var D := 18.0
+	var H := 8.0
+	# floor (glossy), back + side walls (solid), roof, glass front (walk-in doorway in the middle)
+	K.box(root, Vector3(0, 0.12, 0), Vector3(W, 0.1, D), K.mat(Color(0.12, 0.12, 0.15), 0.08, 0.5))
+	K.box(root, Vector3(0, H * 0.5, -D * 0.5), Vector3(W, H, 0.4), dark, true)
+	K.box(root, Vector3(-W * 0.5, H * 0.5, 0), Vector3(0.4, H, D), dark, true)
+	K.box(root, Vector3(W * 0.5, H * 0.5, 0), Vector3(0.4, H, D), dark, true)
+	K.box(root, Vector3(0, H, 0), Vector3(W + 0.6, 0.5, D + 0.6), dark, true)
+	for side in [-1.0, 1.0]:
+		K.box(root, Vector3(side * (W * 0.25 + 1.5), H * 0.5, D * 0.5), Vector3(W * 0.5 - 3.0, H, 0.1), K.glass(Color(0.35, 0.3, 0.5, 0.35)))
+		K._collider(root, Vector3(side * (W * 0.25 + 1.5), H * 0.5, D * 0.5), Vector3(W * 0.5 - 3.0, H, 0.3))
+	# neon outline + big sign
+	K.box(root, Vector3(0, H + 0.3, D * 0.5 + 0.35), Vector3(W + 0.6, 0.15, 0.15), K.neon(pink, 3.0))
+	K.box(root, Vector3(0, 0.25, D * 0.5 + 0.35), Vector3(W + 0.6, 0.12, 0.12), K.neon(cyan, 3.0))
+	for side in [-1.0, 1.0]:
+		K.box(root, Vector3(side * (W * 0.5 + 0.3), H * 0.5, D * 0.5 + 0.35), Vector3(0.15, H, 0.15), K.neon(pink, 3.0))
+	K.text_sign(root, Vector3(0, H + 2.0, D * 0.5 + 0.2), "LANDLY AUTO", pink, 3.4, 0.0, 4.0, false)
+	K.text_sign(root, Vector3(0, H - 1.0, D * 0.5 + 0.25), "SUPERCARS  •  EXOTICS  •  RENTALS", cyan, 0.9, 0.0, 3.0, false)
+	# ceiling neon strips + lights inside
+	for x in [-9.0, 0.0, 9.0]:
+		K.box(root, Vector3(x, H - 0.3, 0), Vector3(0.2, 0.08, D - 2), K.neon(pink if x == 0.0 else cyan, 2.5))
+	for lp in [Vector3(-8, 6, 0), Vector3(8, 6, 0)]:
+		var l := OmniLight3D.new()
+		l.position = lp
+		l.omni_range = 16.0
+		l.light_energy = 1.2
+		l.light_color = Color(1.0, 0.75, 0.95)
+		root.add_child(l)
+	# supercars on glowing turntables (they slowly rotate)
+	var showcase := [["emerald_coupe", Vector3(-8.5, 0.2, -2.5)], ["executive_sedan", Vector3(0, 0.2, -4)], ["emerald_coupe", Vector3(8.5, 0.2, -2.5)], ["armored_suv", Vector3(0, 0.2, 3.5)]]
+	turntables.clear()
+	for c in showcase:
+		var tt := Node3D.new()
+		tt.position = c[1]
+		root.add_child(tt)
+		K.cyl(tt, Vector3(0, -0.08, 0), 3.0, 0.12, K.mat(Color(0.15, 0.15, 0.18), 0.1, 0.7), false, -1.0, 24)
+		K.cyl(tt, Vector3(0, -0.1, 0), 3.15, 0.08, K.neon(cyan if turntables.size() % 2 == 0 else pink, 2.5), false, -1.0, 24)
+		var packed := K._scene("res://assets/world/landly_city/models/ella_fleet/%s.glb" % c[0])
+		if packed != null:
+			tt.add_child(packed.instantiate())
+		turntables.append(tt)
+	# forecourt: two cars on display, spotlights
+	for side in [-1.0, 1.0]:
+		var packed := K._scene("res://assets/world/landly_city/models/ella_fleet/emerald_coupe.glb")
+		if packed != null:
+			var car := packed.instantiate() as Node3D
+			car.position = Vector3(side * 8.0, 0.12, D * 0.5 + 5.0)
+			car.rotation_degrees.y = 35.0 * side
+			root.add_child(car)
+		K.box(root, Vector3(side * 8.0, 0.13, D * 0.5 + 5.0), Vector3(5.5, 0.02, 3.2), K.neon(pink, 1.2))
+	# salespeople + customers
+	var s := 1600
+	K.person(root, [Vector3(-5.5, 0.17, -0.5)], "talk", "business_01", s, Vector3(-7, 0, -1.5)); s += 1
+	K.person(root, [Vector3(-6.8, 0.17, 0.6)], "point", "citizen_03", s, Vector3(-8.5, 0, -2.5)); s += 1
+	K.person(root, [Vector3(3.5, 0.17, 0.5)], "look_around", "citizen_07", s, Vector3(0, 0, 3.5)); s += 1
+	K.person(root, [Vector3(10.5, 0.17, 2.0)], "talk", "citizen_05", s, Vector3(9.5, 0, 2.8)); s += 1
+	K.person(root, [Vector3(9.5, 0.17, 2.8)], "talk", "citizen_02", s, Vector3(10.5, 0, 2.0)); s += 1
+	K.person(root, [Vector3(-12, 0.17, D * 0.5 + 3.0), Vector3(12, 0.17, D * 0.5 + 3.0)], "walk", "citizen_08", s, Vector3.INF); s += 1
+	_mark("landly_auto")
+
 func _update_boats() -> void:
 	var t := shared_time()
 	for b in boats:
@@ -460,6 +620,8 @@ func _process(delta: float) -> void:
 		train.position.x = train_x_at(shared_time())
 	_update_riders()
 	_update_boats()
+	for tt in turntables:
+		tt.rotation.y += delta * 0.25
 	_cull_t += delta
 	if _cull_t > 0.5:
 		_cull_t = 0.0

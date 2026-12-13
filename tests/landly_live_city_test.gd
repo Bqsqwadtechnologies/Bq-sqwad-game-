@@ -78,6 +78,14 @@ func _more_checks(level: Node) -> void:
 	for i in 20:
 		await process_frame
 	check((d.boats[0]["node"] as Node3D).position.distance_to(bp) > 0.001, "boats are moving")
+	# photos 6, 7, 8
+	check("college_towers" in d.built_places, "glass towers beside Landly College (photo 6) are built")
+	check("villas" in d.built_places and d.get_node("VillaLife").find_children("LivePerson_*", "", true, false).size() >= 9, "villas have pool life: loungers, sunbathers, families (photo 7)")
+	check("landly_auto" in d.built_places and d.turntables.size() == 4, "Landly Auto showroom with 4 supercars on turntables (photo 8)")
+	var r0: float = d.turntables[0].rotation.y
+	for i in 10:
+		await process_frame
+	check(d.turntables[0].rotation.y != r0, "showroom turntables rotate")
 
 ## Photo 2: walk-in Landly College atrium
 func _atrium_checks(level: Node) -> void:
