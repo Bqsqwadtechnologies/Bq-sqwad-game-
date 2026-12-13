@@ -16,9 +16,20 @@ var active_marker: LandlyObjectiveMarker
 var overlord_boss: BQOverlordVortex
 var boss_hud: BQBossHUD
 
+var day_night: BQDayNight
+
 func _ready() -> void:
 	_build_landly_city()
 	_apply_time_of_day("golden")
+	_build_live_landly()
+
+## Live Landly City from the owner's photos (docs/LANDLY_LIVE_CITY.md): device-clock day/night,
+## photo districts with moving people and vehicles, location sounds, full map.
+func _build_live_landly() -> void:
+	day_night = BQDayNight.new()
+	day_night.name = "DayNight"
+	add_child(day_night)
+	day_night.setup(sun, fill_light, world_environment.environment if world_environment != null else null, player)
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")
@@ -168,6 +179,9 @@ func _set_sky(env: Environment, top: Color, horizon: Color, ground: Color) -> vo
 
 ## Called by the Settings screen's Night Mode switch (it was missing, so the switch did nothing).
 func set_night_mode(enabled: bool) -> void:
+	if day_night != null:
+		day_night.set_force_night(enabled)   # off = back to the player's real clock
+		return
 	_apply_time_of_day("night" if enabled else "golden")
 
 func _add_world_markers(parent: Node3D) -> void:

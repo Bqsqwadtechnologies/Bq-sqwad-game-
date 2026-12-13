@@ -30,6 +30,7 @@ Next batches: the owner will upload ~18 more photos, 10 at a time. Put each new 
 ## 2. Status log (newest last) — what is PUSHED
 - [PUSHED] Photos 5,7,8 copied into `reference_photos/`; prompts in `docs/source_prompts/`; this guide.
 - [PUSHED] Step 1: build kit `scripts/landly_build_kit.gd` (BQBuildKit: box/cyl/sphere/text_sign/palm/lamp/person) + places registry `scripts/landly_places.gd` (BQLandlyPlaces: 25 places, exact coordinates, photo per place, distances/directions). Not wired into the game yet.
+- [PUSHED] Step 2: device-clock day/night `scripts/landly_day_night.gd` (BQDayNight) + `shaders/landly_sky.gdshader` (sky gradient, sun, clouds, stars, moon). Morning/afternoon/evening/night from the player's clock; Settings Night Mode forces night; hero night light; 6 lamp lights follow the hero at night; neon/window materials glow brighter at night. Wired in `scripts/main.gd` `_build_live_landly()`. Test `tests/landly_live_city_test.gd` 10/10 pass.
 
 ## 3. Remaining (do in this order, push after each)
 1. Build kit + places registry (`scripts/landly_build_kit.gd`, `scripts/landly_places.gd`).
