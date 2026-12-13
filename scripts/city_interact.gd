@@ -557,6 +557,9 @@ func _finish_ride() -> void:
 
 # ------------------------------------------------------------------- in / out
 func enter_car(car: BQCityCar, role: String) -> void:
+	var _bq_sfx := get_node_or_null("/root/BQSfx")
+	if _bq_sfx != null:
+		_bq_sfx.play("door_close", null, -4.0)
 	if in_car != null:
 		return
 	close_dialog()
@@ -828,6 +831,9 @@ func _ask_question(npc: Node3D) -> void:
 
 # ------------------------------------------------------------------- club
 func enter_club() -> void:
+	var _bq_sfx := get_node_or_null("/root/BQSfx")
+	if _bq_sfx != null:
+		_bq_sfx.play("door_open", null, -4.0)
 	await _fade(true)
 	player.global_position = club.inside_spawn() + Vector3(0, _player_feet_offset(), 0)
 	player.velocity = Vector3.ZERO
@@ -839,6 +845,9 @@ func enter_club() -> void:
 		say(club.dj, "DJ", "Welcome to Club Verde, %s! Make some noise!" % hero_name())
 
 func enter_atrium() -> void:
+	var _bq_sfx := get_node_or_null("/root/BQSfx")
+	if _bq_sfx != null:
+		_bq_sfx.play("door_open", null, -4.0)
 	await _fade(true)
 	player.global_position = atrium.inside_spawn() + Vector3(0, _player_feet_offset(), 0)
 	player.velocity = Vector3.ZERO

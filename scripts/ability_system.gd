@@ -77,6 +77,7 @@ static func _ensure_input(action: String, keys: Array) -> void:
         InputMap.action_add_event(action, ev)
 
 func _on_hero_changed() -> void:
+    _sfx("hero_selected", [_active_id()])
     weapon_index = 0
     if flying:
         _set_flying(false)
@@ -241,6 +242,7 @@ func use_primary() -> void:
                     return
             else:
                 _blade_shot(player, 50)
+    _sfx("hero_power", [id, 0, player.global_position + Vector3.UP])
     _start_cooldown("primary", primary_cooldown)
 
 func use_secondary() -> void:
@@ -262,6 +264,7 @@ func use_secondary() -> void:
         "star": _toggle_flight()
         "ella": _ring_teleport(player)
         "ep": _speed_burst(player)
+    _sfx("hero_power", [id, 1, player.global_position + Vector3.UP])
     # EP's super speed can be re-triggered quickly so he keeps running fast.
     _start_cooldown("secondary", 0.5 if id == "ep" else (0.8 if id in ["star", "goodshina"] else secondary_cooldown))
 
@@ -291,6 +294,7 @@ func use_fire() -> void:
         return
     var kit := ep_kit()
     if kit != null and _active_id() == "ep":
+        _sfx("melee_swing", [player.global_position + Vector3.UP, false])
         _start_cooldown("fire", kit.fire())
         return
     var weapon := current_weapon()
@@ -305,6 +309,7 @@ func use_fire() -> void:
     if is_zking_sword(weapon):
         if _zking_aura_on():
             damage = int(round(damage * BQZkingCatalog.AURA_SWORD_BONUS))
+        _sfx("sword_swing", [player.global_position + Vector3.UP, sword_combo >= 2])
         _sword_swing(player, forward, damage, reach, color)
         _start_cooldown("fire", float(stats["cooldown"]))
         return
@@ -314,6 +319,7 @@ func use_fire() -> void:
             _deal(target, damage, "blade")
             hit_enemy = true
         _spawn_slash(player, color)
+        _sfx("melee_swing", [player.global_position + Vector3.UP, hit_enemy])
         ability_used.emit(weapon if hit_enemy else weapon + " — miss")
         _start_cooldown("fire", float(stats["cooldown"]))
         return
@@ -337,6 +343,7 @@ func use_fire() -> void:
             end_point = assist.global_position + Vector3.UP
             _deal(assist, damage, "ballistic")
             hit_enemy = true
+    _sfx("weapon_fired", [weapon, origin])
     _spawn_tracer(origin, end_point, color)
     ability_used.emit("Fire" if hit_enemy else "Fire — miss")
     _start_cooldown("fire", float(stats["cooldown"]))
@@ -499,6 +506,7 @@ func use_ultimate() -> void:
         _:
             _area_damage(player, 55, 8.0, "energy")
             _spawn_power_fx(player, Color(1.0, 0.8, 0.2), 2.0)
+    _sfx("hero_power", [id, 2, player.global_position + Vector3.UP])
     ability_used.emit(ultimate_name_for(id))
     _start_cooldown("ultimate", ultimate_cooldown)
 
@@ -507,6 +515,8 @@ func _deal(target: Node, damage: int, damage_type: String) -> void:
     if hidden and _active_id() == "goodshina":
         damage = int(damage * AMBUSH_MULTIPLIER)
         _end_disappearance(true)
+    if target is Node3D:
+        _sfx("hit", [(target as Node3D).global_position + Vector3.UP, damage_type])
     if target.has_method("take_damage_typed"):
         target.take_damage_typed(damage, damage_type)
     else:
@@ -1293,3 +1303,9 @@ func _set_ready(kind: String, value: bool) -> void:
         "secondary": secondary_ready = value
         "fire": fire_ready = value
         "ultimate": ultimate_ready = value
+
+## Real sound effects (BQSfx autoload): guns, swords, powers, hits and hero voices.
+func _sfx(method: String, args: Array) -> void:
+    var bank := get_node_or_null("/root/BQSfx")
+    if bank != null and bank.has_method(method):
+        bank.callv(method, args)
