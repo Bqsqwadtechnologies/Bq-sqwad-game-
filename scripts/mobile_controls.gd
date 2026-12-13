@@ -65,6 +65,8 @@ func _build_controls() -> void:
 	buttons_dict["laser"].visible = false
 	buttons_dict["skill"] = _create_action_button("SKILL", "zking_skill", Color(1.0, 0.8, 0.3))
 	buttons_dict["skill"].visible = false
+	buttons_dict["scope"] = _create_action_button("SCOPE", "aim_scope", Color(0.7, 0.9, 1.0))
+	buttons_dict["scope"].visible = false
 	# FACE ZOOM: shows only while the hero is moving
 	buttons_dict["face"] = _create_action_button("FACE", "face_zoom", Color(1.0, 0.82, 0.3))
 	buttons_dict["face"].visible = false
@@ -101,6 +103,7 @@ func _on_viewport_resized() -> void:
 	_position_btn(buttons_dict.get("face"), Vector2(safe_left + 40.0 * scale_factor, vp.y - safe_bottom - 380.0 * scale_factor), Vector2(110, 64) * scale_factor)
 	_position_btn(buttons_dict.get("laser"), Vector2(vp.x - safe_right - 250.0 * scale_factor, vp.y - safe_bottom - 375.0 * scale_factor), Vector2(90, 70) * scale_factor)
 	_position_btn(buttons_dict.get("skill"), Vector2(vp.x - safe_right - 355.0 * scale_factor, vp.y - safe_bottom - 375.0 * scale_factor), Vector2(90, 70) * scale_factor)
+	_position_btn(buttons_dict.get("scope"), Vector2(vp.x - safe_right - 460.0 * scale_factor, vp.y - safe_bottom - 375.0 * scale_factor), Vector2(90, 70) * scale_factor)
 	_position_btn(buttons_dict.get("descend"), Vector2(vp.x - safe_right - 145.0 * scale_factor, vp.y - safe_bottom - 375.0 * scale_factor), Vector2(90, 70) * scale_factor)
 	_refresh_ultimate_label()
 
@@ -126,7 +129,7 @@ func _refresh_driving() -> void:
 		var b: Button = buttons_dict[key]
 		if key == "action":
 			continue
-		b.visible = not driving and not (key in ["face", "descend", "laser", "skill"])
+		b.visible = not driving and not (key in ["face", "descend", "laser", "skill", "scope"])
 	if not driving:
 		_release_all()
 
@@ -187,10 +190,15 @@ func _refresh_hero_labels() -> void:
 	var show_skill: bool = not _driving and (id == "ziking" or (id == "star" and star_kit != null and star_kit.has_method("has_sword") and star_kit.has_sword()))
 	if skill != null and skill.visible != show_skill:
 		skill.visible = show_skill
+	var scope_btn: Button = buttons_dict.get("scope")
+	var sniper := scene.get_node_or_null("Player/SniperScope")
+	var show_scope: bool = not _driving and sniper != null and sniper.can_scope()
+	if scope_btn != null and scope_btn.visible != show_scope:
+		scope_btn.visible = show_scope
 
 ## Default picture for each button; the picture changes with what the button does right now.
 const ICONS := {"jump": "jump", "dash": "dash", "action": "action", "attack": "attack", "pwr": "power", "spec": "shield",
-	"fire": "fire", "ultimate": "surge", "sprint": "sprint", "weapon": "weapon", "descend": "down", "face": "face", "laser": "fire", "skill": "attack"}
+	"fire": "fire", "ultimate": "surge", "sprint": "sprint", "weapon": "weapon", "descend": "down", "face": "face", "laser": "fire", "skill": "attack", "scope": "fire"}
 
 func _set_label(key: String, text: String) -> void:
 	var b: Button = buttons_dict.get(key)

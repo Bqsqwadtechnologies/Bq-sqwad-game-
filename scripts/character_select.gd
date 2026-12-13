@@ -3,6 +3,7 @@ class_name BQCharacterSelect
 
 var panel: PanelContainer
 var preview: TextureRect
+var showcase: BQHeroShowcase
 var name_label: Label
 var detail_label: Label
 var selected_id := "ziking"
@@ -59,11 +60,18 @@ func _build_ui() -> void:
         button.pressed.connect(func(): _select(id))
         roster_column.add_child(button)
 
+    # the hero fights on a lit stage (HERO SHOWCASE); the photo sits small in the corner
+    showcase = BQHeroShowcase.new()
+    showcase.name = "HeroShowcase"
+    showcase.custom_minimum_size = Vector2(380, 440)
+    body.add_child(showcase)
     preview = TextureRect.new()
-    preview.custom_minimum_size = Vector2(360, 440)
+    preview.custom_minimum_size = Vector2(90, 120)
+    preview.size = Vector2(90, 120)
+    preview.position = Vector2(8, 8)
     preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-    body.add_child(preview)
+    showcase.add_child(preview)
 
     var details := VBoxContainer.new()
     details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -106,6 +114,8 @@ func _select(id: String) -> void:
     detail_label.text = "ROLE  %s\n\nHEALTH  %d    SPEED  %.1f    POWER  %d\n\nSUPERPOWERS\n%s\n\nABILITIES\n%s\n\nEQUIPMENT\n%s" % [character["role"], int(character["health"]), float(character["speed"]), int(character["power"]), ", ".join(character["superpowers"]), ", ".join(character["abilities"]), ", ".join(character["weapon_types"])]
     var texture := load(String(character["reference_image"])) as Texture2D
     preview.texture = texture
+    if showcase != null and opened:
+        showcase.show_hero(id)
 
 func _confirm() -> void:
     var player := get_node_or_null("../Player")
@@ -129,5 +139,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _set_open(value: bool) -> void:
     opened = value
+    if value and showcase != null:
+        showcase.show_hero(selected_id)
     if panel != null:
         panel.get_parent().visible = value

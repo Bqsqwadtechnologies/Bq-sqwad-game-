@@ -112,6 +112,9 @@ func is_face_zoom_allowed() -> bool:
 
 func _rotate_camera(relative: Vector2) -> void:
 	_look_idle = 0.0
+	var sc := get_node_or_null("SniperScope")
+	if sc != null and sc.has_method("look_multiplier"):
+		relative *= sc.look_multiplier()
 	camera_yaw -= relative.x * mouse_sensitivity
 	camera_pitch = clampf(camera_pitch - relative.y * mouse_sensitivity, deg_to_rad(-65.0), deg_to_rad(28.0))
 	if camera_rig != null:
@@ -148,6 +151,17 @@ func _process(delta: float) -> void:
 	if camera_3d != null:
 		camera_3d.h_offset = lerpf(CAMERA_SHOULDER, 0.0, f)
 		camera_3d.rotation.x = lerpf(deg_to_rad(-10.0), 0.0, f)
+	# SNIPER SCOPE: camera moves to the hero's eye, the hero faces where the scope looks
+	var scope := get_node_or_null("SniperScope")
+	if scope != null and float(scope.zoom) > 0.0:
+		var z: float = scope.zoom
+		camera_rig.global_position = camera_rig.global_position.lerp(global_position + Vector3(0, head, 0), z)
+		camera_rig.spring_length = lerpf(camera_rig.spring_length, 0.05, z)
+		if camera_3d != null:
+			camera_3d.h_offset = lerpf(camera_3d.h_offset, 0.0, z)
+			camera_3d.rotation.x = lerpf(camera_3d.rotation.x, 0.0, z)
+		if scope.scoped:
+			rotation.y = lerp_angle(rotation.y, camera_yaw + PI, minf(1.0, delta * 12.0))
 
 ## Eye level of the current hero's model (falls back to 1.55 m).
 func _head_height() -> float:

@@ -46,8 +46,16 @@ const WEAPON_STATS := {
     "EMP Launcher": {"damage": 48, "cooldown": 0.9, "range": 50.0, "color": Color(0.4, 0.6, 1.0), "melee": false},
     "Nano Sniper": {"damage": 90, "cooldown": 1.3, "range": 110.0, "color": Color(0.9, 0.3, 1.0), "melee": false},
     # Ziking's own sword: steel-ash blade with a BQ-blue fuller. FIRE swings it: cut, cut, then a spin slash that hits everyone around him.
-    "Ash Steel Sword": {"damage": 38, "cooldown": 0.34, "range": 3.8, "color": Color(0.62, 0.72, 0.85), "melee": true}
+    "Ash Steel Sword": {"damage": 38, "cooldown": 0.34, "range": 3.8, "color": Color(0.62, 0.72, 0.85), "melee": true},
+    # Every hero carries a rifle and a scoped sniper (SCOPE / V zooms in, FIRE hits the crosshair)
+    "BQ Rifle": {"damage": 20, "cooldown": 0.12, "range": 60.0, "color": Color(1.0, 0.8, 0.35), "melee": false},
+    "BQ Sniper": {"damage": 120, "cooldown": 1.25, "range": 160.0, "color": Color(0.85, 0.95, 1.0), "melee": false, "scope": true},
+    # Own swords for the heroes that had none (same cut, cut, spin combo as Ziking's)
+    "Tech Saber": {"damage": 34, "cooldown": 0.32, "range": 3.8, "color": Color(0.2, 1.0, 0.55), "melee": true},
+    "Volt Katana": {"damage": 36, "cooldown": 0.33, "range": 3.9, "color": Color(1.0, 0.85, 0.2), "melee": true}
 }
+const HERO_SWORDS := {"ella": "Tech Saber", "goodshina": "Volt Katana"}
+const SHARED_GUNS := ["BQ Rifle", "BQ Sniper"]
 const SWORD_WEAPON := "Ash Steel Sword"
 const SWORD_COMBO_WINDOW := 1.3     # seconds after a cut that the next press continues the combo
 const SWORD_HEAVY_DAMAGE := 62
@@ -95,7 +103,11 @@ func get_weapons() -> Array:
     # EP's weapons come from his kit: Fists, Electric Blades and every gun bought in EP STORE.
     var kit := ep_kit()
     if kit != null and _active_id() == "ep":
-        return kit.weapon_names()
+        var ep_list: Array = kit.weapon_names()
+        for g in SHARED_GUNS:
+            if not ep_list.has(g):
+                ep_list.append(g)
+        return ep_list
     var system := get_character_system()
     var out: Array = []
     if system != null:
@@ -121,8 +133,13 @@ func get_weapons() -> Array:
                 if not out.has(sw):
                     out.insert(at, sw)
                     at += 1
+    if HERO_SWORDS.has(_active_id()) and not out.has(HERO_SWORDS[_active_id()]):
+        out.insert(mini(1, out.size()), HERO_SWORDS[_active_id()])
     if not out.has("Sidearm") and not out.has("Advanced Sidearm"):
         out.append("Sidearm")
+    for g in SHARED_GUNS:
+        if not out.has(g):
+            out.append(g)
     return out
 
 ## Ziking: his equipped ZIKING STORE sword takes the sword slot; bought guns join the wheel.
@@ -144,7 +161,7 @@ func _zking_weapons(base: Array) -> Array:
 
 ## True for Ziking's swords and Star's STAR STORE swords: FIRE runs the cut, cut, spin combo.
 static func is_zking_sword(weapon_name: String) -> bool:
-    return weapon_name == SWORD_WEAPON or not BQZkingCatalog.sword_by_name(weapon_name).is_empty() \
+    return weapon_name == SWORD_WEAPON or HERO_SWORDS.values().has(weapon_name) or not BQZkingCatalog.sword_by_name(weapon_name).is_empty() \
         or not BQStarCatalog.sword_by_name(weapon_name).is_empty()
 
 func weapon_stats(weapon_name: String) -> Dictionary:
@@ -344,6 +361,13 @@ func use_fire() -> void:
         return
     var origin := player.global_position + Vector3.UP * 1.3 + forward * 0.6
     var target_point := origin + forward * reach
+    var scope := get_parent().get_node_or_null("SniperScope")
+    var scoped := scope != null and bool(scope.get("scoped")) and bool(stats.get("scope", false))
+    if scoped:
+        # scoped shot goes exactly where the crosshair is
+        var ray: Array = scope.aim_ray()
+        origin = ray[0]
+        target_point = origin + (ray[1] as Vector3) * reach
     var query := PhysicsRayQueryParameters3D.create(origin, target_point)
     query.exclude = [player.get_rid()]
     var hit := player.get_world_3d().direct_space_state.intersect_ray(query)
@@ -356,7 +380,7 @@ func use_fire() -> void:
         if collider != null and collider.has_method("take_damage"):
             _deal(collider, damage, "ballistic")
             hit_enemy = true
-    else:
+    elif not scoped:
         var assist := _auto_aim_target(player, forward)
         if assist != null:
             end_point = assist.global_position + Vector3.UP

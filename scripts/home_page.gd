@@ -92,6 +92,7 @@ var hero_role_label: Label
 var hero_power_label: Label
 var hero_stats_label: Label
 var character_modal: PanelContainer
+var hero_showcase: BQHeroShowcase
 var character_grid: GridContainer
 var mission_modal: PanelContainer
 var store_modal: PanelContainer
@@ -1034,13 +1035,24 @@ func _build_character_modal() -> void:
 	close_btn.pressed.connect(func(): character_modal.visible = false)
 	dh_box.add_child(close_btn)
 
+	# HERO SHOWCASE: the picked hero fights on a lit stage; tap a hero's photo to watch their moves
+	var split := HBoxContainer.new()
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	split.add_theme_constant_override("separation", 14)
+	vbox.add_child(split)
+	hero_showcase = BQHeroShowcase.new()
+	hero_showcase.name = "HeroShowcase"
+	hero_showcase.custom_minimum_size = Vector2(360, 470)
+	split.add_child(hero_showcase)
+
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	vbox.add_child(scroll)
+	split.add_child(scroll)
 
 	character_grid = GridContainer.new()
-	character_grid.columns = 5
+	character_grid.columns = 3
 	character_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	character_grid.add_theme_constant_override("h_separation", 12)
 	character_grid.add_theme_constant_override("v_separation", 12)
@@ -1073,6 +1085,11 @@ func _rebuild_character_grid() -> void:
 		photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		photo.clip_contents = true
 		photo.texture = _load_texture(_hero_photo_path(hero))
+		photo.mouse_filter = Control.MOUSE_FILTER_STOP
+		photo.tooltip_text = "Watch %s's moves" % String(hero.get("codename", id))
+		photo.gui_input.connect(func(ev: InputEvent):
+			if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
+				show_hero_moves(id))
 		if not playable:
 			photo.modulate = Color(1, 1, 1, 0.45)
 		cv.add_child(photo)
@@ -1092,6 +1109,13 @@ func _rebuild_character_grid() -> void:
 		var btn := Button.new()
 		btn.name = "Select_" + id
 		btn.custom_minimum_size = Vector2(0, 36)
+		var watch := Button.new()
+		watch.name = "Watch_" + id
+		watch.text = "WATCH MOVES"
+		watch.custom_minimum_size = Vector2(0, 30)
+		_style_button(watch, Color.WHITE, Color(0.12, 0.55, 0.95), 8, true)
+		watch.pressed.connect(show_hero_moves.bind(id))
+		cv.add_child(watch)
 		if active:
 			btn.text = "SELECTED"
 			btn.disabled = true
@@ -1115,6 +1139,12 @@ func _open_character_modal() -> void:
 	_rebuild_character_grid()
 	if is_instance_valid(character_modal):
 		character_modal.visible = true
+	show_hero_moves(current_hero_id)
+
+## Shows this hero fighting in the HERO SHOWCASE of the character window.
+func show_hero_moves(id: String) -> void:
+	if is_instance_valid(hero_showcase):
+		hero_showcase.show_hero(id)
 
 func _on_hero_picked(id: String) -> void:
 	_play_ui_sound(760.0)
