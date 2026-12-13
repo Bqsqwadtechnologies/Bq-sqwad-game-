@@ -7,7 +7,7 @@ class_name BQCityMap
 ##    way to go along the roads (TURN LEFT IN 40 m, GO STRAIGHT...), plus a glowing arrow on the
 ##    ground in front of the hero. The route is drawn on both maps.
 
-const WORLD_HALF := BQLandlyPlaces.WORLD_HALF      # 270 m since the Dec 2026 expansion: the whole playable city
+const WORLD_HALF := BQLandlyPlaces.WORLD_HALF      # 430 m since batch 3 (Dec 2026): the whole playable city
 const MINI_SIZE := 190.0
 const MINI_RANGE := 75.0                            # metres from the hero to the minimap edge
 const TARGET_COLOR := Color(1.0, 0.82, 0.22)

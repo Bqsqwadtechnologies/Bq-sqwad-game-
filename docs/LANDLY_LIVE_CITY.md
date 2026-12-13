@@ -130,5 +130,23 @@ What is left:
 - `550d975`: 11 new places in `scripts/landly_places.gd`, which the map, routes and missions pick up.
 - `731ac6e`: `scripts/city_life.gd` `_build_expansion_routes()` (traffic on all EROADS) and `_init_expansion_people()`.
   New routes are appended **after** the core ones because `landly_photo_districts.gd` uses route indices 2 and 3 for its buses.
-- Still to do: district ambient sounds, car entry/driving mode, pictogram control buttons, visible "Zking" spelling,
-  password-protected admin dashboard.
+- Done since: district ambient sounds (`5f6769c`), car driving mode + pictogram buttons (`e68e42a`),
+  visible "Zking" spelling + password-protected admin dashboard (`1e49c62`).
+
+## Batch 3 status (Dec 13 2026)
+
+- Photos WA0043–WA0050 (WA0048 = duplicate of WA0047) are in `assets/world/landly_city/reference_photos/`.
+- Built at runtime in `scripts/landly_batch3.gd` (`BQLandlyBatch3`, created in `main.gd` `_build_live_landly()`).
+  The city grew: **east strip x 270..430** (z -430..270) and **south strip z -270..-430** (x -165..430).
+  `BQLandlyPlaces.WORLD_HALF` = 430; `city_car.gd` / `ella_vehicle.gd` clamp to x -266..426, z -426..266.
+- `open_old_edge()` cuts the old invisible walls at x = 270 and z = -270 out of the GLB collision at load time;
+  new edge walls are in `build_walls()`. Roads: Boulevard + Transit Street extended east, Avenue extended south,
+  East Parkway x=290, Harbour Road z=-290, Stadium Drive z=130, Neon Strip z=-100 (also in `ella_roads.gd` for directions).
+- Places (ids): `intl_airport` (WA0043), `stadium` (WA0044), `city_hall` + `fire_station` (WA0045), `harbour` (WA0046),
+  `central_park` (WA0047), `rail_yard` (WA0049), `nightlife` (WA0050).
+- Motion on the shared Unix clock (same for every player): airliner take-off / circuit / landing / taxi (`airliner_state`),
+  fire engine call-outs with flashing lights (`fire_call_state`), supercars on the Neon Strip, port trucks, 3 freight trains,
+  crane trolleys, bobbing marina boats, boats in the bay, paddle boats, swings, roundabout, flags, fountain.
+  ~170 people (fans, diners, travellers with suitcases, shoppers with bags, yard workers in vests, bouncers and queues), ~100 cars.
+- Sounds: `BQCitySounds.build_batch3()`. Test: `tests/landly_batch3_test.gd`. Screenshot spots `b3_*` in `tests/landly_live_capture.gd`.
+- Next ideas: through-traffic on the new roads in `city_life.gd`, a swimming pool with swimmers when a photo shows one.

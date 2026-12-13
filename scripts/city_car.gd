@@ -11,7 +11,8 @@ signal arrived(car: Node3D)
 const MAX_SPEED := 30.0      # ~108 km/h
 const REVERSE_SPEED := 8.0
 const AUTO_SPEED := 13.0
-const WORLD_LIMIT := 266.0   # the city is +-270 m since batch 2
+const WORLD_MIN := -266.0   # west coast / north edge of the old city
+const WORLD_MAX := 426.0    # batch 3: east strip to x = 430, south strip to z = -430
 
 var kind := "rental"
 var display_name := "SEDAN"
@@ -328,8 +329,8 @@ func _move(delta: float) -> void:
 		speed = 0.0
 		return
 	var np := global_position + fwd * speed * delta
-	np.x = clampf(np.x, -WORLD_LIMIT, WORLD_LIMIT)
-	np.z = clampf(np.z, -WORLD_LIMIT, WORLD_LIMIT)
+	np.x = clampf(np.x, WORLD_MIN, WORLD_MAX)
+	np.z = clampf(np.z, -WORLD_MAX, -WORLD_MIN)
 	global_position = np
 
 func _blocked(dir: Vector3, dist: float) -> bool:

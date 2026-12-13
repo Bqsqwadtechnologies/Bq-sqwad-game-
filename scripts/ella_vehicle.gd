@@ -11,7 +11,8 @@ signal arrived(vehicle: Node3D)
 
 const MAX_SPEED := 21.0
 const AUTO_SPEED := 15.0
-const WORLD_LIMIT := 146.0
+const WORLD_MIN := -266.0
+const WORLD_MAX := 426.0   # same playable area as BQCityCar (batch 3)
 
 var model_id := ""
 var item_id := ""
@@ -223,8 +224,8 @@ func _move(delta: float) -> void:
 		speed = 0.0
 		return
 	var np := global_position + step
-	np.x = clampf(np.x, -WORLD_LIMIT, WORLD_LIMIT)
-	np.z = clampf(np.z, -WORLD_LIMIT, WORLD_LIMIT)
+	np.x = clampf(np.x, WORLD_MIN, WORLD_MAX)
+	np.z = clampf(np.z, -WORLD_MAX, -WORLD_MIN)
 	global_position = np
 
 func _blocked(dir: Vector3, dist: float) -> bool:

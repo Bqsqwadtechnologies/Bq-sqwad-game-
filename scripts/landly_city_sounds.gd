@@ -100,6 +100,47 @@ func _build_expansion_sounds(traffic: AudioStream, chatter: AudioStream, water: 
 	_spot("CliffSea", waves, Vector3(-240, 0.5, 190), -3.0, 55.0)
 	birds.append(_spot("CliffBirds", bird, Vector3(-205, 8, 190), -6.0, 30.0))
 
+## Dec 2026 photo batch 3 (scripts/landly_batch3.gd): stadium roar, Neon Strip music hum,
+## harbour water/gulls/ship horn, rail yard rumble, park birds and kids, airport jets.
+func build_batch3(airliner: Node3D = null, fire_engine: Node3D = null) -> void:
+	var traffic := _make(_traffic())
+	var crowd := _make(_chatter(53))
+	var water := _make(_water())
+	var bird := _make(_birds())
+	var neon := _make(_neon())
+	var gulls := _make(_gulls())
+	var horn := _make(_ship_horn())
+	var jet := _make(_jet())
+	var siren := _make(_siren())
+	var rumble := _make(_monorail())
+	_spot("StadiumCrowd", crowd, Vector3(362, 8, 205), 2.0, 110.0)
+	_spot("StadiumGateCrowd", _make(_chatter(57)), Vector3(362, 1.2, 145), -4.0, 35.0)
+	_spot("ParkwayTraffic", traffic, Vector3(290, 1, 0), -4.0, 55.0)
+	_spot("ParkwayTrafficSouth", traffic, Vector3(290, 1, -250), -5.0, 55.0)
+	_spot("HarbourRoadTraffic", traffic, Vector3(80, 1, -290), -5.0, 55.0)
+	_spot("CityHallFountain", water, Vector3(345, 1, 72), -7.0, 18.0)
+	_spot("CityHallPlaza", _make(_chatter(61)), Vector3(345, 1.2, 72), -7.0, 26.0)
+	_spot("NeonStripMusic", neon, Vector3(362, 3, -100), 0.0, 60.0)
+	_spot("NeonStripCrowd", _make(_chatter(67)), Vector3(362, 1.2, -100), -3.0, 40.0)
+	_spot("HarbourWater", water, Vector3(-168, 0.5, -340), -3.0, 50.0)
+	birds.append(_spot("HarbourGulls", gulls, Vector3(-160, 10, -330), -5.0, 55.0))
+	_spot("HarbourHorn", horn, Vector3(-175, 5, -318), -4.0, 140.0)
+	_spot("WaterfrontDiners", _make(_chatter(71)), Vector3(-130, 1.2, -396), -5.0, 28.0)
+	_spot("RailYardRumble", rumble, Vector3(80, 1, -323), -2.0, 70.0)
+	birds.append(_spot("ParkBirds", bird, Vector3(218, 8, -362), -4.0, 55.0))
+	_spot("ParkLake", water, Vector3(210, 0.5, -360), -9.0, 25.0)
+	_spot("Playground", _make(_chatter(73)), Vector3(248, 1.2, -388), -5.0, 28.0)
+	_spot("TerminalKerb", _make(_chatter(79)), Vector3(316, 1.2, -330), -5.0, 35.0)
+	_spot("ApronJets", jet, Vector3(364, 3, -330), -6.0, 80.0)
+	if airliner != null:
+		var ap := _spot("AirlinerEngines", jet, Vector3.ZERO, 2.0, 160.0)
+		ap.reparent(airliner, false)
+		ap.position = Vector3.ZERO
+	if fire_engine != null:
+		var fp := _spot("FireEngineSiren", siren, Vector3.ZERO, -6.0, 70.0)
+		fp.reparent(fire_engine, false)
+		fp.position = Vector3(0, 2, 0)
+
 func _process(_delta: float) -> void:
 	var night := 0.0
 	if day_night != null and "night" in day_night:

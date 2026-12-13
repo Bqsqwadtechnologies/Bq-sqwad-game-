@@ -18,7 +18,7 @@ func _run() -> void:
 	var map := scene.get_node("CityMap") as BQCityMap
 	var marker := scene.get_node("LandlyObjectiveMarker") as Node3D
 	_check(map != null and map.mini != null, "minimap is built")
-	_check(BQCityMap.WORLD_HALF == 270.0, "map covers the whole 540 m city (real coordinates)")
+	_check(BQCityMap.WORLD_HALF == 430.0, "map covers the whole city incl. batch 3 east/south districts")
 	await process_frame
 	_check(not map.target.is_empty(), "the current mission is the target")
 	var pins := 0

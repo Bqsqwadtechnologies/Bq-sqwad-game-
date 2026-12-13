@@ -4,8 +4,8 @@ class_name BQEllaRoads
 ## boulevard (east-west), avenue (south of the boulevard) and the ring road. Lanes are offset off the
 ## boulevard/avenue median. route(a, b) returns points along the roads from near a to near b.
 const SEGMENTS := [
-	[Vector3(-236, 0, 3.6), Vector3(266, 0, 3.6)],     # boulevard (northern lanes), beach to Financial District
-	[Vector3(3.6, 0, -266), Vector3(3.6, 0, 3.6)],     # avenue: gate, Transit Square, Landly Avenue
+	[Vector3(-236, 0, 3.6), Vector3(426, 0, 3.6)],     # boulevard (northern lanes), beach to Financial District
+	[Vector3(3.6, 0, -426), Vector3(3.6, 0, 3.6)],     # avenue: gate, Transit Square, Landly Avenue
 	[Vector3(-64, 0, -64), Vector3(-64, 0, 72)],       # ring west
 	[Vector3(64, 0, -64), Vector3(64, 0, 72)],         # ring east
 	[Vector3(-64, 0, -64), Vector3(64, 0, -64)],       # ring south
@@ -17,7 +17,12 @@ const SEGMENTS := [
 	[Vector3(-157, 0, 157), Vector3(157, 0, 157)],     # Landly Ring Road north
 	[Vector3(0, 0, 157), Vector3(0, 0, 266)],          # Airport Road
 	[Vector3(215, 0, -205), Vector3(215, 0, 136)],     # Financial Street
-	[Vector3(-56, 0, -205), Vector3(266, 0, -205)],    # Transit Street
+	[Vector3(-56, 0, -205), Vector3(426, 0, -205)],    # Transit Street (to the Neon Strip side since batch 3)
+	# Dec 2026 batch 3 (scripts/landly_batch3.gd): east strip x 270..430, south strip z -270..-430
+	[Vector3(290, 0, -426), Vector3(290, 0, 266)],     # East Parkway
+	[Vector3(-160, 0, -290), Vector3(290, 0, -290)],   # Harbour Road
+	[Vector3(290, 0, 130), Vector3(426, 0, 130)],      # Stadium Drive
+	[Vector3(290, 0, -100), Vector3(426, 0, -100)],    # Neon Strip
 ]
 
 static func _closest_on(seg: Array, p: Vector3) -> Vector3:

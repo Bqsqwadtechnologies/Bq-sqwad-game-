@@ -40,6 +40,12 @@ func _build_live_landly() -> void:
 	for h in districts.helicopters:
 		flyers.append(h["node"])
 	sounds.build(day_night, districts.train, flyers)
+	# Photo batch 3: airport, stadium, City Hall + Fire Station, harbour, park, rail yard, Neon Strip
+	var batch3 := BQLandlyBatch3.new()
+	batch3.name = "LandlyBatch3"
+	get_node("LandlyCity").add_child(batch3)
+	batch3.build(player, get_node("LandlyCity"))
+	sounds.build_batch3(batch3.airliner, batch3.find_child("FireEngineOnCall", true, false) as Node3D)
 	if BQCityFlyover.should_play():
 		var fly := BQCityFlyover.new()
 		add_child(fly)

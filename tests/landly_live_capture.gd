@@ -37,6 +37,16 @@ var SPOTS := [
 	["b2_police", 11.0, Vector3(206, 4, -100), Vector3(240, 6, -115)],
 	["b2_hospital", 11.0, Vector3(222, 6, -60), Vector3(186, 14, -115)],
 	["b2_aerial", 15.0, Vector3(0, 380, -470), Vector3(0, 0, 0)],
+	# photo batch 3 (scripts/landly_batch3.gd)
+	["b3_airport", 10.0, Vector3(300, 30, -250), Vector3(372, 2, -330)],
+	["b3_stadium_night", 21.5, Vector3(300, 40, 120), Vector3(362, 6, 205)],
+	["b3_civic", 10.0, Vector3(300, 18, 40), Vector3(370, 6, 75)],
+	["b3_harbour_sunset", 18.6, Vector3(-100, 30, -280), Vector3(-170, 4, -360)],
+	["b3_park", 11.0, Vector3(160, 35, -300), Vector3(220, 0, -365)],
+	["b3_railyard", 13.0, Vector3(20, 25, -280), Vector3(90, 2, -330)],
+	["b3_nightlife", 22.5, Vector3(300, 6, -100), Vector3(380, 8, -100)],
+	["b3_ships", 16.0, Vector3(-215, 14, -300), Vector3(-170, 4, -345)],
+	["b3_aerial", 15.0, Vector3(150, 420, -620), Vector3(150, 0, -150)],
 	["atrium", 11.0, Vector3(17, -197, 3), Vector3(-20, -192, -2)],
 ]
 func _initialize() -> void:

@@ -7,7 +7,7 @@ class_name BQLandlyPlaces
 ## (invisible walls at the edge and the water). The LANDLY hill sign stands outside it at z=560; map_pos()
 ## clamps such places to the map edge.
 
-const WORLD_HALF := 270.0   # Dec 2026 batch 2: city grew from 150 m to 270 m (west coast at x = -240)
+const WORLD_HALF := 430.0   # Dec 2026 batch 3: east strip to x = 430 and south strip to z = -430 (batch 2 was 270)
 const SHORE_X := -240.0
 const HARBOUR := -165.0      # south-west harbour: water where x < -165 and z < -165
 
@@ -49,6 +49,15 @@ const PLACES := [
 	{"id": "cargo_port", "name": "Cargo Port", "pos": Vector3(-150, 0, -210), "kind": "transit", "color": Color(0.9, 0.6, 0.3), "info": "Container cranes, ships and stacked containers.", "photo": "IMG-20261212-WA0040.jpg"},
 	{"id": "beachfront", "name": "Beachfront Boardwalk & Marina", "pos": Vector3(-215, 0, -60), "kind": "park", "color": Color(0.3, 0.7, 1.0), "info": "Colourful beach houses, boardwalk, boats and marina.", "photo": "IMG-20261212-WA0035.jpg"},
 	{"id": "cliffside", "name": "Cliffside Estates", "pos": Vector3(-205, 0, 190), "kind": "home", "color": Color(0.5, 1.0, 0.7), "info": "Sea-view villas, pools and the stone castle above the yachts.", "photo": "IMG-20261212-WA0034.jpg"},
+	# --- Dec 2026 photo batch 3 (built at runtime in scripts/landly_batch3.gd; east strip x 270..430, south strip z -270..-430) ---
+	{"id": "intl_airport", "name": "Landly City International Airport", "pos": Vector3(334, 0, -330), "kind": "transit", "color": Color(0.55, 0.8, 1.0), "info": "Glass terminal, control tower, gates with airliners and a jet taking off and landing.", "photo": "IMG-20261212-WA0043.jpg"},
+	{"id": "stadium", "name": "Landly City Stadium", "pos": Vector3(362, 0, 205), "kind": "fun", "color": Color(0.4, 0.75, 1.0), "info": "Floodlit stadium, full car park and crowds of fans. Shines at night.", "photo": "IMG-20261212-WA0044.jpg"},
+	{"id": "city_hall", "name": "City Hall", "pos": Vector3(363, 0, 72), "kind": "landmark", "color": Color(0.95, 0.9, 0.7), "info": "Domed City Hall with columns, plaza fountain and flags.", "photo": "IMG-20261212-WA0045.jpg"},
+	{"id": "fire_station", "name": "Landly City Fire Station", "pos": Vector3(305, 0, 26), "kind": "service", "color": Color(1.0, 0.25, 0.15), "info": "Fire Station 1: engines roll out on calls with lights flashing.", "photo": "IMG-20261212-WA0045.jpg"},
+	{"id": "harbour", "name": "Landly Harbour & Marina", "pos": Vector3(-150, 0, -340), "kind": "transit", "color": Color(1.0, 0.65, 0.3), "info": "Cargo ships, working cranes, marina boats and waterfront restaurants.", "photo": "IMG-20261212-WA0046.jpg"},
+	{"id": "central_park", "name": "Central City Park", "pos": Vector3(218, 0, -362), "kind": "park", "color": Color(0.35, 0.85, 0.4), "info": "Lake with footbridge and paddle boats, playground, paths and joggers.", "photo": "IMG-20261212-WA0047.jpg"},
+	{"id": "rail_yard", "name": "Freight Rail Yard", "pos": Vector3(80, 0, -323), "kind": "transit", "color": Color(0.85, 0.55, 0.25), "info": "Freight trains on the move, wagons, warehouses and a gantry crane.", "photo": "IMG-20261212-WA0049.jpg"},
+	{"id": "nightlife", "name": "Neon Strip Nightlife", "pos": Vector3(362, 0, -100), "kind": "fun", "color": Color(1.0, 0.3, 0.75), "info": "Casino, hotel tower, clubs and restaurants under neon. Best at night.", "photo": "IMG-20261212-WA0050.jpg"},
 ]
 
 static func get_place(id: String) -> Dictionary:
