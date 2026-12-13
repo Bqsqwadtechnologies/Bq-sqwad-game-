@@ -45,12 +45,60 @@ func build(p_day_night: Node, train: Node3D, flyers: Array = []) -> void:
 			var fp := _spot("Engine_" + (f as Node3D).name, rotor, Vector3.ZERO, 0.0, 70.0)
 			fp.reparent(f, false)
 			fp.position = Vector3.ZERO
+	_build_expansion_sounds(traffic, chatter, water, bird, neon)
 	crickets = AudioStreamPlayer.new()
 	crickets.name = "NightCrickets"
 	crickets.stream = _make(_crickets())
 	crickets.volume_db = -80.0
 	add_child(crickets)
 	crickets.play()
+
+## Batch-2 places (photos 9-18) and batch-3 places: each one sounds like itself.
+func _build_expansion_sounds(traffic: AudioStream, chatter: AudioStream, water: AudioStream, bird: AudioStream, neon: AudioStream) -> void:
+	var waves := _make(_waves())
+	var gulls := _make(_gulls())
+	var siren := _make(_siren())
+	var radio := _make(_radio())
+	var jet := _make(_jet())
+	var horn := _make(_ship_horn())
+	var shop := _make(_chatter(31))
+	var beeps := _make(_monitor_beeps())
+	# Transit Square: buses, traffic, Daily Mart crowd
+	_spot("TransitTraffic", traffic, Vector3(8, 1, -205), -3.0, 55.0)
+	_spot("DailyMartCrowd", shop, Vector3(-6, 1.2, -190), -5.0, 26.0)
+	# Landly Avenue: shoppers and café terraces
+	_spot("AvenueShoppers", chatter, Vector3(130, 1.2, -198), -4.0, 30.0)
+	_spot("AvenueTraffic", traffic, Vector3(130, 1, -205), -7.0, 45.0)
+	# Financial District: heavy traffic + plaza fountain
+	_spot("FinancialTraffic", traffic, Vector3(215, 1, 8), -3.0, 60.0)
+	_spot("PlazaFountain", water, Vector3(200, 1, 8), -9.0, 16.0)
+	# Casino & Hotel: neon buzz, music and the crowd at the doors
+	_spot("CasinoNeon", neon, Vector3(210, 3, 109), -3.0, 35.0)
+	_spot("CasinoCrowd", chatter, Vector3(200, 1.2, 109), -6.0, 24.0)
+	# Police Precinct 12: radio chatter and a short siren now and then
+	_spot("PoliceRadio", radio, Vector3(226, 1.5, -113), -6.0, 25.0)
+	_spot("PoliceSiren", siren, Vector3(226, 1.5, -100), -14.0, 60.0)
+	# General Hospital: ambulance siren + monitor beeps by the emergency bays
+	_spot("HospitalSiren", siren, Vector3(186, 1.5, -50), -12.0, 60.0)
+	_spot("HospitalBeeps", beeps, Vector3(186, 1.5, -62), -12.0, 14.0)
+	# College Library Square: fountain, students, café cups
+	_spot("LibraryFountain", water, Vector3(-70, 1, 215), -6.0, 18.0)
+	_spot("LibraryStudents", _make(_chatter(41)), Vector3(-60, 1.2, 210), -6.0, 26.0)
+	# Airport: jet engines and the terminal crowd
+	_spot("AirportJets", jet, Vector3(95, 3, 190), -2.0, 90.0)
+	_spot("TerminalCrowd", chatter, Vector3(95, 1.2, 170), -6.0, 28.0)
+	# Cargo Port: water slapping the quay, gulls, ship horn
+	_spot("PortWater", water, Vector3(-150, 0.5, -215), -4.0, 45.0)
+	_spot("PortGulls", gulls, Vector3(-150, 8, -205), -6.0, 45.0)
+	_spot("PortHorn", horn, Vector3(-175, 4, -230), -6.0, 110.0)
+	# Beachfront + marina: surf, gulls, boardwalk crowd
+	for z in [-110.0, -60.0, -10.0]:
+		birds.append(_spot("BeachGulls", gulls, Vector3(-225, 6, z), -6.0, 40.0))
+		_spot("BeachWaves", waves, Vector3(-242, 0.5, z), -2.0, 50.0)
+	_spot("BoardwalkCrowd", chatter, Vector3(-210, 1.2, -60), -5.0, 28.0)
+	# Cliffside Estates: sea below + garden birds
+	_spot("CliffSea", waves, Vector3(-240, 0.5, 190), -3.0, 55.0)
+	birds.append(_spot("CliffBirds", bird, Vector3(-205, 8, 190), -6.0, 30.0))
 
 func _process(_delta: float) -> void:
 	var night := 0.0
@@ -201,4 +249,85 @@ static func _monorail() -> PackedFloat32Array:
 		var t := float(i) / RATE
 		lp += (rng.randf_range(-1, 1) - lp) * 0.08
 		out[i] = 0.18 * sin(TAU * 220.0 * t) + 0.1 * sin(TAU * 330.0 * t) + lp * 0.5
+	return out
+
+## surf: slow swells of filtered noise
+static func _waves() -> PackedFloat32Array:
+	var out := PackedFloat32Array(); out.resize(_n())
+	var rng := RandomNumberGenerator.new(); rng.seed = 17
+	var lp := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		lp += (rng.randf_range(-1, 1) - lp) * 0.06
+		var sw := pow(0.5 + 0.5 * sin(TAU * t / LOOP_S - PI * 0.5), 2.0)
+		out[i] = lp * (0.25 + 1.1 * sw)
+	return out
+
+static func _gulls() -> PackedFloat32Array:
+	var out := PackedFloat32Array(); out.resize(_n())
+	var rng := RandomNumberGenerator.new(); rng.seed = 19
+	for k in 4:
+		var at := rng.randi_range(0, out.size() - 12000)
+		for nn in 3:
+			var st := at + nn * 3500
+			var ph := 0.0
+			for j in 3000:
+				var x := float(j) / 3000.0
+				var f := 1500.0 - 700.0 * x + 120.0 * sin(TAU * 18.0 * x)
+				ph += TAU * f / RATE
+				out[st + j] += 0.22 * (sin(ph) + 0.3 * sin(ph * 2.0)) * sin(PI * x)
+	return out
+
+## a short two-tone siren burst in the middle of the loop, quiet otherwise
+static func _siren() -> PackedFloat32Array:
+	var out := PackedFloat32Array(); out.resize(_n())
+	var ph := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		var on := 1.0 if t > 1.0 and t < 3.2 else 0.0
+		var f := 760.0 if fmod(t, 0.6) < 0.3 else 980.0
+		ph += TAU * f / RATE
+		out[i] = 0.3 * on * (sin(ph) + 0.25 * sin(ph * 3.0))
+	return out
+
+## police radio: crackle + clipped voice bursts
+static func _radio() -> PackedFloat32Array:
+	var out := PackedFloat32Array(); out.resize(_n())
+	var rng := RandomNumberGenerator.new(); rng.seed = 23
+	var a := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		var w := rng.randf_range(-1, 1)
+		a += (w - a) * 0.5
+		var talk := 1.0 if fmod(t, 2.0) < 1.1 else 0.0
+		var syl := maxf(0.0, sin(TAU * 5.5 * t))
+		out[i] = clampf((w - a) * talk * syl * 0.9, -0.35, 0.35) + 0.02 * w
+	return out
+
+static func _jet() -> PackedFloat32Array:
+	var out := PackedFloat32Array(); out.resize(_n())
+	var rng := RandomNumberGenerator.new(); rng.seed = 29
+	var lp := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		var w := rng.randf_range(-1, 1)
+		lp += (w - lp) * 0.2
+		var sw := 0.6 + 0.4 * sin(TAU * t / LOOP_S)
+		out[i] = (lp * 0.5 + 0.06 * sin(TAU * 3100.0 * t)) * sw
+	return out
+
+static func _ship_horn() -> PackedFloat32Array:
+	var out := PackedFloat32Array(); out.resize(_n())
+	for i in out.size():
+		var t := float(i) / RATE
+		var env := clampf(t * 4.0, 0.0, 1.0) * clampf((2.6 - t) * 4.0, 0.0, 1.0)
+		out[i] = 0.35 * env * (sin(TAU * 98.0 * t) + 0.5 * sin(TAU * 196.0 * t) + 0.25 * sin(TAU * 147.0 * t))
+	return out
+
+static func _monitor_beeps() -> PackedFloat32Array:
+	var out := PackedFloat32Array(); out.resize(_n())
+	for i in out.size():
+		var t := float(i) / RATE
+		var on := 1.0 if fmod(t, 1.0) < 0.12 else 0.0
+		out[i] = 0.2 * on * sin(TAU * 1000.0 * t)
 	return out

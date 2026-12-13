@@ -143,7 +143,9 @@ func _sound_checks(level: Node) -> void:
 	check(snd != null, "Landly City location sounds are set up")
 	if snd == null:
 		return
-	for n in ["Traffic", "CafeChatter", "Waterfront", "LandlyAutoNeon", "VillaBirds", "CollegeMurmur"]:
+	for n in ["Traffic", "CafeChatter", "Waterfront", "LandlyAutoNeon", "VillaBirds", "CollegeMurmur",
+			"TransitTraffic", "DailyMartCrowd", "AvenueShoppers", "FinancialTraffic", "CasinoNeon", "PoliceRadio",
+			"HospitalSiren", "LibraryFountain", "AirportJets", "PortGulls", "PortHorn", "BeachWaves", "BoardwalkCrowd", "CliffSea"]:
 		check(snd.players.has(n), "sound at %s" % n)
 	check(snd.players.has("MonorailHum") and (snd.players["MonorailHum"] as Node).get_parent().name.begins_with("Monorail"), "monorail hum rides on the train")
 	var dn := level.get_node("DayNight") as BQDayNight
