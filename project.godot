@@ -7,13 +7,15 @@ config_version=5
 config/name="BQ Sqwad"
 config/description="BQ Sqwad — original third-person action game set in Landly City."
 run/main_scene="res://scenes/home_page.tscn"
+config/icon="res://assets/brand/bq_logo_512.png"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [boot_splash]
-show_image=false
-fullsize=false
-use_filter=false
-bg_color=Color(0.06, 0.09, 0.14, 1)
+show_image=true
+image="res://assets/brand/bq_splash.png"
+fullsize=true
+use_filter=true
+bg_color=Color(0.03, 0.04, 0.1, 1)
 
 [display]
 window/size/viewport_width=1280
