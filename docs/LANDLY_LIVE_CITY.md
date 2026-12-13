@@ -35,6 +35,7 @@ Next batches: the owner will upload ~18 more photos, 10 at a time. Put each new 
 - [PUSHED] Photo 4 DONE (LIVE): Café Row (BQPhotoDistricts.build_cafe_row) north boulevard sidewalk x 22…56: 4 cafés (CAFÉ LANDLY, PALM BREW, SUNSET BAKERY, BLUE TIDE JUICE) with striped awnings, glowing windows, tables/umbrellas, people sitting + chatting, waiter + jogger walking.
 - [PUSHED] Photo 5 DONE (LIVE): Welcome Home Gate (BQPhotoDistricts.build_welcome_gate) at z=−94 on the existing Blender arch: LANDLY CITY letters on top, gold light strips (glow at night), lamps, 8 palms, 3 luxury cars (ella_fleet models), visitors photographing, 2 police guards, walkers.
 - [PUSHED] NOTE: another AI is working on the MAP (`scripts/city_map.gd`, `scripts/city_navigator.gd`, `tests/city_map_test.gd`, commit 1447dfe) using BQLandlyPlaces. Do not rewrite their map; keep BQLandlyPlaces API (PLACES, WORLD_HALF, map_pos, get_place, distance_m) stable.
+- [PUSHED] Photo 3 DONE (LIVE): Grand Arch (−112,−112) with LANDLY CITY / MMXXVI inscription, gold reliefs, floodlights, fountain; Heritage Hall (−136,−112) domed colonnade; Waterfront Promenade z −138…−131 with water, railing, lamps, benches, palms, 3 boats on the shared clock, people strolling/photographing (BQPhotoDistricts.build_grand_arch_waterfront). Hilltop tower + LANDLY sign come from the existing city model.
 
 ## 3. Remaining (do in this order, push after each)
 1. Build kit + places registry (`scripts/landly_build_kit.gd`, `scripts/landly_places.gd`).

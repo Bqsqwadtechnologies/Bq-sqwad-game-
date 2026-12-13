@@ -70,3 +70,10 @@ func _more_checks(level: Node) -> void:
 	for l in d.get_node("WelcomeHomeGate").find_children("*", "Label3D", true, false):
 		texts.append((l as Label3D).text)
 	check("LANDLY CITY" in texts, "LANDLY CITY letters stand on the Welcome Home arch (correct spelling)")
+	# photo 3
+	check("grand_arch" in d.built_places and "heritage_hall" in d.built_places and "waterfront" in d.built_places, "Grand Arch, Heritage Hall and Waterfront (photo 3) are built")
+	check(d.boats.size() == 3, "3 boats sail on the waterfront")
+	var bp: Vector3 = (d.boats[0]["node"] as Node3D).position
+	for i in 20:
+		await process_frame
+	check((d.boats[0]["node"] as Node3D).position.distance_to(bp) > 0.001, "boats are moving")

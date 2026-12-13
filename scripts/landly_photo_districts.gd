@@ -14,6 +14,7 @@ var train: Node3D
 var train_cars: Array[Node3D] = []
 var riders: Array[Dictionary] = []   # cyclists: {node, lane_z, x0, x1, speed, phase, anim}
 var buses: Array[Node3D] = []
+var boats: Array[Dictionary] = []    # {node, x0, x1, z, speed, phase}
 var built_places: PackedStringArray = []
 var _cull_t := 0.0
 
@@ -31,6 +32,7 @@ func build(p_player: Node3D, p_city_life: Node) -> void:
 	build_monorail_boulevard()
 	build_cafe_row()
 	build_welcome_gate()
+	build_grand_arch_waterfront()
 
 static func shared_time() -> float:
 	return fmod(Time.get_unix_time_from_system(), 86400.0)
@@ -349,10 +351,115 @@ func build_welcome_gate() -> void:
 	_mark("gate")
 
 # =====================================================================================
+# PHOTO 3  grok_1789481903780.jpg — sunset aerial: hilltop tower + LANDLY sign (already
+# in the city model), waterfront skyline, ornate city arch, Landly College.
+# Grand Arch (-112,-112), Heritage Hall (-136,-112), Waterfront Promenade z -138…-131.
+# =====================================================================================
+func build_grand_arch_waterfront() -> void:
+	var root := Node3D.new()
+	root.name = "GrandArchWaterfront"
+	add_child(root)
+	var stone := K.mat(Color(0.92, 0.86, 0.74), 0.85)
+	var stone_dark := K.mat(Color(0.8, 0.73, 0.6), 0.9)
+	var gold := K.mat(Color(0.95, 0.75, 0.3), 0.35, 0.8)
+	var plaza := K.mat(Color(0.82, 0.8, 0.76), 0.9)
+	K.box(root, Vector3(-112, 0.12, -112), Vector3(60, 0.1, 34), plaza)
+	var ax := -112.0
+	var az := -112.0
+	for side in [-1.0, 1.0]:
+		var px: float = ax + side * 8.5
+		K.box(root, Vector3(px, 8.0, az), Vector3(9.0, 16.0, 10.0), stone, true)
+		K.box(root, Vector3(px, 0.9, az), Vector3(9.8, 1.6, 10.8), stone_dark)
+		for face in [-1.0, 1.0]:
+			for cx in [-3.2, 3.2]:
+				K.cyl(root, Vector3(px + cx, 1.7, az + face * 5.1), 0.45, 11.5, stone_dark, false, -1.0, 10)
+			K.box(root, Vector3(px, 9.0, az + face * 5.06), Vector3(4.2, 5.0, 0.12), gold)
+			K.box(root, Vector3(px, 9.0, az + face * 5.1), Vector3(3.6, 4.4, 0.08), K.mat(Color(0.86, 0.79, 0.64), 0.8))
+	for k in 9:
+		var a := PI * float(k) / 8.0
+		K.box(root, Vector3(ax + cos(a) * 4.2, 14.0 + sin(a) * 3.0, az), Vector3(1.6, 2.0, 10.0), stone)
+	K.box(root, Vector3(ax, 19.0, az), Vector3(26.0, 6.0, 10.4), stone, true)
+	K.box(root, Vector3(ax, 16.2, az), Vector3(27.0, 0.6, 11.2), stone_dark)
+	K.box(root, Vector3(ax, 22.3, az), Vector3(27.4, 0.8, 11.4), stone_dark)
+	K.box(root, Vector3(ax, 22.9, az), Vector3(25.0, 0.4, 9.0), gold)
+	for face in [-1.0, 1.0]:
+		K.text_sign(root, Vector3(ax, 19.2, az + face * 5.25), "LANDLY CITY", Color(0.95, 0.78, 0.35), 2.2, 0.0 if face > 0 else 180.0, 2.0, false)
+		K.text_sign(root, Vector3(ax, 17.4, az + face * 5.25), "MMXXVI", Color(0.95, 0.85, 0.6), 0.9, 0.0 if face > 0 else 180.0, 1.0, false)
+	for side in [-1.0, 1.0]:
+		for face in [-1.0, 1.0]:
+			K.box(root, Vector3(ax + side * 8.5, 0.35, az + face * 7.5), Vector3(1.0, 0.5, 0.6), K.neon(Color(1.0, 0.85, 0.6), 2.0))
+	K.cyl(root, Vector3(ax, 0.12, az + 13.0), 4.0, 0.6, stone_dark, true, -1.0, 20)
+	K.cyl(root, Vector3(ax, 0.5, az + 13.0), 3.6, 0.15, K.mat(Color(0.3, 0.6, 0.85, 0.85), 0.05, 0.3), false, -1.0, 20)
+	K.cyl(root, Vector3(ax, 0.6, az + 13.0), 0.5, 2.0, stone, false, 0.3, 10)
+	var jet := K.cyl(root, Vector3(ax, 2.6, az + 13.0), 0.15, 1.6, K.mat(Color(0.85, 0.95, 1.0, 0.6), 0.05, 0.0, Color(0.7, 0.9, 1.0), 0.6, true), false, 0.05, 8)
+	jet.name = "FountainJet"
+	var hx := -136.0
+	var hz := -112.0
+	K.box(root, Vector3(hx, 0.6, hz), Vector3(20, 1.2, 26), stone_dark, true)
+	K.box(root, Vector3(hx, 6.2, hz), Vector3(16, 10, 22), stone, true)
+	for k in 6:
+		K.cyl(root, Vector3(hx + 9.0, 1.2, hz - 8.75 + k * 3.5), 0.55, 9.0, stone, true, -1.0, 10)
+	K.box(root, Vector3(hx + 9.0, 10.8, hz), Vector3(2.4, 1.2, 22.0), stone_dark)
+	K.text_sign(root, Vector3(hx + 10.25, 10.8, hz), "HERITAGE HALL", Color(0.35, 0.25, 0.12), 1.2, 90.0, 0.0, false)
+	K.cyl(root, Vector3(hx, 11.2, hz), 6.5, 3.0, stone, false, -1.0, 20)
+	var dome := K.sphere(root, Vector3(hx, 14.2, hz), 6.6, K.mat(Color(0.35, 0.62, 0.58), 0.4, 0.5), 20)
+	dome.scale = Vector3(1, 0.8, 1)
+	K.cyl(root, Vector3(hx, 19.2, hz), 0.9, 2.2, gold, false, 0.5, 10)
+	K.sphere(root, Vector3(hx, 21.7, hz), 0.45, K.neon(Color(1.0, 0.85, 0.4), 2.0), 8)
+	K.box(root, Vector3(hx + 8.05, 4.0, hz), Vector3(0.1, 5.0, 3.6), K.mat(Color(0.3, 0.2, 0.1), 0.2, 0.0, Color(1.0, 0.75, 0.45), 0.6, true))
+	var water := K.mat(Color(0.12, 0.42, 0.62, 0.92), 0.04, 0.4, Color(0.05, 0.15, 0.25), 0.3)
+	K.box(root, Vector3(-112, 0.1, -144.5), Vector3(76, 0.1, 11), water, false, "Water")
+	K.box(root, Vector3(-112, 0.3, -134.5), Vector3(76, 0.45, 7), K.mat(Color(0.62, 0.5, 0.38), 0.85), true)
+	var rail := K.mat(Color(0.85, 0.87, 0.9), 0.3, 0.8)
+	K.box(root, Vector3(-112, 0.95, -138.0), Vector3(76, 0.08, 0.08), rail)
+	for rx in range(-148, -75, 3):
+		K.box(root, Vector3(rx, 0.75, -138.0), Vector3(0.06, 0.5, 0.06), rail)
+	K._collider(root, Vector3(-112, 1.0, -138.2), Vector3(76, 1.6, 0.3))
+	for lx in range(-146, -76, 12):
+		K.lamp(root, Vector3(lx, 0.52, -132.0), 5.0, Color(1.0, 0.85, 0.6))
+		K.palm(root, Vector3(lx + 6, 0.52, -131.6), 6.5)
+		K.box(root, Vector3(lx + 3, 0.75, -136.8), Vector3(1.8, 0.1, 0.5), K.mat(Color(0.45, 0.3, 0.18), 0.8))
+	var hull := K.mat(Color(0.97, 0.97, 0.98), 0.3)
+	for b in 3:
+		var boat := Node3D.new()
+		boat.name = "Boat_%d" % b
+		root.add_child(boat)
+		K.box(boat, Vector3(0, 0.45, 0), Vector3(1.8, 0.7, 5.0 + b), hull)
+		K.box(boat, Vector3(0, 1.05, -0.5), Vector3(1.4, 0.6, 2.0), K.mat(Color(0.15, 0.3, 0.45), 0.1, 0.4))
+		K.box(boat, Vector3(0, 0.25, 0), Vector3(1.85, 0.12, 5.05 + b), K.mat(Color(0.12, 0.45, 0.85), 0.4))
+		boats.append({"node": boat, "x0": -146.0, "x1": -78.0, "z": -142.5 - (b % 2) * 3.5, "speed": 2.0 + b * 0.7, "phase": b * 23.0})
+	var s := 1200
+	K.person(root, [Vector3(-146, 0.52, -134.0), Vector3(-78, 0.52, -134.0)], "walk", "citizen_02", s, Vector3.INF); s += 1
+	K.person(root, [Vector3(-80, 0.52, -135.5), Vector3(-144, 0.52, -135.5)], "walk", "citizen_07", s, Vector3.INF); s += 1
+	K.person(root, [Vector3(-120, 0.52, -136.0)], "look_around", "citizen_05", s, Vector3(-120, 0, -145)); s += 1
+	K.person(root, [Vector3(-104, 0.52, -136.2)], "talk", "citizen_03", s, Vector3(-103, 0, -136.2)); s += 1
+	K.person(root, [Vector3(-103, 0.52, -136.2)], "talk", "citizen_08", s, Vector3(-104, 0, -136.2)); s += 1
+	K.person(root, [Vector3(-112, 0.17, -99.0)], "point", "citizen_04", s, Vector3(ax, 18, az)); s += 1
+	K.person(root, [Vector3(-110, 0.17, -100.0)], "clap", "citizen_01", s, Vector3(ax, 18, az)); s += 1
+	K.person(root, [Vector3(-130, 0.17, -96), Vector3(-94, 0.17, -96)], "walk", "business_01", s, Vector3.INF); s += 1
+	K.person(root, [Vector3(-124.5, 1.2, -110)], "talk", "citizen_06", s, Vector3(-115, 1, -110)); s += 1
+	_mark("grand_arch")
+	_mark("heritage_hall")
+	_mark("waterfront")
+
+func _update_boats() -> void:
+	var t := shared_time()
+	for b in boats:
+		var span: float = float(b["x1"]) - float(b["x0"])
+		var d := fmod(t * float(b["speed"]) + float(b["phase"]), span * 2.0)
+		var forward := d < span
+		var xx: float = float(b["x0"]) + (d if forward else span * 2.0 - d)
+		var n: Node3D = b["node"]
+		n.position = Vector3(xx, 0.1 + sin(t * 1.3 + float(b["phase"])) * 0.05, float(b["z"]))
+		n.rotation.y = PI * 0.5 if forward else -PI * 0.5
+		n.rotation.z = sin(t * 0.9 + float(b["phase"])) * 0.03
+
+# =====================================================================================
 func _process(delta: float) -> void:
 	if train != null:
 		train.position.x = train_x_at(shared_time())
 	_update_riders()
+	_update_boats()
 	_cull_t += delta
 	if _cull_t > 0.5:
 		_cull_t = 0.0
