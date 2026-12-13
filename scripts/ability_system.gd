@@ -524,10 +524,18 @@ func _targets_in_radius(player: CharacterBody3D, radius: float) -> Array:
     query.transform = Transform3D(Basis.IDENTITY, player.global_position + Vector3.UP)
     query.exclude = [player]
     var out: Array = []
-    for hit in space_state.intersect_shape(query, 48):
+    for hit in space_state.intersect_shape(query, 256):
         var c := hit.get("collider") as Node3D
         if c != null and c.has_method("take_damage") and not out.has(c):
             out.append(c)
+    # The live city is full of buses, people and props: the physics query can fill up with them
+    # before it reaches an enemy, so enemies are also looked up directly.
+    var centre := player.global_position + Vector3.UP
+    for e in get_tree().get_nodes_in_group("enemies"):
+        var n := e as Node3D
+        if n != null and n != player and n.has_method("take_damage") and not out.has(n) and n.is_inside_tree() \
+                and n.global_position.distance_to(centre) <= radius + 0.6:
+            out.append(n)
     return out
 
 ## Soft aim assist: nearest enemy inside a 20 degree cone ahead.
