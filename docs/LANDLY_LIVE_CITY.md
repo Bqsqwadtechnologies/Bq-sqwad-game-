@@ -29,6 +29,7 @@ Next batches: the owner will upload ~18 more photos, 10 at a time. Put each new 
 
 ## 2. Status log (newest last) — what is PUSHED
 - [PUSHED] Photos 5,7,8 copied into `reference_photos/`; prompts in `docs/source_prompts/`; this guide.
+- [PUSHED] Step 1: build kit `scripts/landly_build_kit.gd` (BQBuildKit: box/cyl/sphere/text_sign/palm/lamp/person) + places registry `scripts/landly_places.gd` (BQLandlyPlaces: 25 places, exact coordinates, photo per place, distances/directions). Not wired into the game yet.
 
 ## 3. Remaining (do in this order, push after each)
 1. Build kit + places registry (`scripts/landly_build_kit.gd`, `scripts/landly_places.gd`).

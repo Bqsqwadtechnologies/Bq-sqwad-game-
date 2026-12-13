@@ -1,0 +1,80 @@
+extends RefCounted
+class_name BQLandlyPlaces
+## Every named place in Landly City with its exact world position (metres, y up, north = +z).
+## Used by the full map (scripts/city_map.gd), distances, waypoints and the soundscape.
+## "photo" = file in assets/world/landly_city/reference_photos/ the place was built from.
+## World playable area is x,z in [-150, 150] (invisible walls at the edge). The LANDLY hill sign
+## stands outside it at z=300; map_pos() clamps such places to the map edge.
+
+const WORLD_HALF := 150.0
+
+const PLACES := [
+	{"id": "spawn", "name": "Spawn Point", "pos": Vector3(0, 0, -34), "kind": "service", "color": Color(0.3, 0.9, 1.0), "info": "Where heroes enter Landly City."},
+	{"id": "hq", "name": "BQ SQWAD HQ", "pos": Vector3(0, 0, 42), "kind": "landmark", "color": Color(0.25, 0.7, 1.0), "info": "Headquarters at the north end of the avenue."},
+	{"id": "mission", "name": "Mission Park", "pos": Vector3(38, 0, 38), "kind": "park", "color": Color(0.4, 0.85, 0.4), "info": "Park with fountain, mission point."},
+	{"id": "training", "name": "Training Ground", "pos": Vector3(-38, 0, 38), "kind": "service", "color": Color(1.0, 0.7, 0.3), "info": "Hero training ground."},
+	{"id": "arena", "name": "Tactical Arena", "pos": Vector3(-36, 0, -36), "kind": "danger", "color": Color(1.0, 0.35, 0.3), "info": "Overlord Vortex boss arena."},
+	{"id": "market", "name": "Boulevard Market", "pos": Vector3(26, 0, -26), "kind": "shop", "color": Color(1.0, 0.8, 0.3), "info": "Market stalls and shops."},
+	{"id": "defence", "name": "Defence Compound", "pos": Vector3(48, 0, -48), "kind": "service", "color": Color(0.7, 0.75, 0.8), "info": "Defence force compound."},
+	{"id": "club", "name": "Club Verde", "pos": Vector3(12.4, 0, -47), "kind": "fun", "color": Color(0.2, 1.0, 0.5), "info": "Green neon club. ENTER CLUB at the door."},
+	{"id": "boulevard", "name": "Monorail Boulevard", "pos": Vector3(-20, 0, 0), "kind": "transit", "color": Color(0.35, 0.8, 1.0), "info": "Main boulevard: Landly City electric buses below, monorail above.", "photo": "grok_1789481912498.jpg"},
+	{"id": "station_west", "name": "Landly Central Station", "pos": Vector3(-40, 0, 0), "kind": "transit", "color": Color(0.35, 0.8, 1.0), "info": "Monorail station over the boulevard.", "photo": "grok_1789481912498.jpg"},
+	{"id": "station_east", "name": "Downtown Station", "pos": Vector3(100, 0, 0), "kind": "transit", "color": Color(0.35, 0.8, 1.0), "info": "Monorail station by the glass towers.", "photo": "grok_1789481912498.jpg"},
+	{"id": "cafe_row", "name": "Café Row", "pos": Vector3(39, 0, 12), "kind": "food", "color": Color(1.0, 0.6, 0.35), "info": "Pavement cafés under the palms.", "photo": "grok_1789481899017.jpg"},
+	{"id": "gate", "name": "Welcome Home Gate", "pos": Vector3(0, 0, -94), "kind": "landmark", "color": Color(1.0, 0.85, 0.35), "info": "LANDLY CITY — WELCOME HOME. City entrance arch.", "photo": "grok_1789481894997.jpg"},
+	{"id": "college", "name": "Landly College", "pos": Vector3(-96, 0, -40), "kind": "landmark", "color": Color(0.6, 0.85, 1.0), "info": "Landly College. Walk in through the glass atrium doors (east side).", "photo": "grok_1789481886855.jpg"},
+	{"id": "atrium", "name": "College Atrium Doors", "pos": Vector3(-74.5, 0, -40), "kind": "door", "color": Color(0.6, 0.85, 1.0), "info": "ENTER ATRIUM: the glass lobby inside Landly College.", "photo": "grok_1789481907180.jpg"},
+	{"id": "landly_tower", "name": "Landly Tower", "pos": Vector3(-110, 0, 24), "kind": "landmark", "color": Color(0.95, 0.95, 1.0), "info": "Observation tower with the blue glass crown."},
+	{"id": "villas", "name": "Landly Villas", "pos": Vector3(-101, 0, 80), "kind": "home", "color": Color(0.5, 1.0, 0.7), "info": "Villas with pools and palms — hero homes.", "photo": "IMG-20261212-WA0028.jpg"},
+	{"id": "grand_arch", "name": "Grand Arch", "pos": Vector3(-112, 0, -112), "kind": "landmark", "color": Color(1.0, 0.85, 0.5), "info": "Ornate Landly City arch by the waterfront.", "photo": "grok_1789481903780.jpg"},
+	{"id": "heritage_hall", "name": "Heritage Hall", "pos": Vector3(-136, 0, -112), "kind": "landmark", "color": Color(1.0, 0.85, 0.5), "info": "Domed hall beside the Grand Arch.", "photo": "grok_1789481903780.jpg"},
+	{"id": "waterfront", "name": "Waterfront Promenade", "pos": Vector3(-112, 0, -136), "kind": "park", "color": Color(0.3, 0.7, 1.0), "info": "Promenade and water along the south-west shore.", "photo": "grok_1789481903780.jpg"},
+	{"id": "airfield", "name": "Landly Airfield", "pos": Vector3(112, 0, 120), "kind": "transit", "color": Color(0.85, 0.9, 1.0), "info": "Runway, hangar and heliport. Helicopters and jets come and go.", "photo": "grok_1789481912498.jpg"},
+	{"id": "heliport", "name": "Heliport", "pos": Vector3(98, 0, 100), "kind": "transit", "color": Color(0.85, 0.9, 1.0), "info": "Helicopter pads H1 and H2.", "photo": "grok_1789481912498.jpg"},
+	{"id": "landly_auto", "name": "Landly Auto", "pos": Vector3(110, 0, -134), "kind": "shop", "color": Color(1.0, 0.3, 0.8), "info": "Neon supercar showroom.", "photo": "IMG-20261212-WA0031.jpg"},
+	{"id": "district_one", "name": "District One", "pos": Vector3(100, 0, -70), "kind": "landmark", "color": Color(0.7, 0.5, 1.0), "info": "Downtown glass towers, neon at night.", "photo": "IMG-20261212-WA0031.jpg"},
+	{"id": "hill_sign", "name": "LANDLY Hill Sign", "pos": Vector3(0, 34, 300), "kind": "landmark", "color": Color(1.0, 1.0, 1.0), "info": "The LANDLY letters on the hills north of the city (150 m beyond the north edge).", "photo": "grok_1789481903780.jpg"},
+]
+
+static func get_place(id: String) -> Dictionary:
+	for p in PLACES:
+		if p["id"] == id:
+			return p
+	return {}
+
+static func ids() -> PackedStringArray:
+	var out := PackedStringArray()
+	for p in PLACES:
+		out.append(p["id"])
+	return out
+
+## Map position: world x/z clamped into the playable square (for places beyond the edge).
+static func map_pos(p: Dictionary) -> Vector2:
+	var v: Vector3 = p["pos"]
+	return Vector2(clampf(v.x, -WORLD_HALF, WORLD_HALF), clampf(v.z, -WORLD_HALF, WORLD_HALF))
+
+static func distance_m(from: Vector3, p: Dictionary) -> float:
+	var v: Vector3 = p["pos"]
+	return Vector2(from.x - v.x, from.z - v.z).length()
+
+static func distance_text(meters: float) -> String:
+	if meters < 1000.0:
+		return "%d m" % int(round(meters))
+	return "%.1f km" % (meters / 1000.0)
+
+static func nearest(from: Vector3, max_dist := 1e9) -> Dictionary:
+	var best := {}
+	var bd := max_dist
+	for p in PLACES:
+		var d := distance_m(from, p)
+		if d < bd:
+			bd = d
+			best = p
+	return best
+
+## Compass direction from -> place (north = +z).
+static func direction_text(from: Vector3, p: Dictionary) -> String:
+	var v: Vector3 = p["pos"]
+	var a := rad_to_deg(atan2(v.x - from.x, v.z - from.z))
+	var names := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+	return names[int(round(fposmod(a, 360.0) / 45.0)) % 8]
