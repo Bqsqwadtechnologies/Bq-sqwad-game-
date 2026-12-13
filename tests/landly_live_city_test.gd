@@ -87,6 +87,26 @@ func _more_checks(level: Node) -> void:
 	for i in 10:
 		await process_frame
 	check(d.turntables[0].rotation.y != r0, "showroom turntables rotate")
+	# airfield (photo 1 background)
+	check("airfield" in d.built_places and d.helicopters.size() == 2 and d.jet != null, "Landly Airfield with 2 helicopters and the BQ jet")
+	var pad: Vector3 = d.helicopters[0]["pad"]
+	check((BQPhotoDistricts.heli_state(5.0, pad, 0.0)[0] as Vector3).distance_to(pad) < 0.1, "helicopter waits on its pad")
+	check((BQPhotoDistricts.heli_state(60.0, pad, 0.0)[0] as Vector3).y > 30.0, "helicopter flies over the city")
+	check((BQPhotoDistricts.jet_state(80.0)[0] as Vector3).y > 50.0 and (BQPhotoDistricts.jet_state(10.0)[0] as Vector3).y < 1.0, "jet takes off, flies and lands on a shared timetable")
+	var prev: Vector3 = BQPhotoDistricts.jet_state(0.0)[0]
+	var max_jump := 0.0
+	for i in range(1, 1600):
+		var q: Vector3 = BQPhotoDistricts.jet_state(i * 0.1)[0]
+		max_jump = maxf(max_jump, q.distance_to(prev))
+		prev = q
+	var hp: Vector3 = BQPhotoDistricts.heli_state(0.0, pad, 0.0)[0]
+	var hj := 0.0
+	for i in range(1, 1200):
+		var q: Vector3 = BQPhotoDistricts.heli_state(i * 0.1, pad, 0.0)[0]
+		hj = maxf(hj, q.distance_to(hp))
+		hp = q
+	check(hj < 2.0, "helicopter path is smooth (max step %.1f m)" % hj)
+	check(max_jump < 6.0, "jet path is smooth, no teleports (max step %.1f m)" % max_jump)
 
 ## Photo 2: walk-in Landly College atrium
 func _atrium_checks(level: Node) -> void:

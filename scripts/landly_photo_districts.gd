@@ -15,7 +15,9 @@ var train_cars: Array[Node3D] = []
 var riders: Array[Dictionary] = []   # cyclists: {node, lane_z, x0, x1, speed, phase, anim}
 var buses: Array[Node3D] = []
 var boats: Array[Dictionary] = []
-var turntables: Array[Node3D] = []    # {node, x0, x1, z, speed, phase}
+var turntables: Array[Node3D] = []
+var helicopters: Array[Dictionary] = []   # {node, rotor, pad, phase}
+var jet: Node3D = null    # {node, x0, x1, z, speed, phase}
 var built_places: PackedStringArray = []
 var _cull_t := 0.0
 
@@ -37,6 +39,7 @@ func build(p_player: Node3D, p_city_life: Node) -> void:
 	build_college_towers()
 	build_villa_life()
 	build_landly_auto()
+	build_airfield()
 
 static func shared_time() -> float:
 	return fmod(Time.get_unix_time_from_system(), 86400.0)
@@ -447,7 +450,7 @@ func build_grand_arch_waterfront() -> void:
 	_mark("waterfront")
 
 # =====================================================================================
-# PHOTO 6  IMG-20261212-WA0021.jpg — Landly College among modern glass towers.
+# PHOTO 6  grok_1789481886855.jpg — Landly College among modern glass towers.
 # Two glass towers west of the college (-138,-52) and (-138,-28), campus walk + students.
 # =====================================================================================
 func build_college_towers() -> void:
@@ -602,6 +605,136 @@ func build_landly_auto() -> void:
 	K.person(root, [Vector3(-12, 0.17, D * 0.5 + 3.0), Vector3(12, 0.17, D * 0.5 + 3.0)], "walk", "citizen_08", s, Vector3.INF); s += 1
 	_mark("landly_auto")
 
+# =====================================================================================
+# PHOTO 1 (background)  grok_1789481912498.jpg — airport with helicopters.
+# Landly Airfield north-east: runway x 72…148, z 128…140; heliport pads H1 (92,122), H2 (112,122);
+# hangar, control tower. Helicopters and the BQ jet fly on the shared clock (same for every player).
+# =====================================================================================
+const RUNWAY_Z := 134.0
+const HELI_CYCLE := 120.0
+const JET_CYCLE := 160.0
+
+func build_airfield() -> void:
+	var root := Node3D.new()
+	root.name = "LandlyAirfield"
+	add_child(root)
+	var asphalt := K.mat(Color(0.17, 0.18, 0.2), 0.9)
+	var white := K.mat(Color(0.95, 0.95, 0.95), 0.6)
+	K.box(root, Vector3(110, 0.11, RUNWAY_Z), Vector3(78, 0.06, 12), asphalt)
+	for x in range(76, 146, 8):
+		K.box(root, Vector3(x, 0.15, RUNWAY_Z), Vector3(4, 0.02, 0.35), white)
+	for side in [-1.0, 1.0]:
+		K.box(root, Vector3(110, 0.15, RUNWAY_Z + side * 5.6), Vector3(78, 0.02, 0.2), white)
+		for x in range(72, 150, 6):
+			K.box(root, Vector3(x, 0.2, RUNWAY_Z + side * 6.3), Vector3(0.3, 0.12, 0.3), K.neon(Color(0.3, 0.6, 1.0) if side > 0 else Color(1.0, 0.85, 0.4), 2.5))
+	K.text_sign(root, Vector3(110, 0.16, RUNWAY_Z), "LANDLY", Color(1, 1, 1), 3.0, 0.0, 0.0, false).rotation_degrees.x = -90.0
+	# heliport pads
+	for pad in [Vector3(92, 0, 122), Vector3(112, 0, 122)]:
+		K.cyl(root, pad + Vector3(0, 0.1, 0), 4.2, 0.1, K.mat(Color(0.25, 0.27, 0.3), 0.8), false, -1.0, 24)
+		K.cyl(root, pad + Vector3(0, 0.16, 0), 3.6, 0.02, K.mat(Color(1.0, 0.8, 0.2), 0.6), false, -1.0, 24)
+		K.cyl(root, pad + Vector3(0, 0.17, 0), 3.3, 0.02, K.mat(Color(0.25, 0.27, 0.3), 0.8), false, -1.0, 24)
+		var h := K.text_sign(root, pad + Vector3(0, 0.2, 0), "H", Color(1, 1, 1), 5.0, 0.0, 0.5, false)
+		h.rotation_degrees.x = -90.0
+		for k in 8:
+			var a := TAU * k / 8.0
+			K.box(root, pad + Vector3(cos(a) * 4.3, 0.2, sin(a) * 4.3), Vector3(0.25, 0.12, 0.25), K.neon(Color(0.3, 1.0, 0.5), 2.5))
+	# hangar + control tower
+	K.box(root, Vector3(139, 3.5, 122), Vector3(14, 7, 8), K.mat(Color(0.85, 0.87, 0.9), 0.5, 0.3), true)
+	K.text_sign(root, Vector3(139, 5.6, 126.1), "BQ AIR", Color(0.2, 0.55, 0.95), 1.6, 0.0, 1.0, false)
+	K.cyl(root, Vector3(76, 0.1, 122), 1.6, 14.0, white, true, 1.3, 12)
+	K.cyl(root, Vector3(76, 14.0, 122), 3.0, 3.0, K.glass(Color(0.3, 0.6, 0.8, 0.6)), false, 3.4, 12)
+	K.cyl(root, Vector3(76, 17.0, 122), 3.5, 0.5, white, false, -1.0, 12)
+	K.sphere(root, Vector3(76, 18.2, 122), 0.4, K.neon(Color(1.0, 0.2, 0.2), 3.0), 8)
+	# ground crew
+	var s := 1700
+	K.person(root, [Vector3(96.5, 0.17, 122)], "point", "police_01", s, Vector3(92, 0, 122)); s += 1
+	K.person(root, [Vector3(134, 0.17, 127.5)], "radio", "citizen_06", s, Vector3(140, 0, RUNWAY_Z)); s += 1
+	K.person(root, [Vector3(80, 0.17, 125), Vector3(130, 0.17, 125)], "walk", "citizen_02", s, Vector3.INF); s += 1
+	# helicopters
+	var heli_scene := K._scene("res://assets/world/landly_city/models/vehicles/bq_helicopter.glb")
+	for i in 2:
+		var hn := Node3D.new()
+		hn.name = "Helicopter_%d" % i
+		root.add_child(hn)
+		if heli_scene != null:
+			hn.add_child(heli_scene.instantiate())
+		var rotor := K.cyl(hn, Vector3(0, 3.1, 0), 5.0, 0.04, K.mat(Color(0.1, 0.1, 0.1, 0.35), 0.5), false, -1.0, 20)
+		rotor.name = "RotorBlur"
+		helicopters.append({"node": hn, "rotor": rotor, "pad": Vector3(92, 0.2, 122) if i == 0 else Vector3(112, 0.2, 122), "phase": i * HELI_CYCLE * 0.5})
+	# BQ private jet
+	var jet_scene := K._scene("res://assets/world/landly_city/models/ella_fleet/private_jet.glb")
+	jet = Node3D.new()
+	jet.name = "BQJet"
+	root.add_child(jet)
+	if jet_scene != null:
+		jet.add_child(jet_scene.instantiate())
+	_update_air()
+	_mark("airfield")
+	_mark("heliport")
+
+## Helicopter: on the pad, lift off, circle the city at 45 m, come back and land. Same for every player.
+static func heli_state(t: float, pad: Vector3, phase: float) -> Array:
+	var c := fmod(t + phase, HELI_CYCLE)
+	var center := Vector3(0, 45, 20)
+	var r := 85.0
+	var start_a := atan2(pad.z - center.z, pad.x - center.x)
+	var circle_pt := func(a: float) -> Vector3: return center + Vector3(cos(a) * r, 0, sin(a) * r)
+	if c < 15.0:
+		return [pad, 0.0, c > 10.0]
+	if c < 25.0:
+		var k := (c - 15.0) / 10.0
+		var top: Vector3 = circle_pt.call(start_a)
+		var lift := pad + Vector3(0, 12.0, 0)
+		if k <= 0.3:
+			return [pad + Vector3(0, k / 0.3 * 12.0, 0), -start_a, true]
+		return [lift.lerp(top, smoothstep(0.0, 1.0, (k - 0.3) / 0.7)), -start_a, true]
+	if c < 100.0:
+		var a := start_a + TAU * (c - 25.0) / 75.0
+		return [circle_pt.call(a), -a - PI * 0.5, true]
+	var k2 := (c - 100.0) / 20.0
+	var top2: Vector3 = circle_pt.call(start_a)
+	return [top2.lerp(pad, smoothstep(0.0, 1.0, k2)), -start_a, k2 < 0.95]
+
+## Jet: parked east end → takeoff west → climb out → wide loop south of the city → approach
+## from the east → land → roll out → taxi back. Model faces +z, so yaw = atan2(dir.x, dir.z).
+static func jet_state(t: float) -> Array:
+	var c := fmod(t, JET_CYCLE)
+	var west := -PI * 0.5
+	if c < 25.0:
+		return [Vector3(144, 0.2, RUNWAY_Z), west]
+	if c < 37.0:                                  # takeoff roll + rotate
+		var k := (c - 25.0) / 12.0
+		return [Vector3(lerpf(144.0, 60.0, k * k), 0.2 + maxf(0.0, (k - 0.55) / 0.45) * 22.0, RUNWAY_Z), west]
+	if c < 60.0:                                  # climb out west
+		var k := (c - 37.0) / 23.0
+		return [Vector3(lerpf(60.0, -260.0, k), lerpf(22.0, 90.0, k), RUNWAY_Z), west]
+	if c < 100.0:                                 # wide loop south, back to the east
+		var a := PI + PI * (c - 60.0) / 40.0
+		var p := Vector3(-20.0 + 240.0 * cos(a), 90.0, RUNWAY_Z + 400.0 * sin(a))
+		var d := Vector3(-240.0 * sin(a), 0, 400.0 * cos(a))
+		return [p, atan2(d.x, d.z)]
+	if c < 118.0:                                 # final approach from the east
+		var k := (c - 100.0) / 18.0
+		return [Vector3(lerpf(220.0, 146.0, k), lerpf(90.0, 0.2, k), RUNWAY_Z), west]
+	if c < 130.0:                                 # roll out
+		var k := (c - 118.0) / 12.0
+		return [Vector3(lerpf(146.0, 80.0, 1.0 - (1.0 - k) * (1.0 - k)), 0.2, RUNWAY_Z), west]
+	var k3 := (c - 130.0) / 30.0                  # taxi back to the stand
+	return [Vector3(lerpf(80.0, 144.0, k3), 0.2, RUNWAY_Z), PI * 0.5 if k3 < 0.97 else west]
+
+func _update_air() -> void:
+	var t := shared_time()
+	for h in helicopters:
+		var st := heli_state(t, h["pad"], float(h["phase"]))
+		var n: Node3D = h["node"]
+		n.position = st[0]
+		n.rotation.y = float(st[1])
+		(h["rotor"] as Node3D).visible = bool(st[2])
+	if jet != null:
+		var js := jet_state(t)
+		jet.position = js[0]
+		jet.rotation.y = float(js[1])
+
 func _update_boats() -> void:
 	var t := shared_time()
 	for b in boats:
@@ -620,6 +753,7 @@ func _process(delta: float) -> void:
 		train.position.x = train_x_at(shared_time())
 	_update_riders()
 	_update_boats()
+	_update_air()
 	for tt in turntables:
 		tt.rotation.y += delta * 0.25
 	_cull_t += delta

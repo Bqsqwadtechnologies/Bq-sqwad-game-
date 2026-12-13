@@ -18,7 +18,7 @@ var SPOTS := [
 	["gate_day", 17.5, Vector3(10, 3, -118), Vector3(0, 9, -94)],
 	["arch_day", 18.0, Vector3(-95, 6, -90), Vector3(-115, 8, -118)],
 	["college_day", 10.0, Vector3(-60, 6, -30), Vector3(-90, 6, -40)],
-	["airfield_day", 14.0, Vector3(70, 22, 70), Vector3(110, 5, 115)],
+	["airfield_day", 14.0, Vector3(70, 20, 108), Vector3(112, 2, 128)],
 	["auto_night", 22.0, Vector3(110, 4, -110), Vector3(110, 4, -134)],
 	["villas_day", 9.0, Vector3(-100, 18, 62), Vector3(-90, 0, 80)],
 	["aerial_sunset", 18.6, Vector3(60, 90, -160), Vector3(-10, 0, 0)],

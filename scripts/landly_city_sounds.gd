@@ -16,7 +16,7 @@ var players := {}          # name -> AudioStreamPlayer3D
 var crickets: AudioStreamPlayer
 var birds: Array[AudioStreamPlayer3D] = []
 
-func build(p_day_night: Node, train: Node3D) -> void:
+func build(p_day_night: Node, train: Node3D, flyers: Array = []) -> void:
 	name = "LandlyCitySounds"
 	day_night = p_day_night
 	var traffic := _make(_traffic())
@@ -39,6 +39,12 @@ func build(p_day_night: Node, train: Node3D) -> void:
 		var tp := _spot("MonorailHum", hum, Vector3.ZERO, -2.0, 40.0)
 		tp.reparent(train, false)
 		tp.position = Vector3.ZERO
+	var rotor := _make(_rotor())
+	for f in flyers:
+		if f is Node3D:
+			var fp := _spot("Engine_" + (f as Node3D).name, rotor, Vector3.ZERO, 0.0, 70.0)
+			fp.reparent(f, false)
+			fp.position = Vector3.ZERO
 	crickets = AudioStreamPlayer.new()
 	crickets.name = "NightCrickets"
 	crickets.stream = _make(_crickets())
@@ -173,6 +179,18 @@ static func _neon() -> PackedFloat32Array:
 		var kick := 0.5 * sin(TAU * (50.0 + 70.0 * exp(-beat * 30.0)) * beat) * exp(-beat * 9.0)
 		var chord := 0.06 * (sin(TAU * 220.0 * t) + sin(TAU * 277.18 * t) + sin(TAU * 329.63 * t)) * (0.6 + 0.4 * sin(TAU * t / LOOP_S))
 		out[i] = hum + kick + chord
+	return out
+
+## helicopter blade thump / jet whine (rotor pulses + filtered noise)
+static func _rotor() -> PackedFloat32Array:
+	var out := PackedFloat32Array(); out.resize(_n())
+	var rng := RandomNumberGenerator.new(); rng.seed = 13
+	var lp := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		lp += (rng.randf_range(-1, 1) - lp) * 0.1
+		var thump := pow(maxf(0.0, sin(TAU * 6.0 * t)), 8.0)
+		out[i] = lp * (0.25 + 0.6 * thump) + 0.05 * sin(TAU * 1200.0 * t)
 	return out
 
 static func _monorail() -> PackedFloat32Array:

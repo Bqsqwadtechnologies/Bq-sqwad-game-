@@ -1,6 +1,6 @@
 extends Node3D
 class_name BQCollegeAtrium
-## PHOTO 2  grok_1789481886855.jpg — Landly College glass atrium, the inside.
+## PHOTO 2  grok_1789481907180.jpg — Landly College glass atrium, the inside.
 ## Walk up to the glass doors on the college's east side (-76.5, 0, -40) and press ENTER COLLEGE.
 ## The atrium is built below the city (like Club Verde): three white balcony floors around a
 ## bright hall, a glass skylight roof, planters with trees, a reception desk, benches,
