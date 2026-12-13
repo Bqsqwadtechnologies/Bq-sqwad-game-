@@ -69,11 +69,11 @@ def free(x, z, r=1.5):
     return all(not (a - r < x < c + r and b - r < z < d + r) for (a, b, c, d) in TAKEN)
 
 # ------------------------------------------------------------------ extra materials
-mk("seawall", color=(0.58, 0.55, 0.50), tile=(3, 3), rough=0.95)
-mk("beach_sand", color=(0.93, 0.84, 0.64), tile=(4, 4), rough=1.0)
-mk("boardwalk", color=(0.55, 0.38, 0.22), tile=(2, 2), rough=0.85)
-mk("deck_wood", color=(0.66, 0.47, 0.30), tile=(2, 2), rough=0.8)
-mk("sea", color=(0.10, 0.36, 0.55), rough=0.04, metal=0.25)
+mk("seawall", color=(0.2957, 0.2633, 0.214), tile=(3, 3), rough=0.95)
+mk("beach_sand", color=(0.8481, 0.6739, 0.3672), tile=(4, 4), rough=1.0)
+mk("boardwalk", color=(0.2633, 0.1193, 0.0397), tile=(2, 2), rough=0.85)
+mk("deck_wood", color=(0.3931, 0.1873, 0.0732), tile=(2, 2), rough=0.8)
+mk("sea", color=(0.0039, 0.0835, 0.214), rough=0.12, metal=0.0)   # deep Mediterranean blue (linear)
 mk("bike_green", color=(0.20, 0.58, 0.32), rough=0.85)
 mk("crosswalk", color=(0.95, 0.95, 0.92), rough=0.6)
 
@@ -280,5 +280,15 @@ objs = B.emit("Exp", col)
 parked = build_parked(col)
 print("objects", len(objs), "triangles", B.tris, "parked cars", len(parked))
 os.makedirs(os.path.dirname(OUT) or ".", exist_ok=True)
-export_glb(OUT)
-print("exported", OUT, os.path.getsize(OUT))
+# Two files (west half + parked cars / east half) keep each GLB small enough to push and to stream on phones.
+def _chunk_x(o):
+    try:
+        return int(o.name.split("Collision_")[-1].split("_")[0]) if "Collision_" in o.name else int(o.name.split("_")[1])
+    except (ValueError, IndexError):
+        return -1
+east = [o for o in objs if _chunk_x(o) >= 0]
+west = [o for o in objs if _chunk_x(o) < 0] + list(parked)
+OUT_EAST = OUT.replace(".glb", "_east.glb")
+export_glb(OUT, west)
+export_glb(OUT_EAST, east)
+print("exported", OUT, os.path.getsize(OUT), OUT_EAST, os.path.getsize(OUT_EAST))

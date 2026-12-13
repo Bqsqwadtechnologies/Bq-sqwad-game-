@@ -25,6 +25,18 @@ var SPOTS := [
 	["aerial_night", 23.0, Vector3(60, 90, -160), Vector3(-10, 0, 0)],
 	["exp_aerial", 15.0, Vector3(0, 330, -420), Vector3(0, 0, -20)],
 	["exp_ring", 11.0, Vector3(150, 4, -150), Vector3(157, 2, -60)],
+	["b2_transit", 11.0, Vector3(-6, 5, -232), Vector3(20, 6, -190)],
+	["b2_financial", 17.5, Vector3(168, 4, 4), Vector3(240, 30, 10)],
+	["b2_cliffs", 16.0, Vector3(-262, 30, 60), Vector3(-205, 4, 190)],
+	["b2_beach", 17.5, Vector3(-236, 6, -150), Vector3(-205, 4, -60)],
+	["b2_casino_night", 22.0, Vector3(232, 5, 80), Vector3(200, 10, 112)],
+	["b2_library", 11.0, Vector3(-70, 5, 176), Vector3(-70, 9, 240)],
+	["b2_avenue_eve", 19.0, Vector3(64, 4, -205), Vector3(160, 6, -205)],
+	["b2_airport", 12.0, Vector3(80, 14, 170), Vector3(110, 4, 230)],
+	["b2_port", 12.0, Vector3(-80, 18, -168), Vector3(-160, 6, -228)],
+	["b2_police", 11.0, Vector3(206, 4, -100), Vector3(240, 6, -115)],
+	["b2_hospital", 11.0, Vector3(222, 6, -60), Vector3(186, 14, -115)],
+	["b2_aerial", 15.0, Vector3(0, 380, -470), Vector3(0, 0, 0)],
 	["atrium", 11.0, Vector3(17, -197, 3), Vector3(-20, -192, -2)],
 ]
 func _initialize() -> void:

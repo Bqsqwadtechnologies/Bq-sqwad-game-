@@ -79,6 +79,14 @@ apartment("facade_cream", (232, 222, 204), (70, 70, 72), 11)
 apartment("facade_white", (240, 238, 232), (50, 52, 56), 12, 0.3)
 apartment("facade_sand", (214, 192, 160), (88, 72, 58), 13, 0.4)
 apartment("facade_terracotta", (196, 140, 108), (60, 48, 42), 14, 0.35)
+# batch 2 (Dec 2026): colourful beach houses (photo 12), red-brick precinct (17), hospital white-blue (18)
+apartment("facade_pink", (236, 168, 176), (250, 250, 248), 31, 0.35)
+apartment("facade_yellow", (244, 206, 96), (250, 250, 248), 32, 0.35)
+apartment("facade_blue", (120, 176, 222), (250, 250, 248), 33, 0.35)
+apartment("facade_mint", (150, 214, 186), (250, 250, 248), 34, 0.35)
+apartment("facade_coral", (240, 132, 98), (250, 250, 248), 35, 0.35)
+apartment("facade_brick", (150, 72, 52), (238, 232, 220), 36, 0.3)
+apartment("facade_grey", (176, 180, 186), (40, 44, 50), 37, 0.4)
 
 # ---------------------------------------------------------------- glass tower facade
 def glass(name, top, bot, mull, seed, lit_chance=0.25):
@@ -241,6 +249,27 @@ sign("sign_bus", "Landly City", "ELECTRIC  MOBILITY", 512, 128, (240, 244, 248),
 sign("sign_arena", "TACTICAL ARENA", None, 1024, 160, (30, 36, 30), (120, 240, 140), serif=False, glow=(80, 220, 110))
 sign("sign_defence", "LANDLY DEFENCE", None, 1024, 160, (32, 38, 34), (230, 230, 220), serif=False, glow=(200, 200, 190))
 sign("sign_mall", "BOULEVARD MARKET", None, 1024, 160, (30, 26, 22), (255, 200, 100), serif=False)
+# batch 2 signs (one per photo place)
+sign("sign_dailymart", "DAILY MART", "OPEN 24 HOURS", 1024, 200, (200, 30, 36), (255, 255, 255), serif=False, glow=(255, 240, 240))
+sign("sign_financial", "FINANCIAL DISTRICT", None, 1024, 160, (20, 40, 70), (255, 255, 255), serif=False, glow=(230, 240, 255))
+sign("sign_plaza", "CENTRAL PLAZA", None, 1024, 160, (20, 40, 70), (255, 255, 255), serif=False, glow=(230, 240, 255))
+sign("sign_landly_big", "LANDLY CITY", None, 1024, 200, (10, 14, 22), (255, 255, 255), serif=False, glow=(255, 255, 255))
+sign("sign_casino", "LANDLY CITY CASINO", "& HOTEL", 1024, 256, (40, 6, 40), (255, 80, 210), serif=False, glow=(255, 60, 200))
+sign("sign_hotel", "HOTEL", None, 512, 160, (10, 10, 30), (90, 200, 255), serif=False, glow=(80, 190, 255))
+sign("sign_library", "LANDLY COLLEGE LIBRARY", None, 1024, 160, (60, 50, 40), (250, 240, 220), glow=(250, 230, 190))
+sign("sign_police", "LANDLY CITY POLICE", "P R E C I N C T   1 2", 1024, 256, (14, 26, 60), (255, 255, 255), serif=False, glow=(200, 220, 255))
+sign("sign_hospital", "LANDLY CITY GENERAL HOSPITAL", None, 1024, 160, (245, 248, 250), (200, 20, 30), serif=False, glow=(255, 60, 60))
+sign("sign_emergency", "EMERGENCY", None, 1024, 160, (200, 20, 30), (255, 255, 255), serif=False, glow=(255, 230, 230))
+sign("sign_airport", "LANDLY INTERNATIONAL AIRPORT", None, 1024, 160, (14, 30, 60), (255, 255, 255), serif=False, glow=(220, 235, 255))
+sign("sign_port", "PORT OF LANDLY", "CARGO TERMINAL", 1024, 256, (16, 50, 80), (255, 210, 60), serif=False, glow=(255, 200, 60))
+sign("sign_marina", "LANDLY MARINA", None, 1024, 160, (20, 70, 110), (255, 255, 255), serif=False, glow=(220, 240, 255))
+sign("sign_avenue", "LANDLY AVENUE", None, 1024, 160, (24, 22, 20), (236, 200, 130), glow=(255, 214, 140))
+sign("sign_estates", "CLIFFSIDE ESTATES", None, 1024, 160, (40, 34, 28), (236, 210, 160), glow=(240, 210, 150))
+sign("sign_boardwalk", "BEACHFRONT", "B O A R D W A L K", 1024, 256, (0, 120, 150), (255, 250, 230), serif=False, glow=(255, 240, 200))
+for i, (nm, bg, fg) in enumerate((("MAISON", (20, 20, 20), (236, 210, 160)), ("AURUM", (60, 40, 20), (255, 220, 150)),
+                                  ("VELOUR", (90, 10, 30), (255, 230, 230)), ("LUXE", (10, 10, 10), (255, 255, 255)),
+                                  ("ORO & CO", (16, 40, 34), (230, 210, 150)), ("NOVA", (240, 240, 240), (20, 20, 20)))):
+    sign("sign_brand%d" % i, nm, None, 512, 128, bg, fg, serif=(i % 2 == 0), glow=fg)
 
 # BQ emblem (red/gold swirl in the spirit of the HQ wall art; original drawing)
 def emblem():

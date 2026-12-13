@@ -81,11 +81,13 @@ func _build_landly_city() -> void:
 		city.add_child(model)
 		# Batch 2 (Dec 2026): the city grew to +-270 m: new ground, roads, sea, harbour and photo districts
 		# (tools/city_builder/build_expansion.py). The outer walls live in this file.
-		var exp_scene := load(EXPANSION_MODEL_PATH) as PackedScene
-		if exp_scene != null:
-			var exp_model := exp_scene.instantiate()
-			exp_model.name = "LandlyExpansionModel"
-			city.add_child(exp_model)
+		# Dec 2026 expansion (photo batch 2): west half (+ parked cars) and east half, see build_expansion.py
+		for ep in [EXPANSION_MODEL_PATH, EXPANSION_MODEL_PATH.replace(".glb", "_east.glb")]:
+			var exp_scene := load(ep) as PackedScene
+			if exp_scene != null:
+				var exp_model := exp_scene.instantiate()
+				exp_model.name = "LandlyExpansionModel" if not ep.ends_with("_east.glb") else "LandlyExpansionEast"
+				city.add_child(exp_model)
 	else:
 		push_error("Landly City model missing: " + CITY_MODEL_PATH)
 		# Fallback so the level stays playable: the old procedural district
