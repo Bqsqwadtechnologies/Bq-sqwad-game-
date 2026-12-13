@@ -27,10 +27,14 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8:
         if not visible:
+            # Every opening asks for the password again.
+            authenticated = false
             visible = true
+            _rebuild_gate()
             gate.visible = true
             dashboard.visible = false
         else:
+            authenticated = false
             visible = false
             gate.visible = false
             dashboard.visible = false
@@ -74,7 +78,7 @@ func _build_dashboard() -> void:
     header.add_child(identity)
     var close := Button.new()
     close.text = "CLOSE  [F8]"
-    close.pressed.connect(func(): visible = false; gate.visible = false; dashboard.visible = false)
+    close.pressed.connect(lock_dashboard)
     header.add_child(close)
     var body := HBoxContainer.new()
     body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -124,47 +128,172 @@ func _build_gate() -> void:
     var box := VBoxContainer.new()
     box.set_anchors_preset(Control.PRESET_CENTER)
     box.position = Vector2(360, 170)
-    box.size = Vector2(560, 340)
-    box.add_theme_constant_override("separation", 14)
+    box.size = Vector2(560, 420)
+    box.add_theme_constant_override("separation", 12)
     gate.add_child(box)
+    box.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE, 0)
     var title := Label.new()
     title.text = "BQ SQWAD ADMIN ACCESS"
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     title.add_theme_font_size_override("font_size", 28)
     box.add_child(title)
+    var first_time := not has_admin_password()
     var info := Label.new()
-    info.text = "Authorized development account required."
+    info.name = "Info"
+    info.text = ("First sign-in on this device: enter the admin email and choose an admin password (8+ characters)." if first_time
+        else "Enter the admin email and password.")
     info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     box.add_child(info)
     var email := LineEdit.new()
+    email.name = "Email"
     email.placeholder_text = "Administrator email"
     email.custom_minimum_size.y = 46
     box.add_child(email)
+    var password := LineEdit.new()
+    password.name = "Password"
+    password.placeholder_text = "New admin password" if first_time else "Admin password"
+    password.secret = true
+    password.custom_minimum_size.y = 46
+    box.add_child(password)
+    var confirm := LineEdit.new()
+    confirm.name = "Confirm"
+    confirm.placeholder_text = "Repeat the new password"
+    confirm.secret = true
+    confirm.custom_minimum_size.y = 46
+    confirm.visible = first_time
+    box.add_child(confirm)
     var login := Button.new()
-    login.text = "AUTHENTICATE"
+    login.name = "Login"
+    login.text = "SET PASSWORD & ENTER" if first_time else "AUTHENTICATE"
     login.custom_minimum_size.y = 48
-    login.pressed.connect(func(): _authenticate(email))
+    login.pressed.connect(func(): _authenticate(email, password, confirm))
+    password.text_submitted.connect(func(_t): _authenticate(email, password, confirm))
+    confirm.text_submitted.connect(func(_t): _authenticate(email, password, confirm))
     box.add_child(login)
+    gate_status = Label.new()
+    gate_status.name = "GateStatus"
+    gate_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    gate_status.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
+    box.add_child(gate_status)
     var note := Label.new()
-    note.text = ADMIN_EMAIL + "\nPrototype identity gate. Firebase Auth + server-side admin claims are required for production."
+    note.text = "The password is kept only as a salted hash on this device. 5 wrong tries lock the gate for 60 seconds."
     note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     box.add_child(note)
     email.grab_focus()
 
-func _authenticate(email: LineEdit) -> void:
-    if email.text.strip_edges().to_lower() != ADMIN_EMAIL:
-        email.select_all()
-        status.text = "ACCESS DENIED"
+# ---------------------------------------------------------------- admin password
+const AUTH_FILE := "user://admin_auth.cfg"
+const MAX_TRIES := 5
+const LOCK_SECONDS := 60.0
+var gate_status: Label
+var authenticated := false
+var failed_tries := 0
+var locked_until := 0.0
+
+func has_admin_password() -> bool:
+    var cfg := ConfigFile.new()
+    return cfg.load(AUTH_FILE) == OK and String(cfg.get_value("admin", "hash", "")) != ""
+
+func _hash_password(password: String, salt: String) -> String:
+    var h := (salt + ":" + password).sha256_text()
+    for i in 2000:
+        h = (h + salt).sha256_text()
+    return h
+
+func set_admin_password(password: String) -> bool:
+    if password.length() < 8:
+        return false
+    var salt := Crypto.new().generate_random_bytes(16).hex_encode()
+    var cfg := ConfigFile.new()
+    cfg.set_value("admin", "salt", salt)
+    cfg.set_value("admin", "hash", _hash_password(password, salt))
+    return cfg.save(AUTH_FILE) == OK
+
+func check_admin_password(password: String) -> bool:
+    var cfg := ConfigFile.new()
+    if cfg.load(AUTH_FILE) != OK:
+        return false
+    var stored := String(cfg.get_value("admin", "hash", ""))
+    return stored != "" and _hash_password(password, String(cfg.get_value("admin", "salt", ""))) == stored
+
+func is_locked() -> bool:
+    return Time.get_ticks_msec() / 1000.0 < locked_until
+
+## "" when access is granted, otherwise the reason it was refused.
+func try_login(email_text: String, password_text: String, confirm_text := "") -> String:
+    if is_locked():
+        return "LOCKED • TRY AGAIN IN %d s" % int(ceil(locked_until - Time.get_ticks_msec() / 1000.0))
+    var ok_email := email_text.strip_edges().to_lower() == ADMIN_EMAIL
+    if not has_admin_password():
+        if not ok_email:
+            return _fail("ACCESS DENIED • ADMIN ACCOUNT REQUIRED")
+        if password_text.length() < 8:
+            return "PASSWORD MUST BE AT LEAST 8 CHARACTERS"
+        if password_text != confirm_text:
+            return "THE TWO PASSWORDS DO NOT MATCH"
+        set_admin_password(password_text)
+    elif not ok_email or not check_admin_password(password_text):
+        return _fail("ACCESS DENIED • WRONG EMAIL OR PASSWORD")
+    failed_tries = 0
+    authenticated = true
+    return ""
+
+func _fail(reason: String) -> String:
+    failed_tries += 1
+    if failed_tries >= MAX_TRIES:
+        failed_tries = 0
+        locked_until = Time.get_ticks_msec() / 1000.0 + LOCK_SECONDS
+        return "TOO MANY TRIES • LOCKED FOR %d s" % int(LOCK_SECONDS)
+    return "%s (%d/%d)" % [reason, failed_tries, MAX_TRIES]
+
+func _authenticate(email: LineEdit, password: LineEdit, confirm: LineEdit) -> void:
+    var err := try_login(email.text, password.text, confirm.text)
+    password.text = ""
+    confirm.text = ""
+    if err != "":
+        gate_status.text = err
+        password.grab_focus()
         return
+    gate_status.text = ""
+    _rebuild_gate()
     gate.visible = false
     dashboard.visible = true
     visible = true
     _open_tab("OVERVIEW")
     status.text = "ADMIN SESSION ACTIVE • " + ADMIN_EMAIL
 
+## Rebuild the gate so it shows the sign-in form (not first-time setup) next time.
+func _rebuild_gate() -> void:
+    var was := gate.visible
+    gate.queue_free()
+    _build_gate()
+    gate.visible = was
+
+## Close the dashboard and require the password again.
+func lock_dashboard() -> void:
+    authenticated = false
+    dashboard.visible = false
+    gate.visible = false
+    visible = false
+
+func _change_password(old_pw: LineEdit, new_pw: LineEdit, rep_pw: LineEdit, out: Label) -> void:
+    if not check_admin_password(old_pw.text):
+        out.text = "Current password is wrong."
+    elif new_pw.text.length() < 8:
+        out.text = "New password must be at least 8 characters."
+    elif new_pw.text != rep_pw.text:
+        out.text = "The new passwords do not match."
+    else:
+        set_admin_password(new_pw.text)
+        out.text = "Admin password changed."
+    old_pw.text = ""
+    new_pw.text = ""
+    rep_pw.text = ""
+
 func _open_tab(tab: String) -> void:
-    if gate.visible:
+    if gate.visible or not authenticated:
         return
     for child in content.get_children():
         child.queue_free()
@@ -367,13 +496,31 @@ func _progression() -> void:
     _stat(content, "CLOUD SAVE", "NOT CONNECTED")
 
 func _settings() -> void:
-    _stat(content, "AUTH", "DEVELOPMENT GATE")
+    _stat(content, "AUTH", "EMAIL + PASSWORD (salted hash on this device)")
     _stat(content, "FIREBASE", "READY FOR INTEGRATION")
     _stat(content, "ADMIN EMAIL", ADMIN_EMAIL)
     var note := Label.new()
     note.text = "Production admin authorization must move to Firebase Auth and server-side claims before release."
     note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     content.add_child(note)
+    var pw_title := Label.new()
+    pw_title.text = "CHANGE ADMIN PASSWORD"
+    pw_title.add_theme_font_size_override("font_size", 18)
+    content.add_child(pw_title)
+    var row := HBoxContainer.new()
+    content.add_child(row)
+    var fields: Array[LineEdit] = []
+    for ph in ["Current password", "New password", "Repeat new password"]:
+        var le := LineEdit.new()
+        le.placeholder_text = ph
+        le.secret = true
+        le.custom_minimum_size = Vector2(210, 38)
+        row.add_child(le)
+        fields.append(le)
+    var out := Label.new()
+    _button(row, "CHANGE", _change_password.bind(fields[0], fields[1], fields[2], out))
+    _button(row, "LOCK", lock_dashboard)
+    content.add_child(out)
 
 func _button(parent: Container, text: String, callback: Callable) -> void:
     var button := Button.new()

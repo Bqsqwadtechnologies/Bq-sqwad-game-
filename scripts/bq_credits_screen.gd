@@ -47,7 +47,7 @@ func _build_ui() -> void:
 
 	# Character Cast & Roles
 	_add_header(vbox, "THE BQ SQWAD HEROES", Color(0.35, 0.95, 0.65), 20)
-	_add_roster_entry(vbox, "ZIKING (Isaac Umogane)", "Squad Leader / Tactical Mind & Telekinetic Controller", "Superpower: Absolute Command Field & Kinetic Guard")
+	_add_roster_entry(vbox, "ZKING (Isaac Umogane)", "Squad Leader / Tactical Mind & Telekinetic Controller", "Superpower: Absolute Command Field & Kinetic Guard")
 	_add_roster_entry(vbox, "GOODSHINA (Goodness Umogane)", "Stealth Operative / Reconnaissance & Infiltration", "Superpower: Disappearance, Quantum Blink & Yellow Electricity")
 	_add_roster_entry(vbox, "STAR (Esther Umogane)", "Aerial Combat Specialist / High-Altitude Interceptor", "Superpower: Flight, Radiant Hand Energy & Twin Blades")
 	_add_roster_entry(vbox, "ELLA (Emmanuella Umogane)", "Technology Architect / Gadgeteer & Portal Master", "Superpower: Ring Teleportation & Autonomous Tech Constructs")

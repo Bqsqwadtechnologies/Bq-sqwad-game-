@@ -280,7 +280,7 @@ func _on_trigger_core_overheat_pressed() -> void:
 func _on_hero_selected(hero_id: String) -> void:
 	var desc := ""
 	match hero_id:
-		"ziking": desc = "Ziking active: Control interrupts stomps & overloads Bastion Shield. Control Guard absorbs shockwaves."
+		"ziking": desc = "Zking active: Control interrupts stomps & overloads Bastion Shield. Control Guard absorbs shockwaves."
 		"goodshina": desc = "Goodshina active: Yellow Electric Strike deals EMP instant shield shatter. Blink phases through shockwaves."
 		"star": desc = "Star active: Flight hovers above all ground shockwaves. Energy Burst punishes exposed core."
 		"ella": desc = "Ella active: Ring Teleport avoids plasma zones. Tech Construct disrupts shield."
