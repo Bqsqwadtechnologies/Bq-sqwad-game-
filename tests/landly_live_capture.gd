@@ -23,6 +23,7 @@ var SPOTS := [
 	["villas_day", 9.0, Vector3(-70, 25, 50), Vector3(-101, 0, 80)],
 	["aerial_sunset", 18.6, Vector3(60, 90, -160), Vector3(-10, 0, 0)],
 	["aerial_night", 23.0, Vector3(60, 90, -160), Vector3(-10, 0, 0)],
+	["atrium", 11.0, Vector3(17, -197, 3), Vector3(-20, -192, -2)],
 ]
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()

@@ -38,6 +38,7 @@ const DRINKS := [
 var player: CharacterBody3D
 var state: Node
 var club: BQClubVerde
+var atrium: BQCollegeAtrium
 var cars: Array = []
 var enabled := false
 
@@ -97,6 +98,9 @@ func _setup() -> void:
 	club = BQClubVerde.new()
 	scene.add_child(club)
 	club.build()
+	atrium = BQCollegeAtrium.new()
+	scene.add_child(atrium)
+	atrium.build()
 	var root := Node3D.new()
 	root.name = "CityCars"
 	scene.add_child(root)
@@ -359,6 +363,18 @@ func _refresh_context() -> void:
 	if _flat(p, club.entrance_point()) < 2.8:
 		_set_ctx("ENTER CLUB", "club")
 		return
+	if atrium != null:
+		if atrium.is_inside(p):
+			if _flat(p, atrium.exit_point()) < 2.6:
+				_set_ctx("LEAVE COLLEGE", "atrium_exit")
+				return
+			var student := _nearest_person(p, 2.3, atrium)
+			if student != null:
+				_set_ctx("TALK", student)
+			return
+		if _flat(p, atrium.entrance_point()) < 3.0:
+			_set_ctx("ENTER COLLEGE", "atrium")
+			return
 	var best: BQCityCar
 	var bd := 3.0
 	for c in cars:
@@ -430,6 +446,10 @@ func do_action(label: String) -> void:
 			leave_club()
 		"ENTER CLUB":
 			enter_club()
+		"ENTER COLLEGE":
+			enter_atrium()
+		"LEAVE COLLEGE":
+			leave_atrium()
 		"BUY DRINK":
 			offer_drinks()
 		"SIT":
@@ -746,6 +766,27 @@ func enter_club() -> void:
 	await _fade(false)
 	if is_instance_valid(club.dj):
 		say(club.dj, "DJ", "Welcome to Club Verde, %s! Make some noise!" % hero_name())
+
+func enter_atrium() -> void:
+	await _fade(true)
+	player.global_position = atrium.inside_spawn() + Vector3(0, _player_feet_offset(), 0)
+	player.velocity = Vector3.ZERO
+	player.set("camera_yaw", -PI * 0.5)
+	_set_city_lights(false)
+	var env_node := get_tree().current_scene.get_node_or_null("Environment") as WorldEnvironment
+	if env_node != null and env_node.environment != null:
+		env_node.environment.ambient_light_color = Color(0.85, 0.9, 0.95)
+		env_node.environment.ambient_light_energy = 0.9
+	await _fade(false)
+	if atrium.people.size() > 8 and is_instance_valid(atrium.people[8]):
+		say(atrium.people[8], "RECEPTION", "Welcome to Landly College, %s! Classes are upstairs, the library is on the second floor." % hero_name())
+
+func leave_atrium() -> void:
+	await _fade(true)
+	_set_city_lights(true)
+	player.global_position = atrium.street_exit_point() + Vector3(0, _player_feet_offset(), 0)
+	player.velocity = Vector3.ZERO
+	await _fade(false)
 
 func leave_club() -> void:
 	if not seated.is_empty():

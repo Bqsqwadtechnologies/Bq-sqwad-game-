@@ -39,6 +39,7 @@ func _initialize() -> void:
 		check(dn.is_night(), "Settings Night Mode forces night")
 		level.set_night_mode(false)
 	await _more_checks(level)
+	await _atrium_checks(level)
 	print("RESULT: %d failure(s)" % failures)
 	quit(failures)
 
@@ -77,3 +78,31 @@ func _more_checks(level: Node) -> void:
 	for i in 20:
 		await process_frame
 	check((d.boats[0]["node"] as Node3D).position.distance_to(bp) > 0.001, "boats are moving")
+
+## Photo 2: walk-in Landly College atrium
+func _atrium_checks(level: Node) -> void:
+	var at := level.get_node_or_null("CollegeAtrium") as BQCollegeAtrium
+	check(at != null, "Landly College atrium (photo 2) is built")
+	if at == null:
+		return
+	check(at.people.size() >= 14, "atrium has students walking, sitting and chatting (%d)" % at.people.size())
+	var ci: Node = null
+	for n in level.get_children():
+		if n.has_method("enter_atrium"):
+			ci = n
+	if ci == null:
+		for n in level.find_children("*", "", true, false):
+			if n.has_method("enter_atrium"):
+				ci = n
+				break
+	check(ci != null, "city interaction knows ENTER COLLEGE")
+	if ci == null:
+		return
+	var player := level.get_node("Player") as Node3D
+	await ci.enter_atrium()
+	check(at.is_inside(player.global_position), "ENTER COLLEGE puts the hero inside the atrium")
+	for i in 30:
+		await physics_frame
+	check(at.is_inside(player.global_position) and player.global_position.y > at.INSIDE.y - 1.0, "hero stands on the atrium floor (does not fall through)")
+	await ci.leave_atrium()
+	check(player.global_position.distance_to(at.street_exit_point()) < 3.0, "LEAVE COLLEGE returns the hero to the college doors")
