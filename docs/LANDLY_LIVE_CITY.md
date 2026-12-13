@@ -1,0 +1,46 @@
+# Landly City — Live City from Photos (HANDOVER / CONTINUATION GUIDE)
+
+> Read this first if you are an AI continuing this work. It is updated with every push.
+> Repo: `Bqsqwadtechnologies/Bq-sqwad-game-`, branch `main`. Godot 4.x (GL Compatibility), main scene `scenes/home_page.tscn`, city scene built in `scripts/main.gd`.
+> Spelling is always **Landly City** (never "Landley"/"Landlee").
+
+## 1. Where the owner's source photos are
+All design photos for the city live in **`assets/world/landly_city/reference_photos/`**.
+Older sorted sources also exist in `assets/world/landly_city/{streets,landmarks,buildings,interiors,vehicles,generated_concepts,reference_videos}` — read them too, do not duplicate.
+The owner's pasted prompts are in **`docs/source_prompts/`**:
+- `ella_aura_star_goodshina_bq_park_prompt.txt` — Ella's aura arrival (helicopter/jet, escorts, camera, music), Star, Goodshina, BQ Park. Character work: keep each hero separate, do not mix features.
+- `ai_handover_prompt.txt` — player wishes (Star pink lasers + double swords + flight, Ella green, Goodshina yellow electric + BQ Park, gold/black BQ cars, every player owns a house).
+
+How to use a photo: open it, read every sign/spelling, identify the place type, then build that exact place in code (procedural meshes via the build kit) at a fixed coordinate registered in the places registry, make it LIVE (people walking/stopping/talking, traffic, vehicles), give it its own ambience sound, add it to the map, and add a test + note it below.
+
+### Batch 1 (8 photos, uploaded 12 Dec 2026)
+| # | File | What it shows | Game place |
+|---|------|---------------|-----------|
+| 1 | `grok_1789481912498.jpg` | Golden-hour boulevard, Landly City electric bus, elevated monorail, cyclists, palms, apartments, airport + helicopters | Monorail Boulevard + bus line + airfield |
+| 2 | `grok_1789481907180.jpg` | Landly College glass atrium, lobby seating, staircase, "LANDLY COLLEGE" | Walk-in College Atrium interior |
+| 3 | `grok_1789481903780.jpg` | Sunset aerial: hilltop tower + LANDLY sign, waterfront skyline, ornate arch, college | Hill sign, Grand Arch + Heritage Hall, waterfront |
+| 4 | `grok_1789481899017.jpg` | Palm boulevard, traffic, sidewalks, apartments, cafés | Café Row |
+| 5 | `grok_1789481894997.jpg` | Night lit entrance arch "WELCOME HOME", palms, luxury cars, bus | Landly City Welcome Home Gate |
+| 6 | `grok_1789481886855.jpg` | Landly College among glass towers | Landly College exterior / campus |
+| 7 | `IMG-20261212-WA0028.jpg` | Villas with pools, palms, Landly City sign | Landly Villas (player houses) |
+| 8 | `IMG-20261212-WA0031.jpg` | Neon "LANDLY AUTO" supercar showroom, towers at night | Landly Auto + District One |
+
+Next batches: the owner will upload ~18 more photos, 10 at a time. Put each new photo in `reference_photos/`, add a row to a new batch table, and build it the same way.
+
+## 2. Status log (newest last) — what is PUSHED
+- [PUSHED] Photos 5,7,8 copied into `reference_photos/`; prompts in `docs/source_prompts/`; this guide.
+
+## 3. Remaining (do in this order, push after each)
+1. Build kit + places registry (`scripts/landly_build_kit.gd`, `scripts/landly_places.gd`).
+2. Device-clock day/night: morning/afternoon/night, sky shader, stars/moon, lamps lit at night, hero light (`scripts/landly_day_night.gd`, `shaders/landly_sky.gdshader`).
+3. Photo districts, live (`scripts/landly_photo_districts.gd`): monorail + moving train, Landly City electric buses, cyclists, Welcome Home gate, Grand Arch + Heritage Hall, Café Row, heliport/airfield with helicopter + jet loops (shared clock so all online players see the same motion), Landly Auto + District One, villas.
+4. College atrium walk-in interior (`scripts/landly_college_atrium.gd`, hook in `city_interact.gd`).
+5. Location sounds (`tools/audio/make_landly_ambience.py` → `assets/audio/landly_ambience/*.ogg`, `scripts/landly_soundscape.gd`).
+6. Full map (`scripts/city_map.gd`): every place, distances, tap to zoom/pan/pinch, waypoint, online players.
+7. Wire into `scripts/main.gd` (`_build_live_landly()`), tests `tests/landly_live_city_test.gd`.
+8. Combat fix: extra colliders crowd out auto-aim → raise query result caps in `scripts/ability_system.gd` (48→256 radius, others 128) and `scripts/combat_system.gd` (melee 128).
+
+## 4. Known facts
+- `tests/online_play_test.gd` has 2 failures already on the original game (commit 7296810): "the friend's hero appeared in the city", "the room shows 2 heroes". Not caused by city work.
+- Hill LANDLY sign true position z=300 (outside the ±150 m map) — map marker clamps to north edge.
+- Remote players are `OnlinePlayers/Online_<pid>` (see `scripts/online_session.gd`).
