@@ -45,6 +45,7 @@ var player: CharacterBody3D
 var state: Node
 var club: BQClubVerde
 var atrium: BQCollegeAtrium
+var interiors: BQInteriors
 var cars: Array = []
 var enabled := false
 
@@ -108,6 +109,9 @@ func _setup() -> void:
 	atrium = BQCollegeAtrium.new()
 	scene.add_child(atrium)
 	atrium.build()
+	interiors = BQInteriors.new()
+	scene.add_child(interiors)
+	interiors.build()
 	var root := Node3D.new()
 	root.name = "CityCars"
 	scene.add_child(root)
@@ -351,6 +355,18 @@ func _refresh_context() -> void:
 	if player.get("in_vehicle") == true or _ella_busy():
 		return
 	var p := player.global_position
+	if interiors != null:
+		var ictx := interiors.context_at(p)
+		if not ictx.is_empty():
+			_set_ctx(String(ictx["label"]), String(ictx["id"]))
+			return
+		if interiors.room_at(p) != "":
+			if pose_supported():
+				pass
+			var guest := _nearest_person(p, 2.3, interiors)
+			if guest != null:
+				_set_ctx("TALK", guest)
+			return
 	if club.is_inside(p):
 		if _flat(p, club.exit_point()) < 2.6:
 			_set_ctx("LEAVE CLUB", "exit")
@@ -442,6 +458,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func do_action(label: String) -> void:
+	if interiors != null and (label.begins_with("ENTER ") or label.begins_with("LEAVE ")):
+		var iid := BQInteriors.id_for_label(label)
+		if iid != "":
+			if label.begins_with("ENTER "):
+				enter_interior(iid)
+			else:
+				leave_interior()
+			return
 	match label:
 		"EXIT CAR":
 			exit_car()
@@ -730,6 +754,28 @@ const LINES := {
 	"paramedic": ["If you get hurt, come see us. Stay safe out there!"],
 	"pilot": ["The helicopter is fuelled and ready when the team needs it."],
 	"bouncer": ["Welcome to Club Verde. Enjoy the music, keep it friendly."],
+	"dj": ["This beat is for you! Make some noise!", "Neon Strip never sleeps!"],
+	"bartender": ["What can I get you? The Neon Splash is our best.", "Water is free for heroes."],
+	"dealer": ["Place your bets, please.", "The table is hot tonight!", "Chips at the cashier, good luck!"],
+	"casino": ["I just hit the jackpot... almost!", "Red or black? I always go red.", "This place is amazing at night."],
+	"receptionist": ["Your key card, please enjoy your stay.", "Breakfast is served from seven on the first floor."],
+	"hotel": ["We just checked in, the view is amazing!", "Have you seen the pool on the roof?"],
+	"bellboy": ["Let me take your bags!", "The elevators are on the left."],
+	"operator": ["All squads green, commander.", "Drones spotted near the boulevard, tracking now.", "HQ systems running at full power."],
+	"cashier": ["Next please!", "Do you want a bag with that?", "We have a promo on drinks today."],
+	"shopper": ["Have you seen the price of rice?", "The bakery aisle smells so good.", "I always forget something!"],
+	"diner": ["The grilled fish here is the best in Landly!", "Try the jollof, trust me.", "This view of the harbour is perfect."],
+	"chef": ["Fresh from the harbour this morning!", "Two minutes, your order is almost ready!"],
+	"waiter": ["Right away!", "Can I bring you the menu?"],
+	"host": ["Table for one? Follow me.", "Enjoy your meal!"],
+	"visitor": ["I'm here to report a lost phone.", "Is the line always this long?"],
+	"nurse": ["Please take a seat, the doctor will see you soon.", "Stay hydrated, hero!"],
+	"patient": ["I've been waiting an hour...", "Just a sprained ankle, nothing bad."],
+	"agent": ["Passport and ticket, please.", "Your gate is B12, boarding in forty minutes."],
+	"traveller": ["My flight is delayed again!", "I'm off to Dubai for the weekend.", "Where is gate B12?"],
+	"security": ["Keep your bags with you at all times.", "All clear, move along please."],
+	"vendor": ["Hot suya! Get it while it's hot!", "Two for one on drinks before kick-off!"],
+	"fan": ["LANDLY FC! LANDLY FC!", "What a goal that was!", "Best seats in the house today!"],
 	"club": ["This song is amazing!", "The DJ is on fire tonight!", "Have you tried the Verde Fizz at the bar?", "Come dance with us!"],
 }
 
@@ -738,6 +784,9 @@ func talk_to(npc: Node3D) -> void:
 		npc.hold("talk", player, "talk")
 	talking_to = npc
 	var kind := _kind_of(npc)
+	var sk := String(npc.get_meta("speaker_kind", ""))
+	if interiors != null and interiors.room_at(npc.global_position) != "" and LINES.has(sk):
+		kind = sk
 	if club != null and club.is_inside(npc.global_position):
 		kind = "club"
 		if npc == club.bartender:
@@ -828,6 +877,50 @@ func _ask_question(npc: Node3D) -> void:
 			_approach_q = {}
 			_reply(who, said, clip)])
 	say(npc, "CITIZEN", String(_approach_q["q"]), opts)
+
+# ------------------------------------------------------------------- big interiors (Step 5)
+const INTERIOR_HELLO := {
+	"neon_club": ["dj", "DJ", "Neon Strip in the house! %s, hit the dance floor!"],
+	"casino": ["dealer", "DEALER", "Welcome to the Landly Casino, %s. Feeling lucky tonight?"],
+	"hotel": ["receptionist", "RECEPTION", "Welcome to the Grand Hotel, %s. Your suite is ready."],
+	"bq_hq": ["operator", "BQ OPS", "Commander %s on deck! All squads reporting in."],
+	"daily_mart": ["cashier", "CASHIER", "Welcome to Daily Mart, %s! Fresh bread just came out."],
+	"restaurant": ["host", "HOST", "Good evening, %s. A table by the sea window?"],
+	"police": ["police", "OFFICER", "Precinct 12. Good to see you, %s. The city is calm for now."],
+	"hospital": ["nurse", "NURSE", "General Hospital. Are you hurt, %s? We can patch you up fast."],
+	"airport": ["agent", "CHECK-IN", "Welcome to Landly International, %s. Where are we flying today?"],
+	"stadium": ["vendor", "VENDOR", "Match day! Grab some suya before kick-off, %s!"],
+}
+
+func enter_interior(id: String) -> void:
+	var _bq_sfx := get_node_or_null("/root/BQSfx")
+	if _bq_sfx != null:
+		_bq_sfx.play("door_open", null, -4.0)
+	await _fade(true)
+	var spawn := interiors.open_room(id)
+	player.global_position = spawn + Vector3(0, _player_feet_offset(), 0)
+	player.velocity = Vector3.ZERO
+	player.set("camera_yaw", 0.0)
+	_set_city_lights(false)
+	await _fade(false)
+	var hello: Array = INTERIOR_HELLO.get(id, [])
+	if hello.size() == 3:
+		for n in interiors.people:
+			if is_instance_valid(n) and String(n.get_meta("speaker_kind", "")) == hello[0]:
+				say(n, hello[1], String(hello[2]) % hero_name())
+				break
+
+func leave_interior() -> void:
+	if not seated.is_empty():
+		stand_up()
+	var id := interiors.current_id
+	await _fade(true)
+	interiors.close_room()
+	_set_city_lights(true)
+	if id != "":
+		player.global_position = interiors.street_exit_point(id) + Vector3(0, _player_feet_offset(), 0)
+	player.velocity = Vector3.ZERO
+	await _fade(false)
 
 # ------------------------------------------------------------------- club
 func enter_club() -> void:

@@ -174,7 +174,10 @@ func _refresh_hero_labels() -> void:
 		var ctx := String(interact.action_label())
 		const SHORT := {"STOP & GET OUT": "STOP", "HIRE TAXI": "TAXI", "ENTER CLUB": "ENTER", "LEAVE CLUB": "LEAVE",
 			"BUY DRINK": "DRINK", "RENT CAR": "RENT", "ENTER CAR": "DRIVE", "EXIT CAR": "EXIT", "RETURN CAR": "RETURN", "STAND UP": "STAND"}
-		_set_label("action", String(SHORT.get(ctx, ctx)) if not ctx.is_empty() else "ACTION")
+		var short_ctx := String(SHORT.get(ctx, ctx))
+		if not SHORT.has(ctx) and (ctx.begins_with("ENTER ") or ctx.begins_with("LEAVE ")):
+			short_ctx = ctx.substr(0, 5)
+		_set_label("action", short_ctx if not ctx.is_empty() else "ACTION")
 	var face: Button = buttons_dict.get("face")
 	var player := scene.get_node_or_null("Player")
 	if face != null and player != null and player.has_method("is_face_zoom_allowed"):
