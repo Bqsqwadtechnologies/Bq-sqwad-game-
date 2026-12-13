@@ -164,18 +164,18 @@ const STARTER_EQUIPPED := {"sword": "sword_ash_steel", "power": "", "cloth": "cl
 
 static func list_for_tab(tab: String) -> Array:
 	match tab:
-		"SWORDS": return SWORDS
-		"POWERS": return POWERS
-		"GUNS": return GUNS
-		"CLOTHES": return CLOTHES
-		"GLASSES": return GLASSES
+		"SWORDS": return BQPriceList.for_sale(SWORDS)
+		"POWERS": return BQPriceList.for_sale(POWERS)
+		"GUNS": return BQPriceList.for_sale(GUNS)
+		"CLOTHES": return BQPriceList.for_sale(CLOTHES)
+		"GLASSES": return BQPriceList.for_sale(GLASSES)
 	return []
 
 static func find(id: String) -> Dictionary:
 	for list in [SWORDS, POWERS, GUNS, CLOTHES, GLASSES]:
 		for item in list:
 			if String(item["id"]) == id:
-				return item
+				return BQPriceList.apply(item)
 	return {}
 
 ## Which equip slot an item uses ("" when it is not equippable on its own).
@@ -214,7 +214,7 @@ static func grade_rank(grade: String) -> int:
 	return GRADES.find(grade)
 
 static func price_text(item: Dictionary) -> String:
-	var c := int(item.get("cost", -1))
+	var c := int(BQPriceList.apply(item).get("cost", -1))
 	if c == 0:
 		return "FREE"
 	if c < 0:

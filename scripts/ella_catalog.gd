@@ -95,7 +95,7 @@ const ITEMS := [
 static func get_item(id: String) -> Dictionary:
 	for it in ITEMS:
 		if String(it["id"]) == id:
-			return it
+			return BQPriceList.apply(it)
 	return {}
 
 static func items_in(cat: String) -> Array:
@@ -103,7 +103,7 @@ static func items_in(cat: String) -> Array:
 	for it in ITEMS:
 		if String(it["cat"]) == cat:
 			out.append(it)
-	return out
+	return BQPriceList.for_sale(out)
 
 static func weapon_items() -> Array:
 	return items_in("weapons")

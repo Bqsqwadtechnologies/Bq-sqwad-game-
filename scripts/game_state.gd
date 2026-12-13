@@ -185,7 +185,7 @@ func spend_credits(amount: int) -> bool:
 
 func get_bodyguard_tier(tier_id: String) -> Dictionary:
     for t in BODYGUARD_TIERS:
-        if String(t["id"]) == tier_id: return t
+        if String(t["id"]) == tier_id: return BQPriceList.apply(t)
     return {}
 
 ## Returns {"ok": bool, "reason": String}. Reasons: "unknown_tier", "not_enough_credits".

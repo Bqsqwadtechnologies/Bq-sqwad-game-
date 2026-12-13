@@ -74,6 +74,27 @@ static func apply(item: Dictionary) -> Dictionary:
 	if id == "" or not has_entry(id):
 		return item
 	var out := item.duplicate()
-	out["cost"] = credits(id, int(item.get("cost", -1)))
-	out["enabled"] = is_enabled(id)
+	var e := entry(id)
+	var fallback := int(item.get("cost", item.get("price", -1))) if not (item.get("price") is String) else int(item.get("cost", 0))
+	var c := int(e.get("price_credits", fallback))
+	if item.has("cost") or not item.has("price"):
+		out["cost"] = c
+	if item.get("price") is int or item.get("price") is float:
+		out["price"] = c
+	elif item.get("price") is String and float(e.get("price_usd", 0.0)) > 0.0:
+		out["price"] = "$%.2f" % float(e["price_usd"])
+	if e.has("ammo_credits") and item.has("ammo_cost"):
+		out["ammo_cost"] = int(e["ammo_credits"])
+	if e.has("price_usd"):
+		out["price_usd"] = float(e["price_usd"])
+	out["enabled"] = bool(e.get("enabled", true))
+	return out
+
+## Catalogue list with prices from the list, leaving out items switched off for sale.
+static func for_sale(list: Array) -> Array:
+	var out: Array = []
+	for item in list:
+		var a := apply(item)
+		if bool(a.get("enabled", true)):
+			out.append(a)
 	return out

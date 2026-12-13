@@ -172,7 +172,7 @@ func show_tab(tab: String) -> void:
 	for t in tab_buttons:
 		(tab_buttons[t] as Button).button_pressed = t == tab
 	var list := BQStarCatalog.list_for_tab(tab)
-	if selected_id == "" or BQStarCatalog.find(selected_id).is_empty() or not list.has(BQStarCatalog.find(selected_id)):
+	if selected_id == "" or BQStarCatalog.find(selected_id).is_empty() or not list.any(func(x): return String(x["id"]) == selected_id):
 		selected_id = String(list[0]["id"]) if not list.is_empty() else ""
 	refresh()
 
@@ -181,7 +181,7 @@ func select_item(item_id: String) -> void:
 	if item.is_empty():
 		return
 	for t in BQStarCatalog.TABS:
-		if BQStarCatalog.list_for_tab(t).has(item) and t != current_tab:
+		if BQStarCatalog.list_for_tab(t).any(func(x): return String(x["id"]) == item_id) and t != current_tab:
 			current_tab = t
 	selected_id = item_id
 	show_tab(current_tab)

@@ -321,8 +321,8 @@ func items_for_tab(tab: String) -> Array:
         "COINS":
             for c in BQEPCatalog.COIN_PACKS:
                 out.append({"id": c["id"], "type": "coins", "name": "%d COINS" % c["coins"], "cost": 0, "coins": c["coins"], "price": c["price"],
-                    "blurb": "Coin pack (%s when payments open). TEST MODE: added free while the game is being tested." % c["price"]})
-    return out
+                    "blurb": "Coin pack (%s when payments open). TEST MODE: added free while the game is being tested." % BQPriceList.apply(c).get("price", c["price"])})
+    return BQPriceList.for_sale(out)
 
 func _minutes_text(m: int) -> String:
     if m >= 1440: return "%d hours" % (m / 60)

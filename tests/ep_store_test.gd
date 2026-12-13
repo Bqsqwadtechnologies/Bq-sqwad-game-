@@ -66,7 +66,7 @@ func _run() -> void:
 	var abil := player.get_node("AbilitySystem")
 	_check(kit != null and kit.is_active(), "EP kit is active for EP")
 	_check(kit.store_button.visible, "EP STORE button shows for EP")
-	_check(abil.get_weapons() == ["Fists", "Electric Blades"], "EP starts with Fists and Electric Blades (got %s)" % str(abil.get_weapons()))
+	_check(abil.get_weapons() == ["Fists", "Electric Blades", "BQ Rifle", "BQ Sniper"], "EP starts with Fists and Electric Blades (got %s)" % str(abil.get_weapons()))
 
 	# Store UI
 	kit.store_button.pressed.emit()

@@ -93,9 +93,9 @@ const STARTER_EQUIPPED := {"sword": "", "aura": "star_aura_pink_glow", "laser": 
 
 static func list_for_tab(tab: String) -> Array:
 	match tab:
-		"SWORDS": return SWORDS
-		"AURAS": return AURAS
-		"LASERS": return LASERS
+		"SWORDS": return BQPriceList.for_sale(SWORDS)
+		"AURAS": return BQPriceList.for_sale(AURAS)
+		"LASERS": return BQPriceList.for_sale(LASERS)
 	return []
 
 static func find(id: String) -> Dictionary:

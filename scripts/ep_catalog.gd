@@ -95,7 +95,7 @@ const COIN_PACKS := [
 static func find(list: Array, id: String) -> Dictionary:
     for item in list:
         if String(item.get("id", "")) == id:
-            return item
+            return BQPriceList.apply(item)
     return {}
 
 static func gun(id: String) -> Dictionary:
