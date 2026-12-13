@@ -38,10 +38,27 @@ func _initialize() -> void:
 		dn.refresh()
 		check(dn.is_night(), "Settings Night Mode forces night")
 		level.set_night_mode(false)
-	_more_checks(level)
+	await _more_checks(level)
 	print("RESULT: %d failure(s)" % failures)
 	quit(failures)
 
 ## Districts / sound / map checks are appended here as each part is pushed.
-func _more_checks(_level: Node) -> void:
-	pass
+func _more_checks(level: Node) -> void:
+	var d: BQPhotoDistricts = level.get_node_or_null("LandlyCity/LandlyPhotoDistricts")
+	check(d != null, "photo districts are built")
+	if d == null:
+		return
+	# photo 1: monorail boulevard
+	check("boulevard" in d.built_places, "Monorail Boulevard (photo 1) is built")
+	check(d.train != null, "monorail train exists")
+	var x0 := BQPhotoDistricts.train_x_at(100.0)
+	var x1 := BQPhotoDistricts.train_x_at(130.0)
+	check(absf(x1 - x0) > 1.0 or absf(BQPhotoDistricts.train_x_at(160.0) - x0) > 1.0, "monorail train moves along its timetable")
+	check(BQPhotoDistricts.train_x_at(12345.0) == BQPhotoDistricts.train_x_at(12345.0 + BQPhotoDistricts.train_cycle()), "train position is the same for every player (shared clock)")
+	check(d.buses.size() == 3, "3 Landly City electric buses drive the boulevard")
+	check(d.riders.size() == 6, "6 cyclists ride the boulevard")
+	var p0: Vector3 = (d.riders[0]["node"] as Node3D).position
+	await process_frame
+	for i in 30:
+		await process_frame
+	check((d.riders[0]["node"] as Node3D).position.distance_to(p0) > 0.01, "cyclists are moving")

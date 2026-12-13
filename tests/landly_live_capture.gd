@@ -1,0 +1,69 @@
+extends SceneTree
+## Screenshots of the live Landly City photo places at set hours (morning/afternoon/night).
+## xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --script res://tests/landly_live_capture.gd -- /tmp/live_shots [spot,...]
+var out_dir := "/tmp/live_shots"
+var level: Node
+var cam: Camera3D
+var frame := 0
+var idx := 0
+var wait := 0
+var only: PackedStringArray = []
+# [name, hour, camera position, look target]
+var SPOTS := [
+	["boulevard_day", 10.0, Vector3(-62, 3.0, 14), Vector3(-20, 7, -2)],
+	["station_day", 15.0, Vector3(-58, 14, 18), Vector3(-40, 9, 0)],
+	["boulevard_night", 22.0, Vector3(-62, 3.0, 14), Vector3(-20, 7, -2)],
+	["cafe_day", 11.0, Vector3(30, 2.2, 4), Vector3(44, 2, 13)],
+	["gate_night", 22.0, Vector3(0, 3, -125), Vector3(0, 9, -94)],
+	["gate_day", 17.5, Vector3(10, 3, -118), Vector3(0, 9, -94)],
+	["arch_day", 18.0, Vector3(-95, 6, -90), Vector3(-115, 8, -118)],
+	["college_day", 10.0, Vector3(-60, 6, -30), Vector3(-90, 6, -40)],
+	["airfield_day", 14.0, Vector3(70, 22, 70), Vector3(110, 5, 115)],
+	["auto_night", 22.0, Vector3(110, 4, -110), Vector3(110, 4, -134)],
+	["villas_day", 9.0, Vector3(-70, 25, 50), Vector3(-101, 0, 80)],
+	["aerial_sunset", 18.6, Vector3(60, 90, -160), Vector3(-10, 0, 0)],
+	["aerial_night", 23.0, Vector3(60, 90, -160), Vector3(-10, 0, 0)],
+]
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		out_dir = args[0]
+	if args.size() > 1:
+		only = args[1].split(",")
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	level = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	root.add_child(level)
+	current_scene = level
+func _process(_d: float) -> bool:
+	frame += 1
+	if frame < 60:
+		return false
+	if cam == null:
+		cam = Camera3D.new()
+		cam.far = 900.0
+		cam.fov = 68.0
+		level.add_child(cam)
+	while idx < SPOTS.size() and not only.is_empty() and not (String(SPOTS[idx][0]) in only):
+		idx += 1
+	if idx >= SPOTS.size():
+		print("LIVE CAPTURE DONE")
+		quit(0)
+		return true
+	var s: Array = SPOTS[idx]
+	if wait == 0:
+		var dn = level.get_node_or_null("DayNight")
+		if dn != null:
+			dn.set_forced_hour(float(s[1]))
+		cam.global_position = s[2]
+		cam.look_at(s[3], Vector3.UP)
+		cam.make_current()
+		var pl := level.get_node_or_null("Player") as Node3D
+		if pl != null:
+			pl.global_position = Vector3(s[3].x, 0.5, s[3].z) if s[3].y < 50 else pl.global_position
+	wait += 1
+	if wait >= 30:
+		var img := root.get_viewport().get_texture().get_image()
+		img.save_jpg("%s/%02d_%s.jpg" % [out_dir, idx, s[0]], 0.85)
+		wait = 0
+		idx += 1
+	return false

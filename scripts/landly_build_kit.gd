@@ -100,8 +100,16 @@ static func sphere(parent: Node3D, pos: Vector3, radius: float, material: Materi
 	parent.add_child(mi)
 	return mi
 
-## Readable 3D lettering (both faces when double_sided). Never named sign(): GDScript has a built-in sign().
-static func text_sign(parent: Node3D, pos: Vector3, text: String, color: Color, size := 1.0, yaw_deg := 0.0, glow := 2.0, double_sided := true) -> Label3D:
+## Readable 3D lettering. both_faces adds a second, back-to-back label so the text reads correctly
+## (not mirrored) from behind too. Never named sign(): GDScript has a built-in sign().
+static func text_sign(parent: Node3D, pos: Vector3, text: String, color: Color, size := 1.0, yaw_deg := 0.0, glow := 2.0, both_faces := true) -> Label3D:
+	var l := _label(parent, pos, text, color, size, yaw_deg, glow)
+	if both_faces:
+		var back := _label(parent, pos, text, color, size, yaw_deg + 180.0, glow)
+		back.position += Basis(Vector3.UP, deg_to_rad(yaw_deg)) * Vector3(0, 0, -0.02)
+	return l
+
+static func _label(parent: Node3D, pos: Vector3, text: String, color: Color, size: float, yaw_deg: float, glow: float) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
 	l.font_size = 128
@@ -111,7 +119,7 @@ static func text_sign(parent: Node3D, pos: Vector3, text: String, color: Color, 
 	l.outline_modulate = Color(0, 0, 0, 0.55)
 	l.position = pos
 	l.rotation_degrees.y = yaw_deg
-	l.double_sided = double_sided
+	l.double_sided = false
 	l.shaded = false
 	l.no_depth_test = false
 	l.render_priority = 1

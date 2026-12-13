@@ -30,6 +30,10 @@ func _build_live_landly() -> void:
 	day_night.name = "DayNight"
 	add_child(day_night)
 	day_night.setup(sun, fill_light, world_environment.environment if world_environment != null else null, player)
+	var districts := BQPhotoDistricts.new()
+	districts.name = "LandlyPhotoDistricts"
+	get_node("LandlyCity").add_child(districts)
+	districts.build(player, get_node_or_null("LandlyCity/CityLifeManager"))
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")
