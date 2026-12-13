@@ -29,6 +29,8 @@ func build(p_player: Node3D, p_city_life: Node) -> void:
 	player = p_player
 	city_life = p_city_life
 	build_monorail_boulevard()
+	build_cafe_row()
+	build_welcome_gate()
 
 static func shared_time() -> float:
 	return fmod(Time.get_unix_time_from_system(), 86400.0)
@@ -245,6 +247,106 @@ func _build_landly_buses() -> void:
 		city_life.vehicle_pool.append({"node": body, "route": route_idx, "s": float(route["total"]) * (0.15 + 0.5 * i) , "speed": 0.0,
 			"wheels": wheels, "wheel_r": 0.5, "cruise": 7.5, "length": 11.5})
 		buses.append(body)
+
+# =====================================================================================
+# PHOTO 4  grok_1789481899017.jpg — palm-lined boulevard with traffic, sidewalks,
+# apartment blocks and pavement cafés.  Café Row: north sidewalk, x 22…56.
+# =====================================================================================
+func build_cafe_row() -> void:
+	var root := Node3D.new()
+	root.name = "CafeRow"
+	add_child(root)
+	var cafes := [
+		[27.0, "CAFÉ LANDLY", Color(0.85, 0.25, 0.2), Color(1, 1, 1)],
+		[34.5, "PALM BREW", Color(0.15, 0.5, 0.35), Color(0.95, 0.9, 0.75)],
+		[45.5, "SUNSET BAKERY", Color(0.95, 0.6, 0.15), Color(1, 1, 1)],
+		[52.5, "BLUE TIDE JUICE", Color(0.15, 0.45, 0.85), Color(1, 1, 1)],
+	]
+	var wood := K.mat(Color(0.45, 0.3, 0.18), 0.8)
+	var metal := K.mat(Color(0.2, 0.2, 0.22), 0.4, 0.7)
+	var seed := 1000
+	for c in cafes:
+		var cx: float = c[0]
+		var col: Color = c[2]
+		# striped awning over the shop front (shops line the building face at z = 14.5)
+		for k in 6:
+			var stripe := K.mat(col if k % 2 == 0 else c[3], 0.9)
+			var a := K.box(root, Vector3(cx - 2.5 + k * 1.0, 3.1, 13.7), Vector3(1.0, 0.08, 1.8), stripe)
+			a.rotation_degrees.x = 14.0
+		K.box(root, Vector3(cx, 2.95, 12.85), Vector3(6.0, 0.3, 0.06), K.mat(col, 0.8))
+		K.text_sign(root, Vector3(cx, 3.75, 14.3), c[1], c[3].lerp(col, 0.2), 0.75, 180.0, 2.0, false)
+		# warm window glow (brighter at night)
+		K.box(root, Vector3(cx, 1.5, 14.42), Vector3(5.2, 2.2, 0.05), K.mat(Color(0.25, 0.2, 0.15), 0.2, 0.0, Color(1.0, 0.78, 0.5), 0.9, true))
+		# menu board
+		K.box(root, Vector3(cx + 2.6, 0.6, 12.2), Vector3(0.6, 1.0, 0.06), K.mat(Color(0.1, 0.1, 0.1), 0.9)).rotation_degrees.x = -12.0
+		# two tables with chairs + umbrella, people sitting and chatting
+		for t in 2:
+			var tx := cx - 1.6 + t * 3.2
+			if absf(tx - 39.0) < 2.0:
+				continue
+			var tz := 12.25
+			K.cyl(root, Vector3(tx, 0.08, tz), 0.05, 0.72, metal, false, -1.0, 6)
+			K.cyl(root, Vector3(tx, 0.8, tz), 0.42, 0.04, K.mat(Color(0.95, 0.95, 0.93), 0.5), true, -1.0, 12)
+			K.cyl(root, Vector3(tx, 0.84, tz), 0.03, 1.6, metal, false, -1.0, 4)
+			K.cyl(root, Vector3(tx, 2.35, tz), 0.0, 0.4, K.mat(col, 0.9), false, 1.15, 10)
+			for side in [-1.0, 1.0]:
+				K.box(root, Vector3(tx + side * 0.7, 0.45, tz), Vector3(0.42, 0.06, 0.42), wood)
+				K.box(root, Vector3(tx + side * 0.9, 0.75, tz), Vector3(0.05, 0.6, 0.42), wood)
+			var models := ["citizen_02", "citizen_05", "business_01", "citizen_07", "citizen_03", "citizen_08"]
+			K.person(root, [Vector3(tx - 0.7, 0.08, tz)], "sit", models[seed % models.size()], seed, Vector3(tx, 0, tz)); seed += 1
+			K.person(root, [Vector3(tx + 0.7, 0.08, tz)], "talk" if t == 0 else "sit", models[seed % models.size()], seed, Vector3(tx, 0, tz)); seed += 1
+	# waiter walking between the tables, friends chatting under the palms, a jogger
+	K.person(root, [Vector3(24, 0.08, 11.6), Vector3(55, 0.08, 11.6)], "walk", "citizen_06", seed, Vector3.INF); seed += 1
+	K.person(root, [Vector3(41.0, 0.08, 11.9)], "talk", "citizen_04", seed, Vector3(42.2, 0, 11.4)); seed += 1
+	K.person(root, [Vector3(42.2, 0.08, 11.4)], "clap", "citizen_01", seed, Vector3(41.0, 0, 11.9)); seed += 1
+	K.person(root, [Vector3(20, 0.08, 9.6), Vector3(58, 0.08, 9.6)], "walk", "citizen_08", seed, Vector3.INF); seed += 1
+	_mark("cafe_row")
+
+# =====================================================================================
+# PHOTO 5  grok_1789481894997.jpg — night: illuminated LANDLY CITY entrance arch,
+# "WELCOME HOME", palms, luxury cars and a bus.  The arch itself is in the Blender city
+# model at z = -94 (tools/city_builder/build_city.py landly_gate); here it gets its lights,
+# WELCOME HOME lettering, palms, luxury cars and people.
+# =====================================================================================
+func build_welcome_gate() -> void:
+	var root := Node3D.new()
+	root.name = "WelcomeHomeGate"
+	root.position = Vector3(0, 0, -94)
+	add_child(root)
+	var gold := Color(1.0, 0.82, 0.35)
+	# the arch panel (city model texture) already reads LANDLY CITY / WELCOME HOME; the photo also has
+	# big LANDLY CITY letters standing on top of the arch, readable from both directions
+	K.text_sign(root, Vector3(0, 15.6, -1.5), "LANDLY CITY", Color(1, 1, 1), 2.4, 180.0, 2.5, false)
+	K.text_sign(root, Vector3(0, 15.6, 1.5), "LANDLY CITY", Color(1, 1, 1), 2.4, 0.0, 2.5, false)
+	# warm uplight strips along the beam underside and the pillars
+	K.box(root, Vector3(0, 10.75, 0), Vector3(36.5, 0.12, 2.2), K.neon(gold, 2.2))
+	for sx in [-16.5, 16.5]:
+		for face in [-2.35, 2.35]:
+			K.box(root, Vector3(sx, 7.0, face), Vector3(0.18, 12.5, 0.06), K.neon(gold, 1.6))
+		K.lamp(root, Vector3(sx + (3.2 if sx > 0 else -3.2), 0.08, -3.0), 7.0, Color(1.0, 0.84, 0.55))
+	# palms lining the avenue on both sides of the gate (photo)
+	for dz in [-24.0, -14.0, 14.0, 24.0]:
+		for sx in [-11.6, 11.6]:
+			K.palm(root, Vector3(sx, 0.08, dz), 8.5)
+	# luxury cars parked beside the gate
+	var lux := [["emerald_coupe", Vector3(-26, 0.08, 2), 0.0], ["executive_sedan", Vector3(26, 0.08, 2), 180.0], ["emerald_coupe", Vector3(26, 0.08, -4), 180.0]]
+	for l in lux:
+		var packed := K._scene("res://assets/world/landly_city/models/ella_fleet/%s.glb" % l[0])
+		if packed != null:
+			var car := packed.instantiate() as Node3D
+			car.position = l[1]
+			car.rotation_degrees.y = l[2]
+			root.add_child(car)
+	# visitors taking photos and greeting at the gate, guards at the pillars
+	var s := 1100
+	K.person(root, [Vector3(-11.0, 0.08, -6.0)], "point", "citizen_03", s, Vector3(0, 10, 0)); s += 1
+	K.person(root, [Vector3(-11.8, 0.08, -5.0)], "clap", "citizen_05", s, Vector3(0, 10, 0)); s += 1
+	K.person(root, [Vector3(11.4, 0.08, -6.5)], "wave", "citizen_02", s, Vector3(0, 1, -20)); s += 1
+	K.person(root, [Vector3(-13.8, 0.08, 2.6)], "guard", "police_01", s, Vector3(0, 0, 2.6)); s += 1
+	K.person(root, [Vector3(13.8, 0.08, 2.6)], "guard", "police_02", s, Vector3(0, 0, 2.6)); s += 1
+	K.person(root, [Vector3(10.6, 0.08, -24), Vector3(10.6, 0.08, 20)], "walk", "citizen_07", s, Vector3.INF); s += 1
+	K.person(root, [Vector3(-10.6, 0.08, 20), Vector3(-10.6, 0.08, -24)], "walk", "business_01", s, Vector3.INF); s += 1
+	_mark("gate")
 
 # =====================================================================================
 func _process(delta: float) -> void:

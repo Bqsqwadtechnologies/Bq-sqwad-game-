@@ -62,3 +62,11 @@ func _more_checks(level: Node) -> void:
 	for i in 30:
 		await process_frame
 	check((d.riders[0]["node"] as Node3D).position.distance_to(p0) > 0.01, "cyclists are moving")
+	# photo 4 + 5
+	check("cafe_row" in d.built_places and d.get_node_or_null("CafeRow") != null, "Café Row (photo 4) is built")
+	check(d.get_node("CafeRow").find_children("LivePerson_*", "", true, false).size() >= 10, "Café Row has people sitting, chatting and walking")
+	check("gate" in d.built_places, "Welcome Home Gate (photo 5) is built")
+	var texts: Array = []
+	for l in d.get_node("WelcomeHomeGate").find_children("*", "Label3D", true, false):
+		texts.append((l as Label3D).text)
+	check("LANDLY CITY" in texts, "LANDLY CITY letters stand on the Welcome Home arch (correct spelling)")
