@@ -119,3 +119,16 @@ What is left:
 - `tests/online_play_test.gd` has 2 failures already on the original game (commit 7296810): "the friend's hero appeared in the city", "the room shows 2 heroes". Not caused by city work.
 - Hill LANDLY sign true position z=300 (outside the ±150 m map) — map marker clamps to north edge.
 - Remote players are `OnlinePlayers/Online_<pid>` (see `scripts/online_session.gd`).
+
+## Batch 2 status (Dec 13 2026)
+
+- `7c5fbfd`: the 10 batch-2 photos are built in `tools/city_builder/expansion_districts.py` (11 district builders) and exported by
+  `build_expansion.py` as **two** files: `landly_expansion.glb` (west half + parked cars) and `landly_expansion_east.glb`
+  (east half). They are split to stay under the push size limit. `scripts/main.gd` loads both.
+  Rebuild: `blender --background --factory-startup --python tools/city_builder/build_expansion.py -- assets/world/landly_city/models/landly_expansion.glb`
+- Colours in `_materials()` are written as on-screen sRGB and converted with `_lin()`. Use `mkc()` for new solid colours, or they look washed out.
+- `550d975`: 11 new places in `scripts/landly_places.gd`, which the map, routes and missions pick up.
+- `731ac6e`: `scripts/city_life.gd` `_build_expansion_routes()` (traffic on all EROADS) and `_init_expansion_people()`.
+  New routes are appended **after** the core ones because `landly_photo_districts.gd` uses route indices 2 and 3 for its buses.
+- Still to do: district ambient sounds, car entry/driving mode, pictogram control buttons, visible "Zking" spelling,
+  password-protected admin dashboard.
