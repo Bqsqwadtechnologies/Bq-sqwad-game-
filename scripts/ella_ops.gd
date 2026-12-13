@@ -23,7 +23,7 @@ const DESTINATIONS := {
 	"mission": Vector3(38, 0, 38), "training": Vector3(-38, 0, 38), "college": Vector3(-58, 0, -42),
 	"defence": Vector3(55, 0, -48), "defense": Vector3(55, 0, -48), "villas": Vector3(-55, 0, 45), "villa": Vector3(-55, 0, 45),
 }
-const TEAMMATES := {"ep": "EP", "ziking": "ZKING", "star": "STAR", "goodshina": "GOODSHINA"}
+const TEAMMATES := {"ep": "EP", "ziking": "ZIKING", "star": "STAR", "goodshina": "GOODSHINA"}
 const ISLAND := Vector3(3000, 0, 0)
 const AIRSTRIP := Vector3(-3000, 0, 0)
 const CAR_NAMES := {"convoy_suv": "SUV", "armored_suv": "INTERCEPTOR", "executive_sedan": "SEDAN", "escort_van": "VAN",
@@ -189,7 +189,7 @@ func _build_ui() -> void:
 		["CALL CONVOY", "call convoy"], ["CALL HELICOPTER", "call helicopter"], ["CALL GUARDS", "call bodyguards"],
 		["TAKE ME TO HQ", "take me to the hq"], ["EVACUATE", "evacuate"], ["STAND DOWN", "stand down"],
 		["CALL EP", "call ep"], ["LET EP IN", "let ep enter"], ["BLOCK EP", "stop ep from entering"],
-		["CALL ZKING", "call ziking"], ["LET ZKING IN", "let ziking enter"], ["BLOCK ZKING", "don't let ziking into my car"],
+		["CALL ZIKING", "call ziking"], ["LET ZIKING IN", "let ziking enter"], ["BLOCK ZIKING", "don't let ziking into my car"],
 		["JET TRIP", "fly the jet to my island"], ["YACHT", "take me to my yacht"], ["RETURN TO CITY", "return to the city"],
 	]
 	for o in orders:
@@ -304,7 +304,7 @@ func execute_command(text: String) -> String:
 	elif _has(t, ["attack", "fight"]) and _has(t, ["rival", "other ella", "their guard", "bodyguard"]):
 		reply = "Rival guards can only be fought in online matches, which don't have player-vs-player combat yet."
 	else:
-		reply = "Orders I understand: call convoy, call helicopter, take me to HQ, let EP enter, block Zking, evacuate, jet trip, yacht."
+		reply = "Orders I understand: call convoy, call helicopter, take me to HQ, let EP enter, block Ziking, evacuate, jet trip, yacht."
 	say("ELLA", "\"%s\"" % text)
 	if not reply.is_empty():
 		say("TEAM", reply)

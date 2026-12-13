@@ -6,7 +6,7 @@ signal notification_requested(title: String, message: String)
 signal bodyguards_changed(count: int, seconds_left: float)
 ## EP STORE: fired whenever EP's blades, guns, powers, drones or boosts change.
 signal ep_inventory_changed
-## ZKING STORE: fired whenever Zking gets or equips a sword, power, gun, clothes or glasses.
+## ZIKING STORE: fired whenever Ziking gets or equips a sword, power, gun, clothes or glasses.
 signal zk_inventory_changed
 
 ## Ella's security detail, hired with credits. Each contract runs for a number of minutes of
@@ -54,7 +54,7 @@ var ep_owned: Array[String] = ["power_speed"]
 var ep_ammo := {}
 var ep_drones := {}
 var ep_health_boosts := 0
-## Zking's kit (see scripts/zking_catalog.gd): owned item ids and what is equipped in each slot.
+## Ziking's kit (see scripts/zking_catalog.gd): owned item ids and what is equipped in each slot.
 var zk_owned: Array[String] = []
 var zk_equipped := {}
 
@@ -525,7 +525,7 @@ func ep_claim_coin_pack(pack_id: String) -> Dictionary:
     return _ep_done("COINS ADDED", "+%d coins (test mode)  •  balance %d" % [pack["coins"], credits])
 
 
-# ------------------------------------------------------------------ ZKING STORE
+# ------------------------------------------------------------------ ZIKING STORE
 ## Purchases return {"ok": bool, "reason": String, "missing": int} like EP STORE.
 ## Items with cost -1 have no price yet: free while BQZkingCatalog.TEST_MODE is on.
 
@@ -565,7 +565,7 @@ func zk_get_item(item_id: String) -> Dictionary:
         zk_equipped[slot] = item_id   # a new item is put on straight away
     _dirty = true
     save_profile()
-    notification_requested.emit("ZKING STORE", "%s is yours%s" % [item["name"], " — equipped" if slot != "" else ""])
+    notification_requested.emit("ZIKING STORE", "%s is yours%s" % [item["name"], " — equipped" if slot != "" else ""])
     zk_inventory_changed.emit()
     return {"ok": true, "reason": "", "missing": 0}
 

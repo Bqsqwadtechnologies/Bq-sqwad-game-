@@ -1,11 +1,10 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
 [ext_resource type="Script" path="res://scripts/mission_system.gd" id="3_mission"]
 [ext_resource type="Script" path="res://scripts/mission_hud.gd" id="4_hud"]
 [ext_resource type="PackedScene" path="res://scenes/enemy_prototype.tscn" id="5_enemy"]
-[ext_resource type="PackedScene" path="res://scenes/admin_dashboard.tscn" id="6_admin"]
 [ext_resource type="PackedScene" path="res://scenes/mobile_controls.tscn" id="7_mobile"]
 [ext_resource type="Script" path="res://scripts/progression_system.gd" id="8_progression"]
 [ext_resource type="Script" path="res://scripts/city_map.gd" id="9_map"]
@@ -167,8 +166,6 @@ shape = SubResource("SpawnFloor")
 
 [node name="CharacterSelect" type="CanvasLayer" parent="."]
 script = ExtResource("11_character_select")
-
-[node name="AdminDashboard" parent="." instance=ExtResource("6_admin")]
 
 [node name="Settings" type="CanvasLayer" parent="."]
 script = ExtResource("10_settings")

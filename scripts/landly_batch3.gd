@@ -1119,7 +1119,7 @@ func build_international_airport() -> void:
 		K.box(root, t + Vector3(off, 12.4 + sin(PI * (k + 0.5) / 7.0) * 3.0, 0), Vector3(5.2, 0.6, 124.0), K.mat(Color(0.9, 0.92, 0.95), 0.4, 0.5))
 	for k in 12:
 		K.box(root, t + Vector3(-15.1, 6.0, -55.0 + k * 10.0), Vector3(0.3, 12.0, 0.3), M["steel"])
-	K.text_sign(root, t + Vector3(-15.4, 10.0, 0), "LANDLY CITY INTERNATIONAL AIRPORT", Color(0.2, 0.55, 1.0), 3.0, -90.0, 2.5, false)
+	K.text_sign(root, t + Vector3(-15.4, 10.0, 0), "LANDLY INTERNATIONAL AIRPORT", Color(0.2, 0.55, 1.0), 3.0, -90.0, 2.5, false)
 	# control tower
 	var tw := t + Vector3(-6.0, 0, -78.0)
 	K.cyl(root, tw, 2.6, 38.0, M["white"], true, 2.0, 14)

@@ -6,7 +6,7 @@ signal reward_unlocked(reward_id: String, reward_name: String)
 
 const XP_PER_LEVEL := 500
 const REWARDS := {
-    2: {"id": "ziking_training", "name": "Zking Training Tier"},
+    2: {"id": "ziking_training", "name": "Ziking Training Tier"},
     3: {"id": "advanced_weapons", "name": "Advanced Weapon Tier"},
     4: {"id": "landly_access", "name": "Landly City Access"},
     5: {"id": "hero_rank", "name": "Hero Rank"}

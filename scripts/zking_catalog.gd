@@ -1,7 +1,7 @@
 extends RefCounted
 class_name BQZkingCatalog
-## ZKING STORE catalogue: Zking's swords (by grade), powers, guns, clothes and glasses.
-## Internal hero id stays "ziking" so old saves keep working; players only ever see "Zking".
+## ZIKING STORE catalogue: Ziking's swords (by grade), powers, guns, clothes and glasses.
+## Internal hero id stays "ziking" so old saves keep working; players only ever see "Ziking".
 ##
 ## PRICES: not set yet. Every item has "cost": -1 which means "price coming soon"; while
 ## TEST_MODE is on such items are free to take. When the owner sets prices, put the coin cost in
@@ -9,7 +9,7 @@ class_name BQZkingCatalog
 
 const TEST_MODE := true
 const HERO_ID := "ziking"
-const DISPLAY_NAME := "Zking"
+const DISPLAY_NAME := "Ziking"
 
 ## Grades from weakest to strongest. Each grade has its own badge colour.
 const GRADES := ["C", "B", "A", "S", "SS", "SSS"]
@@ -28,7 +28,7 @@ const SWORDS := [
 		"damage": 38, "cooldown": 0.34, "range": 3.8,
 		"metal": Color(0.77, 0.79, 0.8), "edge": Color(0.94, 0.95, 0.96), "glow": Color(0.27, 0.7, 1.0),
 		"skill": "SPIN SLASH", "skill_kind": "ring", "skill_damage": 62, "skill_radius": 4.0, "skill_cooldown": 4.0, "stun": 0.0,
-		"blurb": "Zking's own blade. Steel-ash with a BQ-blue fuller. SKILL spins him in a full circle, cutting everyone around."},
+		"blurb": "Ziking's own blade. Steel-ash with a BQ-blue fuller. SKILL spins him in a full circle, cutting everyone around."},
 	{"id": "sword_iron_warden", "name": "Iron Warden", "grade": "C", "cost": -1,
 		"damage": 44, "cooldown": 0.38, "range": 4.0,
 		"metal": Color(0.45, 0.47, 0.5), "edge": Color(0.8, 0.8, 0.82), "glow": Color(0.95, 0.95, 1.0),
@@ -53,12 +53,12 @@ const SWORDS := [
 		"damage": 66, "cooldown": 0.26, "range": 4.2,
 		"metal": Color(0.08, 0.08, 0.1), "edge": Color(0.65, 0.4, 1.0), "glow": Color(0.55, 0.2, 1.0),
 		"skill": "SHADOW DASH", "skill_kind": "dash", "skill_damage": 95, "skill_radius": 10.0, "skill_cooldown": 5.0, "stun": 0.0,
-		"blurb": "The fastest blade. SKILL dashes Zking 10 m forward, cutting through everyone in his path."},
+		"blurb": "The fastest blade. SKILL dashes Ziking 10 m forward, cutting through everyone in his path."},
 	{"id": "sword_gale_reaver", "name": "Gale Reaver", "grade": "S", "cost": -1,
 		"damage": 76, "cooldown": 0.3, "range": 4.5,
 		"metal": Color(0.75, 1.0, 0.85), "edge": Color(0.95, 1.0, 0.97), "glow": Color(0.3, 1.0, 0.65),
 		"skill": "TORNADO PULL", "skill_kind": "pull", "skill_damage": 70, "skill_radius": 11.0, "skill_cooldown": 7.0, "stun": 2.0,
-		"blurb": "Wind-cut steel. SKILL spins up a tornado that drags every enemy within 11 m to Zking and holds them."},
+		"blurb": "Wind-cut steel. SKILL spins up a tornado that drags every enemy within 11 m to Ziking and holds them."},
 	{"id": "sword_titan_cleaver", "name": "Titan Cleaver", "grade": "S", "cost": -1,
 		"damage": 95, "cooldown": 0.55, "range": 4.6,
 		"metal": Color(0.5, 0.38, 0.26), "edge": Color(0.95, 0.8, 0.55), "glow": Color(1.0, 0.6, 0.15),
@@ -68,7 +68,7 @@ const SWORDS := [
 		"damage": 110, "cooldown": 0.3, "range": 4.8,
 		"metal": Color(1.0, 0.85, 0.4), "edge": Color(1.0, 0.98, 0.85), "glow": Color(1.0, 0.75, 0.2),
 		"skill": "SUN JUDGEMENT", "skill_kind": "ring", "skill_damage": 165, "skill_radius": 9.0, "skill_cooldown": 9.0, "stun": 1.5,
-		"blurb": "Golden royal blade. SKILL calls a blast of sunlight around Zking that burns every enemy within 9 m."},
+		"blurb": "Golden royal blade. SKILL calls a blast of sunlight around Ziking that burns every enemy within 9 m."},
 	{"id": "sword_bq_sovereign", "name": "BQ Sovereign", "grade": "SSS", "cost": -1,
 		"damage": 135, "cooldown": 0.28, "range": 5.0,
 		"metal": Color(0.1, 0.25, 0.6), "edge": Color(0.85, 0.95, 1.0), "glow": Color(0.2, 0.6, 1.0),
@@ -76,13 +76,13 @@ const SWORDS := [
 		"blurb": "The king's sword of BQ Sqwad. SKILL rains three waves of glowing blades on every enemy within 14 m."},
 ]
 
-## Powers. The first three are Zking's own and always unlocked (PWR, GUARD, ULT buttons).
+## Powers. The first three are Ziking's own and always unlocked (PWR, GUARD, ULT buttons).
 ## Bought powers are equipped on the POWER button (one at a time); Commander's Aura is passive.
 const POWERS := [
 	{"id": "power_control", "name": "CONTROL", "cost": 0, "button": "PWR", "kind": "own",
-		"blurb": "Zking takes control of the closest enemy for 3 s: they stop fighting."},
+		"blurb": "Ziking takes control of the closest enemy for 3 s: they stop fighting."},
 	{"id": "power_control_guard", "name": "CONTROL GUARD", "cost": 0, "button": "GUARD", "kind": "own",
-		"blurb": "A shield of control: Zking takes no damage for 3 s."},
+		"blurb": "A shield of control: Ziking takes no damage for 3 s."},
 	{"id": "power_command_shockwave", "name": "COMMAND SHOCKWAVE", "cost": 0, "button": "ULT", "kind": "own",
 		"blurb": "A shockwave of command hits everyone within 8 m and controls them for 2.5 s."},
 	{"id": "power_mind_lock", "name": "MIND LOCK", "cost": -1, "button": "POWER", "kind": "mind_lock",
@@ -93,22 +93,22 @@ const POWERS := [
 		"blurb": "Pulls every enemy within 8 m together and crushes them to the ground."},
 	{"id": "power_royal_leap", "name": "ROYAL LEAP", "cost": -1, "button": "POWER", "kind": "leap",
 		"damage": 80, "radius": 6.0, "cooldown": 6.0, "stun": 1.0,
-		"blurb": "Zking leaps high into the air and slams down, hitting everyone within 6 m of where he lands."},
+		"blurb": "Ziking leaps high into the air and slams down, hitting everyone within 6 m of where he lands."},
 	{"id": "power_time_freeze", "name": "TIME FREEZE", "cost": -1, "button": "POWER", "kind": "freeze",
 		"damage": 0, "radius": 20.0, "cooldown": 15.0, "stun": 3.5,
 		"blurb": "Stops time for every enemy within 20 m for 3.5 s."},
 	{"id": "power_commanders_aura", "name": "COMMANDER'S AURA", "cost": -1, "button": "always on", "kind": "aura",
-		"blurb": "Always on: Zking takes 25% less damage and his sword hits 15% harder."},
+		"blurb": "Always on: Ziking takes 25% less damage and his sword hits 15% harder."},
 ]
 const AURA_DAMAGE_TAKEN := 0.75
 const AURA_SWORD_BONUS := 1.15
 
-## Guns. The first two are Zking's own. Bought guns join his weapon wheel (WEAPON button).
+## Guns. The first two are Ziking's own. Bought guns join his weapon wheel (WEAPON button).
 const GUNS := [
 	{"id": "gun_advanced_sidearm", "name": "Advanced Sidearm", "grade": "C", "cost": 0, "damage": 24, "cooldown": 0.2, "range": 45.0,
-		"color": Color(0.35, 0.75, 1.0), "blurb": "Zking's own pistol. Quick and accurate."},
+		"color": Color(0.35, 0.75, 1.0), "blurb": "Ziking's own pistol. Quick and accurate."},
 	{"id": "gun_advanced_heavy", "name": "Advanced Heavy Weapon", "grade": "B", "cost": 0, "damage": 46, "cooldown": 0.75, "range": 60.0,
-		"color": Color(1.0, 0.35, 0.15), "blurb": "Zking's own heavy gun. Slow, hard-hitting rounds."},
+		"color": Color(1.0, 0.35, 0.15), "blurb": "Ziking's own heavy gun. Slow, hard-hitting rounds."},
 	{"id": "gun_sovereign_revolver", "name": "Sovereign Revolver", "grade": "B", "cost": -1, "damage": 52, "cooldown": 0.45, "range": 50.0,
 		"color": Color(1.0, 0.8, 0.3), "blurb": "Gold-plated six-shooter. Big damage per shot."},
 	{"id": "gun_command_rifle", "name": "Command Rifle", "grade": "A", "cost": -1, "damage": 20, "cooldown": 0.09, "range": 55.0,
@@ -119,11 +119,11 @@ const GUNS := [
 		"color": Color(0.6, 0.6, 1.0), "blurb": "Long-range beam cannon that hits from 100 m."},
 ]
 
-## Clothes: worn over Zking's suit. One at a time.
+## Clothes: worn over Ziking's suit. One at a time.
 ## kind: cape (hangs from the shoulders), coat (long coat panels), sash (diagonal across the chest)
 const CLOTHES := [
 	{"id": "cloth_none", "name": "NO EXTRA", "cost": 0, "kind": "none", "color": Color(0, 0, 0), "trim": Color(0, 0, 0),
-		"blurb": "Just Zking's suit."},
+		"blurb": "Just Ziking's suit."},
 	{"id": "cloth_bq_cape", "name": "BQ ROYAL CAPE", "cost": -1, "kind": "cape", "color": Color(0.08, 0.3, 0.75), "trim": Color(1.0, 0.82, 0.3),
 		"blurb": "Deep BQ-blue cape with gold trim."},
 	{"id": "cloth_crimson_cape", "name": "CRIMSON CAPE", "cost": -1, "kind": "cape", "color": Color(0.6, 0.05, 0.08), "trim": Color(0.1, 0.1, 0.1),
@@ -138,7 +138,7 @@ const CLOTHES := [
 		"blurb": "A red and gold sash across the chest."},
 ]
 
-## Glasses: worn on Zking's face. One at a time.
+## Glasses: worn on Ziking's face. One at a time.
 ## kind: aviator, visor, round, wrap
 const GLASSES := [
 	{"id": "glasses_none", "name": "NO GLASSES", "cost": 0, "kind": "none", "lens": Color(0, 0, 0), "frame": Color(0, 0, 0),
@@ -200,7 +200,7 @@ static func gun_by_name(weapon_name: String) -> Dictionary:
 			return g
 	return {}
 
-## Weapon stats in the same shape as BQAbilitySystem.WEAPON_STATS, or {} when not a Zking weapon.
+## Weapon stats in the same shape as BQAbilitySystem.WEAPON_STATS, or {} when not a Ziking weapon.
 static func weapon_stats(weapon_name: String) -> Dictionary:
 	var s := sword_by_name(weapon_name)
 	if not s.is_empty():

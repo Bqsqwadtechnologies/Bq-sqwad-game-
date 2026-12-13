@@ -1,6 +1,6 @@
 extends Control
 class_name BQZkingIcon
-## Little drawn picture for a ZKING STORE item: a sword in its own colours, a gun, a cape or coat,
+## Little drawn picture for a ZIKING STORE item: a sword in its own colours, a gun, a cape or coat,
 ## a pair of glasses, or a power symbol. No image files needed.
 
 var item: Dictionary = {}

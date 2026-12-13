@@ -115,7 +115,7 @@ func get_weapons() -> Array:
         out.append("Sidearm")
     return out
 
-## Zking: his equipped ZKING STORE sword takes the sword slot; bought guns join the wheel.
+## Ziking: his equipped ZIKING STORE sword takes the sword slot; bought guns join the wheel.
 func _zking_weapons(base: Array) -> Array:
     var state := get_node_or_null("/root/BQGameState")
     if state == null or not state.has_method("zk_equipped_id"):

@@ -1,6 +1,6 @@
 extends CanvasLayer
 class_name BQZkingStore
-## ZKING STORE: Zking's swords (lined up by grade), powers, guns, clothes and glasses.
+## ZIKING STORE: Ziking's swords (lined up by grade), powers, guns, clothes and glasses.
 ## Prices are not set yet: items marked PRICE SOON are free to take while testing.
 
 const GOLD := Color(1.0, 0.8, 0.3)
@@ -80,7 +80,7 @@ func _build() -> void:
 
 	var header := HBoxContainer.new()
 	col.add_child(header)
-	header.add_child(_label("ZKING STORE", 28, GOLD))
+	header.add_child(_label("ZIKING STORE", 28, GOLD))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
@@ -199,7 +199,7 @@ func status_text(item: Dictionary) -> String:
 	var id := String(item["id"])
 	if _is_equipped(id): return "EQUIPPED"
 	if _owns(id):
-		if String(item.get("kind", "")) == "own": return "ZKING'S OWN"
+		if String(item.get("kind", "")) == "own": return "ZIKING'S OWN"
 		if String(item.get("kind", "")) == "aura": return "ACTIVE"
 		return "OWNED"
 	return BQZkingCatalog.price_text(item)

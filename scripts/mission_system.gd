@@ -101,7 +101,7 @@ func start_mission(index: int) -> void:
 		if main_scene != null:
 			var char_sys := main_scene.get_node_or_null("Player/CharacterSystem")
 			if char_sys != null and char_sys.has_method("get_active_character"):
-				reward_screen.hero_name = String(char_sys.get_active_character().get("codename", "Zking"))
+				reward_screen.hero_name = String(char_sys.get_active_character().get("codename", "Ziking"))
 			main_scene.add_child(reward_screen)
 		return
 

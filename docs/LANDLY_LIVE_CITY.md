@@ -131,7 +131,7 @@ What is left:
 - `731ac6e`: `scripts/city_life.gd` `_build_expansion_routes()` (traffic on all EROADS) and `_init_expansion_people()`.
   New routes are appended **after** the core ones because `landly_photo_districts.gd` uses route indices 2 and 3 for its buses.
 - Done since: district ambient sounds (`5f6769c`), car driving mode + pictogram buttons (`e68e42a`),
-  visible "Zking" spelling + password-protected admin dashboard (`1e49c62`).
+  visible "Ziking" spelling + password-protected admin dashboard (`1e49c62`).
 
 ## Batch 3 status (Dec 13 2026)
 

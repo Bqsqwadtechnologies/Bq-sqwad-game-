@@ -23,7 +23,7 @@ func _process(delta: float) -> void:
     if is_instance_valid(player):
         var system := player.get_node_or_null("CharacterSystem") as BQCharacterSystem
         if system != null:
-            character_label.text = String(system.get_active_character().get("codename", "Zking")).to_upper()
+            character_label.text = String(system.get_active_character().get("codename", "Ziking")).to_upper()
 
 func _build_ui() -> void:
     var root := Control.new()
@@ -39,7 +39,7 @@ func _build_ui() -> void:
     var column := VBoxContainer.new()
     info.add_child(column)
     character_label = Label.new()
-    character_label.text = "ZKING"
+    character_label.text = "ZIKING"
     character_label.add_theme_font_size_override("font_size", 21)
     column.add_child(character_label)
     health_label = Label.new()

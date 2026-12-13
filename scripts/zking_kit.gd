@@ -1,6 +1,6 @@
 extends Node
 class_name BQZkingKit
-## Zking's kit in Landly City: the ZKING STORE button, his equipped sword's own SKILL, the bought
+## Ziking's kit in Landly City: the ZIKING STORE button, his equipped sword's own SKILL, the bought
 ## POWER, and what he wears (sword colours, cape / coat / sash, glasses).
 ## SKILL = G key or the sword-skill button. POWER = H key or the power button.
 
@@ -498,7 +498,7 @@ func _box(size: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO) -> Me
 	mi.rotation = rot
 	return mi
 
-## Built in model space: Zking faces +Z, shoulders at y 1.52, back at z -0.2.
+## Built in model space: Ziking faces +Z, shoulders at y 1.52, back at z -0.2.
 func _build_cloth(c: Dictionary) -> Node3D:
 	var n := Node3D.new()
 	n.name = String(c["id"])
@@ -578,7 +578,7 @@ func _build_hud() -> void:
 	hud.add_child(root)
 	store_button = Button.new()
 	store_button.name = "ZkingStoreButton"
-	store_button.text = "ZKING STORE"
+	store_button.text = "ZIKING STORE"
 	store_button.focus_mode = Control.FOCUS_NONE
 	var accent := Color(1.0, 0.8, 0.3)
 	for st in ["normal", "hover", "pressed"]:

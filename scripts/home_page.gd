@@ -1351,7 +1351,7 @@ func _build_store_modal() -> void:
 	dh_box.add_child(close_btn)
 
 	var info := Label.new()
-	info.text = "You earn BQ Credits by completing missions and defeating enemies in Landly City.\n\nCharacter select is unlocked: Zking and EP are ready to deploy. More heroes join as they are finished."
+	info.text = "You earn BQ Credits by completing missions and defeating enemies in Landly City.\n\nCharacter select is unlocked: Ziking and EP are ready to deploy. More heroes join as they are finished."
 	info.add_theme_font_size_override("font_size", 13)
 	info.add_theme_color_override("font_color", Color(0.28, 0.34, 0.42))
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

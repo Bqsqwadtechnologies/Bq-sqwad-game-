@@ -1,5 +1,5 @@
 extends SceneTree
-## ZKING STORE: graded swords with their own skills, powers, guns, clothes and glasses.
+## ZIKING STORE: graded swords with their own skills, powers, guns, clothes and glasses.
 var failures := 0
 func _check(ok: bool, what: String) -> void:
 	if ok: print("PASS  ", what)
@@ -42,8 +42,8 @@ func _run() -> void:
 	await _frames(5)
 	var kit := player.get_node("ZkingKit") as BQZkingKit
 	var abilities := player.get_node("AbilitySystem")
-	_check(kit != null and kit.store != null, "Zking's kit and store exist")
-	_check(kit.store_button.visible and kit.store_button.text == "ZKING STORE", "ZKING STORE button shows for Zking")
+	_check(kit != null and kit.store != null, "Ziking's kit and store exist")
+	_check(kit.store_button.visible and kit.store_button.text == "ZIKING STORE", "ZIKING STORE button shows for Ziking")
 
 	# catalogue: swords lined up weakest to strongest by grade, each with its own skill
 	var swords := BQZkingCatalog.SWORDS
@@ -78,7 +78,7 @@ func _run() -> void:
 		await process_frame
 		_check(store.grid.get_child_count() == BQZkingCatalog.list_for_tab(t).size(), "%s tab lists everything" % t)
 
-	# get + equip a new sword: it becomes Zking's sword in hand, with its own stats
+	# get + equip a new sword: it becomes Ziking's sword in hand, with its own stats
 	_check(store.buy_or_equip("sword_thunder_fang"), "take Thunder Fang")
 	await process_frame
 	_check(state.zk_equipped_id("sword") == "sword_thunder_fang", "Thunder Fang equipped")
@@ -157,21 +157,21 @@ func _run() -> void:
 	gear = model.find_child(BQZkingKit.GEAR_NODE, true, false)
 	_check(gear != null and gear.find_child("glasses_aviator", true, false) == null, "glasses come off")
 
-	# other heroes don't see Zking's store or gear
+	# other heroes don't see Ziking's store or gear
 	player.get_node("CharacterSystem").select_character("ep")
 	await _frames(3)
-	_check(not kit.store_button.visible, "ZKING STORE hidden for other heroes")
+	_check(not kit.store_button.visible, "ZIKING STORE hidden for other heroes")
 
 	# saved and loaded
 	state.save_profile()
 	state.zk_owned.clear(); state.zk_equipped.clear()
 	state.load_profile()
-	_check(state.zk_owns("sword_thunder_fang") and state.zk_equipped_id("cloth") == "cloth_bq_cape", "Zking's items survive save + load")
+	_check(state.zk_owns("sword_thunder_fang") and state.zk_equipped_id("cloth") == "cloth_bq_cape", "Ziking's items survive save + load")
 
 	if _saved_profile != null:
 		var f := FileAccess.open(state.SAVE_PATH, FileAccess.WRITE)
 		f.store_string(_saved_profile); f.close()
 	else:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(state.SAVE_PATH))
-	print("ZKING STORE: %d failures" % failures)
+	print("ZIKING STORE: %d failures" % failures)
 	quit(1 if failures > 0 else 0)

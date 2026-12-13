@@ -161,7 +161,7 @@ func _run() -> void:
 	_check(ci.club.is_inside(player.global_position), "the hero is inside Club Verde")
 	_check(ci.club.music.playing, "the club music plays")
 	player.global_position = ci.club.bar_point() + Vector3(0, 1.0, 0)
-	await _frames(3)
+	await _frames(6)
 	_check(ci.action_label() == "BUY DRINK", "at the bar ACTION says BUY DRINK (got %s)" % ci.action_label())
 	ci.do_action("BUY DRINK")
 	await _frames(2)

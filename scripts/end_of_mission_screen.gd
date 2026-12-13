@@ -10,7 +10,7 @@ signal replayed
 signal closed
 
 var total_xp := 700
-var hero_name := "Zking"
+var hero_name := "Ziking"
 
 func _ready() -> void:
 	layer = 90
