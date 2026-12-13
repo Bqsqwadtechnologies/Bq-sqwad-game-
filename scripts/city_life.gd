@@ -43,6 +43,8 @@ var traffic_root: Node3D
 var pedestrian_root: Node3D
 var routes: Array = []           # each: {points: PackedVector3Array, lengths: PackedFloat32Array, total: float, loop: bool}
 var vehicle_pool: Array[Dictionary] = []
+var _bucketed := -1
+var _route_cars := {}            # route index -> cars on it (spacing checks only look at their own lane)
 var pedestrian_pool: Array[Node3D] = []
 var player_ref: Node3D
 var rng := RandomNumberGenerator.new()
@@ -54,8 +56,10 @@ func build(parent: Node3D) -> void:
 	population_root.name = "LandlyCityPopulation"
 	parent.add_child(population_root)
 	_build_routes()
+	_build_expansion_routes()
 	_init_vehicle_pool()
 	_init_pedestrian_pool()
+	_init_expansion_people()
 
 func _exit_tree() -> void:
 	vehicle_pool.clear()
@@ -102,6 +106,90 @@ func _build_routes() -> void:
 	ring.reverse()
 	_add_route(_offset_loop(ring, RING_LANE), true)
 
+# ------------------------------------------------------------------ Dec 2026 expansion (photo batch 2)
+## Roads of tools/city_builder/build_expansion.py (EROADS): ring road, boulevard east/west, avenue south,
+## Transit Street, Financial Street and Airport Road. Appended after the core routes so their indices stay put.
+const EXP_RING := 157.0
+const EXP_SOUTH_ST := -205.0
+const EXP_CROSS_X := 215.0
+
+func _add_route_n(pts: Array, loop: bool, cars: int) -> void:
+	_add_route(pts, loop)
+	routes[routes.size() - 1]["cars"] = cars
+
+func _build_expansion_routes() -> void:
+	var y := ROAD_Y
+	for lane in BLVD_LANES:
+		_add_route_n([Vector3(150, y, lane), Vector3(268, y, lane)], false, 2)        # boulevard east (Financial District)
+		_add_route_n([Vector3(268, y, -lane), Vector3(150, y, -lane)], false, 2)
+		_add_route_n([Vector3(-238, y, lane), Vector3(-150, y, lane)], false, 1)      # boulevard west (beach)
+		_add_route_n([Vector3(-150, y, -lane), Vector3(-238, y, -lane)], false, 1)
+		_add_route_n([Vector3(-lane, y, -268), Vector3(-lane, y, -150)], false, 2)    # avenue south (Transit Square)
+		_add_route_n([Vector3(lane, y, -150), Vector3(lane, y, -268)], false, 2)
+	_add_route_n([Vector3(-58, y, EXP_SOUTH_ST + 2.5), Vector3(268, y, EXP_SOUTH_ST + 2.5)], false, 4)   # Transit Street / Landly Avenue
+	_add_route_n([Vector3(268, y, EXP_SOUTH_ST - 2.5), Vector3(-58, y, EXP_SOUTH_ST - 2.5)], false, 4)
+	_add_route_n([Vector3(EXP_CROSS_X - 2.2, y, -200), Vector3(EXP_CROSS_X - 2.2, y, 138)], false, 3)   # Financial Street
+	_add_route_n([Vector3(EXP_CROSS_X + 2.2, y, 138), Vector3(EXP_CROSS_X + 2.2, y, -200)], false, 3)
+	_add_route_n([Vector3(-2.2, y, 165), Vector3(-2.2, y, 268)], false, 1)        # Airport Road
+	_add_route_n([Vector3(2.2, y, 268), Vector3(2.2, y, 165)], false, 1)
+	var ring := [Vector3(EXP_RING, y, -EXP_RING), Vector3(EXP_RING, y, EXP_RING), Vector3(-EXP_RING, y, EXP_RING), Vector3(-EXP_RING, y, -EXP_RING)]
+	_add_route_n(_offset_loop(ring, 2.5), true, 6)
+	ring.reverse()
+	_add_route_n(_offset_loop(ring, 2.5), true, 6)
+
+func _init_expansion_people() -> void:
+	var y := 0.08
+	var idx := pedestrian_pool.size() + 100
+	var walks := [
+		# Transit Square + Daily Mart crossing, and Landly Avenue shop fronts (both sides)
+		[Vector3(-40, y, -197), Vector3(-9, y, -197)], [Vector3(9, y, -197), Vector3(55, y, -197)],
+		[Vector3(55, y, -213), Vector3(9, y, -213)], [Vector3(-9, y, -213), Vector3(-40, y, -213)],
+		[Vector3(-9, y, -170), Vector3(-9, y, -195)], [Vector3(9, y, -250), Vector3(9, y, -216)],
+		[Vector3(70, y, -197), Vector3(140, y, -197)], [Vector3(200, y, -197), Vector3(130, y, -197)],
+		[Vector3(80, y, -213), Vector3(150, y, -213)], [Vector3(190, y, -213), Vector3(120, y, -213)],
+		# Financial District / Central Plaza
+		[Vector3(160, y, 10.6), Vector3(205, y, 10.6)], [Vector3(250, y, -10.6), Vector3(222, y, -10.6)],
+		[Vector3(208, y, 20), Vector3(208, y, 60)], [Vector3(222, y, 60), Vector3(222, y, 20)],
+		# Casino & Hotel front
+		[Vector3(209, y, 80), Vector3(209, y, 140)], [Vector3(209, y, 135), Vector3(209, y, 90)],
+		# hospital and police fronts on Financial Street
+		[Vector3(208, y, -70), Vector3(208, y, -140)], [Vector3(222, y, -140), Vector3(222, y, -95)],
+		[Vector3(170, y, -62), Vector3(204, y, -62)],
+		# College Library Square
+		[Vector3(-90, y, 205), Vector3(-50, y, 205)], [Vector3(-50, y, 228), Vector3(-90, y, 228)],
+		[Vector3(-80, y, 190), Vector3(-80, y, 230)], [Vector3(-60, y, 230), Vector3(-60, y, 190)],
+		# airport terminal kerb
+		[Vector3(40, y, 180), Vector3(150, y, 180)], [Vector3(140, y, 180), Vector3(50, y, 180)],
+		# beach boardwalk, marina and cliff road
+		[Vector3(-218, y, -140), Vector3(-218, y, 40)], [Vector3(-218, y, 30), Vector3(-218, y, -120)],
+		[Vector3(-212, y, -100), Vector3(-212, y, 20)], [Vector3(-212, y, 0), Vector3(-212, y, -150)],
+		[Vector3(-200, y, 80), Vector3(-200, y, 150)],
+		# ring road footpaths
+		[Vector3(-120, y, 165), Vector3(120, y, 165)], [Vector3(165, y, -120), Vector3(165, y, 120)],
+		[Vector3(120, y, -165), Vector3(-120, y, -165)], [Vector3(-165, y, 120), Vector3(-165, y, -120)],
+	]
+	for w in walks:
+		_spawn_citizen(idx, w, "walk", Vector3.INF, String(WALKER_MODELS[idx % WALKER_MODELS.size()]))
+		idx += 1
+	var groups := [
+		# [pos, mode, look-at, model]
+		[Vector3(18, y, -196), "talk", Vector3(19.2, y, -197), "citizen_02"], [Vector3(19.2, y, -197), "talk", Vector3(18, y, -196), "citizen_05"],
+		[Vector3(110, y, -196), "look_around", Vector3(110, y, -190), "citizen_06"], [Vector3(150, y, -196), "talk", Vector3(151, y, -197), "business_01"],
+		[Vector3(151, y, -197), "idle", Vector3(150, y, -196), "citizen_08"],
+		[Vector3(212, y, 104), "guard", Vector3(220, y, 104), "business_01"], [Vector3(212, y, 114), "guard", Vector3(220, y, 114), "business_01"],
+		[Vector3(211, y, 109), "wave", Vector3(220, y, 109), "citizen_04"],
+		[Vector3(224, y, -108), "radio", Vector3(215, y, -108), "police_01"], [Vector3(224, y, -118), "guard", Vector3(215, y, -118), "police_02"],
+		[Vector3(225, y, -113), "salute", Vector3(215, y, -113), "police_01"],
+		[Vector3(184, y, -64), "talk", Vector3(186, y, -64), "paramedic_01"], [Vector3(186, y, -64), "talk", Vector3(184, y, -64), "citizen_07"],
+		[Vector3(-66, y, 212), "clap", Vector3(-70, y, 215), "citizen_03"], [Vector3(-74, y, 212), "talk", Vector3(-73, y, 211), "citizen_01"],
+		[Vector3(-73, y, 211), "idle", Vector3(-74, y, 212), "citizen_05"],
+		[Vector3(95, y, 181), "wave", Vector3(95, y, 170), "pilot_01"], [Vector3(-217, y, -60), "look_around", Vector3(-235, y, -60), "citizen_06"],
+		[Vector3(-216, y, -20), "clap", Vector3(-235, y, -20), "citizen_08"], [Vector3(-152, y, -208), "radio", Vector3(-160, y, -228), "soldier_02"],
+	]
+	for g in groups:
+		_spawn_citizen(idx, [g[0]], String(g[1]), g[2], String(g[3]))
+		idx += 1
+
 func _route_pos(route: Dictionary, s: float) -> Array:
 	var pts: PackedVector3Array = route["points"]
 	var lengths: PackedFloat32Array = route["lengths"]
@@ -138,8 +226,8 @@ func _init_vehicle_pool() -> void:
 	# cars per route (long boulevard lanes get more)
 	var per_route := [3, 3, 2, 2, 2, 2, 2, 3, 3]
 	for r in range(routes.size()):
-		var count: int = per_route[r] if r < per_route.size() else 2
 		var route: Dictionary = routes[r]
+		var count: int = int(route.get("cars", per_route[r] if r < per_route.size() else 2))
 		for c in range(count):
 			var kind := _pick_kind()
 			if kind == "bus" and not bool(route["loop"]) and r >= 4:
@@ -172,6 +260,15 @@ func _init_vehicle_pool() -> void:
 				"cruise": rng.randf_range(8.0, 11.5) * (0.8 if kind == "bus" else 1.0),
 				"length": dims.z
 			})
+
+
+func _rebucket() -> void:
+	_route_cars.clear()
+	for v in vehicle_pool:
+		if not _route_cars.has(v["route"]):
+			_route_cars[v["route"]] = []
+		_route_cars[v["route"]].append(v)
+	_bucketed = vehicle_pool.size()
 
 func _spin_wheels(v: Dictionary, distance: float) -> void:
 	# roll each wheel by the distance driven (wheels rotate around their axle, the local X axis)
@@ -222,6 +319,8 @@ func _physics_process(delta: float) -> void:
 		var scene := get_tree().current_scene
 		player_ref = scene.get_node_or_null("Player") if scene != null else null
 	var player_pos := player_ref.global_position if player_ref != null else Vector3(9999, 0, 9999)
+	if _bucketed != vehicle_pool.size():
+		_rebucket()     # other scripts (photo districts' buses) append to the pool after build()
 	for v in vehicle_pool:
 		var car: AnimatableBody3D = v["node"]
 		if not is_instance_valid(car):
@@ -242,8 +341,8 @@ func _physics_process(delta: float) -> void:
 		if ahead > -float(v["length"]) * 0.5 - 0.6 and ahead < STOP_AHEAD + float(v["length"]) * 0.5 and lateral < 1.9:
 			target_speed = 0.0
 		# keep distance from the car ahead on the same route
-		for o in vehicle_pool:
-			if o == v or o["route"] != v["route"]:
+		for o in _route_cars.get(v["route"], []):
+			if o == v:
 				continue
 			var gap: float = float(o["s"]) - s
 			if bool(route["loop"]) and gap < 0.0:
