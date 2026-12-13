@@ -75,6 +75,12 @@ Next batches: the owner will upload ~18 more photos, 10 at a time. Put each new 
   Blender in a bare Linux sandbox needs X11 libs (nix: xorg.libX11 libXrender libXxf86vm libXfixes libXi
   libXext libxkbcommon libSM libICE zlib libglvnd fontconfig.lib freetype stdenv.cc.cc.lib) on LD_LIBRARY_PATH.
 
+- [PUSHED] Batch 2 step B — 2026 CARS: `tools/city_builder/vehicles_2026.py` + `build_vehicles_2026.py` model
+  ev_sedan, ev_crossover, supercar, luxury_suv, grand_coupe, police_suv, ambulance (LED light bars, flush handles,
+  glass roofs, aero wheels; police/ambulance liveries + sirens) -> `models/vehicles/<kind>.glb`. city_life.gd
+  traffic mixes them in (FIXED_LIVERY keeps taxi/bus/police/ambulance colours). Visual check:
+  `tests/vehicle_showroom_capture.gd`.
+
 ## 3. Remaining — CONTINUE FROM HERE (in this order, push after each)
 **Batch 2 (photos 9–18) is IN PROGRESS** — see status log for which are pushed.
 

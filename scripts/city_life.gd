@@ -27,7 +27,12 @@ const EDGE := 142.0
 const ROAD_Y := 0.0
 
 # [kind, weight]
-const KINDS := [["sedan", 5], ["hatchback", 3], ["suv", 3], ["taxi", 2], ["van", 2], ["pickup", 2], ["bus", 1]]
+# 2026 Blender models (tools/city_builder/vehicles_2026.py): EV saloons/crossovers, supercars, luxury SUVs,
+# grand coupes, Landly City Police SUVs and Landly General ambulances share the road with the classic cars.
+const KINDS := [["sedan", 3], ["hatchback", 2], ["suv", 2], ["taxi", 2], ["van", 1], ["pickup", 1], ["bus", 1],
+	["ev_sedan", 4], ["ev_crossover", 4], ["supercar", 2], ["luxury_suv", 2], ["grand_coupe", 2],
+	["police_suv", 1], ["ambulance", 1]]
+const FIXED_LIVERY := ["taxi", "bus", "police_suv", "ambulance"]
 const PAINTS := [
 	Color(0.85, 0.86, 0.88), Color(0.06, 0.06, 0.07), Color(0.55, 0.57, 0.6), Color(0.62, 0.07, 0.06),
 	Color(0.08, 0.2, 0.42), Color(0.12, 0.3, 0.22), Color(0.75, 0.6, 0.35), Color(0.9, 0.9, 0.92)
@@ -148,7 +153,8 @@ func _init_vehicle_pool() -> void:
 			traffic_root.add_child(body)
 			var model := packed.instantiate()
 			body.add_child(model)
-			_paint(model, PAINTS[rng.randi_range(0, PAINTS.size() - 1)])
+			if not (kind in FIXED_LIVERY):
+				_paint(model, PAINTS[rng.randi_range(0, PAINTS.size() - 1)])
 			var shape := CollisionShape3D.new()
 			var box := BoxShape3D.new()
 			var dims := _dims(kind)
@@ -162,7 +168,7 @@ func _init_vehicle_pool() -> void:
 				wheels.append(w)
 			vehicle_pool.append({
 				"node": body, "route": r, "s": s, "speed": 0.0, "wheels": wheels,
-				"wheel_r": 0.5 if kind == "bus" else (0.4 if kind in ["suv", "pickup"] else 0.34),
+				"wheel_r": _wheel_r(kind),
 				"cruise": rng.randf_range(8.0, 11.5) * (0.8 if kind == "bus" else 1.0),
 				"length": dims.z
 			})
@@ -174,8 +180,24 @@ func _spin_wheels(v: Dictionary, distance: float) -> void:
 		if is_instance_valid(w):
 			(w as Node3D).rotate_object_local(Vector3.RIGHT, angle)
 
+func _wheel_r(kind: String) -> float:
+	match kind:
+		"bus": return 0.5
+		"luxury_suv": return 0.43
+		"pickup", "suv": return 0.4
+		"ev_crossover", "police_suv": return 0.39
+		"grand_coupe", "van", "ambulance": return 0.36
+		"ev_sedan", "supercar": return 0.35
+	return 0.34
+
 func _dims(kind: String) -> Vector3:
 	match kind:
+		"ev_sedan": return Vector3(1.9, 1.44, 4.75)
+		"ev_crossover", "police_suv": return Vector3(1.96, 1.7, 4.7)
+		"supercar": return Vector3(2.02, 1.2, 4.55)
+		"luxury_suv": return Vector3(2.0, 2.0, 4.9)
+		"grand_coupe": return Vector3(1.95, 1.34, 5.0)
+		"ambulance": return Vector3(1.98, 2.25, 5.0)
 		"bus": return Vector3(2.5, 3.1, 11.5)
 		"van": return Vector3(1.98, 2.15, 5.0)
 		"pickup": return Vector3(1.95, 1.85, 5.2)
