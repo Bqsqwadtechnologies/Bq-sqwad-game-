@@ -197,6 +197,12 @@ func _physics_process(delta: float) -> void:
 	else:
 		coyote_timer = maxf(0.0, coyote_timer - delta)
 
+	# ROOFTOP RUNNING: climbing, hanging on ledges, pulling up, long jumps and safety rolls
+	var parkour := get_node_or_null("Parkour")
+	if parkour != null and dash_timer <= 0.0 and parkour.handles(delta):
+		jump_buffer_timer = 0.0
+		return
+
 	# Handle Active Dash Burst
 	if dash_timer > 0.0:
 		dash_timer -= delta

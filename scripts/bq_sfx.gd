@@ -17,6 +17,7 @@ const WEAPON_SOUND := {
 	"Established Firearm Equipment": "gun_smg", "Arc SMG": "gun_smg",
 	"Rail Carbine": "gun_rifle", "Plasma Shotgun": "gun_shotgun", "Nano Sniper": "gun_sniper",
 	"Advanced Heavy Weapon": "gun_heavy", "EMP Launcher": "gun_heavy",
+	"BQ Rifle": "gun_rifle", "BQ Sniper": "gun_sniper",
 	"Hand Energy": "energy_blast", "Established Equipment": "laser", "Established Tech Equipment": "laser",
 }
 

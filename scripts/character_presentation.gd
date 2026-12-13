@@ -74,7 +74,12 @@ const ACTION_CLIPS := {
     "sword_attack": ["sword_attack", "attack"],
     "sword_heavy": ["sword_heavy", "sword_attack", "attack"],
     "sword_draw": ["sword_draw"],
-    "sword_sheathe": ["sword_sheathe"]
+    "sword_sheathe": ["sword_sheathe"],
+    # ROOFTOP RUNNING (BQParkour)
+    "climb": ["climb", "rope_descend", "fly", "jump"],
+    "hang": ["hang", "rope_descend", "idle"],
+    "vault": ["vault", "hero_landing", "jump"],
+    "roll": ["roll", "dodge", "dash", "hero_landing"]
 }
 # Ability names emitted by BQAbilitySystem mapped to actions.
 const ABILITY_ACTIONS := {
