@@ -110,8 +110,17 @@ func get_weapons() -> Array:
                     out.append(String(w))
     if _active_id() == "ziking":
         out = _zking_weapons(out)
-    if _active_id() == "star" and not out.has("Hand Energy"):
-        out.insert(0, "Hand Energy")
+    if _active_id() == "star":
+        if not out.has("Hand Energy"):
+            out.insert(0, "Hand Energy")
+        # STAR STORE: her equipped sword sits right after Hand Energy
+        var st := get_node_or_null("/root/BQGameState")
+        if st != null and st.has_method("st_owned_sword_names"):
+            var at := 1
+            for sw in st.st_owned_sword_names():
+                if not out.has(sw):
+                    out.insert(at, sw)
+                    at += 1
     if not out.has("Sidearm") and not out.has("Advanced Sidearm"):
         out.append("Sidearm")
     return out
@@ -133,14 +142,21 @@ func _zking_weapons(base: Array) -> Array:
             out.append(g)
     return out
 
+## True for Ziking's swords and Star's STAR STORE swords: FIRE runs the cut, cut, spin combo.
 static func is_zking_sword(weapon_name: String) -> bool:
-    return weapon_name == SWORD_WEAPON or not BQZkingCatalog.sword_by_name(weapon_name).is_empty()
+    return weapon_name == SWORD_WEAPON or not BQZkingCatalog.sword_by_name(weapon_name).is_empty() \
+        or not BQStarCatalog.sword_by_name(weapon_name).is_empty()
 
 func weapon_stats(weapon_name: String) -> Dictionary:
     if WEAPON_STATS.has(weapon_name):
         return WEAPON_STATS[weapon_name]
     var zk := BQZkingCatalog.weapon_stats(weapon_name)
-    return zk if not zk.is_empty() else WEAPON_STATS["Sidearm"]
+    if not zk.is_empty():
+        return zk
+    var ss := BQStarCatalog.sword_by_name(weapon_name)
+    if not ss.is_empty():
+        return {"damage": int(ss["damage"]), "cooldown": float(ss["cooldown"]), "range": float(ss["range"]), "color": ss["glow"], "melee": true}
+    return WEAPON_STATS["Sidearm"]
 
 func _zking_aura_on() -> bool:
     var state := get_node_or_null("/root/BQGameState")
@@ -309,6 +325,9 @@ func use_fire() -> void:
     if is_zking_sword(weapon):
         if _zking_aura_on():
             damage = int(round(damage * BQZkingCatalog.AURA_SWORD_BONUS))
+        var star_kit := get_parent().get_node_or_null("StarKit")
+        if _active_id() == "star" and star_kit != null and star_kit.has_method("sword_damage_multiplier"):
+            damage = int(round(damage * star_kit.sword_damage_multiplier()))
         _sfx("sword_swing", [player.global_position + Vector3.UP, sword_combo >= 2])
         _sword_swing(player, forward, damage, reach, color)
         _start_cooldown("fire", float(stats["cooldown"]))

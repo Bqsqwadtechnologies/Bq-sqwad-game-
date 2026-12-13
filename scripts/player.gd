@@ -216,6 +216,9 @@ func _physics_process(delta: float) -> void:
 		target_speed *= ability_system.speed_multiplier()
 		if ability_system.flying:
 			target_speed *= 1.5
+	var star_kit := get_node_or_null("StarKit")
+	if star_kit != null and star_kit.has_method("speed_multiplier"):
+		target_speed *= star_kit.speed_multiplier()
 	var target_velocity := direction * target_speed
 
 	# Smooth Acceleration and Inertial Deceleration
@@ -311,6 +314,9 @@ func take_damage(amount: int) -> void:
 	var zk := get_node_or_null("ZkingKit")
 	if zk != null and zk.has_method("damage_taken_multiplier"):
 		amount = maxi(1, int(round(amount * zk.damage_taken_multiplier())))
+	var sk := get_node_or_null("StarKit")
+	if sk != null and sk.has_method("damage_taken_multiplier"):
+		amount = maxi(1, int(round(amount * sk.damage_taken_multiplier())))
 	health = max(0, health - amount)
 	health_changed.emit(health, max_health)
 	if health == 0:

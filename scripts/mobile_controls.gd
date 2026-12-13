@@ -60,6 +60,11 @@ func _build_controls() -> void:
 	buttons_dict["weapon"] = _create_action_button("WEAPON", "weapon_next", Color(0.95, 0.95, 0.95))
 	buttons_dict["descend"] = _create_action_button("DOWN", "descend", Color(1.0, 0.4, 0.75))
 	buttons_dict["descend"].visible = false
+	# Star's LASER and the sword SKILL (Ziking's sword, Star's STAR STORE sword) show only when they can be used
+	buttons_dict["laser"] = _create_action_button("LASER", "star_laser", Color(1.0, 0.3, 0.72))
+	buttons_dict["laser"].visible = false
+	buttons_dict["skill"] = _create_action_button("SKILL", "zking_skill", Color(1.0, 0.8, 0.3))
+	buttons_dict["skill"].visible = false
 	# FACE ZOOM: shows only while the hero is moving
 	buttons_dict["face"] = _create_action_button("FACE", "face_zoom", Color(1.0, 0.82, 0.3))
 	buttons_dict["face"].visible = false
@@ -94,6 +99,8 @@ func _on_viewport_resized() -> void:
 	_position_btn(buttons_dict.get("sprint"), Vector2(safe_left + 40.0 * scale_factor, vp.y - safe_bottom - 300.0 * scale_factor), Vector2(110, 64) * scale_factor)
 	_position_btn(buttons_dict.get("weapon"), Vector2(vp.x - safe_right - 345.0 * scale_factor, vp.y - safe_bottom - 280.0 * scale_factor), Vector2(105, 62) * scale_factor)
 	_position_btn(buttons_dict.get("face"), Vector2(safe_left + 40.0 * scale_factor, vp.y - safe_bottom - 380.0 * scale_factor), Vector2(110, 64) * scale_factor)
+	_position_btn(buttons_dict.get("laser"), Vector2(vp.x - safe_right - 250.0 * scale_factor, vp.y - safe_bottom - 375.0 * scale_factor), Vector2(90, 70) * scale_factor)
+	_position_btn(buttons_dict.get("skill"), Vector2(vp.x - safe_right - 355.0 * scale_factor, vp.y - safe_bottom - 375.0 * scale_factor), Vector2(90, 70) * scale_factor)
 	_position_btn(buttons_dict.get("descend"), Vector2(vp.x - safe_right - 145.0 * scale_factor, vp.y - safe_bottom - 375.0 * scale_factor), Vector2(90, 70) * scale_factor)
 	_refresh_ultimate_label()
 
@@ -119,7 +126,7 @@ func _refresh_driving() -> void:
 		var b: Button = buttons_dict[key]
 		if key == "action":
 			continue
-		b.visible = not driving and key != "face" and key != "descend"
+		b.visible = not driving and not (key in ["face", "descend", "laser", "skill"])
 	if not driving:
 		_release_all()
 
@@ -171,10 +178,19 @@ func _refresh_hero_labels() -> void:
 	var down: Button = buttons_dict.get("descend")
 	if down != null and down.visible != flying:
 		down.visible = flying
+	var laser: Button = buttons_dict.get("laser")
+	var show_laser: bool = id == "star" and not _driving
+	if laser != null and laser.visible != show_laser:
+		laser.visible = show_laser
+	var skill: Button = buttons_dict.get("skill")
+	var star_kit := scene.get_node_or_null("Player/StarKit")
+	var show_skill: bool = not _driving and (id == "ziking" or (id == "star" and star_kit != null and star_kit.has_method("has_sword") and star_kit.has_sword()))
+	if skill != null and skill.visible != show_skill:
+		skill.visible = show_skill
 
 ## Default picture for each button; the picture changes with what the button does right now.
 const ICONS := {"jump": "jump", "dash": "dash", "action": "action", "attack": "attack", "pwr": "power", "spec": "shield",
-	"fire": "fire", "ultimate": "surge", "sprint": "sprint", "weapon": "weapon", "descend": "down", "face": "face"}
+	"fire": "fire", "ultimate": "surge", "sprint": "sprint", "weapon": "weapon", "descend": "down", "face": "face", "laser": "fire", "skill": "attack"}
 
 func _set_label(key: String, text: String) -> void:
 	var b: Button = buttons_dict.get(key)

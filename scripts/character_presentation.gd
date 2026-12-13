@@ -105,7 +105,12 @@ const ABILITY_ACTIONS := {
     "Command Shockwave": "command_wave",
     "Thunder Storm": "thunder_storm",
     "Nova Flare": "power",
-    "Tech Overdrive": "tech_overdrive"
+    "Tech Overdrive": "tech_overdrive",
+    "Star Laser": "energy_burst",
+    "Star Laser — miss": "energy_burst",
+    "Starfall Landing": "star_nova",
+    "Sword Cut — miss": "sword_attack",
+    "Sword Heavy — miss": "sword_heavy"
 }
 
 func _ready() -> void:

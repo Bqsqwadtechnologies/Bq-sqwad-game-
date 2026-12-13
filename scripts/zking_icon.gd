@@ -20,8 +20,12 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var c := r.get_center()
 	var s := minf(size.x, size.y)
-	if id.begins_with("sword_"):
+	if id.begins_with("sword_") or id.begins_with("star_sword_"):
 		_sword(c, s)
+	elif id.begins_with("star_aura_"):
+		_aura(c, s)
+	elif id.begins_with("star_laser_"):
+		_laser(c, s)
 	elif id.begins_with("gun_"):
 		_gun(c, s, item.get("color", Color.WHITE))
 	elif id.begins_with("cloth_"):
@@ -110,3 +114,37 @@ func _power(c: Vector2, s: float) -> void:
 		var a := TAU * i / 6.0
 		draw_line(c + Vector2.from_angle(a) * s * 0.33, c + Vector2.from_angle(a) * s * 0.42, col, 2.0)
 	draw_circle(c, s * 0.06, col.lightened(0.5))
+
+## STAR STORE aura: glowing rings with little stars around them.
+func _aura(c: Vector2, s: float) -> void:
+	var main: Color = item.get("main", Color(1, 0.3, 0.7))
+	var acc: Color = item.get("accent", Color.WHITE)
+	for i in 3:
+		var r := s * (0.16 + i * 0.1)
+		draw_arc(c, r, 0, TAU, 40, Color(main.r, main.g, main.b, 0.9 - i * 0.25), 3.0 - i * 0.6)
+	draw_circle(c, s * 0.12, Color(main.r, main.g, main.b, 0.35))
+	for i in 5:
+		var a := TAU * i / 5.0 - PI / 2.0
+		_star(c + Vector2.from_angle(a) * s * 0.4, s * 0.05, acc)
+
+func _star(at: Vector2, r: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 10:
+		var a := TAU * i / 10.0 - PI / 2.0
+		pts.append(at + Vector2.from_angle(a) * (r if i % 2 == 0 else r * 0.45))
+	draw_colored_polygon(pts, col)
+
+## STAR STORE laser: a beam from a hand to a target burst.
+func _laser(c: Vector2, s: float) -> void:
+	var col: Color = item.get("color", Color(1, 0.25, 0.7))
+	var core: Color = item.get("core", Color.WHITE)
+	var a := c + Vector2(-s * 0.38, s * 0.22)
+	var b := c + Vector2(s * 0.36, -s * 0.2)
+	var n := int(item.get("split", 1))
+	for i in n:
+		var end := b + Vector2(0, (i - (n - 1) / 2.0) * s * 0.16)
+		draw_line(a, end, Color(col.r, col.g, col.b, 0.45), 9.0)
+		draw_line(a, end, col, 4.0)
+		draw_line(a, end, core, 1.5)
+		draw_circle(end, s * 0.07, Color(col.r, col.g, col.b, 0.6))
+	draw_circle(a, s * 0.06, core)

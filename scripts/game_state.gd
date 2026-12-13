@@ -8,6 +8,8 @@ signal bodyguards_changed(count: int, seconds_left: float)
 signal ep_inventory_changed
 ## ZIKING STORE: fired whenever Ziking gets or equips a sword, power, gun, clothes or glasses.
 signal zk_inventory_changed
+## STAR STORE: fired whenever Star gets or equips a sword, aura or laser.
+signal st_inventory_changed
 
 ## Ella's security detail, hired with credits. Each contract runs for a number of minutes of
 ## time with the guards deployed; buying again adds time and keeps the bigger squad.
@@ -57,6 +59,9 @@ var ep_health_boosts := 0
 ## Ziking's kit (see scripts/zking_catalog.gd): owned item ids and what is equipped in each slot.
 var zk_owned: Array[String] = []
 var zk_equipped := {}
+## Star's kit (see scripts/star_catalog.gd).
+var st_owned: Array[String] = []
+var st_equipped := {}
 
 func _ready() -> void:
     load_profile()
@@ -332,7 +337,7 @@ func unlock_feature(feature_id: String) -> void:
     profile_changed.emit()
 
 func save_profile() -> void:
-    var data := {"save_version":SAVE_VERSION,"credits":credits,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards,"bodyguard_count":bodyguard_count,"bodyguard_seconds_left":bodyguard_seconds_left,"rentals":rentals,"owned_items":owned_items,"ep":{"blades":ep_blades,"blade_pass_until":ep_blade_pass_until,"owned":ep_owned,"ammo":ep_ammo,"drones":ep_drones,"health_boosts":ep_health_boosts},"zk":{"owned":zk_owned,"equipped":zk_equipped}}
+    var data := {"save_version":SAVE_VERSION,"credits":credits,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards,"bodyguard_count":bodyguard_count,"bodyguard_seconds_left":bodyguard_seconds_left,"rentals":rentals,"owned_items":owned_items,"ep":{"blades":ep_blades,"blade_pass_until":ep_blade_pass_until,"owned":ep_owned,"ammo":ep_ammo,"drones":ep_drones,"health_boosts":ep_health_boosts},"zk":{"owned":zk_owned,"equipped":zk_equipped},"st":{"owned":st_owned,"equipped":st_equipped}}
     var file := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
     if file == null: return
     file.store_string(JSON.stringify(data)); file.close()
@@ -373,6 +378,14 @@ func load_profile() -> void:
         if eq is Dictionary:
             for k in eq: zk_equipped[String(k)] = String(eq[k])
     _zk_ensure_starter()
+    var st = parsed.get("st", {})
+    if st is Dictionary:
+        st_owned.assign(Array(st.get("owned", [])))
+        var seq = st.get("equipped", {})
+        st_equipped = {}
+        if seq is Dictionary:
+            for k in seq: st_equipped[String(k)] = String(seq[k])
+    _st_ensure_starter()
     credits_changed.emit(credits); profile_changed.emit()
 
 func get_profile() -> Dictionary:
@@ -590,4 +603,72 @@ func zk_owned_guns() -> Array:
     for g in BQZkingCatalog.GUNS:
         if zk_owns(String(g["id"])):
             out.append(String(g["name"]))
+    return out
+
+# ------------------------------------------------------------------ STAR STORE
+func _st_ensure_starter() -> void:
+    for id in BQStarCatalog.STARTER_OWNED:
+        if not st_owned.has(id):
+            st_owned.append(id)
+    for slot in BQStarCatalog.STARTER_EQUIPPED:
+        var cur := String(st_equipped.get(slot, ""))
+        if not st_equipped.has(slot) or (cur != "" and not st_owned.has(cur)):
+            st_equipped[slot] = BQStarCatalog.STARTER_EQUIPPED[slot]
+
+func st_owns(item_id: String) -> bool:
+    _st_ensure_starter()
+    return st_owned.has(item_id)
+
+func st_equipped_id(slot: String) -> String:
+    _st_ensure_starter()
+    return String(st_equipped.get(slot, ""))
+
+func st_get_item(item_id: String) -> Dictionary:
+    var item := BQStarCatalog.find(item_id)
+    if item.is_empty():
+        return {"ok": false, "reason": "unknown_item", "missing": 0}
+    if st_owns(item_id):
+        return {"ok": false, "reason": "already_owned", "missing": 0}
+    if not bool(item.get("enabled", true)):
+        notification_requested.emit("NOT ON SALE", "%s is not on sale right now." % item["name"])
+        return {"ok": false, "reason": "not_on_sale", "missing": 0}
+    var cost := int(item.get("cost", -1))
+    if cost < 0 and not BQStarCatalog.TEST_MODE:
+        notification_requested.emit("COMING SOON", "%s is not on sale yet." % item["name"])
+        return {"ok": false, "reason": "not_on_sale", "missing": 0}
+    if cost > 0 and not spend_credits(cost):
+        notification_requested.emit("NOT ENOUGH COINS", "%s costs %d coins — you have %d" % [item["name"], cost, credits])
+        return {"ok": false, "reason": "not_enough_credits", "missing": cost - credits}
+    st_owned.append(item_id)
+    var slot := BQStarCatalog.slot_of(item_id)
+    if slot != "":
+        st_equipped[slot] = item_id
+    _dirty = true
+    save_profile()
+    notification_requested.emit("STAR STORE", "%s is yours — equipped" % item["name"])
+    st_inventory_changed.emit()
+    return {"ok": true, "reason": "", "missing": 0}
+
+func st_equip(item_id: String) -> bool:
+    var slot := BQStarCatalog.slot_of(item_id)
+    if slot == "" or not st_owns(item_id):
+        return false
+    st_equipped[slot] = item_id
+    _dirty = true
+    save_profile()
+    st_inventory_changed.emit()
+    return true
+
+func st_unequip_sword() -> void:
+    st_equipped["sword"] = ""
+    _dirty = true
+    save_profile()
+    st_inventory_changed.emit()
+
+## Star's swords she owns (names, for the weapon wheel). The equipped one comes first.
+func st_owned_sword_names() -> Array:
+    var out: Array = []
+    var eq := BQStarCatalog.find(st_equipped_id("sword"))
+    if not eq.is_empty():
+        out.append(String(eq["name"]))
     return out
