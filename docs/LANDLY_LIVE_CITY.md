@@ -25,6 +25,20 @@ How to use a photo: open it, read every sign/spelling, identify the place type, 
 | 7 | `IMG-20261212-WA0028.jpg` | Villas with pools, palms, Landly City sign | Landly Villas (player houses) |
 | 8 | `IMG-20261212-WA0031.jpg` | Neon "LANDLY AUTO" supercar showroom, towers at night | Landly Auto + District One |
 
+### Batch 2 (10 photos, uploaded 13 Dec 2026) — owner wants every place THICK 3D, realistic, coloured, busy and moving (lots of NPCs, cars driving, people getting in/out of cars), 2026-style cars, and every place on the map
+| # | File | What it shows | Game place |
+|---|------|---------------|-----------|
+| 9 | `IMG-20261212-WA0032.jpg` | Busy downtown crossing: DAILY MART, "Landly City Transit" bus 42, yellow + light-blue taxis, many 2026 EVs, crosswalks, bike lane, palms, apartment blocks, café umbrellas | Transit Square / Daily Mart Crossing |
+| 10 | `IMG-20261212-WA0033.jpg` | Sunset Financial District: glass skyscrapers, cranes, lit "Landly City" monument sign, tree-lined avenue, "Financial District / Central Plaza" sign gantry, heavy traffic | Financial District + Central Plaza |
+| 11 | `IMG-20261212-WA0034.jpg` | Clifftop luxury estates over the sea: stone castle, black glass villa, white cube villa, thatched pavilion, terracotta Mediterranean villas, infinity pools, cypress, yachts | Cliffside Estates |
+| 12 | `IMG-20261212-WA0035.jpg` | "LANDLY CITY BEACHFRONT DISTRICT" boardwalk: colourful wooden houses with balconies, surfboards, crowd on the boardwalk, marina docks, boats, sailboats | Beachfront District + Marina |
+| 13 | `IMG-20261212-WA0037.jpg` | Night neon "LANDLY CITY CASINO & HOTEL", HOTEL TOWERS, CASINO, VALET, wet street, Ferrari/Lambo/McLaren/Rolls/G-wagon line-up | Casino & Hotel Towers |
+| 14 | `IMG-20261212-WA0038.jpg` | LANDLY COLLEGE LIBRARY plaza: fountain, lawn, trees, students, DAILY GRIND CAFE, Coffee·Bagels·Pastries, CAMPUS BREW, NORTHGATE BREW, bike racks, bus shelter | College Library Square |
+| 15 | `IMG-20261212-WA0039.jpg` | Evening luxury shopping street: LANCEL, CAFE ORIOLE, PATISSERIE ALMONDE, SUSHI & GRILL, GUARDIAN WATCHES, terraced balconies, palms, lanterns, traffic | Landly Avenue (luxury shopping) |
+| 16 | `IMG-20261212-WA0040.jpg` | Aerial: hill-top LANDLY CITY arch, highways/interchanges, airport terminal with jets, harbour with cranes + containers, marina | Airport terminal + Cargo Port |
+| 17 | `IMG-20261212-WA0041.jpg` | "LANDLY CITY POLICE STATION · POLICE HEADQUARTERS · PRECINCT 12", LCPD badge, police SUVs, police motorbikes, officers, MAIN ST | Police HQ Precinct 12 |
+| 18 | `IMG-20261212-WA0042.jpg` | "Landly City General Hospital", rooftop helipad, EMERGENCY bays, ambulances, palms, residential streets | General Hospital |
+
 Next batches: the owner will upload ~18 more photos, 10 at a time. Put each new photo in `reference_photos/`, add a row to a new batch table, and build it the same way.
 
 ## 2. Status log (newest last) — what is PUSHED
@@ -45,6 +59,8 @@ Next batches: the owner will upload ~18 more photos, 10 at a time. Put each new 
 - [PUSHED] Moving camera DONE: `scripts/landly_city_flyover.gd` (BQCityFlyover) — 24 s cinematic flight on first city entry each session: Welcome Home Gate → monorail → Café Row → Grand Arch/waterfront → College → villas → lands behind the hero, then the normal follow camera takes over. Tap/click/key skips. Skipped in headless/test runs. Wired in main.gd _build_live_landly; tested.
 
 ## 3. Remaining — CONTINUE FROM HERE (in this order, push after each)
+**Batch 2 (photos 9–18) is IN PROGRESS** — see status log for which are pushed.
+
 Everything from batch 1 (8 photos) is built, live, tested and pushed (see status log above).
 What is left:
 1. **Next photo batches.** The owner will upload ~18 more photos, 10 at a time. For each: save it in
