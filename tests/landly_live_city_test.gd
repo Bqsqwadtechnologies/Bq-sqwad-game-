@@ -40,6 +40,7 @@ func _initialize() -> void:
 		level.set_night_mode(false)
 	await _more_checks(level)
 	await _atrium_checks(level)
+	_sound_checks(level)
 	print("RESULT: %d failure(s)" % failures)
 	quit(failures)
 
@@ -114,3 +115,21 @@ func _atrium_checks(level: Node) -> void:
 	check(at.is_inside(player.global_position) and player.global_position.y > at.INSIDE.y - 1.0, "hero stands on the atrium floor (does not fall through)")
 	await ci.leave_atrium()
 	check(player.global_position.distance_to(at.street_exit_point()) < 3.0, "LEAVE COLLEGE returns the hero to the college doors")
+
+## Location sounds
+func _sound_checks(level: Node) -> void:
+	var snd := level.get_node_or_null("LandlyCity/LandlyCitySounds") as BQCitySounds
+	check(snd != null, "Landly City location sounds are set up")
+	if snd == null:
+		return
+	for n in ["Traffic", "CafeChatter", "Waterfront", "LandlyAutoNeon", "VillaBirds", "CollegeMurmur"]:
+		check(snd.players.has(n), "sound at %s" % n)
+	check(snd.players.has("MonorailHum") and (snd.players["MonorailHum"] as Node).get_parent().name.begins_with("Monorail"), "monorail hum rides on the train")
+	var dn := level.get_node("DayNight") as BQDayNight
+	dn.set_forced_hour(23.0)
+	snd._process(0.0)
+	var night_vol := snd.crickets.volume_db
+	dn.set_forced_hour(10.0)
+	snd._process(0.0)
+	check(night_vol > snd.crickets.volume_db + 20.0, "crickets at night, quiet in the day")
+	check(snd.birds[0].volume_db > -20.0, "birds sing at the villas in the day")

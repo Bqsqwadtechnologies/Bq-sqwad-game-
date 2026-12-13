@@ -34,6 +34,9 @@ func _build_live_landly() -> void:
 	districts.name = "LandlyPhotoDistricts"
 	get_node("LandlyCity").add_child(districts)
 	districts.build(player, get_node_or_null("LandlyCity/CityLifeManager"))
+	var sounds := BQCitySounds.new()
+	get_node("LandlyCity").add_child(sounds)
+	sounds.build(day_night, districts.train)
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")
