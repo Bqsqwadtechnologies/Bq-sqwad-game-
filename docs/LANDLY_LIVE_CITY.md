@@ -42,15 +42,40 @@ Next batches: the owner will upload ~18 more photos, 10 at a time. Put each new 
 - [PUSHED] Combat: another AI fixed FIRE/auto-aim among the busy city in scripts/ability_system.gd (commit 89686fb). I also raised the melee search limit in scripts/combat_system.gd (~line 52, 32 → 128). hero_combat_test, zking_store_test, city_interact_test, city_map_test, landly_live_city_test: 0 failures.
 - [PUSHED] Airfield DONE (LIVE, photo 1 background): BQPhotoDistricts.build_airfield — runway x 72…148 z 128…140 with edge lights + LANDLY marking, heliport pads H1 (92,122) / H2 (112,122), BQ AIR hangar, control tower, ground crew. 2 helicopters (bq_helicopter.glb) wait, lift off, circle the city at 45 m and land (heli_state, 120 s cycle); BQ jet (private_jet.glb) taxis, takes off west, loops south, lands from the east, taxis back (jet_state, 160 s cycle). All on the shared clock; paths tested smooth. Rotor/engine sound rides on each aircraft (BQCitySounds flyers).
 
-## 3. Remaining (do in this order, push after each)
-1. Build kit + places registry (`scripts/landly_build_kit.gd`, `scripts/landly_places.gd`).
-2. Device-clock day/night: morning/afternoon/night, sky shader, stars/moon, lamps lit at night, hero light (`scripts/landly_day_night.gd`, `shaders/landly_sky.gdshader`).
-3. Photo districts, live (`scripts/landly_photo_districts.gd`): monorail + moving train, Landly City electric buses, cyclists, Welcome Home gate, Grand Arch + Heritage Hall, Café Row, heliport/airfield with helicopter + jet loops (shared clock so all online players see the same motion), Landly Auto + District One, villas.
-4. College atrium walk-in interior (`scripts/landly_college_atrium.gd`, hook in `city_interact.gd`).
-5. Location sounds (`tools/audio/make_landly_ambience.py` → `assets/audio/landly_ambience/*.ogg`, `scripts/landly_soundscape.gd`).
-6. Full map (`scripts/city_map.gd`): every place, distances, tap to zoom/pan/pinch, waypoint, online players.
-7. Wire into `scripts/main.gd` (`_build_live_landly()`), tests `tests/landly_live_city_test.gd`.
-8. Combat fix: extra colliders crowd out auto-aim → raise query result caps in `scripts/ability_system.gd` (48→256 radius, others 128) and `scripts/combat_system.gd` (melee 128).
+## 3. Remaining — CONTINUE FROM HERE (in this order, push after each)
+Everything from batch 1 (8 photos) is built, live, tested and pushed (see status log above).
+What is left:
+1. **Next photo batches.** The owner will upload ~18 more photos, 10 at a time. For each: save it in
+   `assets/world/landly_city/reference_photos/`, add a row to a "Batch 2" table in section 1, register
+   the place in `scripts/landly_places.gd` (exact coordinates, free ground; check `tools/city_builder/build_city.py`
+   ROADS, apartments, towers, villas before choosing a spot), add a `build_<place>()` in
+   `scripts/landly_photo_districts.gd` (people with `K.person`, signs with `K.text_sign`, night glow with
+   `K.mat(..., night=true)`/`K.neon`), add a sound spot in `scripts/landly_city_sounds.gd`, add checks
+   to `tests/landly_live_city_test.gd`, a screenshot spot in `tests/landly_live_capture.gd`, then push.
+2. **Moving camera (owner asked):** a short cinematic flyover of Landly City when the player first
+   enters the city (start at the Welcome Home Gate, fly along the monorail, over the Grand Arch, end
+   behind the hero). Not built yet. Put it in a new `scripts/landly_city_flyover.gd`, skippable by tap,
+   once per session; do not change the normal follow camera in `scripts/player.gd`.
+3. **Map:** another AI owns `scripts/city_map.gd` / `scripts/city_navigator.gd` (zoomable full map,
+   one target, route arrow). It reads `BQLandlyPlaces`, so new places appear automatically. Do not
+   rewrite it; only add places to the registry.
+4. **Polish found in screenshots:**
+   - a tree from the Blender city model stands inside the Landly Auto showroom (110,−134): add an
+     exclusion box for x 94…126, z −146…−120 in `scatter_trees_outer()` (build_city.py) and rebuild the
+     glb, or hide that mesh at runtime;
+   - daytime horizon is still a little washed out (tune `scripts/landly_day_night.gd` keys);
+   - sound loops take ~0.5 s to generate at start; could be cached to `user://`.
+
+## 5. How to work on this repo (tools the previous AI used)
+- Download: GitHub connector → `GET /repos/Bqsqwadtechnologies/Bq-sqwad-game-/tarball/main`, extract.
+- Godot 4.7.2 headless: `godot --headless --path . --import` (needed after adding a new `class_name`),
+  then tests: `godot --headless --path . -s tests/landly_live_city_test.gd` (also run
+  `tests/hero_combat_test.gd`, `tests/city_interact_test.gd`, `tests/city_map_test.gd`, `tests/zking_store_test.gd`).
+- Screenshots: `xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1280x720 --script res://tests/landly_live_capture.gd -- <spot,spot>`
+  (spots listed at the top of that file; output `/tmp/live_shots/*.jpg`).
+- Push: `tools/ai/ghpush.py "message" file1 file2 ...` (Git Data API through the Lovable GitHub
+  connector, `GH_CONNECTION=<connection id>`). It refuses to push a file another AI changed since your
+  last push — download theirs, merge, then push. Other AIs push to `main` at the same time (map, Ziking store, combat).
 
 ## 4. Known facts
 - `tests/online_play_test.gd` has 2 failures already on the original game (commit 7296810): "the friend's hero appeared in the city", "the room shows 2 heroes". Not caused by city work.
