@@ -56,6 +56,10 @@ func setup(p_sun: DirectionalLight3D, p_fill: DirectionalLight3D, p_env: Environ
 		env.fog_enabled = true
 		env.fog_sky_affect = 0.2
 		env.glow_bloom = 0.05
+		# Filmic tone mapping: bright sidewalks, white walls and glass no longer clip to flat white at noon
+		# (the "washed out" daytime look). Colours keep their depth from the street up to the aerial view.
+		env.tonemap_mode = Environment.TONE_MAPPER_ACES
+		env.tonemap_white = 6.0
 	var cfg := ConfigFile.new()
 	if cfg.load("user://bq_sqwad_settings.cfg") == OK:
 		force_night = bool(cfg.get_value("display", "night_mode", false))
@@ -146,7 +150,7 @@ func refresh() -> void:
 		env.ambient_light_energy = k[6]
 		env.fog_light_color = k[7]
 		env.fog_density = k[8]
-		env.tonemap_exposure = lerpf(0.92, 1.15, night)
+		env.tonemap_exposure = lerpf(1.05, 1.25, night)
 		env.glow_intensity = lerpf(0.25, 1.0, night)
 		env.glow_bloom = lerpf(0.0, 0.08, night)
 	if sun != null and not indoors:

@@ -23,6 +23,8 @@ var SPOTS := [
 	["villas_day", 9.0, Vector3(-100, 18, 62), Vector3(-90, 0, 80)],
 	["aerial_sunset", 18.6, Vector3(60, 90, -160), Vector3(-10, 0, 0)],
 	["aerial_night", 23.0, Vector3(60, 90, -160), Vector3(-10, 0, 0)],
+	["exp_aerial", 15.0, Vector3(0, 330, -420), Vector3(0, 0, -20)],
+	["exp_ring", 11.0, Vector3(150, 4, -150), Vector3(157, 2, -60)],
 	["atrium", 11.0, Vector3(17, -197, 3), Vector3(-20, -192, -2)],
 ]
 func _initialize() -> void:

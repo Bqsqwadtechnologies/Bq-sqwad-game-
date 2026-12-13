@@ -104,7 +104,12 @@ RING_ZN = 72.0      # ring road behind HQ
 RING_HALF = 4.5
 RING_SIDE = 7.5
 EXT = 150.0         # roads run out to the city edge
-WORLD = 150.0       # playable half-size; invisible walls at the edge
+WORLD = 150.0       # core district half-size (the original walls stood here)
+# Dec 2026 batch 2: the city grew to +-270 m (build_expansion.py -> landly_expansion.glb). With EXPANDED the
+# core file no longer builds the outer grass plain or the walls at 150 m; the expansion file builds the new
+# ground, roads, sea, districts and the outer walls. Set LANDLY_EXPANDED=0 to get the old 150 m city back.
+EXPANDED = os.environ.get("LANDLY_EXPANDED", "1") != "0"
+HILL_SHIFT = 240.0 if EXPANDED else 0.0
 
 KEEP_CLEAR = [  # gameplay points that must stay walkable: (x, z, radius)
     (0, -34, 4), (26, -26, 6), (34, -26, 3), (-36, -36, 12), (-30, -28, 3), (0, 38, 3), (0, 40, 4), (0, 44, 3),
@@ -159,6 +164,8 @@ def build_ground():
         for gz in range(-3, 3):
             B.col_box((gx * 50 + 25, -0.5, gz * 50 + 25), (50, 1.0, 50))
     # outside the playable area: grass plain then hills
+    if EXPANDED:
+        return
     for (x0, z0, x1, z1) in ((-420, -420, 420, -WORLD), (-420, WORLD, 420, 420), (-420, -WORLD, -WORLD, WORLD), (WORLD, -WORLD, 420, WORLD)):
         B.flat(x0, z0, x1, z1, 0.02, M["grass"])
     # boundary walls (invisible) keep the player inside
@@ -169,7 +176,7 @@ def build_ground():
 def build_hills():
     rr = random.Random(7)
     segs, rings = 72, 6
-    radii = [230, 260, 290, 330, 380, 430]
+    radii = [r + HILL_SHIFT for r in (230, 260, 290, 330, 380, 430)]
     heights = []
     for i in range(rings):
         row = []
@@ -178,7 +185,10 @@ def build_hills():
             base = [0, 14, 30, 46, 40, 20][i]
             north = max(0.0, -math.sin(a)) if False else 0
             n = math.sin(a * 3 + i) * 6 + math.sin(a * 7 + 2 * i) * 4 + rr.uniform(-3, 3)
-            row.append(max(0.0, base + n * (i > 0)))
+            h = max(0.0, base + n * (i > 0))
+            if EXPANDED and math.cos(a) < -0.35:
+                h = -3.0   # the west opens onto the sea (beachfront, cliffs, marina)
+            row.append(h)
         heights.append(row)
     def P(i, k):
         a = 2 * math.pi * (k % segs) / segs
@@ -186,8 +196,14 @@ def build_hills():
     for i in range(rings - 1):
         for k in range(segs):
             pts = [P(i, k), P(i, k + 1), P(i + 1, k + 1), P(i + 1, k)]
+            if EXPANDED and max(p[1] for p in pts) < 0.0:
+                continue
             B.poly(pts, M["hill"], outward=(0, 1, 0), chunk_at=pts[0])
     # LANDLY letters on the hillside behind HQ (+z side), facing the city
+    if EXPANDED:   # further out on the bigger hills, scaled up so it still reads from the city
+        z = 560; y = 52
+        B.card([(60, y - 20, z), (-60, y - 20, z), (-60, y + 9, z - 9), (60, y + 9, z - 9)], M["sign_hills"])
+        return
     z = 300; y = 34
     B.card([(26, y - 9, z), (-26, y - 9, z), (-26, y + 4, z - 4), (26, y + 4, z - 4)], M["sign_hills"])
 
@@ -905,7 +921,7 @@ def scatter_trees_outer():
             continue
         (palm if R.random() < 0.5 else round_tree)(x, z)
         _taken.append((x - 2, z - 2, x + 2, z + 2))
-    for _ in range(160):
+    for _ in range(0 if EXPANDED else 160):   # that ring is now the expansion districts
         a = R.uniform(0, 2 * math.pi); rr = R.uniform(170, 225)
         x, z = math.cos(a) * rr, math.sin(a) * rr
         round_tree(x, z, R.uniform(1.0, 1.6), base_y=0.02)

@@ -4,12 +4,20 @@ class_name BQEllaRoads
 ## boulevard (east-west), avenue (south of the boulevard) and the ring road. Lanes are offset off the
 ## boulevard/avenue median. route(a, b) returns points along the roads from near a to near b.
 const SEGMENTS := [
-	[Vector3(-142, 0, 3.6), Vector3(142, 0, 3.6)],     # boulevard (northern lanes, clear of the median)
-	[Vector3(3.6, 0, -142), Vector3(3.6, 0, 3.6)],     # avenue to the gate
+	[Vector3(-236, 0, 3.6), Vector3(266, 0, 3.6)],     # boulevard (northern lanes), beach to Financial District
+	[Vector3(3.6, 0, -266), Vector3(3.6, 0, 3.6)],     # avenue: gate, Transit Square, Landly Avenue
 	[Vector3(-64, 0, -64), Vector3(-64, 0, 72)],       # ring west
 	[Vector3(64, 0, -64), Vector3(64, 0, 72)],         # ring east
 	[Vector3(-64, 0, -64), Vector3(64, 0, -64)],       # ring south
 	[Vector3(-64, 0, 72), Vector3(64, 0, 72)],         # ring north (behind HQ)
+	# Dec 2026 expansion (tools/city_builder/build_expansion.py)
+	[Vector3(-157, 0, -157), Vector3(-157, 0, 157)],   # Landly Ring Road west
+	[Vector3(157, 0, -157), Vector3(157, 0, 157)],     # Landly Ring Road east
+	[Vector3(-157, 0, -157), Vector3(157, 0, -157)],   # Landly Ring Road south
+	[Vector3(-157, 0, 157), Vector3(157, 0, 157)],     # Landly Ring Road north
+	[Vector3(0, 0, 157), Vector3(0, 0, 266)],          # Airport Road
+	[Vector3(215, 0, -205), Vector3(215, 0, 136)],     # Financial Street
+	[Vector3(-56, 0, -205), Vector3(266, 0, -205)],    # Transit Street
 ]
 
 static func _closest_on(seg: Array, p: Vector3) -> Vector3:

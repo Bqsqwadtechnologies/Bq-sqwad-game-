@@ -65,6 +65,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 const CITY_MODEL_PATH := "res://assets/world/landly_city/models/landly_city.glb"
+const EXPANSION_MODEL_PATH := "res://assets/world/landly_city/models/landly_expansion.glb"
 
 func _build_landly_city() -> void:
 	var city := Node3D.new()
@@ -78,6 +79,13 @@ func _build_landly_city() -> void:
 		var model := city_scene.instantiate()
 		model.name = "LandlyCityModel"
 		city.add_child(model)
+		# Batch 2 (Dec 2026): the city grew to +-270 m: new ground, roads, sea, harbour and photo districts
+		# (tools/city_builder/build_expansion.py). The outer walls live in this file.
+		var exp_scene := load(EXPANSION_MODEL_PATH) as PackedScene
+		if exp_scene != null:
+			var exp_model := exp_scene.instantiate()
+			exp_model.name = "LandlyExpansionModel"
+			city.add_child(exp_model)
 	else:
 		push_error("Landly City model missing: " + CITY_MODEL_PATH)
 		# Fallback so the level stays playable: the old procedural district

@@ -7,7 +7,7 @@ class_name BQCityMap
 ##    way to go along the roads (TURN LEFT IN 40 m, GO STRAIGHT...), plus a glowing arrow on the
 ##    ground in front of the hero. The route is drawn on both maps.
 
-const WORLD_HALF := BQLandlyPlaces.WORLD_HALF      # 150 m: the whole playable city
+const WORLD_HALF := BQLandlyPlaces.WORLD_HALF      # 270 m since the Dec 2026 expansion: the whole playable city
 const MINI_SIZE := 190.0
 const MINI_RANGE := 75.0                            # metres from the hero to the minimap edge
 const TARGET_COLOR := Color(1.0, 0.82, 0.22)
@@ -353,12 +353,17 @@ class FullMapView extends Control:
 		if map == null:
 			return
 		var font := ThemeDB.fallback_font
-		var a := w2m(Vector3(-200, 0, 200))
-		var b := w2m(Vector3(200, 0, -200))
-		draw_rect(Rect2(a, b - a), Color(0.04, 0.08, 0.12))
-		# water along the south-west (waterfront promenade)
-		var wa := w2m(Vector3(-90, 0, -128))
-		draw_rect(Rect2(wa, w2m(Vector3(-150, 0, -150)) - wa), Color(0.06, 0.2, 0.35))
+		var hw := BQLandlyPlaces.WORLD_HALF + 40.0
+		var a := w2m(Vector3(hw, 0, hw))
+		var b := w2m(Vector3(-hw, 0, -hw))
+		draw_rect(Rect2(Vector2(minf(a.x, b.x), minf(a.y, b.y)), (b - a).abs()), Color(0.04, 0.08, 0.12))
+		# sea along the west coast, the south-west harbour and the old waterfront basin
+		for wr in [[Vector3(-400, 0, 400), Vector3(BQLandlyPlaces.SHORE_X, 0, -400)],
+				[Vector3(BQLandlyPlaces.SHORE_X, 0, BQLandlyPlaces.HARBOUR), Vector3(BQLandlyPlaces.HARBOUR, 0, -400)],
+				[Vector3(-90, 0, -128), Vector3(-150, 0, -150)]]:
+			var p0 := w2m(wr[0])
+			var p1 := w2m(wr[1])
+			draw_rect(Rect2(Vector2(minf(p0.x, p1.x), minf(p0.y, p1.y)), (p1 - p0).abs()), Color(0.06, 0.2, 0.35))
 		for seg in BQEllaRoads.SEGMENTS:
 			draw_line(w2m(seg[0]), w2m(seg[1]), ROAD_COLOR, 9.0, true)
 			draw_line(w2m(seg[0]), w2m(seg[1]), Color(0.5, 0.52, 0.55, 0.5), 1.0, true)
@@ -389,7 +394,7 @@ class FullMapView extends Control:
 		var l := hp + Vector2(sin(ang - 2.5), -cos(ang - 2.5)) * 11.0
 		var rr := hp + Vector2(sin(ang + 2.5), -cos(ang + 2.5)) * 11.0
 		draw_colored_polygon(PackedVector2Array([tip, rr, hp, l]), Color(0.35, 0.95, 1.0))
-		draw_string(font, w2m(Vector3(0, 0, 148)) + Vector2(-6, 14), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.4, 0.35))
+		draw_string(font, w2m(Vector3(0, 0, BQLandlyPlaces.WORLD_HALF - 2.0)) + Vector2(-6, 14), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.4, 0.35))
 
 class NavArrow extends Control:
 	var angle := 0.0

@@ -3,10 +3,13 @@ class_name BQLandlyPlaces
 ## Every named place in Landly City with its exact world position (metres, y up, north = +z).
 ## Used by the full map (scripts/city_map.gd), distances, waypoints and the soundscape.
 ## "photo" = file in assets/world/landly_city/reference_photos/ the place was built from.
-## World playable area is x,z in [-150, 150] (invisible walls at the edge). The LANDLY hill sign
-## stands outside it at z=300; map_pos() clamps such places to the map edge.
+## World playable area is x,z in [-270, 270] with the sea west of x=-240 and a harbour in the south-west
+## (invisible walls at the edge and the water). The LANDLY hill sign stands outside it at z=560; map_pos()
+## clamps such places to the map edge.
 
-const WORLD_HALF := 150.0
+const WORLD_HALF := 270.0   # Dec 2026 batch 2: city grew from 150 m to 270 m (west coast at x = -240)
+const SHORE_X := -240.0
+const HARBOUR := -165.0      # south-west harbour: water where x < -165 and z < -165
 
 const PLACES := [
 	{"id": "spawn", "name": "Spawn Point", "pos": Vector3(0, 0, -34), "kind": "service", "color": Color(0.3, 0.9, 1.0), "info": "Where heroes enter Landly City."},
@@ -33,7 +36,7 @@ const PLACES := [
 	{"id": "heliport", "name": "Heliport", "pos": Vector3(98, 0, 100), "kind": "transit", "color": Color(0.85, 0.9, 1.0), "info": "Helicopter pads H1 and H2.", "photo": "grok_1789481912498.jpg"},
 	{"id": "landly_auto", "name": "Landly Auto", "pos": Vector3(110, 0, -134), "kind": "shop", "color": Color(1.0, 0.3, 0.8), "info": "Neon supercar showroom.", "photo": "IMG-20261212-WA0031.jpg"},
 	{"id": "district_one", "name": "District One", "pos": Vector3(100, 0, -70), "kind": "landmark", "color": Color(0.7, 0.5, 1.0), "info": "Downtown glass towers, neon at night.", "photo": "IMG-20261212-WA0031.jpg"},
-	{"id": "hill_sign", "name": "LANDLY Hill Sign", "pos": Vector3(0, 34, 300), "kind": "landmark", "color": Color(1.0, 1.0, 1.0), "info": "The LANDLY letters on the hills north of the city (150 m beyond the north edge).", "photo": "grok_1789481903780.jpg"},
+	{"id": "hill_sign", "name": "LANDLY Hill Sign", "pos": Vector3(0, 52, 560), "kind": "landmark", "color": Color(1.0, 1.0, 1.0), "info": "The LANDLY letters on the hills far north of the city.", "photo": "grok_1789481903780.jpg"},
 ]
 
 static func get_place(id: String) -> Dictionary:

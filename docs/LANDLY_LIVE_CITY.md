@@ -58,6 +58,23 @@ Next batches: the owner will upload ~18 more photos, 10 at a time. Put each new 
 
 - [PUSHED] Moving camera DONE: `scripts/landly_city_flyover.gd` (BQCityFlyover) — 24 s cinematic flight on first city entry each session: Welcome Home Gate → monorail → Café Row → Grand Arch/waterfront → College → villas → lands behind the hero, then the normal follow camera takes over. Tap/click/key skips. Skipped in headless/test runs. Wired in main.gd _build_live_landly; tested.
 
+- [PUSHED] Batch 2 photos 9-18 saved in `reference_photos/` (table in section 1).
+- [PUSHED] Batch 2 step A — CITY GROWS TO +-270 m: new Blender script `tools/city_builder/build_expansion.py`
+  -> `assets/world/landly_city/models/landly_expansion.glb` (loaded in `scripts/main.gd` next to landly_city.glb).
+  It execs build_city.py's materials/helpers (apartment, tower, palm, car...) and builds: new ground band
+  150..270 m, roads (Landly Ring Road centre |157| half 5; boulevard east to 270 and west to the beach at -240;
+  avenue south to -270; Airport Road x=0 north; Financial Street x=215; Transit Street z=-205), lane markings,
+  zebra crossings, palm medians, street + traffic lights, SEA west of x=-240 and a HARBOUR where x<-165 and
+  z<-165 (seawall quay edges), outer grass + trees, and the new invisible walls (edge + water). District
+  builders go in `tools/city_builder/expansion_districts.py` (register(g) adds functions to g["DISTRICTS"]).
+  build_city.py: `EXPANDED` (env LANDLY_EXPANDED, default on) skips the old plain + walls at 150 m, moves
+  the hills out by 240 m, opens the west hills onto the sea and moves the LANDLY hill sign to z=560.
+  BQLandlyPlaces.WORLD_HALF = 270 (+ SHORE_X, HARBOUR); BQEllaRoads has the new roads (routes/map/convoys use
+  them); the map draws the sea + harbour. Day/night uses ACES tone mapping (no more washed-out daylight).
+  Rebuild: `python3 tools/city_builder/make_textures.py /tmp/citytex` then Blender 5.1.1 for both scripts.
+  Blender in a bare Linux sandbox needs X11 libs (nix: xorg.libX11 libXrender libXxf86vm libXfixes libXi
+  libXext libxkbcommon libSM libICE zlib libglvnd fontconfig.lib freetype stdenv.cc.cc.lib) on LD_LIBRARY_PATH.
+
 ## 3. Remaining — CONTINUE FROM HERE (in this order, push after each)
 **Batch 2 (photos 9–18) is IN PROGRESS** — see status log for which are pushed.
 
