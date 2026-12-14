@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/combat_system.gd" id="2_combat"]
@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scripts/sniper_scope.gd" id="11_scope"]
 [ext_resource type="Script" path="res://scripts/hero_blade.gd" id="12_blade"]
 [ext_resource type="Script" path="res://scripts/parkour.gd" id="13_parkour"]
+[ext_resource type="Script" path="res://scripts/hero_arsenal.gd" id="14_arsenal"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape_player"]
 radius = 0.45
@@ -100,3 +101,6 @@ script = ExtResource("13_parkour")
 
 [node name="CityInteract" type="Node" parent="."]
 script = ExtResource("8_cityinteract")
+
+[node name="HeroArsenal" type="Node" parent="."]
+script = ExtResource("14_arsenal")

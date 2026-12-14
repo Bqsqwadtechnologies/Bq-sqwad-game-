@@ -558,6 +558,9 @@ func _deal(target: Node, damage: int, damage_type: String) -> void:
     if hidden and _active_id() == "goodshina":
         damage = int(damage * AMBUSH_MULTIPLIER)
         _end_disappearance(true)
+    var arsenal := get_parent().get_node_or_null("HeroArsenal") if get_parent() != null else null
+    if arsenal != null and arsenal.has_method("damage_multiplier"):
+        damage = int(damage * arsenal.damage_multiplier())   # Command Blade / Overdrive Cannon team buff
     if target is Node3D:
         _sfx("hit", [(target as Node3D).global_position + Vector3.UP, damage_type])
     if target.has_method("take_damage_typed"):

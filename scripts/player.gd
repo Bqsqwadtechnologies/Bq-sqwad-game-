@@ -337,6 +337,15 @@ func take_damage(amount: int) -> void:
 	var sk := get_node_or_null("StarKit")
 	if sk != null and sk.has_method("damage_taken_multiplier"):
 		amount = maxi(1, int(round(amount * sk.damage_taken_multiplier())))
+	var ar := get_node_or_null("HeroArsenal")
+	if ar != null and ar.has_method("damage_taken_multiplier"):
+		amount = int(round(amount * ar.damage_taken_multiplier()))   # weapon shields (Guardian, Crown, Firewall)
+		if amount <= 0:
+			return
+		if health - amount <= 0 and ar.has_method("try_phoenix_revive") and ar.try_phoenix_revive():
+			health = maxi(1, max_health / 2)   # Phoenix Blades bring Star back once
+			health_changed.emit(health, max_health)
+			return
 	health = max(0, health - amount)
 	health_changed.emit(health, max_health)
 	if health == 0:

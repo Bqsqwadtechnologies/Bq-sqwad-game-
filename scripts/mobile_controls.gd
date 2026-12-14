@@ -73,6 +73,28 @@ func _build_controls() -> void:
 	# FACE ZOOM: shows only while the hero is moving
 	buttons_dict["face"] = _create_action_button("FACE", "face_zoom", Color(1.0, 0.82, 0.3))
 	buttons_dict["face"].visible = false
+	# THE 100 HERO WEAPONS: two buttons (W1, W2) showing the equipped weapons' catalogue pictures.
+	for i in 2:
+		var wb := _create_action_button("W%d" % (i + 1), ["arsenal_a", "arsenal_b"][i], Color(1.0, 0.85, 0.35))
+		var pic := TextureRect.new()
+		pic.name = "WeaponPic"
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		pic.offset_left = 4; pic.offset_top = 4; pic.offset_right = -4; pic.offset_bottom = -18
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		wb.add_child(pic)
+		var shade := ColorRect.new()
+		shade.name = "Cooldown"
+		shade.color = Color(0, 0, 0, 0.6)
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shade.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		wb.add_child(shade)
+		var ic := wb.get_node_or_null("Icon")
+		if ic != null:
+			ic.visible = false
+		wb.visible = false
+		buttons_dict["w%d" % (i + 1)] = wb
 	# Hero switching lives on the HUD's CHARACTER button (no duplicate button over the minimap).
 
 func _on_viewport_resized() -> void:
@@ -109,14 +131,46 @@ func _on_viewport_resized() -> void:
 	_position_btn(buttons_dict.get("scope"), Vector2(vp.x - safe_right - 460.0 * scale_factor, vp.y - safe_bottom - 375.0 * scale_factor), Vector2(90, 70) * scale_factor)
 	_position_btn(buttons_dict.get("climb"), Vector2(vp.x - safe_right - 250.0 * scale_factor, vp.y - safe_bottom - 470.0 * scale_factor), Vector2(100, 76) * scale_factor)
 	_position_btn(buttons_dict.get("descend"), Vector2(vp.x - safe_right - 145.0 * scale_factor, vp.y - safe_bottom - 375.0 * scale_factor), Vector2(90, 70) * scale_factor)
+	_position_btn(buttons_dict.get("w1"), Vector2(safe_left + 250.0 * scale_factor, vp.y - safe_bottom - 100.0 * scale_factor), Vector2(96, 86) * scale_factor)
+	_position_btn(buttons_dict.get("w2"), Vector2(safe_left + 356.0 * scale_factor, vp.y - safe_bottom - 100.0 * scale_factor), Vector2(96, 86) * scale_factor)
 	_refresh_ultimate_label()
 
 var _driving := false
+
+## W1 / W2 show the picture of the weapon on that button, a cooldown shade, and hide when empty.
+func _refresh_arsenal() -> void:
+	var scene := get_tree().current_scene
+	var ar := scene.get_node_or_null("Player/HeroArsenal") if scene != null else null
+	for i in 2:
+		var b: Button = buttons_dict.get("w%d" % (i + 1))
+		if b == null:
+			continue
+		var item: Dictionary = ar.slot_item(i) if ar != null else {}
+		var show := not item.is_empty() and not _driving
+		if b.visible != show:
+			b.visible = show
+		if not show:
+			continue
+		var pic := b.get_node_or_null("WeaponPic") as TextureRect
+		if pic != null and String(pic.get_meta("item", "")) != String(item["id"]):
+			pic.texture = BQArsenalCatalog.icon(item)
+			pic.set_meta("item", String(item["id"]))
+			var short := String(item["name"]).to_upper()
+			_set_label("w%d" % (i + 1), short)
+		var shade := b.get_node_or_null("Cooldown") as ColorRect
+		if shade != null:
+			var f: float = ar.cooldown_fraction(i)
+			shade.offset_top = -b.size.y * f
+			shade.offset_bottom = 0
+
+func _key_for_action_extra(action: String) -> String:
+	return {"arsenal_a": "w1", "arsenal_b": "w2"}.get(action, "")
 
 func _process(_delta: float) -> void:
 	_refresh_ultimate_label()
 	_refresh_hero_labels()
 	_refresh_driving()
+	_refresh_arsenal()
 
 ## While the hero drives, the drive HUD (wheel, pedals, camera, horn) replaces the joystick and the
 ## combat buttons; only ACTION (EXIT) stays.
@@ -133,7 +187,7 @@ func _refresh_driving() -> void:
 		var b: Button = buttons_dict[key]
 		if key == "action":
 			continue
-		b.visible = not driving and not (key in ["face", "descend", "laser", "skill", "scope", "climb"])
+		b.visible = not driving and not (key in ["face", "descend", "laser", "skill", "scope", "climb", "w1", "w2"])
 	if not driving:
 		_release_all()
 
@@ -398,5 +452,6 @@ func _apply_camera_drag(relative: Vector2) -> void:
 		player_ref._rotate_camera(relative * 1.3)
 
 func _release_all() -> void:
-	for action in ["move_left", "move_right", "move_forward", "move_back", "jump", "dash", "sprint", "attack", "interact", "ability_primary", "ability_secondary", "ability_ultimate", "fire", "character_select", "weapon_next", "descend", "face_zoom"]:
-		Input.action_release(action)
+	for action in ["move_left", "move_right", "move_forward", "move_back", "jump", "dash", "sprint", "attack", "interact", "ability_primary", "ability_secondary", "ability_ultimate", "fire", "character_select", "weapon_next", "descend", "face_zoom", "arsenal_a", "arsenal_b"]:
+		if InputMap.has_action(action):
+			Input.action_release(action)

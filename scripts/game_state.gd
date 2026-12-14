@@ -10,6 +10,7 @@ signal ep_inventory_changed
 signal zk_inventory_changed
 ## STAR STORE: fired whenever Star gets or equips a sword, aura or laser.
 signal st_inventory_changed
+signal ar_inventory_changed
 
 ## Ella's security detail, hired with credits. Each contract runs for a number of minutes of
 ## time with the guards deployed; buying again adds time and keeps the bigger squad.
@@ -62,6 +63,9 @@ var zk_equipped := {}
 ## Star's kit (see scripts/star_catalog.gd).
 var st_owned: Array[String] = []
 var st_equipped := {}
+## THE 100 HERO WEAPONS (scripts/hero_arsenal_catalog.gd): owned ids, and per hero the two weapons on the buttons.
+var ar_owned: Array[String] = []
+var ar_equipped := {}
 
 func _ready() -> void:
     load_profile()
@@ -337,7 +341,7 @@ func unlock_feature(feature_id: String) -> void:
     profile_changed.emit()
 
 func save_profile() -> void:
-    var data := {"save_version":SAVE_VERSION,"credits":credits,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards,"bodyguard_count":bodyguard_count,"bodyguard_seconds_left":bodyguard_seconds_left,"rentals":rentals,"owned_items":owned_items,"ep":{"blades":ep_blades,"blade_pass_until":ep_blade_pass_until,"owned":ep_owned,"ammo":ep_ammo,"drones":ep_drones,"health_boosts":ep_health_boosts},"zk":{"owned":zk_owned,"equipped":zk_equipped},"st":{"owned":st_owned,"equipped":st_equipped}}
+    var data := {"save_version":SAVE_VERSION,"credits":credits,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards,"bodyguard_count":bodyguard_count,"bodyguard_seconds_left":bodyguard_seconds_left,"rentals":rentals,"owned_items":owned_items,"ep":{"blades":ep_blades,"blade_pass_until":ep_blade_pass_until,"owned":ep_owned,"ammo":ep_ammo,"drones":ep_drones,"health_boosts":ep_health_boosts},"zk":{"owned":zk_owned,"equipped":zk_equipped},"st":{"owned":st_owned,"equipped":st_equipped},"ar":{"owned":ar_owned,"equipped":ar_equipped}}
     var file := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
     if file == null: return
     file.store_string(JSON.stringify(data)); file.close()
@@ -386,6 +390,14 @@ func load_profile() -> void:
         if seq is Dictionary:
             for k in seq: st_equipped[String(k)] = String(seq[k])
     _st_ensure_starter()
+    var ar = parsed.get("ar", {})
+    if ar is Dictionary:
+        ar_owned.assign(Array(ar.get("owned", [])))
+        ar_equipped = {}
+        var aeq = ar.get("equipped", {})
+        if aeq is Dictionary:
+            for k in aeq: ar_equipped[String(k)] = Array(aeq[k]).map(func(x): return String(x))
+    _ar_ensure_starter()
     credits_changed.emit(credits); profile_changed.emit()
 
 func get_profile() -> Dictionary:
@@ -672,3 +684,90 @@ func st_owned_sword_names() -> Array:
     if not eq.is_empty():
         out.append(String(eq["name"]))
     return out
+
+
+# ------------------------------------------------------------------ THE 100 HERO WEAPONS
+## Every hero owns weapon #1 and has it on button 1. Buying a weapon puts it straight on a free button
+## (or on button 2 when both are full), so its button appears in the city at once.
+
+func _ar_ensure_starter() -> void:
+    for h in BQArsenalCatalog.HEROES:
+        var sid := BQArsenalCatalog.starter_id(h)
+        if not ar_owned.has(sid):
+            ar_owned.append(sid)
+        var slots: Array = ar_equipped.get(h, [])
+        slots = slots.filter(func(x): return String(x) == "" or ar_owned.has(String(x)))
+        while slots.size() < BQArsenalCatalog.SLOTS:
+            slots.append("")
+        if String(slots[0]) == "" and String(slots[1]) != sid:
+            slots[0] = sid
+        ar_equipped[h] = slots
+
+func ar_owns(item_id: String) -> bool:
+    _ar_ensure_starter()
+    return ar_owned.has(item_id)
+
+## The two weapon ids on hero `hero_id`'s buttons ("" = empty button).
+func ar_slots(hero_id: String) -> Array:
+    _ar_ensure_starter()
+    return (ar_equipped.get(hero_id, ["", ""]) as Array).duplicate()
+
+func ar_slot_of(item_id: String) -> int:
+    var it := BQArsenalCatalog.find(item_id)
+    if it.is_empty():
+        return -1
+    return ar_slots(String(it["hero"])).find(item_id)
+
+func ar_get_item(item_id: String) -> Dictionary:
+    var item := BQArsenalCatalog.find(item_id)
+    if item.is_empty():
+        return {"ok": false, "reason": "unknown_item", "missing": 0}
+    if ar_owns(item_id):
+        return {"ok": false, "reason": "already_owned", "missing": 0}
+    if not BQArsenalCatalog.on_sale(item):
+        notification_requested.emit("NOT ON SALE", "%s is not on sale right now." % item["name"])
+        return {"ok": false, "reason": "not_on_sale", "missing": 0}
+    var cost := BQArsenalCatalog.cost(item)
+    if cost < 0 and not BQArsenalCatalog.TEST_MODE:
+        notification_requested.emit("COMING SOON", "%s is not on sale yet." % item["name"])
+        return {"ok": false, "reason": "not_on_sale", "missing": 0}
+    if cost > 0 and not spend_credits(cost):
+        notification_requested.emit("NOT ENOUGH COINS", "%s costs %d coins — you have %d" % [item["name"], cost, credits])
+        return {"ok": false, "reason": "not_enough_credits", "missing": cost - credits}
+    ar_owned.append(item_id)
+    var hero := String(item["hero"])
+    var slots := ar_slots(hero)
+    var free := slots.find("")
+    slots[free if free >= 0 else 1] = item_id
+    ar_equipped[hero] = slots
+    _dirty = true
+    save_profile()
+    notification_requested.emit("%s STORE" % String(BQArsenalCatalog.HERO_NAMES.get(hero, hero)).to_upper(), "%s is yours — its button is on screen" % item["name"])
+    ar_inventory_changed.emit()
+    return {"ok": true, "reason": "", "missing": 0}
+
+## Puts an owned weapon on button `slot` (0 or 1). If it was on the other button they swap.
+func ar_equip(item_id: String, slot: int) -> bool:
+    var item := BQArsenalCatalog.find(item_id)
+    if item.is_empty() or not ar_owns(item_id) or slot < 0 or slot >= BQArsenalCatalog.SLOTS:
+        return false
+    var hero := String(item["hero"])
+    var slots := ar_slots(hero)
+    var other := slots.find(item_id)
+    if other >= 0 and other != slot:
+        slots[other] = slots[slot]
+    slots[slot] = item_id
+    ar_equipped[hero] = slots
+    _dirty = true
+    save_profile()
+    ar_inventory_changed.emit()
+    return true
+
+func ar_unequip(hero_id: String, slot: int) -> void:
+    var slots := ar_slots(hero_id)
+    if slot >= 0 and slot < slots.size():
+        slots[slot] = ""
+    ar_equipped[hero_id] = slots
+    _dirty = true
+    save_profile()
+    ar_inventory_changed.emit()
