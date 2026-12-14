@@ -50,6 +50,10 @@ func _build_live_landly() -> void:
 		var fly := BQCityFlyover.new()
 		add_child(fly)
 		fly.call_deferred("start", player)
+	# Hero aura: each hero's entrance + signature moments (scripts/hero_aura.gd)
+	var aura := BQHeroAura.new()
+	aura.name = "HeroAura"
+	player.add_child(aura)
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")
