@@ -230,7 +230,7 @@ func _physics_process(delta: float) -> void:
 	var character_speed := float(character.get("speed", move_speed))
 
 	# Sprint check (Shift key or sprint action)
-	var sprinting := Input.is_key_pressed(KEY_SHIFT) or Input.is_action_pressed("sprint")
+	var sprinting := Input.is_action_pressed("sprint")
 	var target_speed := character_speed * (sprint_multiplier if sprinting else 1.0)
 	if ability_system != null:
 		target_speed *= ability_system.speed_multiplier()

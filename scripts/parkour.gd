@@ -197,7 +197,7 @@ func _idle_checks(_delta: float, on_floor: bool) -> bool:
 		return start_climb()
 	# long jump off a roof while sprinting
 	if on_floor and Input.is_action_just_pressed("jump") and player.global_position.y > ROOF_HEIGHT \
-			and (Input.is_key_pressed(KEY_SHIFT) or Input.is_action_pressed("sprint")) and dir != Vector3.ZERO:
+			and (Input.is_action_pressed("sprint")) and dir != Vector3.ZERO:
 		long_jump(dir)
 		return true
 	# grab a ledge while falling past it
@@ -265,7 +265,7 @@ func _climb(_delta: float) -> bool:
 			pull_up()
 			return true
 	var iv := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var sprint := Input.is_key_pressed(KEY_SHIFT) or Input.is_action_pressed("sprint")
+	var sprint := Input.is_action_pressed("sprint")
 	var up := (SPRINT_CLIMB_SPEED if sprint else CLIMB_SPEED)
 	if iv.y > 0.5:
 		up = -CLIMB_SPEED * 0.8          # holding back climbs down

@@ -33,8 +33,8 @@ func _ready() -> void:
 	add_to_group("bq_arsenal")
 	player = get_parent() as CharacterBody3D
 	abilities = player.get_node_or_null("AbilitySystem") if player != null else null
-	_ensure_input("arsenal_a", [KEY_1, KEY_KP_1], JOY_BUTTON_LEFT_SHOULDER)
-	_ensure_input("arsenal_b", [KEY_2, KEY_KP_2], JOY_BUTTON_RIGHT_STICK)
+	_ensure_input("arsenal_a", [KEY_4, KEY_KP_4], JOY_BUTTON_DPAD_LEFT)
+	_ensure_input("arsenal_b", [KEY_5, KEY_KP_5], JOY_BUTTON_DPAD_RIGHT)
 	call_deferred("_setup")
 
 static func _ensure_input(action: String, keys: Array, joy := -1) -> void:
@@ -127,7 +127,7 @@ func try_phoenix_revive() -> bool:
 	return false
 
 # ------------------------------------------------------------------ input
-## Keyboard (1 / 2), controller (LB / right-stick click) and the phone's W1 / W2 buttons all press the same
+## Keyboard (4 / 5), controller (D-pad left / right) and the phone's W1 / W2 buttons all press the same
 ## two actions, so one check covers every device.
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
