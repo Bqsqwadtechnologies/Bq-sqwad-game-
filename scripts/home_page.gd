@@ -74,6 +74,7 @@ const MISSIONS := [
 # UI Node References
 var scroll_container: ScrollContainer
 var credits_label: Label
+var coins_label: Label
 var credits_pill: PanelContainer
 var _shown_credits := -1
 var _shine_tween: Tween
@@ -160,6 +161,8 @@ func _connect_state_signals() -> void:
 		var state := get_node("/root/BQGameState")
 		if state.has_signal("credits_changed") and not state.credits_changed.is_connected(_on_credits_changed):
 			state.credits_changed.connect(_on_credits_changed)
+		if state.has_signal("coins_changed") and not state.coins_changed.is_connected(_on_coins_changed):
+			state.coins_changed.connect(_on_coins_changed)
 		if state.has_signal("profile_changed") and not state.profile_changed.is_connected(_on_profile_changed):
 			state.profile_changed.connect(_on_profile_changed)
 
@@ -714,7 +717,24 @@ func _build_top_bar(parent: VBoxContainer) -> void:
 	profile_rank_label.add_theme_color_override("font_color", Color(0.40, 0.46, 0.55))
 	prof_vbox.add_child(profile_rank_label)
 
-	# Credits Pill (Pure White Card with Dynamic Credits)
+	# BQ COIN pill (gold) — the second currency
+	var coins_panel := _create_white_card(12, 12, 6)
+	top_bar.add_child(coins_panel)
+	var co_hbox := HBoxContainer.new()
+	co_hbox.add_theme_constant_override("separation", 8)
+	coins_panel.add_child(co_hbox)
+	co_hbox.add_child(BQWalletIcon.make("coin", 34))
+	coins_label = Label.new()
+	coins_label.name = "CoinsLabel"
+	coins_label.text = "0 BQ COIN"
+	coins_label.add_theme_font_size_override("font_size", 22)
+	coins_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.3))
+	coins_label.add_theme_color_override("font_outline_color", Color(0.35, 0.18, 0.0))
+	coins_label.add_theme_constant_override("outline_size", 5)
+	co_hbox.add_child(coins_label)
+	_style_pill(coins_panel, Color(0.12, 0.07, 0.0, 0.92), Color(1.0, 0.8, 0.25))
+
+	# BQ CREDITS pill (blue)
 	var credits_panel := _create_white_card(12, 12, 6)
 	top_bar.add_child(credits_panel)
 
@@ -722,14 +742,15 @@ func _build_top_bar(parent: VBoxContainer) -> void:
 	cr_hbox.add_theme_constant_override("separation", 8)
 	credits_panel.add_child(cr_hbox)
 
+	cr_hbox.add_child(BQWalletIcon.make("credit", 34))
 	credits_label = Label.new()
 	credits_label.name = "CreditsLabel"
-	credits_label.text = "💎 0 BQ CREDITS"
+	credits_label.text = "0 BQ CREDITS"
 	credits_label.add_theme_font_size_override("font_size", 22)
-	credits_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.25))
-	credits_label.add_theme_color_override("font_outline_color", Color(0.35, 0.18, 0.0))
+	credits_label.add_theme_color_override("font_color", Color(0.55, 0.85, 1.0))
+	credits_label.add_theme_color_override("font_outline_color", Color(0.0, 0.12, 0.3))
 	credits_label.add_theme_constant_override("outline_size", 5)
-	credits_label.add_theme_color_override("font_shadow_color", Color(1.0, 0.7, 0.1, 0.55))
+	credits_label.add_theme_color_override("font_shadow_color", Color(0.2, 0.6, 1.0, 0.55))
 	credits_label.add_theme_constant_override("shadow_offset_x", 0)
 	credits_label.add_theme_constant_override("shadow_offset_y", 0)
 	credits_label.add_theme_constant_override("shadow_outline_size", 10)
@@ -1459,8 +1480,10 @@ func _update_credits_and_profile() -> void:
 		max_energy = int(state.max_energy) if "max_energy" in state else 120
 
 	if is_instance_valid(credits_label):
-		credits_label.text = "💎 %s BQ CREDITS" % _format_number(credits)
+		credits_label.text = "%s BQ CREDITS" % _format_number(credits)
 		_shown_credits = credits
+	if is_instance_valid(coins_label) and has_node("/root/BQGameState"):
+		coins_label.text = "%s BQ COIN" % _format_number(int(get_node("/root/BQGameState").bq_coins))
 
 	if is_instance_valid(profile_rank_label):
 		profile_rank_label.text = "LEVEL %d  •  TACTICAL PROTECTOR" % level
@@ -1563,10 +1586,18 @@ func _on_refill_energy_pressed() -> void:
 
 func _on_credits_changed(new_credits: int) -> void:
 	if is_instance_valid(credits_label):
-		credits_label.text = "💎 %s BQ CREDITS" % _format_number(new_credits)
+		credits_label.text = "%s BQ CREDITS" % _format_number(new_credits)
 		if new_credits > _shown_credits and _shown_credits >= 0 and is_visible_in_tree():
 			celebrate_coins()
 	_shown_credits = new_credits
+
+func _on_coins_changed(v: int) -> void:
+	if is_instance_valid(coins_label):
+		coins_label.text = "%s BQ COIN" % _format_number(v)
+		coins_label.pivot_offset = coins_label.size * 0.5
+		var t := coins_label.create_tween()
+		t.tween_property(coins_label, "scale", Vector2(1.3, 1.3), 0.12).set_trans(Tween.TRANS_BACK)
+		t.tween_property(coins_label, "scale", Vector2.ONE, 0.25)
 
 func _on_profile_changed() -> void:
 	_refresh_all()
@@ -1656,31 +1687,45 @@ func _pass_touch_through(n: Node) -> void:
 func _style_credits_pill(panel: PanelContainer) -> void:
 	credits_pill = panel
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.12, 0.07, 0.0, 0.92)
-	sb.border_color = Color(1.0, 0.8, 0.25)
+	sb.bg_color = Color(0.0, 0.07, 0.18, 0.92)
+	sb.border_color = Color(0.35, 0.75, 1.0)
 	sb.set_border_width_all(3)
 	sb.set_corner_radius_all(16)
 	sb.content_margin_left = 16
 	sb.content_margin_right = 12
 	sb.content_margin_top = 8
 	sb.content_margin_bottom = 8
-	sb.shadow_color = Color(1.0, 0.75, 0.1, 0.5)
+	sb.shadow_color = Color(0.2, 0.6, 1.0, 0.5)
 	sb.shadow_size = 10
 	panel.add_theme_stylebox_override("panel", sb)
 	# soft, clean shine: the glow breathes slowly (not a hard blink)
 	_shine_tween = panel.create_tween().set_loops()
 	_shine_tween.tween_method(func(v: float):
 		sb.shadow_size = int(6 + 10 * v)
-		sb.border_color = Color(1.0, 0.8, 0.25).lerp(Color(1.0, 0.97, 0.7), v)
+		sb.border_color = Color(0.35, 0.75, 1.0).lerp(Color(0.8, 0.95, 1.0), v)
 		if is_instance_valid(credits_label):
-			credits_label.modulate = Color(1, 1, 1).lerp(Color(1.25, 1.2, 1.0), v), 0.0, 1.0, 1.2).set_trans(Tween.TRANS_SINE)
+			credits_label.modulate = Color(1, 1, 1).lerp(Color(1.1, 1.2, 1.3), v), 0.0, 1.0, 1.2).set_trans(Tween.TRANS_SINE)
 	_shine_tween.tween_method(func(v: float):
 		sb.shadow_size = int(6 + 10 * v)
-		sb.border_color = Color(1.0, 0.8, 0.25).lerp(Color(1.0, 0.97, 0.7), v)
+		sb.border_color = Color(0.35, 0.75, 1.0).lerp(Color(0.8, 0.95, 1.0), v)
 		if is_instance_valid(credits_label):
-			credits_label.modulate = Color(1, 1, 1).lerp(Color(1.25, 1.2, 1.0), v), 1.0, 0.0, 1.2).set_trans(Tween.TRANS_SINE)
+			credits_label.modulate = Color(1, 1, 1).lerp(Color(1.1, 1.2, 1.3), v), 1.0, 0.0, 1.2).set_trans(Tween.TRANS_SINE)
 
-## Coins were added: the number jumps and gold coins spray out of the pill.
+func _style_pill(panel: PanelContainer, bg: Color, border: Color) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(16)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 14
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	sb.shadow_color = Color(border, 0.5)
+	sb.shadow_size = 10
+	panel.add_theme_stylebox_override("panel", sb)
+
+## BQ CREDITS were added: the number jumps. The screen-wide splash comes from BQWallet.
 func celebrate_coins() -> void:
 	if not is_instance_valid(credits_label):
 		return
@@ -1688,7 +1733,6 @@ func celebrate_coins() -> void:
 	var t := credits_label.create_tween()
 	t.tween_property(credits_label, "scale", Vector2(1.35, 1.35), 0.12).set_trans(Tween.TRANS_BACK)
 	t.tween_property(credits_label, "scale", Vector2.ONE, 0.25)
-	BQCelebration.coin_spray(self, credits_label.get_global_rect().get_center(), 20)
 
 # ------------------------------------------------------------------ CHARACTERS tile
 ## The CHARACTERS tile shows the game's own heroes one after another. Heroes the player hasn't got yet
