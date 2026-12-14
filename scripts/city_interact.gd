@@ -371,14 +371,25 @@ func _refresh_context() -> void:
 		if _flat(p, club.exit_point()) < 2.6:
 			_set_ctx("LEAVE CLUB", "exit")
 			return
-		if _flat(p, club.bar_point()) < 2.4:
-			_set_ctx("BUY DRINK", "bar")
-			return
+		# bar stools sit inside the bar zone: whichever is nearer wins (seat or counter)
+		var near_seat = null
+		var seat_d := 1.3
 		if pose_supported():
 			for s in club.seats:
-				if not bool(s["taken"]) and _flat(p, s["pos"]) < 1.3:
-					_set_ctx("SIT", s)
-					return
+				var d := _flat(p, s["pos"])
+				if not bool(s["taken"]) and d < seat_d:
+					seat_d = d
+					near_seat = s
+		var bar_d := _flat(p, club.bar_point())
+		if near_seat != null and seat_d < bar_d:
+			_set_ctx("SIT", near_seat)
+			return
+		if bar_d < 2.4:
+			_set_ctx("BUY DRINK", "bar")
+			return
+		if near_seat != null:
+			_set_ctx("SIT", near_seat)
+			return
 		var npc := _nearest_person(p, 2.3, club)
 		if npc != null:
 			_set_ctx("TALK", npc)

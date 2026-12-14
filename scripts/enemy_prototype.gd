@@ -27,6 +27,34 @@ var suppressed_time := 0.0
 ## Last time this enemy hit Ella (msec) — her guards prioritise whoever is attacking her.
 var last_hit_principal_ms := -100000
 
+## --- Gang look & skills (real rigged GLB replaces the old capsule) ---
+const GANG_MODELS := {
+    "city_guard": ["thug_brawler_01", "thug_brawler_02", "thug_brawler_03"],
+    "street_drone": ["thug_gunner_01", "thug_gunner_02"],
+    "elite_guard": ["thug_rifle_01", "thug_rifle_02"],
+    "boss": ["thug_boss_01"],
+}
+const GANG_DIR := "res://assets/world/landly_city/models/enemies/"
+var model: Node3D
+var anim: AnimationPlayer
+var muzzle: Node3D
+var model_id := ""
+## One-shot action clip currently playing (attack, hurt, dodge...) and when it ends.
+var action_clip := ""
+var action_time := 0.0
+var pending_hit_time := -1.0
+var pending_hit_damage := 0
+var pending_hit_reach := 0.0
+var pending_hit_aoe := false
+var combo_step := 0
+var skill_cooldown := 2.5
+var dash_time := 0.0
+var dash_dir := Vector3.ZERO
+var strafe_sign := 1.0
+var burst_left := 0
+var burst_timer := 0.0
+var taunted := false
+
 func _ready() -> void:
     origin = global_position
     var definition := BQEnemySystem.get_enemy_definition(enemy_type)
@@ -47,6 +75,7 @@ func _ready() -> void:
         target = get_tree().get_first_node_in_group("Player") as Node3D
     _style_visuals()
     _update_status_label()
+    strafe_sign = 1.0 if (get_instance_id() % 2) == 0 else -1.0
 
 func _physics_process(delta: float) -> void:
     if defeated_state:
@@ -55,6 +84,8 @@ func _physics_process(delta: float) -> void:
     ranged_cooldown = max(0.0, ranged_cooldown - delta)
     hit_flash_time = max(0.0, hit_flash_time - delta)
     suppressed_time = max(0.0, suppressed_time - delta)
+    skill_cooldown = max(0.0, skill_cooldown - delta)
+    _tick_actions(delta)
     if not is_instance_valid(target) or (not target.is_in_group("player") and (target.get("defeated_state") == true or not target.visible or suppressed_time <= 0.0)):
         target = get_tree().get_first_node_in_group("player") as Node3D
 
@@ -66,13 +97,25 @@ func _physics_process(delta: float) -> void:
         move_and_slide()
         return
 
+    if dash_time > 0.0:
+        dash_time -= delta
+        velocity.x = dash_dir.x * move_speed * 3.4
+        velocity.z = dash_dir.z * move_speed * 3.4
+        _apply_gravity(delta)
+        move_and_slide()
+        _drive_animation()
+        return
     if _is_engaged():
+        if not taunted and model != null:
+            taunted = true
+            _play_action("taunt", 0.9)
         if behavior.contains("ranged"):
             _ranged_combat(delta)
         else:
             _pursue_target(delta)
     else:
         _patrol(delta)
+    _drive_animation()
 
 const SPAWN_SAFE_RADIUS := 14.0
 const LEASH_EXTRA := 10.0
@@ -110,6 +153,17 @@ func _pursue_target(delta: float) -> void:
     var distance := direction.length()
     if distance > 0.1:
         direction = direction.normalized()
+    if model != null and skill_cooldown <= 0.0 and distance > melee_reach + 1.0 and distance < 9.0 and _is_busy() == false:
+        # Skill: lunge / boss charge — close the gap fast and strike on arrival
+        dash_dir = direction
+        dash_time = 0.32 if enemy_type != "boss" else 0.45
+        rotation.y = atan2(direction.x, direction.z)
+        _play_action("lunge", 0.55)
+        _queue_hit(0.3 if enemy_type != "boss" else 0.42, int(damage * 1.3), melee_reach + 1.2, false)
+        skill_cooldown = 5.0 if enemy_type != "boss" else 4.0
+        _apply_gravity(delta)
+        move_and_slide()
+        return
     if distance > melee_reach:
         velocity.x = direction.x * move_speed * _speed_factor()
         velocity.z = direction.z * move_speed * _speed_factor()
@@ -117,10 +171,23 @@ func _pursue_target(delta: float) -> void:
     else:
         velocity.x = move_toward(velocity.x, 0.0, move_speed * delta * 5.0)
         velocity.z = move_toward(velocity.z, 0.0, move_speed * delta * 5.0)
+        if distance > 0.1:
+            rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), min(1.0, delta * 10.0))
         if attack_cooldown <= 0.0 and target.has_method("take_damage"):
-            target.take_damage(_hit_damage(damage))
-            _report_hit()
-            attack_cooldown = 1.1
+            if enemy_type == "boss" and skill_cooldown <= 0.0 and model != null:
+                # Skill: spinning blade — hits everything around him, twice
+                _play_action("spin", 0.9)
+                _queue_hit(0.35, damage, 3.6, true)
+                skill_cooldown = 6.0
+                attack_cooldown = 1.3
+            else:
+                var combo: Array = ["slash", "slash2", "kick"] if enemy_type != "boss" else ["slash", "heavy_slash", "kick"]
+                var clip: String = combo[combo_step % combo.size()]
+                combo_step += 1
+                var heavy := clip in ["heavy_slash", "kick"]
+                _play_action(clip, 0.62 if not heavy else 0.8)
+                _queue_hit(0.26 if not heavy else 0.4, damage if not heavy else int(damage * 1.25), melee_reach + 0.5, false)
+                attack_cooldown = 1.1
     _apply_gravity(delta)
     move_and_slide()
 
@@ -132,16 +199,35 @@ func _ranged_combat(delta: float) -> void:
         var direction := offset.normalized()
         velocity.x = direction.x * move_speed * 0.65 * _speed_factor()
         velocity.z = direction.z * move_speed * 0.65 * _speed_factor()
+    elif enemy_type == "street_drone" and distance > 0.1:
+        # Skill: strafe sideways while shooting so he is harder to hit
+        var side := Vector3(offset.z, 0.0, -offset.x).normalized() * strafe_sign
+        velocity.x = side.x * move_speed * 0.45 * _speed_factor()
+        velocity.z = side.z * move_speed * 0.45 * _speed_factor()
+        if is_on_wall() or randf() < delta * 0.35:
+            strafe_sign = -strafe_sign
     else:
         velocity.x = 0.0
         velocity.z = 0.0
+    if burst_left > 0:
+        burst_timer -= delta
+        if burst_timer <= 0.0:
+            burst_left -= 1
+            burst_timer = 0.13
+            _fire_shot(maxi(1, int((damage - 2) * 0.45)))
     if distance > 0.1:
         rotation.y = lerp_angle(rotation.y, atan2(offset.x, offset.z), min(1.0, delta * 6.0))
     # Only shoot from inside attack range with a clear line of sight (it used to hit through walls from any distance)
     if ranged_cooldown <= 0.0 and distance <= attack_range and _has_line_of_sight() and target.has_method("take_damage"):
-        target.take_damage(_hit_damage(max(1, damage - 2)))
-        _report_hit()
-        ranged_cooldown = 1.6
+        if enemy_type == "elite_guard" and model != null:
+            # Skill: three-round burst
+            burst_left = 2
+            burst_timer = 0.13
+            _fire_shot(maxi(1, int((damage - 2) * 0.45)))
+            ranged_cooldown = 2.0
+        else:
+            _fire_shot(max(1, damage - 2))
+            ranged_cooldown = 1.6
     _apply_gravity(delta)
     move_and_slide()
 
@@ -205,12 +291,65 @@ func take_damage(amount: int) -> void:
     if health == 0:
         defeated_state = true
         velocity = Vector3.ZERO
+        pending_hit_time = -1.0
         BQEnemySystem.report_defeated(self)
         defeated.emit()
-        queue_free()
+        if model != null and anim != null and anim.has_animation("down") and is_inside_tree():
+            # Fall down, then disappear — no more instant vanishing
+            remove_from_group("enemies")
+            collision_layer = 0
+            collision_mask = 1
+            var st := get_node_or_null("Status") as Node3D
+            if st != null: st.visible = false
+            anim.play("down", 0.1)
+            get_tree().create_timer(2.6).timeout.connect(queue_free)
+        else:
+            queue_free()
+        return
+    if model != null and not _is_heavy_action():
+        if enemy_type == "street_drone" and skill_cooldown <= 0.0 and randf() < 0.4:
+            # Skill: dodge roll out of the line of fire
+            _play_action("dodge_l" if strafe_sign < 0.0 else "dodge_r", 0.5)
+            dash_dir = global_transform.basis.x * (-strafe_sign)
+            dash_time = 0.18
+            skill_cooldown = 3.0
+        else:
+            _play_action("hurt", 0.35)
 
 func _style_visuals() -> void:
     var body := get_node_or_null("Body") as MeshInstance3D
+    var choices: Array = GANG_MODELS.get(enemy_type, GANG_MODELS["city_guard"])
+    model_id = String(choices[get_instance_id() % choices.size()])
+    var path := GANG_DIR + model_id + ".glb"
+    var packed := load(path) as PackedScene if ResourceLoader.exists(path) else null
+    if packed == null:
+        _style_capsule(body)
+        return
+    model = packed.instantiate() as Node3D
+    model.name = "GangModel"
+    # Capsule is 1.8 tall centred on the body origin: feet at -0.9
+    model.position = Vector3(0.0, -0.9, 0.0)
+    if enemy_type == "boss":
+        model.scale = Vector3.ONE * 1.12
+    add_child(model)
+    if body != null:
+        body.visible = false
+    var players := model.find_children("*", "AnimationPlayer", true, false)
+    if not players.is_empty():
+        anim = players[0] as AnimationPlayer
+        for clip in ["idle", "idle_armed", "walk", "walk_armed", "run", "run_armed", "fight_idle", "aim"]:
+            if anim.has_animation(clip):
+                anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+        _loop(_base_clip())
+    var mz := model.find_child("Muzzle", true, false)
+    if mz == null:
+        mz = model.find_child("BladeTip", true, false)
+    muzzle = mz as Node3D
+    var status := get_node_or_null("Status") as Node3D
+    if status != null:
+        status.position.y = 1.35 if enemy_type != "boss" else 1.55
+
+func _style_capsule(body: MeshInstance3D) -> void:
     if body == null:
         return
     var material := StandardMaterial3D.new()
@@ -224,6 +363,134 @@ func _style_visuals() -> void:
     material.albedo_color = color
     material.roughness = 0.48
     body.material_override = material
+
+## ---------------- animation & skill helpers ----------------
+func _is_busy() -> bool:
+    return action_time > 0.0
+
+func _is_heavy_action() -> bool:
+    return action_time > 0.0 and action_clip in ["lunge", "spin", "heavy_slash", "kick", "dodge_l", "dodge_r"]
+
+func _play_action(clip: String, duration: float) -> void:
+    if anim == null or not anim.has_animation(clip):
+        return
+    action_clip = clip
+    action_time = duration
+    anim.play(clip, 0.08)
+    anim.seek(0.0, true)
+
+func _loop(clip: String) -> void:
+    if anim == null or not anim.has_animation(clip):
+        return
+    if anim.current_animation != clip:
+        anim.play(clip, 0.2)
+
+func _base_clip() -> String:
+    var armed := enemy_type != "city_guard" or model_id != ""
+    return "idle_armed" if armed and anim != null and anim.has_animation("idle_armed") else "idle"
+
+func _drive_animation() -> void:
+    if anim == null or defeated_state or action_time > 0.0:
+        return
+    if control_time_remaining > 0.0:
+        _loop("hurt" if anim.has_animation("hurt") else _base_clip())
+        return
+    var speed := Vector2(velocity.x, velocity.z).length()
+    var engaged := _is_engaged()
+    if speed > move_speed * 0.8:
+        _loop("run_armed" if anim.has_animation("run_armed") else "run")
+    elif speed > 0.4:
+        _loop("walk_armed" if anim.has_animation("walk_armed") else "walk")
+    elif engaged and behavior.contains("ranged"):
+        _loop("aim")
+    elif engaged:
+        _loop("fight_idle")
+    else:
+        _loop(_base_clip())
+
+func _queue_hit(delay: float, amount: int, reach: float, aoe: bool) -> void:
+    if model == null:
+        # No model (fallback capsule): hit at once, like before
+        if is_instance_valid(target) and target.has_method("take_damage"):
+            target.take_damage(_hit_damage(amount))
+            _report_hit()
+        return
+    pending_hit_time = delay
+    pending_hit_damage = amount
+    pending_hit_reach = reach
+    pending_hit_aoe = aoe
+
+func _tick_actions(delta: float) -> void:
+    action_time = maxf(0.0, action_time - delta)
+    if pending_hit_time < 0.0:
+        return
+    pending_hit_time -= delta
+    if pending_hit_time > 0.0:
+        return
+    pending_hit_time = -1.0
+    if not is_instance_valid(target) or not target.has_method("take_damage"):
+        return
+    var to := target.global_position - global_position
+    to.y = 0.0
+    # The blow only lands if the hero is really there — side-step it and it misses
+    var in_front := pending_hit_aoe or to.length() < 0.6 or global_transform.basis.z.dot(to.normalized()) > 0.25
+    var sfx := get_node_or_null("/root/BQSfx")
+    if to.length() <= pending_hit_reach and in_front:
+        target.take_damage(_hit_damage(pending_hit_damage))
+        _report_hit()
+        if sfx != null:
+            if model_id.begins_with("thug_brawler_01") or model_id == "thug_boss_01":
+                sfx.sword_swing(global_position, true)
+            sfx.melee_swing(global_position, true)
+        if pending_hit_aoe and enemy_type == "boss":
+            pending_hit_aoe = false
+            _queue_hit(0.3, int(pending_hit_damage * 0.7), pending_hit_reach, false)
+    elif sfx != null:
+        sfx.melee_swing(global_position, false)
+
+func _fire_shot(amount: int) -> void:
+    if not is_instance_valid(target):
+        return
+    if anim != null and anim.has_animation("fire") and action_time <= 0.0:
+        _play_action("fire", 0.18)
+    var from := global_position + Vector3.UP * 0.55 + (global_transform.basis.z * 0.5)
+    if muzzle != null and is_instance_valid(muzzle):
+        from = muzzle.global_position
+    var to := target.global_position + Vector3.UP * 0.9
+    var sfx := get_node_or_null("/root/BQSfx")
+    if sfx != null:
+        sfx.weapon_fired("Rifle" if enemy_type == "elite_guard" else "Pistol", from)
+    _spawn_tracer(from, to)
+    if target.has_method("take_damage"):
+        target.take_damage(_hit_damage(amount))
+        _report_hit()
+
+func _spawn_tracer(from: Vector3, to: Vector3) -> void:
+    if not is_inside_tree():
+        return
+    var dist := from.distance_to(to)
+    if dist < 0.2:
+        return
+    var tr := MeshInstance3D.new()
+    var bm := BoxMesh.new()
+    bm.size = Vector3(0.025, 0.025, dist)
+    tr.mesh = bm
+    var mat := StandardMaterial3D.new()
+    mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    mat.albedo_color = Color(1.0, 0.82, 0.45)
+    mat.emission_enabled = true
+    mat.emission = Color(1.0, 0.7, 0.3)
+    tr.material_override = mat
+    var host: Node = get_tree().current_scene if get_tree().current_scene != null else get_tree().root
+    host.add_child(tr)
+    tr.look_at_from_position((from + to) * 0.5, to, Vector3.UP)
+    var flash := OmniLight3D.new()
+    flash.light_color = Color(1.0, 0.75, 0.4)
+    flash.light_energy = 3.0
+    flash.omni_range = 3.0
+    tr.add_child(flash)
+    flash.position = Vector3(0, 0, dist * 0.5)
+    get_tree().create_timer(0.06).timeout.connect(tr.queue_free)
 
 func _update_status_label() -> void:
     var status := get_node_or_null("Status") as Label3D

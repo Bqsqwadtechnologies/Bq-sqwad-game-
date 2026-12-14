@@ -60,12 +60,15 @@ func _run() -> void:
 	_check(highest - lowest > 1.5 and highest - lowest < 2.4, "model is human-sized")
 	# Situations
 	player.set_physics_process(false)
-	var cases := [["idle", Vector3.ZERO], ["walk", Vector3(2, 0, 0)], ["run", Vector3(12, 0, 0)], ["speed_run", Vector3(17, 0, 0)]]
+	var _pr = player.get_node("CharacterPresentation")
+	var _w: float = _pr.clip_speed["walk"]
+	var _r: float = _pr.clip_speed["run"]
+	var cases := [["idle", Vector3.ZERO], ["walk", Vector3(_w, 0, 0)], ["run", Vector3(_r * 1.2, 0, 0)], ["speed_run", Vector3(17, 0, 0)]]
 	for c in cases:
 		player.velocity = c[1]
 		await process_frame
 		await process_frame
-		_check(String(ap.current_animation).to_lower() == c[0], "%s plays when %s (got %s)" % [c[0], str(c[1]), ap.current_animation])
+		_check(String(ap.current_animation).to_lower().trim_prefix("cat") == c[0], "%s plays when %s (got %s)" % [c[0], str(c[1]), ap.current_animation])
 	player.global_position.y = 3.0
 	player.velocity = Vector3(0, 2, 0)
 	player.move_and_slide()

@@ -119,15 +119,18 @@ func _build_stage() -> void:
 	for i in 2:
 		var d := Node3D.new()
 		d.position = Vector3(-1.1 + 2.2 * i, 0, 2.6)
-		var body := MeshInstance3D.new()
-		var cap := CapsuleMesh.new()
-		cap.radius = 0.28; cap.height = 1.6
-		body.mesh = cap
-		body.position.y = 0.8
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.55, 0.42, 0.3)
-		body.material_override = m
-		d.add_child(body)
+		# sparring partners: real gang models (no more capsule dummies)
+		var spar_path := "res://assets/world/landly_city/models/enemies/thug_brawler_0%d.glb" % (2 + i)
+		var spar := load(spar_path) as PackedScene if ResourceLoader.exists(spar_path) else null
+		if spar != null:
+			var body := spar.instantiate() as Node3D
+			body.rotation.y = PI
+			d.add_child(body)
+			var aps := body.find_children("*", "AnimationPlayer", true, false)
+			if not aps.is_empty() and (aps[0] as AnimationPlayer).has_animation("fight_idle"):
+				var ap := aps[0] as AnimationPlayer
+				ap.get_animation("fight_idle").loop_mode = Animation.LOOP_LINEAR
+				ap.play("fight_idle")
 		stage.add_child(d)
 		dummies.append(d)
 	camera = Camera3D.new()

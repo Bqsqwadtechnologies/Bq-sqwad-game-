@@ -357,6 +357,8 @@ func _on_character_changed(character: Dictionary) -> void:
                 sword_drawn = _sword_selected()
                 _apply_sword_visibility()
                 _configure_loops()
+                if BQCatwalk.wants_catwalk(id):
+                    BQCatwalk.build(animation_player)
                 _play_best_animation("idle")
                 (func(): _measure_clip_speeds(); _last_animation = ""; _play_best_animation("idle")).call_deferred()
                 return
@@ -414,7 +416,7 @@ func _play_best_animation(intent: String) -> void:
         "idle":
             candidates = ["idle", "stand", "breath"]
         "walk":
-            candidates = ["walk", "walking", "move"]
+            candidates = ["catwalk", "walk", "walking", "move"]
         "run":
             candidates = ["run", "running", "sprint"]
         "sprint":

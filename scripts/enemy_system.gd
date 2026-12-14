@@ -7,7 +7,7 @@ signal enemy_defeated(enemy: Node)
 # the combat system to one specific mesh or scene implementation.
 const ENEMY_TYPES := {
     "street_drone": {
-        "display_name": "Street Drone",
+        "display_name": "Pistol Thug",
         "health": 45,
         "speed": 4.5,
         "damage": 8,
@@ -17,7 +17,7 @@ const ENEMY_TYPES := {
         "behavior": "ranged_patrol"
     },
     "city_guard": {
-        "display_name": "City Guard",
+        "display_name": "Street Brawler",
         "health": 90,
         "speed": 5.0,
         "damage": 14,
@@ -27,7 +27,7 @@ const ENEMY_TYPES := {
         "behavior": "melee_pursuit"
     },
     "elite_guard": {
-        "display_name": "Elite Guard",
+        "display_name": "Gang Rifleman",
         "health": 160,
         "speed": 5.5,
         "damage": 20,
@@ -47,7 +47,7 @@ const ENEMY_TYPES := {
         "behavior": "three_stage_tactical_boss"
     },
     "boss": {
-        "display_name": "Landly Boss",
+        "display_name": "Gang Boss",
         "health": 600,
         "speed": 4.0,
         "damage": 30,

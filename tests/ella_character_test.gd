@@ -93,11 +93,14 @@ func _run() -> void:
 	_check(highest - lowest > 1.4 and highest - lowest < 2.1, "model is human-sized")
 
 	player.set_physics_process(false)
-	for c in [["idle", Vector3.ZERO], ["walk", Vector3(2, 0, 0)], ["run", Vector3(12, 0, 0)]]:
+	var _pr = player.get_node("CharacterPresentation")
+	var _w: float = _pr.clip_speed["walk"]
+	var _r: float = _pr.clip_speed["run"]
+	for c in [["idle", Vector3.ZERO], ["walk", Vector3(_w, 0, 0)], ["run", Vector3(_r * 1.2, 0, 0)]]:
 		player.velocity = c[1]
 		await process_frame
 		await process_frame
-		_check(_cur(ap) == c[0], "%s plays when moving %s (got %s)" % [c[0], str(c[1]), _cur(ap)])
+		_check(_cur(ap).trim_prefix("cat") == c[0], "%s plays when moving %s (got %s)" % [c[0], str(c[1]), _cur(ap)])
 	player.velocity = Vector3.ZERO
 	await process_frame
 	var combat := player.get_node("CombatSystem")
