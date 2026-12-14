@@ -198,6 +198,9 @@ func take_damage(amount: int) -> void:
         return
     health = max(0, health - amount)
     hit_flash_time = 0.15
+    var feel := get_node_or_null("/root/BQCombatFeel")
+    if feel != null:
+        feel.on_enemy_hit(self, amount)
     _update_status_label()
     if health == 0:
         defeated_state = true
