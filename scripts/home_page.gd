@@ -74,6 +74,12 @@ const MISSIONS := [
 # UI Node References
 var scroll_container: ScrollContainer
 var credits_label: Label
+var credits_pill: PanelContainer
+var _shown_credits := -1
+var _shine_tween: Tween
+var chars_tile: Button
+var _cycle_index := 0
+var _cycle_timer: Timer
 var energy_label: Label
 var profile_name_label: Label
 var profile_rank_label: Label
@@ -123,6 +129,8 @@ func _ready() -> void:
 	_build_ui()
 	_refresh_all()
 	_connect_state_signals()
+	make_scrolls_draggable()
+	_start_hero_cycle()
 
 func _process(delta: float) -> void:
 	if notice_timer > 0.0:
@@ -259,8 +267,10 @@ func _build_hub_tiles(parent: VBoxContainer) -> void:
 	small_grid.add_theme_constant_override("v_separation", 18)
 	parent.add_child(small_grid)
 
-	var chars := _make_tile("CHARACTERS", "Choose your hero", "res://assets/ui/home/tile_characters.jpg", Color(1.0, 0.3, 0.7), _open_character_modal)
+	var chars := _make_tile("CHARACTERS", "Choose your hero", _hero_photo_path(BQCharacterSystem.ROSTER[0]), Color(1.0, 0.3, 0.7), _open_character_modal)
 	small_grid.add_child(chars)
+	chars_tile = chars
+	_add_lock_badge(chars)
 	# Active hero inset
 	var inset := PanelContainer.new()
 	inset.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -713,10 +723,18 @@ func _build_top_bar(parent: VBoxContainer) -> void:
 	credits_panel.add_child(cr_hbox)
 
 	credits_label = Label.new()
-	credits_label.text = "💎 0 BQ"
-	credits_label.add_theme_font_size_override("font_size", 13)
-	credits_label.add_theme_color_override("font_color", Color(0.06, 0.48, 0.88))
+	credits_label.name = "CreditsLabel"
+	credits_label.text = "💎 0 BQ CREDITS"
+	credits_label.add_theme_font_size_override("font_size", 22)
+	credits_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.25))
+	credits_label.add_theme_color_override("font_outline_color", Color(0.35, 0.18, 0.0))
+	credits_label.add_theme_constant_override("outline_size", 5)
+	credits_label.add_theme_color_override("font_shadow_color", Color(1.0, 0.7, 0.1, 0.55))
+	credits_label.add_theme_constant_override("shadow_offset_x", 0)
+	credits_label.add_theme_constant_override("shadow_offset_y", 0)
+	credits_label.add_theme_constant_override("shadow_outline_size", 10)
 	cr_hbox.add_child(credits_label)
+	_style_credits_pill(credits_panel)
 
 	var store_btn := Button.new()
 	store_btn.text = "+"
@@ -1441,7 +1459,8 @@ func _update_credits_and_profile() -> void:
 		max_energy = int(state.max_energy) if "max_energy" in state else 120
 
 	if is_instance_valid(credits_label):
-		credits_label.text = "💎 %s BQ" % _format_number(credits)
+		credits_label.text = "💎 %s BQ CREDITS" % _format_number(credits)
+		_shown_credits = credits
 
 	if is_instance_valid(profile_rank_label):
 		profile_rank_label.text = "LEVEL %d  •  TACTICAL PROTECTOR" % level
@@ -1544,7 +1563,10 @@ func _on_refill_energy_pressed() -> void:
 
 func _on_credits_changed(new_credits: int) -> void:
 	if is_instance_valid(credits_label):
-		credits_label.text = "💎 %s BQ" % _format_number(new_credits)
+		credits_label.text = "💎 %s BQ CREDITS" % _format_number(new_credits)
+		if new_credits > _shown_credits and _shown_credits >= 0 and is_visible_in_tree():
+			celebrate_coins()
+	_shown_credits = new_credits
 
 func _on_profile_changed() -> void:
 	_refresh_all()
@@ -1613,3 +1635,118 @@ func _format_number(num: int) -> String:
 		if count % 3 == 0 and i > 0:
 			result = "," + result
 	return result
+
+# ------------------------------------------------------------------ scrolling
+## Buttons and pictures normally swallow the finger, so dragging on a tile didn't scroll the page.
+## Letting them pass the touch on means a drag anywhere scrolls, and a tap still presses the tile.
+func make_scrolls_draggable() -> void:
+	for sc in find_children("*", "ScrollContainer", true, false):
+		(sc as ScrollContainer).scroll_deadzone = 12
+		_pass_touch_through(sc)
+
+func _pass_touch_through(n: Node) -> void:
+	for c in n.get_children():
+		if c is ScrollContainer:
+			continue
+		if c is Control and (c as Control).mouse_filter == Control.MOUSE_FILTER_STOP:
+			(c as Control).mouse_filter = Control.MOUSE_FILTER_PASS
+		_pass_touch_through(c)
+
+# ------------------------------------------------------------------ coins
+func _style_credits_pill(panel: PanelContainer) -> void:
+	credits_pill = panel
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.12, 0.07, 0.0, 0.92)
+	sb.border_color = Color(1.0, 0.8, 0.25)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(16)
+	sb.content_margin_left = 16
+	sb.content_margin_right = 12
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	sb.shadow_color = Color(1.0, 0.75, 0.1, 0.5)
+	sb.shadow_size = 10
+	panel.add_theme_stylebox_override("panel", sb)
+	# soft, clean shine: the glow breathes slowly (not a hard blink)
+	_shine_tween = panel.create_tween().set_loops()
+	_shine_tween.tween_method(func(v: float):
+		sb.shadow_size = int(6 + 10 * v)
+		sb.border_color = Color(1.0, 0.8, 0.25).lerp(Color(1.0, 0.97, 0.7), v)
+		if is_instance_valid(credits_label):
+			credits_label.modulate = Color(1, 1, 1).lerp(Color(1.25, 1.2, 1.0), v), 0.0, 1.0, 1.2).set_trans(Tween.TRANS_SINE)
+	_shine_tween.tween_method(func(v: float):
+		sb.shadow_size = int(6 + 10 * v)
+		sb.border_color = Color(1.0, 0.8, 0.25).lerp(Color(1.0, 0.97, 0.7), v)
+		if is_instance_valid(credits_label):
+			credits_label.modulate = Color(1, 1, 1).lerp(Color(1.25, 1.2, 1.0), v), 1.0, 0.0, 1.2).set_trans(Tween.TRANS_SINE)
+
+## Coins were added: the number jumps and gold coins spray out of the pill.
+func celebrate_coins() -> void:
+	if not is_instance_valid(credits_label):
+		return
+	credits_label.pivot_offset = credits_label.size * 0.5
+	var t := credits_label.create_tween()
+	t.tween_property(credits_label, "scale", Vector2(1.35, 1.35), 0.12).set_trans(Tween.TRANS_BACK)
+	t.tween_property(credits_label, "scale", Vector2.ONE, 0.25)
+	BQCelebration.coin_spray(self, credits_label.get_global_rect().get_center(), 20)
+
+# ------------------------------------------------------------------ CHARACTERS tile
+## The CHARACTERS tile shows the game's own heroes one after another. Heroes the player hasn't got yet
+## show a lock and blink.
+func hero_owned(id: String) -> bool:
+	if not id in PLAYABLE_HEROES:
+		return false
+	var s := get_node_or_null("/root/BQGameState")
+	var price := BQPriceList.credits("hero_" + id, 0) if BQPriceList.is_enabled("hero_" + id) else 0
+	return price <= 0 or (s != null and ("hero_" + id) in s.unlocked_features)
+
+func _add_lock_badge(tile: Button) -> void:
+	var lock := Label.new()
+	lock.name = "LockBadge"
+	lock.text = "🔒 LOCKED"
+	lock.add_theme_font_size_override("font_size", 18)
+	lock.add_theme_color_override("font_color", Color(1, 0.9, 0.5))
+	lock.add_theme_color_override("font_outline_color", Color.BLACK)
+	lock.add_theme_constant_override("outline_size", 6)
+	lock.set_anchors_preset(Control.PRESET_CENTER)
+	lock.position = Vector2(-50, -14)
+	lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lock.visible = false
+	tile.add_child(lock)
+
+func _start_hero_cycle() -> void:
+	if not is_instance_valid(chars_tile):
+		return
+	_cycle_timer = Timer.new()
+	_cycle_timer.wait_time = 2.4
+	_cycle_timer.autostart = true
+	_cycle_timer.timeout.connect(next_hero_in_tile)
+	add_child(_cycle_timer)
+	_show_hero_in_tile(0)
+
+func next_hero_in_tile() -> void:
+	_cycle_index = (_cycle_index + 1) % BQCharacterSystem.ROSTER.size()
+	_show_hero_in_tile(_cycle_index)
+
+func _show_hero_in_tile(i: int) -> void:
+	if not is_instance_valid(chars_tile):
+		return
+	var hero: Dictionary = BQCharacterSystem.ROSTER[i]
+	var id := String(hero.get("id", ""))
+	var pic := chars_tile.get_node_or_null("Picture") as TextureRect
+	var lock := chars_tile.get_node_or_null("LockBadge") as Label
+	if pic == null:
+		return
+	var owned := hero_owned(id)
+	var t := pic.create_tween()
+	t.tween_property(pic, "modulate:a", 0.0, 0.25)
+	t.tween_callback(func():
+		pic.texture = _load_texture(_hero_photo_path(hero))
+		pic.set_meta("hero", id))
+	t.tween_property(pic, "modulate", Color(1, 1, 1, 1) if owned else Color(0.55, 0.55, 0.6, 1), 0.3)
+	if lock != null:
+		lock.visible = not owned
+		if not owned:
+			var b := lock.create_tween().set_loops(3)
+			b.tween_property(lock, "modulate:a", 0.25, 0.3)
+			b.tween_property(lock, "modulate:a", 1.0, 0.3)

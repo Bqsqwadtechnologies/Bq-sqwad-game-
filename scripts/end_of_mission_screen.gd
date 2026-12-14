@@ -15,6 +15,10 @@ var hero_name := "Ziking"
 func _ready() -> void:
 	layer = 90
 	_build_ui()
+	# you won: flowers and confetti fall, coins spray from the reward card
+	BQCelebration.flowers_rain(self, 80, 3.4)
+	var vp := get_viewport().get_visible_rect().size
+	BQCelebration.coin_spray(self, vp * 0.5, 26)
 
 func _build_ui() -> void:
 	var root := Control.new()
