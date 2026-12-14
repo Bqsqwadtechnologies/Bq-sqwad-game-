@@ -54,6 +54,10 @@ func _build_live_landly() -> void:
 	var aura := BQHeroAura.new()
 	aura.name = "HeroAura"
 	player.add_child(aura)
+	# Hero presence: long-idle poses, AURA pose menu, bench sitting, finisher poses (scripts/hero_presence.gd)
+	var presence := BQHeroPresence.new()
+	presence.name = "HeroPresence"
+	player.add_child(presence)
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")

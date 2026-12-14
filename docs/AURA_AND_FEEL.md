@@ -30,3 +30,16 @@ earned from enemy kills (half the credit reward) and mission completion.
 Other AIs push to `main` at the same time. Before each push download the files you touch from `main`,
 never push a stale whole tree, push each working slice immediately. Push helper: tools/ai/ghpush.py.
 Run tests: `godot --headless --path . -s tests/<name>.gd`.
+
+## Presence pass (Ella's chat, Dec 14) — DONE
+- `tools/aura/presence_clips.py` adds 15 presence clips to every hero GLB without re-exporting the mesh:
+  gun_check, war_ready, neck_crack, drink, phone_call, lean, arms_crossed, power_pose, look_around,
+  sit_crossleg, sit, hero_landing, salute, wave, point_command (Ella already had some, only missing ones added).
+- `scripts/hero_presence.gd` (on the player as `HeroPresence`): AURA button + pose menu, long-idle poses per hero,
+  cross-legged bench sitting (`BenchSeat*` nodes), finisher pose on "last enemy" / "boss down" slow motion.
+  Moving ends a pose.
+- `scripts/hero_aura.gd`: MISSION DROP — when a new mission starts the helicopter flies in and the hero drops
+  ~9 m from the mission area, lands, then does their ready move (`DROP_READY`).
+- Test: `tests/hero_presence_test.gd`.
+- Known older test failures (not from this pass): ella/ep character tests expect walk at 2 m/s and run at 12 m/s
+  (the new speed-based gait picks run/sprint); ziking test expects the sword sheathed at start.

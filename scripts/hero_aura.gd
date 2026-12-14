@@ -22,12 +22,15 @@ const TITLES := {
 	"ella": ["ELLA", "TECH GENIUS • CEO"],
 }
 const SIGNATURE := {
-	"ziking": ["rally", "command_wave"],
-	"ep": ["speed_burst", "victory"],
-	"goodshina": ["electric_strike", "victory"],
-	"star": ["energy_burst", "victory"],
-	"ella": ["idle_confident", "salute"],
+	"ziking": ["rally", "war_ready", "command_wave", "neck_crack", "gun_check"],
+	"ep": ["speed_burst", "neck_crack", "war_ready", "look_around", "victory"],
+	"goodshina": ["electric_strike", "look_around", "neck_crack", "war_ready", "victory"],
+	"star": ["energy_burst", "war_ready", "look_around", "neck_crack", "victory"],
+	"ella": ["idle_confident", "gun_check", "look_around", "salute", "war_ready"],
 }
+## What each hero does after landing in a MISSION DROP (play_mission_drop)
+const DROP_READY := {"ziking": "war_ready", "ep": "neck_crack", "goodshina": "war_ready", "star": "war_ready", "ella": "gun_check"}
+const HELI_MODEL := "res://assets/world/landly_city/models/vehicles/bq_helicopter.glb"
 const ARRIVAL_SECONDS := 4.6
 static var auto_play := DisplayServer.get_name() != "headless"
 
@@ -62,6 +65,7 @@ func _ready() -> void:
 		cs.character_changed.connect(_on_character_changed)
 	if auto_play:
 		_start_when_clear.call_deferred()
+	_hook_missions.call_deferred()
 
 func _start_when_clear() -> void:
 	# let the first-visit city flyover finish first
@@ -115,12 +119,15 @@ func play_arrival() -> void:
 	_cam.make_current()
 	_hide_hud(true)
 	_build_ui()
-	match hero_id:
-		"ziking": _plan_ziking()
-		"ep": _plan_ep()
-		"goodshina": _plan_goodshina()
-		"star": _plan_star()
-		_: _plan_ella()
+	if _drop_at != Vector3.INF:
+		_plan_drop()
+	else:
+		match hero_id:
+			"ziking": _plan_ziking()
+			"ep": _plan_ep()
+			"goodshina": _plan_goodshina()
+			"star": _plan_star()
+			_: _plan_ella()
 	_events.append([2.2, _show_title])
 	_events.sort_custom(func(a, b): return a[0] < b[0])
 	_place_cam(0.0)
@@ -161,7 +168,7 @@ func _plan_ep() -> void:
 	_events.append([1.0, func():
 		stage = "ready"
 		_anim("electric_surge")])
-	_events.append([2.9, func(): _anim("speed_burst")])
+	_events.append([2.9, func(): _anim("neck_crack")])
 
 func _plan_goodshina() -> void:
 	stage = "storm_gathers"
@@ -177,6 +184,7 @@ func _plan_goodshina() -> void:
 	_events.append([1.9, func():
 		stage = "ready"
 		_anim("electric_strike")])
+	_events.append([3.3, func(): _anim("power_pose", 1.4)])
 
 func _plan_star() -> void:
 	stage = "flying_in"
@@ -197,12 +205,121 @@ func _plan_star() -> void:
 	_events.append([1.8, func():
 		stage = "ready"
 		_anim("energy_burst")])
+	_events.append([3.2, func(): _anim("power_pose", 1.5)])
 
 func _plan_ella() -> void:
 	# Ella's helicopter + rope arrival is ella_entourage.gd; here she owns the moment once she's down.
 	stage = "ready"
 	_anim("idle_confident", 2.0)
 	_events.append([2.2, func(): _anim("salute")])
+	_events.append([3.4, func(): _anim("gun_check")])
+
+# ------------------------------------------------------------------ mission drop
+## Every new mission: a BQ helicopter carries the hero to the mission area and they drop in —
+## hard superhero landing, then their "ready for war" move (gun check, neck crack ...). Tap skips.
+var drops_played := 0
+var _drop_title := ""
+var _drop_at := Vector3.INF
+var _last_drop_mission := -1
+var _arrival_done_ms := 0
+
+func _hook_missions() -> void:
+	var ms := get_tree().current_scene.get_node_or_null("MissionSystem") if get_tree().current_scene != null else null
+	if ms != null and ms.has_signal("mission_changed") and not ms.mission_changed.is_connected(_on_mission_changed):
+		ms.mission_changed.connect(_on_mission_changed.bind(ms))
+		_last_drop_mission = int(ms.get("mission_index"))
+
+func _on_mission_changed(title: String, _objective: String, _xp: int, ms: Node) -> void:
+	var idx := int(ms.get("mission_index"))
+	if idx == _last_drop_mission or not bool(ms.get("active_mission")):
+		return
+	_last_drop_mission = idx
+	if not auto_play or arriving:
+		return
+	var missions: Array = ms.get("MISSIONS") if ms.get("MISSIONS") != null else []
+	if idx < 0 or idx >= missions.size():
+		return
+	var center: Vector3 = missions[idx].get("center", player.global_position)
+	play_mission_drop.call_deferred(center, title)
+
+## Drops the hero ~9 m short of `center`, on the side they're coming from.
+func play_mission_drop(center: Vector3, title := "") -> void:
+	if player == null or arriving or not player.is_inside_tree():
+		return
+	var from := player.global_position - center
+	from.y = 0.0
+	from = from.normalized() if from.length() > 0.5 else Vector3.BACK
+	var spot := center + from * 9.0
+	spot.y = _floor_at(spot)
+	_drop_at = spot
+	_drop_title = title
+	drops_played += 1
+	player.global_position = spot
+	player.look_at(Vector3(center.x, spot.y, center.z), Vector3.UP)
+	player.rotate_y(PI)    # models face +Z
+	play_arrival()
+
+func _floor_at(p: Vector3) -> float:
+	var space := player.get_world_3d().direct_space_state if player != null else null
+	if space == null:
+		return p.y
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 40.0, p + Vector3.DOWN * 10.0)
+	q.exclude = [player.get_rid()]
+	var hit := space.intersect_ray(q)
+	return float(hit["position"].y) if not hit.is_empty() else p.y
+
+func _plan_drop() -> void:
+	stage = "heli_inbound"
+	var heli := _make_heli()
+	get_tree().current_scene.add_child(heli)
+	_props.append(heli)
+	var side := _fwd.cross(Vector3.UP).normalized()
+	var hover := _ground + Vector3.UP * 13.0
+	heli.global_position = hover - _fwd * 40.0 + side * 8.0 + Vector3.UP * 6.0
+	heli.look_at(hover, Vector3.UP)
+	var tw := heli.create_tween()
+	tw.tween_property(heli, "global_position", hover, 1.1).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(1.4)
+	tw.tween_property(heli, "global_position", hover + _fwd * 50.0 + Vector3.UP * 18.0, 2.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_set_hero_visible(false)
+	player.global_position = hover - Vector3.UP * 1.2
+	_events.append([1.15, func():
+		stage = "dropping"
+		_set_hero_visible(true)
+		_anim("rope_descend" if hero_id == "ella" else "jump", 0.7)
+		var fall := player.create_tween()
+		_move_tw = fall
+		fall.tween_property(player, "global_position", _ground, 0.62).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)])
+	_events.append([1.78, func():
+		stage = "landed"
+		_anim("hero_landing")
+		_impact_ring(Color(0.35, 0.75, 1.0))
+		_shake(0.4)
+		_sfx("land")])
+	_events.append([2.9, func():
+		stage = "ready"
+		_anim(String(DROP_READY.get(hero_id, "war_ready")))])
+
+func _make_heli() -> Node3D:
+	var holder := Node3D.new()
+	holder.name = "DropHelicopter"
+	if ResourceLoader.exists(HELI_MODEL):
+		var ps := load(HELI_MODEL) as PackedScene
+		if ps != null:
+			var m := ps.instantiate() as Node3D
+			m.rotation.y = PI
+			holder.add_child(m)
+			for n in m.find_children("*otor*", "Node3D", true, false):
+				var spin := n.create_tween().set_loops()
+				spin.tween_property(n, "rotation:y", TAU, 0.18).as_relative()
+	var l := SpotLight3D.new()
+	l.rotation.x = -PI * 0.5
+	l.spot_range = 30.0
+	l.spot_angle = 22.0
+	l.light_energy = 6.0
+	l.light_color = Color(0.85, 0.92, 1.0)
+	holder.add_child(l)
+	return holder
 
 func _process(delta: float) -> void:
 	if arriving:
@@ -228,6 +345,9 @@ func _process(delta: float) -> void:
 	var moved := player.global_position.distance_to(_last_pos) > 0.05
 	_last_pos = player.global_position
 	_idle = 0.0 if moved else _idle + delta
+	var presence := player.get_node_or_null("HeroPresence")
+	if presence != null and String(presence.get("pose")) != "":
+		_idle = 0.0   # the hero is holding a presence pose (lean, phone call ...)
 	if _idle > 7.0:
 		_idle = -6.0
 		play_signature()
@@ -268,6 +388,8 @@ func finish_arrival() -> void:
 	if _move_tw != null and _move_tw.is_valid():
 		_move_tw.kill()
 	player.global_position = _ground
+	_drop_at = Vector3.INF
+	_arrival_done_ms = Time.get_ticks_msec()
 	_set_hero_visible(true)
 	player.set_physics_process(true)
 	player.set_process_unhandled_input(true)
@@ -322,6 +444,8 @@ func _build_ui() -> void:
 		_ui.add_child(r)
 		_bars.append(r)
 	var t: Array = TITLES.get(hero_id, [hero_id.to_upper(), ""])
+	if _drop_at != Vector3.INF:
+		t = [String(t[0]), ("MISSION DROP • " + _drop_title.to_upper()) if _drop_title != "" else "MISSION DROP"]
 	_title = _label(String(t[0]), 78, Color.WHITE)
 	_sub = _label(String(t[1]), 26, Color(1.0, 0.84, 0.35))
 	_title.modulate.a = 0.0

@@ -33,7 +33,9 @@ var _last_max_health := -1
 
 # Clips that repeat; glTF files import every clip as play-once, so loops are set here.
 const LOOPING_CLIPS := ["idle", "walk", "run", "speed_run", "sprint", "talk", "breath", "stand", "fly", "fly_forward",
-    "rope_descend", "sword_idle", "crouch_idle", "crouch_walk", "climb", "dance", "strafe_left", "strafe_right", "sit"]
+    "rope_descend", "sword_idle", "crouch_idle", "crouch_walk", "climb", "dance", "strafe_left", "strafe_right", "sit",
+    # presence ("aura") loops — tools/aura/presence_clips.py
+    "sit_crossleg", "lean", "phone_call", "arms_crossed", "power_pose"]
 # What each gameplay action asks for, best clip first. Characters without a clip fall back down the list.
 const ACTION_CLIPS := {
     "attack": ["attack", "rapid_strike", "punch", "strike", "combat"],
@@ -67,7 +69,7 @@ const ACTION_CLIPS := {
     "wave": ["wave", "salute"],
     "interact": ["interact", "pick_up"],
     "point_command": ["point_command", "drone_command"],
-    "idle_variant": ["idle_scan", "idle_confident"],
+    "idle_variant": ["idle_scan", "idle_confident", "look_around"],
     "control": ["control", "power", "attack"],
     "control_guard": ["control_guard", "block", "power"],
     "command_wave": ["command_wave", "power", "attack"],
@@ -79,7 +81,19 @@ const ACTION_CLIPS := {
     "climb": ["climb", "rope_descend", "fly", "jump"],
     "hang": ["hang", "rope_descend", "idle"],
     "vault": ["vault", "hero_landing", "jump"],
-    "roll": ["roll", "dodge", "dash", "hero_landing"]
+    "roll": ["roll", "dodge", "dash", "hero_landing"],
+    # PRESENCE ("aura") — every hero has these since tools/aura/presence_clips.py
+    "gun_check": ["gun_check", "aim", "idle_confident"],
+    "war_ready": ["war_ready", "gun_check", "neck_crack"],
+    "neck_crack": ["neck_crack", "war_ready"],
+    "drink": ["drink", "interact"],
+    "phone_call": ["phone_call", "talk"],
+    "lean": ["lean", "arms_crossed", "idle_confident"],
+    "arms_crossed": ["arms_crossed", "idle_confident"],
+    "power_pose": ["power_pose", "idle_confident", "victory"],
+    "look_around": ["look_around", "idle_scan"],
+    "sit_crossleg": ["sit_crossleg", "sit"],
+    "sit": ["sit", "sit_crossleg"]
 }
 # Ability names emitted by BQAbilitySystem mapped to actions.
 const ABILITY_ACTIONS := {
@@ -432,6 +446,16 @@ func set_talking(active: bool) -> void:
     talk_requested = active
     if active:
         _play_best_animation("talk")
+
+## Ends a held action (e.g. a presence pose) so walking/running clips take over again at once.
+func cancel_action() -> void:
+    if _holding_defeat:
+        return
+    _action_until_msec = 0
+    _last_animation = ""
+
+func is_action_playing() -> bool:
+    return Time.get_ticks_msec() < _action_until_msec
 
 func play_action_animation(action: String, hold_seconds := -1.0) -> bool:
     # Gameplay systems request a one-shot by its meaning; it plays to the end before movement clips resume.
