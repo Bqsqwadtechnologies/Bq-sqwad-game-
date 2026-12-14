@@ -643,27 +643,124 @@ func _on_online_failed(reason: String) -> void:
 		live_status.text = reason
 	_show_notice(reason)
 
+const LB_TABS := [["level", "LEVEL"], ["missions_completed", "MISSIONS"], ["enemies_defeated", "ENEMIES"], ["damage_dealt", "DAMAGE"], ["bq_coins", "BQ COIN"]]
+var leaderboard_rows: VBoxContainer
+var leaderboard_metric := "level"
+var leaderboard_tabs: Dictionary = {}
+
 func _build_leaderboard_modal() -> void:
-	var r := _make_modal("LeaderboardModal", "LEADERBOARD  •  YOUR RECORDS", Vector2(620, 0))
+	var r := _make_modal("LeaderboardModal", "GLOBAL LEADERBOARD", Vector2(760, 560))
 	leaderboard_modal = r[0]
+	var vb: VBoxContainer = r[1]
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	vb.add_child(tabs)
+	for t in LB_TABS:
+		var b := Button.new()
+		b.text = t[1]
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(0, 44)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_button(b, Color(0.1, 0.25, 0.55), Color.WHITE, 12)
+		var on := StyleBoxFlat.new()
+		on.bg_color = Color(1.0, 0.72, 0.1)
+		on.set_corner_radius_all(12)
+		b.add_theme_stylebox_override("pressed", on)
+		b.add_theme_color_override("font_pressed_color", Color(0.05, 0.08, 0.2))
+		b.pressed.connect(_load_leaderboard.bind(String(t[0])))
+		tabs.add_child(b)
+		leaderboard_tabs[String(t[0])] = b
 	leaderboard_label = Label.new()
-	leaderboard_label.add_theme_font_size_override("font_size", 20)
-	leaderboard_label.add_theme_color_override("font_color", Color.WHITE)
-	(r[1] as VBoxContainer).add_child(leaderboard_label)
+	leaderboard_label.add_theme_font_size_override("font_size", 15)
+	leaderboard_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	vb.add_child(leaderboard_label)
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(0, 380)
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(sc)
+	leaderboard_rows = VBoxContainer.new()
+	leaderboard_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	leaderboard_rows.add_theme_constant_override("separation", 6)
+	sc.add_child(leaderboard_rows)
+	var cloud := get_node_or_null("/root/BQCloud")
+	if cloud != null:
+		cloud.leaderboard_loaded.connect(_on_leaderboard_loaded)
+		cloud.leaderboard_failed.connect(_on_leaderboard_failed)
 
 func _open_leaderboard_modal() -> void:
 	_play_ui_sound(620.0)
-	var st := get_node_or_null("/root/BQGameState")
-	var lines := []
-	if st != null:
-		lines.append("LEVEL            %d" % int(st.progression_level))
-		lines.append("MISSIONS DONE    %d" % int(st.missions_completed))
-		lines.append("ENEMIES DEFEATED %d" % int(st.enemies_defeated))
-		lines.append("DAMAGE DEALT     %d" % int(st.damage_dealt))
-		lines.append("BQ CREDITS       %d" % int(st.credits))
-		lines.append("TIME PLAYED      %d min" % int(st.play_time_seconds / 60.0))
-	leaderboard_label.text = "\n".join(lines)
 	leaderboard_modal.visible = true
+	var cloud := get_node_or_null("/root/BQCloud")
+	if cloud != null:
+		cloud.sync_now()
+	_load_leaderboard(leaderboard_metric)
+
+func _load_leaderboard(metric: String) -> void:
+	leaderboard_metric = metric
+	for k in leaderboard_tabs:
+		leaderboard_tabs[k].button_pressed = k == metric
+	leaderboard_label.text = "LOADING TOP PLAYERS..."
+	var cloud := get_node_or_null("/root/BQCloud")
+	if cloud == null:
+		_on_leaderboard_failed("LEADERBOARD OFFLINE")
+		return
+	cloud.fetch_leaderboard(metric, 50)
+
+func _lb_row(rank: String, name_text: String, hero: String, score: String, me: bool) -> PanelContainer:
+	var row := PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(1.0, 0.72, 0.1, 0.30) if me else Color(0.08, 0.2, 0.45, 0.85)
+	st.set_corner_radius_all(10)
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	st.content_margin_top = 8
+	st.content_margin_bottom = 8
+	row.add_theme_stylebox_override("panel", st)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	row.add_child(h)
+	var parts := [[rank, 60, Color(1.0, 0.82, 0.3)], [name_text, 0, Color.WHITE], [hero, 130, Color(0.7, 0.85, 1.0)], [score, 150, Color.WHITE]]
+	for i in parts.size():
+		var l := Label.new()
+		l.text = String(parts[i][0])
+		l.add_theme_font_size_override("font_size", 17)
+		l.add_theme_color_override("font_color", parts[i][2])
+		if int(parts[i][1]) > 0:
+			l.custom_minimum_size = Vector2(int(parts[i][1]), 0)
+		else:
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			l.clip_text = true
+		if i == 3:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		h.add_child(l)
+	return row
+
+func _on_leaderboard_loaded(metric: String, entries: Array, my_rank: Dictionary) -> void:
+	if metric != leaderboard_metric or leaderboard_rows == null:
+		return
+	for c in leaderboard_rows.get_children():
+		c.queue_free()
+	var cloud := get_node_or_null("/root/BQCloud")
+	var my_id := String(cloud.player_id) if cloud != null else ""
+	leaderboard_rows.add_child(_lb_row("#", "PLAYER", "HERO", "SCORE", false))
+	for e in entries:
+		var medal: Array = ["🥇", "🥈", "🥉"]
+		var rk := int(e.get("rank", 0))
+		var rank_text: String = medal[rk - 1] if rk >= 1 and rk <= 3 else str(rk)
+		var hero := String(_get_hero(String(e.get("hero", "ziking"))).get("codename", e.get("hero", "")))
+		leaderboard_rows.add_child(_lb_row(rank_text, String(e.get("display_name", "Hero")), hero, _format_number(int(float(e.get("score", 0)))), String(e.get("player_id", "")) == my_id))
+	if entries.is_empty():
+		leaderboard_label.text = "NO SCORES YET - PLAY A MISSION TO BE FIRST!"
+	elif not my_rank.is_empty():
+		leaderboard_label.text = "YOUR RANK: #%d OF ALL PLAYERS  •  %s" % [int(my_rank.get("rank", 0)), _format_number(int(float(my_rank.get("score", 0))))]
+	else:
+		leaderboard_label.text = "TOP PLAYERS WORLDWIDE"
+
+func _on_leaderboard_failed(reason: String) -> void:
+	if leaderboard_label != null:
+		leaderboard_label.text = reason
 
 # -----------------------------------------------------------------------------
 # Top Bar: Profile, Real BQ Credits, Energy, Settings
