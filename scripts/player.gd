@@ -116,7 +116,7 @@ func _rotate_camera(relative: Vector2) -> void:
 	if sc != null and sc.has_method("look_multiplier"):
 		relative *= sc.look_multiplier()
 	camera_yaw -= relative.x * mouse_sensitivity
-	camera_pitch = clampf(camera_pitch - relative.y * mouse_sensitivity, deg_to_rad(-65.0), deg_to_rad(28.0))
+	camera_pitch = clampf(camera_pitch - relative.y * mouse_sensitivity, deg_to_rad(-65.0), deg_to_rad(12.0))   # never low enough to film from under the ground
 	if camera_rig != null:
 		camera_rig.rotation = Vector3(camera_pitch, camera_yaw, 0.0)
 
@@ -148,6 +148,7 @@ func _process(delta: float) -> void:
 	var head := _head_height()
 	camera_rig.global_position = global_position + Vector3(0, lerpf(1.8, head, f), 0)
 	camera_rig.spring_length = lerpf(CAMERA_DISTANCE, FACE_DISTANCE, f)
+	_camera_guard()
 	if camera_3d != null:
 		camera_3d.h_offset = lerpf(CAMERA_SHOULDER, 0.0, f)
 		camera_3d.rotation.x = lerpf(deg_to_rad(-10.0), 0.0, f)
@@ -163,8 +164,54 @@ func _process(delta: float) -> void:
 		if scope.scoped:
 			rotation.y = lerp_angle(rotation.y, camera_yaw + PI, minf(1.0, delta * 12.0))
 
-## Eye level of the current hero's model (falls back to 1.55 m).
+## CAMERA GUARD: the camera stops in front of walls and buildings and never goes under the ground.
+## People and cars walking past don't make it jump in (only solid scenery counts).
+func _camera_guard() -> void:
+	if not is_inside_tree() or camera_rig == null:
+		return
+	camera_rig.collision_mask = 0   # this guard replaces the spring arm's own check
+	var space := get_world_3d().direct_space_state
+	if space == null:
+		return
+	var from := camera_rig.global_position
+	var dir := camera_rig.global_transform.basis.z.normalized()
+	var want := camera_rig.spring_length
+	var excl: Array[RID] = [get_rid()]
+	for i in 4:
+		var q := PhysicsRayQueryParameters3D.create(from, from + dir * (want + 0.3), 1, excl)
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			break
+		var col: Object = hit.get("collider")
+		if col is CharacterBody3D or col is RigidBody3D or col is Area3D:
+			excl.append(hit["rid"])
+			continue
+		want = maxf(0.35, from.distance_to(hit["position"]) - 0.3)
+		break
+	# floor: keep the lens at least 0.4 m above whatever ground is under it
+	var cam := from + dir * want
+	var dq := PhysicsRayQueryParameters3D.create(Vector3(cam.x, from.y, cam.z), Vector3(cam.x, cam.y - 1.0, cam.z), 1, excl)
+	var dh := space.intersect_ray(dq)
+	if not dh.is_empty() and dir.y < -0.01:
+		var floor_y: float = (dh["position"] as Vector3).y + 0.4
+		if cam.y < floor_y:
+			want = clampf((from.y - floor_y) / -dir.y, 0.35, want)
+	camera_rig.spring_length = want
+
+var _head_cache := 1.55
+var _head_cache_at := -1.0
+
+## Eye level of the current hero's model (falls back to 1.55 m). Measured twice a second, not every
+## frame (going through every mesh each frame was slowing phones down).
 func _head_height() -> float:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _head_cache_at < 0.5:
+		return _head_cache
+	_head_cache_at = now
+	_head_cache = _measure_head()
+	return _head_cache
+
+func _measure_head() -> float:
 	var pres := get_node_or_null("CharacterPresentation")
 	if pres != null and pres.get("imported_model") != null and is_instance_valid(pres.imported_model):
 		var top := -INF

@@ -31,5 +31,18 @@ func _initialize() -> void:
 	for i in 40:
 		await process_frame
 	check(p.face_zoom_target == 0.0, "face zoom ends once the hero stops")
+	# drag the camera as low as it goes: it must stay above the ground, never film from underneath
+	for i in 30:
+		p._rotate_camera(Vector2(0, 300))
+	for i in 30:
+		p._rotate_camera(Vector2(0, -300))
+		await process_frame
+	var low := cam.global_position.y
+	var hits := 0
+	for i in 30:
+		p._rotate_camera(Vector2(0, 300))
+		await process_frame
+		if cam.global_position.y < p.global_position.y + 0.3: hits += 1
+	check(hits == 0, "camera never goes under the ground (lowest %.2f m above the hero's feet)" % (minf(low, cam.global_position.y) - p.global_position.y))
 	print("RESULT: %d failure(s)" % failures)
 	quit(failures)
