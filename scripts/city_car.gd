@@ -76,6 +76,8 @@ func setup(packed: PackedScene, name_text: String, car_kind: String, price: int)
 		hl.spot_range = 22.0
 		hl.spot_angle = 32.0
 		hl.light_energy = 0.0
+		hl.visible = false
+		hl.shadow_enabled = false
 		hl.position = Vector3(sx * width * 0.32, height * 0.38, length * 0.5)
 		hl.rotation = Vector3(-0.08, PI, 0)
 		add_child(hl)
@@ -297,6 +299,7 @@ func honk() -> void:
 func set_lights(on: bool) -> void:
 	for l in _lights:
 		(l as SpotLight3D).light_energy = 2.2 if on else 0.0
+		(l as SpotLight3D).visible = on   # switched-off lights cost nothing (phones were slowed by dozens of them)
 	for g in _lens:
 		(g as StandardMaterial3D).emission_energy_multiplier = 3.5 if on else 0.15
 

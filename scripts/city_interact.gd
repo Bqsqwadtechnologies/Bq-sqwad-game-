@@ -1162,7 +1162,9 @@ func stand_up() -> void:
 func _process(delta: float) -> void:
 	if not enabled:
 		return
-	_refresh_context()
+	# who/what is near is checked every 3rd frame, not every frame (it scans every car and person)
+	if Engine.get_process_frames() % 3 == 0 or in_car != null:
+		_refresh_context()
 	prompt.text = ("E  •  " + _context) if not _context.is_empty() and not dialog.visible else ""
 	if _line_timer > 0.0:
 		_line_timer -= delta
