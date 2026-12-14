@@ -596,10 +596,14 @@ func _hide_hand(slot: int) -> void:
 	if old != null:
 		old.queue_free()
 	if slot == 0:
-		for n in ["Ziking_Sword_Hand", "HeroBladeGear"]:
-			var own := sk.get_parent().find_child(n, true, false) as Node3D
-			if own != null:
-				own.visible = true
+		var pres := player.get_node_or_null("CharacterPresentation")
+		if pres != null and pres.has_method("_apply_sword_visibility"):
+			pres._apply_sword_visibility()
+		var blade := player.get_node_or_null("HeroBlade")
+		if blade != null and blade.has_method("blade_visible"):
+			var gear := sk.get_node_or_null("HeroBladeGear") as Node3D
+			if gear != null:
+				gear.visible = true
 
 func hand_model(slot: int) -> Node:
 	var sk := _skeleton()
