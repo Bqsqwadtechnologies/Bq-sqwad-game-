@@ -80,6 +80,19 @@ func setup(packed: PackedScene, name_text: String, car_kind: String, price: int)
 		hl.rotation = Vector3(-0.08, PI, 0)
 		add_child(hl)
 		_lights.append(hl)
+		var lens := MeshInstance3D.new()
+		var lm := BoxMesh.new()
+		lm.size = Vector3(0.3, 0.1, 0.04)
+		lens.mesh = lm
+		lens.position = Vector3(sx * width * 0.34, height * 0.4, length * 0.5 + 0.01)
+		var lmat := StandardMaterial3D.new()
+		lmat.albedo_color = Color(0.9, 0.92, 0.95)
+		lmat.emission_enabled = true
+		lmat.emission = Color(1.0, 0.96, 0.85)
+		lmat.emission_energy_multiplier = 0.15
+		lens.material_override = lmat
+		add_child(lens)
+		_lens.append(lmat)
 		var tl := MeshInstance3D.new()
 		var q := BoxMesh.new()
 		q.size = Vector3(0.32, 0.1, 0.04)
@@ -97,6 +110,7 @@ func setup(packed: PackedScene, name_text: String, car_kind: String, price: int)
 	door_marker = _make_door_marker()
 	add_child(door_marker)
 	door_marker.visible = false
+	_build_door()
 	add_to_group("bq_city_cars")
 
 func _aabb(root: Node3D) -> AABB:
@@ -153,6 +167,67 @@ func _make_door_marker() -> Node3D:
 	lbl.name = "Label"
 	root.add_child(lbl)
 	return root
+
+## DOOR THAT OPENS: a door panel hinged at its front edge on the driver's side. Hidden while closed (the
+## car model's own door shows); while a hero gets in or out it swings open and shut.
+var door_hinge: Node3D
+func _build_door() -> void:
+	door_hinge = Node3D.new()
+	door_hinge.name = "DoorHinge"
+	var zf := 0.25 + 0.55 if kind == "rental" else -0.6 + 0.55
+	door_hinge.position = Vector3(-width * 0.5 - 0.02, 0, zf)
+	add_child(door_hinge)
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = body_color()
+	paint.metallic = 0.6
+	paint.roughness = 0.3
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.08, 0.12, 0.16, 0.75)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.metallic = 0.8
+	glass.roughness = 0.08
+	for part in [[Vector3(0, height * 0.32, -0.55), Vector3(0.06, height * 0.42, 1.1), paint],
+			[Vector3(0, height * 0.66, -0.58), Vector3(0.04, height * 0.26, 0.95), glass],
+			[Vector3(-0.04, height * 0.47, -0.95), Vector3(0.04, 0.05, 0.2), paint]]:
+		var m := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = part[1]
+		m.mesh = b
+		m.position = part[0]
+		m.material_override = part[2]
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		door_hinge.add_child(m)
+	door_hinge.visible = false
+
+## The car's paint colour, read from its biggest material (falls back to silver).
+func body_color() -> Color:
+	var best := Color(0.62, 0.64, 0.68)
+	var area := 0.0
+	for mi in find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null or m.get_parent() == door_hinge:
+			continue
+		var a := m.get_aabb().size
+		var sz := a.x * a.z
+		var mat := m.get_active_material(0) as BaseMaterial3D
+		if mat != null and sz > area and mat.albedo_color.a > 0.9:
+			area = sz
+			best = mat.albedo_color
+	return best
+
+## Swings the door open (or shut). Returns the tween so a caller can wait for it.
+func swing_door(open: bool, seconds := 0.35) -> Tween:
+	if door_hinge == null:
+		return null
+	door_hinge.visible = true
+	var t := door_hinge.create_tween()
+	t.tween_property(door_hinge, "rotation:y", deg_to_rad(-68.0) if open else 0.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT if open else Tween.EASE_IN)
+	if not open:
+		t.tween_callback(func(): door_hinge.visible = false)
+	var sfx := get_node_or_null("/root/BQSfx")
+	if sfx != null:
+		sfx.play("door_close", global_position, -6.0)
+	return t
 
 func show_door(on: bool, text := "ENTER") -> void:
 	door_marker.visible = on
@@ -222,11 +297,24 @@ func honk() -> void:
 func set_lights(on: bool) -> void:
 	for l in _lights:
 		(l as SpotLight3D).light_energy = 2.2 if on else 0.0
+	for g in _lens:
+		(g as StandardMaterial3D).emission_energy_multiplier = 3.5 if on else 0.15
+
+## Headlights come on by themselves at night on every moving car (and on the car you drive).
+var _lens: Array = []
+var _night_t := 0.0
+static var _day_night: Node
+func _update_night_lights() -> void:
+	if _day_night == null or not is_instance_valid(_day_night):
+		var sc := get_tree().current_scene if is_inside_tree() else null
+		_day_night = sc.get("day_night") if sc != null and "day_night" in sc else null
+	var night: bool = _day_night != null and _day_night.has_method("is_night") and _day_night.is_night()
+	set_lights(night and mode != "parked")
 
 func drive_route(points: Array) -> void:
 	path = points.duplicate()
 	mode = "auto"
-	set_lights(true)
+	_update_night_lights()
 
 func park() -> void:
 	mode = "parked"
@@ -235,6 +323,10 @@ func park() -> void:
 	set_lights(false)
 
 func _physics_process(delta: float) -> void:
+	_night_t -= delta
+	if _night_t <= 0.0:
+		_night_t = 2.0 + randf()
+		_update_night_lights()
 	match mode:
 		"drive":
 			_player_drive(delta)

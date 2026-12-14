@@ -30,20 +30,18 @@ func _run() -> void:
 		if c.kind == "rental": car = c; break
 	player.global_position = car.door_point() + Vector3(0, 1.0, 0)
 	await _frames(4)
-	_check(ci.action_label() == "RENT CAR", "next to a rental car ACTION says RENT CAR (got %s)" % ci.action_label())
+	_check(ci.action_label() == "ENTER CAR", "next to a parked car ACTION says ENTER CAR, no renting (got %s)" % ci.action_label())
 	_check(car.door_marker.visible, "a glowing car door shows on the car")
-	ci.do_action("RENT CAR")
-	await _frames(2)
-	_check(ci.dialog.visible and ci._options.size() == 2, "the owner names the price and offers RENT IT / NO THANKS")
-	_check(String(car.person.get("hold_mode")) == "talk", "the owner turns to talk")
-	ci._pick(ci._options[0][1])
-	await _frames(2)
-	_check(ci.rented_car == car, "car is rented")
-	_check(ci.action_label() == "ENTER CAR", "ACTION now says ENTER CAR")
+	_check(String((car.door_marker.get_node("Label") as Label3D).text).contains("ENTER"), "the door sign says ENTER")
 	ci.do_action("ENTER CAR")
-	await _frames(2)
+	var opened := false
+	for i in 150:
+		await _frames(1)
+		if car.door_hinge.visible and absf(car.door_hinge.rotation.y) > 0.8: opened = true
+		if ci.in_car == car: break
+	_check(opened, "the car door swings open as the hero gets in")
 	_check(ci.in_car == car and player.in_vehicle, "hero is in the driver's seat")
-	_check(ci.meter_on, "the rental meter starts when the hero gets in")
+	_check(not ci.meter_on, "no rental meter (the car is free to drive)")
 	_check(ci.pose != null and ci.pose.pose == "drive", "hero sits with hands on the wheel (drive pose)")
 	var start: Vector3 = car.global_position
 	var c0: int = state.credits
@@ -53,7 +51,6 @@ func _run() -> void:
 	Input.action_release("move_forward")
 	_check(car.global_position.distance_to(start) > 3.0, "the hero drives the car (moved %.1f m)" % car.global_position.distance_to(start))
 	_check(player.global_position.distance_to(car.seat_point()) < 2.0, "the hero moves with the car")
-	_check(state.credits < c0 and ci.meter_paid > 0, "the meter charges while inside (%d paid)" % ci.meter_paid)
 	# ---- drive HUD: wheel, pedals, camera views
 	var hud: BQDriveHUD = ci.drive_hud
 	_check(hud != null and hud.is_inside_tree() and car.hud == hud, "the drive HUD (wheel, GAS, BRAKE, CAMERA, HORN) shows while driving")
@@ -61,6 +58,20 @@ func _run() -> void:
 	if mobile != null and mobile.get("joystick_instance") != null:
 		await _frames(2)
 		_check(not mobile.joystick_instance.visible, "the joystick hides while driving (the wheel replaces it)")
+	# headlights: on at night, off by day
+	var dn = current_scene.get("day_night")
+	if dn != null:
+		dn.set_forced_hour(23.0)
+		car._update_night_lights()
+		_check(car._lights[0].light_energy > 1.0, "headlights come on at night")
+		dn.set_forced_hour(12.0)
+		car._update_night_lights()
+		_check(car._lights[0].light_energy == 0.0, "headlights off in daylight")
+		dn.set_forced_hour(-1.0)
+	# (moving city traffic can be in front by now — go back to the clear parking spot first)
+	car.speed = 0.0
+	car.global_position = start
+	await _frames(2)
 	hud._touch[7] = "gas"
 	await _frames(60)
 	var v0: float = car.speed

@@ -1,7 +1,7 @@
 extends Node
 class_name BQCityInteract
 ## Everything a hero can walk up to in Landly City (node "CityInteract" under the Player):
-##  * Rental cars — the owner stands by the car and names a price per minute; RENT, get in, drive.
+##  * Parked cars — walk up, the door sign shows, tap it: the hero opens the door, gets in and drives (no renting).
 ##    The meter only runs while the hero is inside; EXIT CAR stops it. RETURN the car to the owner.
 ##  * Taxis — a driver inside; pick a place, ride in the back, the meter runs per second until you
 ##    arrive or tap STOP & GET OUT.
@@ -406,23 +406,20 @@ func _refresh_context() -> void:
 			continue
 		var d := _flat(p, car.door_point())
 		if d < 6.0:
-			car.show_door(true, "TAXI • %d/min" % car.price_per_min if car.kind == "taxi" else ("ENTER" if rented_car == car else "RENT • %d/min" % car.price_per_min))
+			car.show_door(true, "TAXI • %d/min" % car.price_per_min if car.kind == "taxi" else "🚪 ENTER")
 		if d < bd:
 			bd = d
 			best = car
 	if best != null:
 		if best.kind == "taxi":
 			_set_ctx("HIRE TAXI", best)
-		elif rented_car == best:
-			_set_ctx("ENTER CAR", best)
 		else:
-			_set_ctx("RENT CAR", best)
+			_set_ctx("ENTER CAR", best)   # no renting: walk up, tap the door, get in
 		return
 	for c in cars:
 		var car := c as BQCityCar
 		if is_instance_valid(car) and car.kind == "rental" and is_instance_valid(car.person) and _flat(p, car.person.global_position) < 2.3:
-			_set_ctx("RETURN CAR" if rented_car == car else "RENT CAR", car)
-			return
+			pass
 	var npc2 := _nearest_person(p, 2.3, get_tree().current_scene)
 	if npc2 != null:
 		_set_ctx("TALK", npc2)
@@ -497,7 +494,7 @@ func do_action(label: String) -> void:
 				offer_rental(_target)
 		"ENTER CAR":
 			if _target is BQCityCar:
-				enter_car(_target, "driver")
+				get_in_through_door(_target)
 		"RETURN CAR":
 			return_car()
 
@@ -580,6 +577,40 @@ func _finish_ride() -> void:
 	exit_car()
 
 # ------------------------------------------------------------------- in / out
+## GETTING IN LIKE A PERSON: the hero walks to the driver's door, turns to it, reaches for the handle, the
+## door swings open, the hero climbs in and the door shuts behind them.
+var entering := false
+func get_in_through_door(car: BQCityCar) -> void:
+	if entering or in_car != null or not is_instance_valid(car):
+		return
+	entering = true
+	close_dialog()
+	player.set_physics_process(false)
+	player.velocity = Vector3.ZERO
+	var door := car.door_point()
+	door.y = player.global_position.y
+	var face := atan2(car.global_position.x - door.x, car.global_position.z - door.z)
+	var walk_time := clampf(player.global_position.distance_to(door) / 2.2, 0.15, 1.2)
+	var pres := player.get_node_or_null("CharacterPresentation")
+	var t := player.create_tween()
+	t.tween_property(player, "global_position", door, walk_time)
+	t.parallel().tween_property(player, "rotation:y", face, minf(0.3, walk_time))
+	await t.finished
+	if pres != null and pres.has_method("play_action_animation"):
+		pres.play_action_animation("interact")
+	await get_tree().create_timer(0.25).timeout
+	var dt := car.swing_door(true)
+	if dt != null:
+		await dt.finished
+	var seat := car.seat_point(false)
+	var t2 := player.create_tween()
+	t2.tween_property(player, "global_position", Vector3(seat.x, player.global_position.y + 0.2, seat.z), 0.45).set_trans(Tween.TRANS_SINE)
+	t2.parallel().tween_property(player, "rotation:y", car.rotation.y, 0.45)
+	await t2.finished
+	entering = false
+	enter_car(car, "driver")
+	car.swing_door(false)
+
 func enter_car(car: BQCityCar, role: String) -> void:
 	var _bq_sfx := get_node_or_null("/root/BQSfx")
 	if _bq_sfx != null:
@@ -595,7 +626,7 @@ func enter_car(car: BQCityCar, role: String) -> void:
 	_apply_pose("drive" if role == "driver" else "sit", true)
 	if role == "driver":
 		car.mode = "drive"
-		car.set_lights(true)
+		car._update_night_lights()
 		drive_hud = BQDriveHUD.new()
 		drive_hud.car = car
 		car.hud = drive_hud
@@ -603,8 +634,6 @@ func enter_car(car: BQCityCar, role: String) -> void:
 	var rig := player.get("camera_rig") as SpringArm3D
 	if rig != null and car.body != null:
 		rig.add_excluded_object(car.body.get_rid())
-		if car == rented_car:
-			_start_meter(float(car.price_per_min) / 60.0, "RENTAL • %s" % car.display_name)
 	_place_in_car()
 
 func exit_car() -> void:
@@ -629,6 +658,10 @@ func exit_car() -> void:
 	player.set_physics_process(true)
 	player.global_position = car.door_point() + Vector3(0, 1.0, 0)
 	player.velocity = Vector3.ZERO
+	var dt := car.swing_door(true, 0.25)
+	if dt != null:
+		dt.tween_interval(0.35)
+		dt.tween_callback(func(): car.swing_door(false))
 
 func _place_in_car() -> void:
 	if in_car == null:
