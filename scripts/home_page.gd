@@ -1343,6 +1343,9 @@ func _build_mission_modal() -> void:
 
 		var m_lbl := Label.new()
 		m_lbl.text = "MISSION %d: %s" % [i + 1, m.get("title", "")]
+		var gs := get_node_or_null("/root/BQGameState")
+		if gs != null and gs.has_method("is_mission_complete") and gs.is_mission_complete(i):
+			m_lbl.text += "   ✓ DONE"
 		m_lbl.add_theme_font_size_override("font_size", 14)
 		m_lbl.add_theme_color_override("font_color", Color(0.08, 0.12, 0.18))
 		m_header.add_child(m_lbl)

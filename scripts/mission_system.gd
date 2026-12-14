@@ -144,6 +144,9 @@ func complete_current_mission() -> void:
 		return
 	active_mission = false
 	accumulated_xp += xp_reward
+	var state := get_node_or_null("/root/BQGameState")
+	if state != null and state.has_method("mark_mission_complete"):
+		state.mark_mission_complete(mission_index, MISSIONS.size())
 	var progression := get_parent().get_node_or_null("ProgressionSystem")
 	if progression != null and progression.has_method("add_xp"):
 		progression.add_xp(xp_reward)

@@ -31,6 +31,8 @@ var credits := 0
 var bq_coins := 0
 var enemies_defeated := 0
 var missions_completed := 0
+## Career mode: which missions (0-based) are finished. Saved, so the career carries on next session.
+var completed_missions: Array[int] = []
 var damage_dealt := 0
 var play_time_seconds := 0.0
 var active_character_id := "ziking"
@@ -354,7 +356,32 @@ func set_active_character(character_id: String) -> void:
     if character_id.is_empty(): return
     active_character_id = character_id
     _dirty = true
+    save_profile()
     profile_changed.emit()
+
+## Records a finished career mission, unlocks the next one and saves straight away.
+func mark_mission_complete(index: int, mission_count: int = 6) -> void:
+    if index < 0: return
+    if not completed_missions.has(index):
+        completed_missions.append(index)
+        completed_missions.sort()
+    unlock_feature("mission_%d" % (index + 1))
+    if index + 1 < mission_count:
+        unlock_feature("mission_%d" % (index + 2))
+        selected_mission_index = index + 1
+    else:
+        unlock_feature("career_complete")
+    _dirty = true
+    save_profile()
+    profile_changed.emit()
+
+func is_mission_complete(index: int) -> bool:
+    return completed_missions.has(index)
+
+func _notification(what: int) -> void:
+    # Never lose progress when the game is closed or sent to the background.
+    if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+        if _dirty: save_profile()
 
 func unlock_feature(feature_id: String) -> void:
     if feature_id.is_empty() or feature_id in unlocked_features: return
@@ -363,7 +390,7 @@ func unlock_feature(feature_id: String) -> void:
     profile_changed.emit()
 
 func save_profile() -> void:
-    var data := {"save_version":SAVE_VERSION,"credits":credits,"bq_coins":bq_coins,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards,"bodyguard_count":bodyguard_count,"bodyguard_seconds_left":bodyguard_seconds_left,"rentals":rentals,"owned_items":owned_items,"ep":{"blades":ep_blades,"blade_pass_until":ep_blade_pass_until,"owned":ep_owned,"ammo":ep_ammo,"drones":ep_drones,"health_boosts":ep_health_boosts},"zk":{"owned":zk_owned,"equipped":zk_equipped},"st":{"owned":st_owned,"equipped":st_equipped},"ar":{"owned":ar_owned,"equipped":ar_equipped}}
+    var data := {"save_version":SAVE_VERSION,"credits":credits,"bq_coins":bq_coins,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"completed_missions":completed_missions,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards,"bodyguard_count":bodyguard_count,"bodyguard_seconds_left":bodyguard_seconds_left,"rentals":rentals,"owned_items":owned_items,"ep":{"blades":ep_blades,"blade_pass_until":ep_blade_pass_until,"owned":ep_owned,"ammo":ep_ammo,"drones":ep_drones,"health_boosts":ep_health_boosts},"zk":{"owned":zk_owned,"equipped":zk_equipped},"st":{"owned":st_owned,"equipped":st_equipped},"ar":{"owned":ar_owned,"equipped":ar_equipped}}
     var file := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
     if file == null: return
     file.store_string(JSON.stringify(data)); file.close()
@@ -375,7 +402,7 @@ func load_profile() -> void:
     if file == null: return
     var parsed = JSON.parse_string(file.get_as_text()); file.close()
     if not parsed is Dictionary: return
-    credits=int(parsed.get("credits",0)); bq_coins=int(parsed.get("bq_coins",0)); enemies_defeated=int(parsed.get("enemies_defeated",0)); missions_completed=int(parsed.get("missions_completed",0)); damage_dealt=int(parsed.get("damage_dealt",0)); play_time_seconds=float(parsed.get("play_time_seconds",0.0)); active_character_id=String(parsed.get("active_character_id","ziking")); selected_mission_index=int(parsed.get("selected_mission_index",0)); unlocked_features.assign(Array(parsed.get("unlocked_features",[]))); progression_level=int(parsed.get("progression_level",1)); progression_xp=int(parsed.get("progression_xp",0)); progression_total_xp=int(parsed.get("progression_total_xp",0)); progression_rewards.assign(Array(parsed.get("progression_rewards",[])))
+    credits=int(parsed.get("credits",0)); bq_coins=int(parsed.get("bq_coins",0)); enemies_defeated=int(parsed.get("enemies_defeated",0)); missions_completed=int(parsed.get("missions_completed",0)); completed_missions.assign(Array(parsed.get("completed_missions",[])).map(func(x): return int(x))); damage_dealt=int(parsed.get("damage_dealt",0)); play_time_seconds=float(parsed.get("play_time_seconds",0.0)); active_character_id=String(parsed.get("active_character_id","ziking")); selected_mission_index=int(parsed.get("selected_mission_index",0)); unlocked_features.assign(Array(parsed.get("unlocked_features",[]))); progression_level=int(parsed.get("progression_level",1)); progression_xp=int(parsed.get("progression_xp",0)); progression_total_xp=int(parsed.get("progression_total_xp",0)); progression_rewards.assign(Array(parsed.get("progression_rewards",[])))
     bodyguard_count=int(parsed.get("bodyguard_count",0)); bodyguard_seconds_left=float(parsed.get("bodyguard_seconds_left",0.0))
     rentals = {}
     var saved_rentals = parsed.get("rentals", {})
@@ -423,7 +450,7 @@ func load_profile() -> void:
     credits_changed.emit(credits); coins_changed.emit(bq_coins); profile_changed.emit()
 
 func get_profile() -> Dictionary:
-    return {"credits":credits,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features.duplicate(),"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards.duplicate()}
+    return {"credits":credits,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"completed_missions":completed_missions.duplicate(),"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features.duplicate(),"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards.duplicate()}
 
 
 # ------------------------------------------------------------------ EP STORE
