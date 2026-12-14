@@ -94,8 +94,23 @@ func current_hour() -> float:
 		return fposmod(forced_hour, 24.0)
 	if force_night:
 		return 22.0
-	var t := Time.get_time_dict_from_system()
-	return float(t.hour) + float(t.minute) / 60.0 + float(t.second) / 3600.0
+	return game_hour_at(Time.get_unix_time_from_system())
+
+## LANDLY CITY TIME — one clock for every player. It is worked out from world (UTC) time, so 6:00 in the city
+## is 6:00 on every phone at the same moment, whatever country the player is in. A city day lasts
+## 48 real minutes: three parts light (morning → afternoon → evening, 36 min) for one part dark (night, 12 min),
+## so roughly every three ~12-minute games in daylight are followed by one at night.
+const GAME_DAY_SECONDS := 48.0 * 60.0
+static func game_hour_at(unix: float) -> float:
+	var f := fmod(unix, GAME_DAY_SECONDS) / GAME_DAY_SECONDS
+	if f < 0.75:
+		return 5.0 + f / 0.75 * 15.0              # 05:00 → 20:00 daylight
+	return fposmod(20.0 + (f - 0.75) / 0.25 * 9.0, 24.0)   # 20:00 → 05:00 night
+
+static func clock_text(h: float) -> String:
+	var hh := int(h) % 24
+	var mm := int((h - floorf(h)) * 60.0)
+	return "%02d:%02d" % [hh, mm]
 
 static func phase_for(h: float) -> String:
 	if h >= 5.0 and h < 12.0:
@@ -147,7 +162,7 @@ func refresh() -> void:
 		sky_mat.set_shader_parameter("moon_dir", Vector3(cos(moon_a) * 0.6, 0.35 + sin(moon_a) * 0.5, -0.6))
 	if env != null:
 		env.ambient_light_color = k[5]
-		env.ambient_light_energy = k[6]
+		env.ambient_light_energy = float(k[6]) * 1.45   # even light: shaded sides are not black
 		env.fog_light_color = k[7]
 		env.fog_density = k[8]
 		env.tonemap_exposure = lerpf(1.05, 1.25, night)
@@ -164,7 +179,7 @@ func refresh() -> void:
 		sun.light_energy = k[4]
 		sun.shadow_enabled = night < 0.8
 		if fill != null:
-			fill.light_energy = lerpf(0.45, 0.2, night)
+			fill.light_energy = lerpf(0.7, 0.35, night)
 	# night glow: windows, neon, lamp bulbs
 	var glow_scale := lerpf(0.35, 1.8, night)
 	for m in BQBuildKit.night_materials:
@@ -174,6 +189,32 @@ func refresh() -> void:
 		hero_light.light_energy = 1.3 * night
 		hero_light.visible = night > 0.05
 	_update_lamp_pool()
+	_update_clock()
+
+## City clock at the top of the screen (same time for everyone).
+var clock_label: Label
+func _update_clock() -> void:
+	if clock_label == null:
+		if not is_inside_tree():
+			return
+		var layer := CanvasLayer.new()
+		layer.layer = 40
+		layer.name = "CityClock"
+		add_child(layer)
+		clock_label = Label.new()
+		clock_label.name = "ClockLabel"
+		clock_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		clock_label.offset_left = -110
+		clock_label.offset_right = 110
+		clock_label.offset_top = 8
+		clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		clock_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		clock_label.add_theme_font_size_override("font_size", 18)
+		clock_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+		clock_label.add_theme_constant_override("outline_size", 5)
+		layer.add_child(clock_label)
+	var icon: String = {"morning": "🌅", "afternoon": "☀", "evening": "🌇", "night": "🌙"}.get(phase, "🕒")
+	clock_label.text = "%s %s  %s" % [icon, clock_text(hour), phase.to_upper()]
 
 func _update_lamp_pool() -> void:
 	if lamp_lights.is_empty():

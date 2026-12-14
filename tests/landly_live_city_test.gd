@@ -18,8 +18,15 @@ func _initialize() -> void:
 	check(dn != null, "day/night system is in the city")
 	if dn != null:
 		# real clock by default
-		var t := Time.get_time_dict_from_system()
-		check(absf(dn.current_hour() - (float(t.hour) + float(t.minute) / 60.0)) < 0.2, "time follows the device clock")
+		var now := Time.get_unix_time_from_system()
+		check(absf(dn.current_hour() - BQDayNight.game_hour_at(now)) < 0.05, "time follows the shared city clock (same for every player)")
+		var nights := 0
+		for i in 480:
+			if BQDayNight.phase_for(BQDayNight.game_hour_at(i * 6.0)) == "night": nights += 1
+		check(nights > 100 and nights < 140, "one part night for three parts light (%d/480)" % nights)
+		check(absf(BQDayNight.game_hour_at(1000.0) - BQDayNight.game_hour_at(1000.0 + 2880.0)) < 0.001, "a city day lasts 48 real minutes")
+		await process_frame
+		check(dn.clock_label != null and dn.clock_label.text.contains(":"), "the city clock shows on screen (%s)" % (dn.clock_label.text if dn.clock_label else ""))
 		dn.set_forced_hour(9.0)
 		check(dn.phase == "morning" and dn.night < 0.1, "9:00 is morning daylight")
 		check((level.get_node("Sun") as DirectionalLight3D).light_energy > 1.2, "morning sun is bright")
