@@ -1,0 +1,120 @@
+All 100 weapons each have a job — damage, stun, shield, speed, or special. Here is what each one does:
+
+### 1. ZIKING — 20 Weapons
+Weapon	What It Does
+Ash Steel Sword	Main sword, 3-hit combo, burns enemy
+Command Blade	Orders team buff, +damage for 5s
+Guardian Shield	Blocks all front damage
+Shockwave Hammer	Slam ground, knocks all nearby enemies down
+Control Spear	Throws and freezes enemy 2s
+Vanguard Axe	Heavy slow hit, breaks shield
+BQ Blaster	Shoots blue energy bolts
+Leader Katana	Fast slash, builds combo fast
+Stone Breaker	Smashes walls / armored enemies
+Thunder Mace	Stuns enemy on hit
+Royal Dagger	Quick stab from behind, extra damage
+Ash Bow	Long-range fire arrows
+War Gauntlets	Punch combo, no weapon needed
+Titan Sword	Very heavy, very high damage, slow
+Blue Flame Blade	Leaves fire on ground
+Commander Rifle	Long-range, calls team fire
+Justice Sword	Strong vs bosses
+Crown Shield	Shield + heals Ziking small
+Earthquake Staff	Shakes ground, stuns all
+Founder Greatsword	Ultimate sword, biggest damage
+### 2. STAR — 20 Weapons
+Weapon	What It Does
+Twin Blades	Main, fast double slash in air
+Star Nova Sword	Charges nova explosion
+Energy Bow	Shoots energy arrows while flying
+Solar Dagger	Throws and returns like boomerang
+Sky Katana	Air slash, lifts enemy up
+Laser Lance	Long laser thrust
+Phoenix Blades	Burns enemy, revives Star once
+Comet Staff	Drops comet from sky
+Aurora Blade	Freezes + slows enemy
+Starlight Pistol	Fast energy shots
+Divine Sword	Highest grade, golden damage
+Mythic Blade	Teleports Star to enemy on hit
+Legendary Saber	Wide spin attack
+Epic Twin Swords	Double damage in air
+Rare Blade	Balanced starter upgrade
+Common Sword	Basic starter sword
+Cosmic Whip	Pulls enemy close
+Nova Blaster	Shoots exploding stars
+Feather Daggers	5 fast throws
+Galaxy Sword	Ultimate, shoots star beams
+### 3. ELLA — 20 Weapons
+Weapon	What It Does
+Tech Saber	Main, cuts + hacks enemy
+Hack Blaster	Hacks enemy, turns it friendly 3s
+Drone Blade	Blade flies with drone
+Plasma Rifle	Shoots plasma, melts armor
+Circuit Dagger	Stuns robots / tech enemies
+Nano Sword	Heals Ella on hit
+Override Staff	Disables enemy weapon
+Cyber Katana	Fast tech slash
+EMP Grenade	Shuts down all electronics nearby
+Laser Pistol	Precise long shot
+Data Blade	Steals enemy data, reveals map
+Mech Gauntlet	Big punch, breaks walls
+Quantum Bow	Arrow teleports Ella to target
+Firewall Shield	Blocks hacks + bullets
+Tech Whip	Grabs items / enemies
+Hologram Sword	Creates fake Ella to confuse enemy
+AI Blaster	Auto-aims at enemy
+Portal Gun	Opens teleport portal
+Cyber Axe	Heavy tech chop
+Overdrive Cannon	Ultimate, huge blast + buffs team
+### 4. EP — 20 Weapons
+Weapon	What It Does
+Glove Blades	Main, super-fast punches + slashes
+Speed Katana	Slash while running, no slow down
+Electric Dagger	Stuns on hit
+Blade Shot Pistol	Shoots energy blades
+Volt Sword	Electric slash, chains to 2 enemies
+Lightning Spear	Throws lightning spear
+Turbo Axe	Spin attack while dashing
+Surge Blaster	Electric blast, knocks back
+Rapid Blades	4 hits in 1 second
+Storm Bow	Shoots lightning arrows
+Flash Saber	Blinds enemy 1s
+Thunder Gauntlet	Punch = thunder explosion
+Speed Rifle	Shoots while running fast
+Energy Claws	Climb walls + slash
+Hyper Blade	Fastest sword, low damage
+Electric Whip	Pulls EP to enemy fast
+Dash Dagger	Dash + stab combo
+Sonic Sword	Sound wave pushes enemies
+Striker Pistol	Quick shots while sprinting
+Lightning Greatsword	Ultimate, lightning storm slash
+### 5. GOODSHINA — 20 Weapons
+Weapon	What It Does
+Volt Katana	Main, yellow lightning slash
+Shadow Dagger	Silent kill from behind
+Thunder Blade	Thunder on every hit
+Stealth Bow	Silent long-range arrow
+Yellow Lightning Sword	Chains lightning to 3 enemies
+Ghost Pistol	Silent shot, no sound
+Night Katana	Stronger at night / in dark
+Storm Daggers	Throw 3 lightning daggers
+Vanish Blade	Hit = Goodshina turns invisible 2s
+Electric Shuriken	Throws spinning electric stars
+Silent Rifle	Long shot, no noise, no alert
+Ambush Axe	+50% damage from invisibility
+Thunder Staff	Calls 1 lightning from sky
+Phantom Whip	Grabs enemy silently
+Yellow Spear	Throws yellow bolt
+Recon Blade	Marks enemies on map on hit
+Lightning Claws	Fast climb + slash
+Shadow Sword	Invisible sword, enemy can't block
+Storm Blaster	Shoots thunder balls
+Thunderstorm Greatsword	Ultimate, 5 lightning strikes at once
+In short:
+- *Ziking =* Control + leadership
+- *Star =* Fly + energy explosion
+- *Ella =* Hack + teleport + drones
+- *EP =* Speed + electric dash
+- *Goodshina =* Hide + lightning ambush
+
+Want me to now make 1 photo of all 5 heroes together holding their No.1 weapon in Landly City, with each weapon name on it?

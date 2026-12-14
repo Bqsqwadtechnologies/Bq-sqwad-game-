@@ -1,0 +1,11 @@
+Owner prompt, Dec 14 2026 — hero powers + controls (verbatim summary)
+
+ZIKING: Health 120, Speed 7.0, Power 40. Powers: Control (freeze enemy 2s), Control Guard (shield 5s), Command Shockwave (ground slam, damage all nearby), Ash Steel Sword 3-hit combo. Controls: Left Stick = Move, Right Stick = Camera, Square = Light Attack, Triangle = Heavy Attack, Circle = Dodge, R1 = Control, R2 = Shockwave, L1 = Guard.
+STAR: Health 100, Speed 9.0, Power 38. Powers: Flight (hold X to fly), Hand Energy (R1 shoot), Energy Burst (R2 AoE), Star Nova (L1+R1 ultimate). Weapons: Twin Blades + 6 grades Common to Divine. Left Stick move, Right Stick fly up/down, Square attack in air.
+ELLA: Health 95, Speed 6.5, Power 32. Ring Teleport (L1 place ring, R1 teleport), Tech Construct (Triangle shield/turret), Systems Override (R2 hack enemy 3s), Drone Support (Circle drone), Tech Overdrive (L1+R1 buff all). Weapon: Tech Saber. D-pad = select drone, touch button = teleport ring.
+EP: Health 105, Speed 12.0, Power 34. Super Speed (hold L2), Speed Burst (R1 dash), Blade Shot (R2 energy blade), Electric Surge (Circle AoE stun). Weapon: Glove Blades. Square = 4x rapid slash, Triangle = Blade Shot.
+GOODSHINA: Health 90, Speed 8.5, Power 35. Disappearance (L1 invisible 6s), Teleport (R1 yellow flash), Yellow Electric Strike (Square chain lightning), Thunder Storm (R2+L1, 5 lightning strikes), Ambush Bonus +50% damage from invisibility. Weapon: Volt Katana. Circle = Vanish, R1 = Teleport, Square = Electric Strike.
+
+CONTROLS FIX: one InputManager.gd for all heroes; Input Map only (Move, Jump, Attack, Dodge, Power1, Power2, Ultimate, Interact); every touch button connected; just_pressed + cooldown + can_act so powers cannot spam or lock; state machine Idle/Run/Attack/Dodge/Power/Stun/Dead; debug line with last input; keyboard + touch + controller; touch buttons >= 70 px; right stick / drag rotates camera only; save remaps in user://controls.cfg. Golden rule: 1 input system for all 5 heroes.
+
+WEAPONS: 20 per hero (see weapon_catalogs/*.jpg and all_100_weapons_jobs.txt). Each hero's store holds their 20; store pictures and in-game models follow the photo designs; two weapons usable at once; when bought, its button appears.
