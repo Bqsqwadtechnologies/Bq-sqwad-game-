@@ -132,6 +132,10 @@ func _ready() -> void:
 	_connect_state_signals()
 	make_scrolls_draggable()
 	_start_hero_cycle()
+	# Warm the mission (city models + level) in the background so DEPLOY is fast.
+	var pre := get_node_or_null("/root/BQPreloader")
+	if pre != null and pre.has_method("warm_mission"):
+		pre.call_deferred("warm_mission")
 
 func _process(delta: float) -> void:
 	if notice_timer > 0.0:
@@ -1630,8 +1634,15 @@ func _start_game() -> void:
 		deploy_button.text = "DEPLOYING..."
 	_show_notice("LOADING LANDLY CITY...")
 	await get_tree().process_frame
-	await get_tree().process_frame
-	var err := get_tree().change_scene_to_file(MAIN_SCENE_PATH)
+	var err := ERR_CANT_OPEN
+	var pre := get_node_or_null("/root/BQPreloader")
+	var packed: PackedScene = null
+	if pre != null and pre.has_method("get_mission_scene"):
+		packed = pre.get_mission_scene() as PackedScene
+	if packed != null:
+		err = get_tree().change_scene_to_packed(packed)
+	else:
+		err = get_tree().change_scene_to_file(MAIN_SCENE_PATH)
 	if err != OK:
 		push_error("Could not load mission scene: %s (error %d)" % [MAIN_SCENE_PATH, err])
 		if is_instance_valid(deploy_button):
