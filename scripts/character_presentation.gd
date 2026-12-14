@@ -220,20 +220,17 @@ func _process(_delta: float) -> void:
         return
     var desired := "idle"
     var ground_speed := Vector2(actor.velocity.x, actor.velocity.z).length()
+    _air_time = 0.0 if actor.is_on_floor() else _air_time + _delta
     var abilities := actor.get_node_or_null("AbilitySystem")
     var flying: bool = abilities != null and abilities.get("flying") == true
     if talk_requested:
         desired = "talk"
     elif flying:
         desired = "fly_forward" if ground_speed > 1.5 else "fly"
-    elif not actor.is_on_floor():
-        desired = "jump"
-    elif ground_speed > 14.5:
-        desired = "sprint"
-    elif ground_speed > 8.0:
-        desired = "run"
-    elif Vector2(actor.velocity.x, actor.velocity.z).length() > 0.15:
-        desired = "walk"
+    elif _air_time > 0.16 or (not actor.is_on_floor() and actor.velocity.y > 1.5):
+        desired = "jump"   # a real jump or fall (not every little bump in the road)
+    else:
+        desired = gait_for_speed(ground_speed)
     # Standing still for a while: heroes with idle variations (Ella scans her surroundings, strikes a
     # confident pose) play one now and then instead of looping the same breath forever.
     if desired == "idle" and sword_drawn and animation_player != null and animation_player.has_animation("sword_idle"):
@@ -247,8 +244,75 @@ func _process(_delta: float) -> void:
     else:
         _idle_time = 0.0
     _play_best_animation(desired)
+    _sync_feet(desired, ground_speed)
 
 var _idle_time := 0.0
+var _air_time := 0.0
+## How fast each clip's feet actually travel (m/s), measured from the skeleton when the hero loads.
+var clip_speed := {"walk": 1.6, "run": 4.6, "sprint": 7.5}
+
+## WALK LIKE A PERSON: pick walk / run / sprint by how fast the hero really moves, then play the clip at
+## the speed where the feet stay planted on the ground (no sliding, no "being pushed").
+func gait_for_speed(ground_speed: float) -> String:
+    if ground_speed < 0.25:
+        return "idle"
+    var walk_top: float = float(clip_speed["walk"]) * 1.45
+    var run_top: float = float(clip_speed["run"]) * 1.35
+    if ground_speed <= walk_top:
+        return "walk"
+    if ground_speed <= run_top:
+        return "run"
+    return "sprint"
+
+func _sync_feet(gait: String, ground_speed: float) -> void:
+    if animation_player == null:
+        return
+    if clip_speed.has(gait):
+        animation_player.speed_scale = clampf(ground_speed / maxf(0.5, float(clip_speed[gait])), 0.6, 1.8)
+    else:
+        animation_player.speed_scale = 1.0
+
+## Measures how far a foot travels in one cycle of a clip: body speed = 2 x foot sweep / cycle time.
+func _measure_clip_speeds() -> void:
+    if animation_player == null or imported_model == null:
+        return
+    var skel: Skeleton3D = null
+    for n in imported_model.find_children("*", "Skeleton3D", true, false):
+        skel = n
+        break
+    if skel == null:
+        return
+    var foot := -1
+    for i in skel.get_bone_count():
+        var bn := skel.get_bone_name(i).to_lower()
+        if bn.contains("foot") or bn.contains("ankle"):
+            foot = i
+            break
+    if foot < 0:
+        return
+    var keep := animation_player.current_animation
+    for gait in clip_speed.keys():
+        var cands := ["walk"] if gait == "walk" else (["run"] if gait == "run" else ["speed_run", "sprint", "run"])
+        var clip := _find_clip(cands)
+        if clip.is_empty():
+            continue
+        var length := animation_player.get_animation(clip).length
+        animation_player.play(clip)
+        var lo := INF
+        var hi := -INF
+        for k in 16:
+            animation_player.seek(length * k / 16.0, true)
+            var z := skel.get_bone_global_pose(foot).origin.z * skel.global_transform.basis.get_scale().z
+            lo = minf(lo, z)
+            hi = maxf(hi, z)
+        var sp := 2.0 * (hi - lo) / maxf(0.2, length)
+        if sp > 0.6 and sp < 12.0:
+            clip_speed[gait] = sp
+    # walking must always be slower than running
+    clip_speed["run"] = maxf(clip_speed["run"], clip_speed["walk"] * 1.6)
+    clip_speed["sprint"] = maxf(clip_speed["sprint"], clip_speed["run"] * 1.3)
+    if not keep.is_empty():
+        animation_player.play(keep)
 var _attack_combo := 0
 
 func _on_character_changed(character: Dictionary) -> void:
@@ -280,6 +344,7 @@ func _on_character_changed(character: Dictionary) -> void:
                 _apply_sword_visibility()
                 _configure_loops()
                 _play_best_animation("idle")
+                (func(): _measure_clip_speeds(); _last_animation = ""; _play_best_animation("idle")).call_deferred()
                 return
 
     # Keep the existing procedural visual as a safe fallback until a real GLB is supplied.
@@ -379,6 +444,7 @@ func play_action_animation(action: String, hold_seconds := -1.0) -> bool:
             key = "kick"
     if animation_player == null or not is_instance_valid(animation_player) or _holding_defeat:
         return false
+    animation_player.speed_scale = 1.0   # actions play at their own speed (only walking is foot-synced)
     var found := _find_clip(ACTION_CLIPS.get(key, [key]))
     if found.is_empty():
         return false

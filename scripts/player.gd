@@ -9,11 +9,11 @@ signal dashed
 
 @export var move_speed := 7.0
 @export var sprint_multiplier := 1.45
-@export var acceleration := 60.0
-@export var deceleration := 48.0
+@export var acceleration := 26.0   # builds up speed like a person, not shoved
+@export var deceleration := 30.0
 @export var gravity := 20.0
 @export var jump_velocity := 7.5
-@export var turn_speed := 22.0
+@export var turn_speed := 12.0
 @export var max_health := 100
 @export var respawn_delay := 2.5
 @export var mouse_sensitivity := 0.003
@@ -307,7 +307,8 @@ func _physics_process(delta: float) -> void:
 		if global_position.y > 120.0 and velocity.y > 0.0:
 			velocity.y = 0.0
 	elif not is_on_floor():
-		velocity.y -= gravity * delta
+		# falls faster than it rises: a real jump arc with a firm landing, not floating down like paper
+		velocity.y -= gravity * (1.7 if velocity.y < 0.0 else 1.0) * delta
 		# Variable Jump Height (cutting jump height on release)
 		if Input.is_action_just_released("jump") and velocity.y > 2.0:
 			velocity.y *= 0.55
