@@ -1,5 +1,5 @@
 extends RefCounted
-class_name BQZkingCatalog
+class_name BQZikingCatalog
 ## ZIKING STORE catalogue: Ziking's swords (by grade), powers, guns, clothes and glasses.
 ## Internal hero id stays "ziking" so old saves keep working; players only ever see "Ziking".
 ##

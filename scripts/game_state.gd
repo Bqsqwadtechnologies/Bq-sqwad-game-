@@ -60,7 +60,7 @@ var ep_owned: Array[String] = ["power_speed"]
 var ep_ammo := {}
 var ep_drones := {}
 var ep_health_boosts := 0
-## Ziking's kit (see scripts/zking_catalog.gd): owned item ids and what is equipped in each slot.
+## Ziking's kit (see scripts/ziking_catalog.gd): owned item ids and what is equipped in each slot.
 var zk_owned: Array[String] = []
 var zk_equipped := {}
 ## Star's kit (see scripts/star_catalog.gd).
@@ -574,16 +574,16 @@ func ep_claim_coin_pack(pack_id: String) -> Dictionary:
 
 # ------------------------------------------------------------------ ZIKING STORE
 ## Purchases return {"ok": bool, "reason": String, "missing": int} like EP STORE.
-## Items with cost -1 have no price yet: free while BQZkingCatalog.TEST_MODE is on.
+## Items with cost -1 have no price yet: free while BQZikingCatalog.TEST_MODE is on.
 
 func _zk_ensure_starter() -> void:
-    for id in BQZkingCatalog.STARTER_OWNED:
+    for id in BQZikingCatalog.STARTER_OWNED:
         if not zk_owned.has(id):
             zk_owned.append(id)
-    for slot in BQZkingCatalog.STARTER_EQUIPPED:
+    for slot in BQZikingCatalog.STARTER_EQUIPPED:
         var cur := String(zk_equipped.get(slot, ""))
         if not zk_equipped.has(slot) or (cur != "" and not zk_owned.has(cur)):
-            zk_equipped[slot] = BQZkingCatalog.STARTER_EQUIPPED[slot]
+            zk_equipped[slot] = BQZikingCatalog.STARTER_EQUIPPED[slot]
 
 func zk_owns(item_id: String) -> bool:
     _zk_ensure_starter()
@@ -594,20 +594,20 @@ func zk_equipped_id(slot: String) -> String:
     return String(zk_equipped.get(slot, ""))
 
 func zk_get_item(item_id: String) -> Dictionary:
-    var item := BQZkingCatalog.find(item_id)
+    var item := BQZikingCatalog.find(item_id)
     if item.is_empty():
         return {"ok": false, "reason": "unknown_item", "missing": 0}
     if zk_owns(item_id):
         return {"ok": false, "reason": "already_owned", "missing": 0}
     var cost := int(item.get("cost", -1))
-    if cost < 0 and not BQZkingCatalog.TEST_MODE:
+    if cost < 0 and not BQZikingCatalog.TEST_MODE:
         notification_requested.emit("COMING SOON", "%s is not on sale yet." % item["name"])
         return {"ok": false, "reason": "not_on_sale", "missing": 0}
     if cost > 0 and not spend_credits(cost):
         notification_requested.emit("NOT ENOUGH COINS", "%s costs %d coins — you have %d" % [item["name"], cost, credits])
         return {"ok": false, "reason": "not_enough_credits", "missing": cost - credits}
     zk_owned.append(item_id)
-    var slot := BQZkingCatalog.slot_of(item_id)
+    var slot := BQZikingCatalog.slot_of(item_id)
     if slot != "":
         zk_equipped[slot] = item_id   # a new item is put on straight away
     _dirty = true
@@ -617,7 +617,7 @@ func zk_get_item(item_id: String) -> Dictionary:
     return {"ok": true, "reason": "", "missing": 0}
 
 func zk_equip(item_id: String) -> bool:
-    var slot := BQZkingCatalog.slot_of(item_id)
+    var slot := BQZikingCatalog.slot_of(item_id)
     if slot == "" or not zk_owns(item_id):
         return false
     zk_equipped[slot] = item_id
@@ -634,7 +634,7 @@ func zk_unequip_power() -> void:
 
 func zk_owned_guns() -> Array:
     var out: Array = []
-    for g in BQZkingCatalog.GUNS:
+    for g in BQZikingCatalog.GUNS:
         if zk_owns(String(g["id"])):
             out.append(String(g["name"]))
     return out

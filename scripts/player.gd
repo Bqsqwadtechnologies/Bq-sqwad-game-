@@ -379,7 +379,7 @@ func take_damage(amount: int) -> void:
 	var kit := get_node_or_null("EPKit")
 	if kit != null and kit.has_method("damage_taken_multiplier"):
 		amount = maxi(1, int(round(amount * kit.damage_taken_multiplier())))
-	var zk := get_node_or_null("ZkingKit")
+	var zk := get_node_or_null("ZikingKit")
 	if zk != null and zk.has_method("damage_taken_multiplier"):
 		amount = maxi(1, int(round(amount * zk.damage_taken_multiplier())))
 	var sk := get_node_or_null("StarKit")

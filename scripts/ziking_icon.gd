@@ -1,5 +1,5 @@
 extends Control
-class_name BQZkingIcon
+class_name BQZikingIcon
 ## Little drawn picture for a ZIKING STORE item: a sword in its own colours, a gun, a cape or coat,
 ## a pair of glasses, or a power symbol. No image files needed.
 

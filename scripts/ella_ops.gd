@@ -319,7 +319,7 @@ func _has(t: String, words: Array) -> bool:
 
 func _named_teammate(t: String) -> String:
 	for id in TEAMMATES:
-		if t.contains(" " + id + " ") or t.contains(" " + id + "s ") or (id == "ziking" and (t.contains(" z king ") or t.contains(" zking "))):
+		if t.contains(" " + id + " ") or t.contains(" " + id + "s ") or (id == "ziking" and (t.contains(" z king ") or t.contains(" ziking "))):
 			return id
 	return ""
 

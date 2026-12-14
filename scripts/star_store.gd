@@ -10,7 +10,7 @@ var panel: Control
 var coins_label: Label
 var tab_buttons := {}
 var grid: GridContainer
-var detail_icon: BQZkingIcon
+var detail_icon: BQZikingIcon
 var detail_name: Label
 var detail_grade: Label
 var detail_stats: VBoxContainer
@@ -127,7 +127,7 @@ func _build() -> void:
 	var dcol := VBoxContainer.new()
 	dcol.add_theme_constant_override("separation", 6)
 	detail.add_child(dcol)
-	detail_icon = BQZkingIcon.new()
+	detail_icon = BQZikingIcon.new()
 	detail_icon.custom_minimum_size = Vector2(0, 120)
 	dcol.add_child(detail_icon)
 	detail_name = _label("", 22, Color.WHITE)
@@ -239,7 +239,7 @@ func _card(item: Dictionary) -> Control:
 		var g := _label("%s  %s" % [item["grade"], BQStarCatalog.GRADE_NAMES.get(String(item["grade"]), "")], 12, gc)
 		g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(g)
-	var icon := BQZkingIcon.new(item)
+	var icon := BQZikingIcon.new(item)
 	icon.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(icon)
 	var n := _label(String(item["name"]).to_upper(), 13, Color.WHITE)

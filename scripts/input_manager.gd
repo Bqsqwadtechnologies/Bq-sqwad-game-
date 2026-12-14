@@ -39,8 +39,8 @@ const ACTIONS := {
 	"face_zoom": ["Face zoom (R3)", [KEY_Y], [JOY_BUTTON_RIGHT_STICK], []],
 	"descend": ["Fly down (L3)", [KEY_Z], [JOY_BUTTON_LEFT_STICK], []],
 	"star_laser": ["Star laser", [KEY_L], [], []],
-	"zking_skill": ["Sword skill", [KEY_J], [], []],
-	"zking_power": ["Ziking power", [KEY_H], [], []],
+	"ziking_skill": ["Sword skill", [KEY_J], [], []],
+	"ziking_power": ["Ziking power", [KEY_H], [], []],
 	"aim_scope": ["Sniper scope", [KEY_K], [], []],
 	"climb": ["Climb", [KEY_B], [], []],
 }

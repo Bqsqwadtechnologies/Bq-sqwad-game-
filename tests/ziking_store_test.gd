@@ -40,26 +40,26 @@ func _run() -> void:
 	var player := scene.get_node("Player") as CharacterBody3D
 	player.get_node("CharacterSystem").select_character("ziking")
 	await _frames(5)
-	var kit := player.get_node("ZkingKit") as BQZkingKit
+	var kit := player.get_node("ZikingKit") as BQZikingKit
 	var abilities := player.get_node("AbilitySystem")
 	_check(kit != null and kit.store != null, "Ziking's kit and store exist")
 	_check(kit.store_button.visible and kit.store_button.text == "ZIKING STORE", "ZIKING STORE button shows for Ziking")
 
 	# catalogue: swords lined up weakest to strongest by grade, each with its own skill
-	var swords := BQZkingCatalog.SWORDS
+	var swords := BQZikingCatalog.SWORDS
 	_check(swords.size() >= 8, "at least 8 swords (%d)" % swords.size())
 	var ok_order := true
 	var skills := {}
 	for i in range(1, swords.size()):
-		if BQZkingCatalog.grade_rank(swords[i]["grade"]) < BQZkingCatalog.grade_rank(swords[i - 1]["grade"]) or int(swords[i]["damage"]) < int(swords[i - 1]["damage"]):
+		if BQZikingCatalog.grade_rank(swords[i]["grade"]) < BQZikingCatalog.grade_rank(swords[i - 1]["grade"]) or int(swords[i]["damage"]) < int(swords[i - 1]["damage"]):
 			ok_order = false
 	for s in swords: skills[s["skill"]] = true
 	_check(ok_order, "swords go up by grade and damage")
 	_check(skills.size() == swords.size(), "every sword has its own skill")
-	_check(BQZkingCatalog.GRADES.has(swords[-1]["grade"]) and swords[-1]["grade"] == "SSS", "top sword is grade SSS")
-	_check(BQZkingCatalog.CLOTHES.size() >= 5 and BQZkingCatalog.GLASSES.size() >= 5, "clothes and glasses on sale")
+	_check(BQZikingCatalog.GRADES.has(swords[-1]["grade"]) and swords[-1]["grade"] == "SSS", "top sword is grade SSS")
+	_check(BQZikingCatalog.CLOTHES.size() >= 5 and BQZikingCatalog.GLASSES.size() >= 5, "clothes and glasses on sale")
 	var priced := 0
-	for list in [BQZkingCatalog.SWORDS, BQZkingCatalog.POWERS, BQZkingCatalog.GUNS, BQZkingCatalog.CLOTHES, BQZkingCatalog.GLASSES]:
+	for list in [BQZikingCatalog.SWORDS, BQZikingCatalog.POWERS, BQZikingCatalog.GUNS, BQZikingCatalog.CLOTHES, BQZikingCatalog.GLASSES]:
 		for it in list:
 			if int(it["cost"]) > 0: priced += 1
 	_check(priced == 0, "no prices set yet (owner adds them later)")
@@ -67,16 +67,16 @@ func _run() -> void:
 	# store UI
 	kit.open_store()
 	await process_frame
-	var store := kit.store as BQZkingStore
+	var store := kit.store as BQZikingStore
 	_check(store.is_open() and store.current_tab == "SWORDS", "store opens on SWORDS")
 	await process_frame
 	_check(store.grid.get_child_count() == swords.size(), "every sword has a card")
 	_check(store.status_text(swords[0]) == "EQUIPPED", "Ash Steel Sword is equipped from the start")
 	_check(store.status_text(swords[1]) == "PRICE SOON", "unpriced swords say PRICE SOON")
-	for t in BQZkingCatalog.TABS:
+	for t in BQZikingCatalog.TABS:
 		store.show_tab(t)
 		await process_frame
-		_check(store.grid.get_child_count() == BQZkingCatalog.list_for_tab(t).size(), "%s tab lists everything" % t)
+		_check(store.grid.get_child_count() == BQZikingCatalog.list_for_tab(t).size(), "%s tab lists everything" % t)
 
 	# get + equip a new sword: it becomes Ziking's sword in hand, with its own stats
 	_check(store.buy_or_equip("sword_thunder_fang"), "take Thunder Fang")
@@ -149,12 +149,12 @@ func _run() -> void:
 	state.zk_get_item("glasses_aviator")
 	await _frames(2)
 	model = player.get_node("CharacterPresentation").imported_model
-	var gear := model.find_child(BQZkingKit.GEAR_NODE, true, false) if model != null else null
+	var gear := model.find_child(BQZikingKit.GEAR_NODE, true, false) if model != null else null
 	_check(gear != null and gear.find_child("cloth_bq_cape", true, false) != null, "BQ Royal Cape is worn")
 	_check(gear != null and gear.find_child("glasses_aviator", true, false) != null, "Aviator shades are worn")
 	state.zk_equip("glasses_none")
 	await _frames(1)
-	gear = model.find_child(BQZkingKit.GEAR_NODE, true, false)
+	gear = model.find_child(BQZikingKit.GEAR_NODE, true, false)
 	_check(gear != null and gear.find_child("glasses_aviator", true, false) == null, "glasses come off")
 
 	# other heroes don't see Ziking's store or gear

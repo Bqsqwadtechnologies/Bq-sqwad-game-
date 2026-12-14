@@ -8,7 +8,7 @@
 [ext_resource type="Script" path="res://scripts/ella_entourage.gd" id="6_entourage"]
 [ext_resource type="Script" path="res://scripts/ep_kit.gd" id="7_epkit"]
 [ext_resource type="Script" path="res://scripts/city_interact.gd" id="8_cityinteract"]
-[ext_resource type="Script" path="res://scripts/zking_kit.gd" id="9_zkingkit"]
+[ext_resource type="Script" path="res://scripts/ziking_kit.gd" id="9_zikingkit"]
 [ext_resource type="Script" path="res://scripts/star_kit.gd" id="10_starkit"]
 [ext_resource type="Script" path="res://scripts/sniper_scope.gd" id="11_scope"]
 [ext_resource type="Script" path="res://scripts/hero_blade.gd" id="12_blade"]
@@ -84,8 +84,8 @@ light_energy = 0.35
 [node name="EPKit" type="Node" parent="."]
 script = ExtResource("7_epkit")
 
-[node name="ZkingKit" type="Node" parent="."]
-script = ExtResource("9_zkingkit")
+[node name="ZikingKit" type="Node" parent="."]
+script = ExtResource("9_zikingkit")
 
 [node name="StarKit" type="Node" parent="."]
 script = ExtResource("10_starkit")

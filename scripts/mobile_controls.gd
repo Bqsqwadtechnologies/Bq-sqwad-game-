@@ -63,7 +63,7 @@ func _build_controls() -> void:
 	# Star's LASER and the sword SKILL (Ziking's sword, Star's STAR STORE sword) show only when they can be used
 	buttons_dict["laser"] = _create_action_button("LASER", "star_laser", Color(1.0, 0.3, 0.72))
 	buttons_dict["laser"].visible = false
-	buttons_dict["skill"] = _create_action_button("SKILL", "zking_skill", Color(1.0, 0.8, 0.3))
+	buttons_dict["skill"] = _create_action_button("SKILL", "ziking_skill", Color(1.0, 0.8, 0.3))
 	buttons_dict["skill"].visible = false
 	buttons_dict["scope"] = _create_action_button("SCOPE", "aim_scope", Color(0.7, 0.9, 1.0))
 	buttons_dict["scope"].visible = false

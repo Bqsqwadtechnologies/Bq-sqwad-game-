@@ -28,7 +28,7 @@ func _initialize() -> void:
 	for h in [["ziking", "Ziking"], ["ep", "EP"], ["ella", "Ella"], ["goodshina", "Goodshina"], ["star", "Star"]]:
 		_add("hero_" + h[0], h[1], "hero", h[0], 0)
 	# Ziking
-	for l in [[BQZkingCatalog.SWORDS, "weapon"], [BQZkingCatalog.POWERS, "power"], [BQZkingCatalog.GUNS, "weapon"], [BQZkingCatalog.CLOTHES, "suit"], [BQZkingCatalog.GLASSES, "suit"]]:
+	for l in [[BQZikingCatalog.SWORDS, "weapon"], [BQZikingCatalog.POWERS, "power"], [BQZikingCatalog.GUNS, "weapon"], [BQZikingCatalog.CLOTHES, "suit"], [BQZikingCatalog.GLASSES, "suit"]]:
 		for it in l[0]: _add(it["id"], it["name"], l[1], "ziking", int(it.get("cost", -1)))
 	# Star
 	for l in [[BQStarCatalog.SWORDS, "weapon"], [BQStarCatalog.AURAS, "aura"], [BQStarCatalog.LASERS, "weapon"]]:

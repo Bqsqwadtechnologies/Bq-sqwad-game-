@@ -1,5 +1,5 @@
 extends Node
-class_name BQZkingKit
+class_name BQZikingKit
 ## Ziking's kit in Landly City: the ZIKING STORE button, his equipped sword's own SKILL, the bought
 ## POWER, and what he wears (sword colours, cape / coat / sash, glasses).
 ## SKILL = G key or the sword-skill button. POWER = H key or the power button.
@@ -8,8 +8,8 @@ signal skill_cooldown_changed(remaining: float, duration: float)
 signal power_cooldown_changed(remaining: float, duration: float)
 signal gear_changed
 
-const STORE_SCRIPT := preload("res://scripts/zking_store.gd")
-const GEAR_NODE := "ZkingGear"
+const STORE_SCRIPT := preload("res://scripts/ziking_store.gd")
+const GEAR_NODE := "ZikingGear"
 
 var player: CharacterBody3D
 var abilities: Node
@@ -24,8 +24,8 @@ var _power_duration := 1.0
 func _ready() -> void:
 	player = get_parent() as CharacterBody3D
 	abilities = player.get_node_or_null("AbilitySystem") if player != null else null
-	_ensure_input("zking_skill", [KEY_G])
-	_ensure_input("zking_power", [KEY_H])
+	_ensure_input("ziking_skill", [KEY_G])
+	_ensure_input("ziking_power", [KEY_H])
 	call_deferred("_setup")
 
 static func _ensure_input(action: String, keys: Array) -> void:
@@ -41,7 +41,7 @@ func _setup() -> void:
 	if player == null:
 		return
 	store = STORE_SCRIPT.new()
-	store.name = "ZkingStore"
+	store.name = "ZikingStore"
 	add_child(store)
 	_build_hud()
 	var s := _state()
@@ -57,7 +57,7 @@ func _state() -> Node:
 
 func is_active() -> bool:
 	var cs := player.get_node_or_null("CharacterSystem") if player != null else null
-	return cs != null and String(cs.get_active_character().get("id", "")) == BQZkingCatalog.HERO_ID
+	return cs != null and String(cs.get_active_character().get("id", "")) == BQZikingCatalog.HERO_ID
 
 func _on_hero_changed() -> void:
 	if store_button != null:
@@ -75,12 +75,12 @@ func _on_inventory_changed() -> void:
 func equipped(slot: String) -> Dictionary:
 	var s := _state()
 	if s == null or not s.has_method("zk_equipped_id"):
-		return BQZkingCatalog.find(String(BQZkingCatalog.STARTER_EQUIPPED.get(slot, "")))
-	return BQZkingCatalog.find(s.zk_equipped_id(slot))
+		return BQZikingCatalog.find(String(BQZikingCatalog.STARTER_EQUIPPED.get(slot, "")))
+	return BQZikingCatalog.find(s.zk_equipped_id(slot))
 
 func equipped_sword() -> Dictionary:
 	var sw := equipped("sword")
-	return sw if not sw.is_empty() else BQZkingCatalog.SWORDS[0]
+	return sw if not sw.is_empty() else BQZikingCatalog.SWORDS[0]
 
 func has_aura() -> bool:
 	var s := _state()
@@ -88,7 +88,7 @@ func has_aura() -> bool:
 
 ## player.gd multiplies incoming damage by this.
 func damage_taken_multiplier() -> float:
-	return BQZkingCatalog.AURA_DAMAGE_TAKEN if has_aura() else 1.0
+	return BQZikingCatalog.AURA_DAMAGE_TAKEN if has_aura() else 1.0
 
 func skill_name() -> String:
 	return String(equipped_sword().get("skill", "SKILL"))
@@ -106,9 +106,9 @@ func power_seconds_left() -> float:
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_active() or event.is_echo():
 		return
-	if event.is_action_pressed("zking_skill"):
+	if event.is_action_pressed("ziking_skill"):
 		use_skill()
-	elif event.is_action_pressed("zking_power"):
+	elif event.is_action_pressed("ziking_power"):
 		use_power()
 
 func _process(_delta: float) -> void:
@@ -162,12 +162,12 @@ func use_skill() -> Array:
 	if abilities != null and abilities.has_method("is_sword_drawn") and not abilities.is_sword_drawn():
 		var list: Array = abilities.get_weapons()
 		for i in list.size():
-			if BQAbilitySystem.is_zking_sword(String(list[i])):
+			if BQAbilitySystem.is_ziking_sword(String(list[i])):
 				abilities.select_weapon(i)
 				break
 	var dmg := int(sw["skill_damage"])
 	if has_aura():
-		dmg = int(round(dmg * BQZkingCatalog.AURA_SWORD_BONUS))
+		dmg = int(round(dmg * BQZikingCatalog.AURA_SWORD_BONUS))
 	var hit := run_effect(String(sw["skill_kind"]), dmg, float(sw["skill_radius"]), float(sw["stun"]), sw["glow"])
 	_skill_duration = float(sw["skill_cooldown"])
 	_skill_ready_at = Time.get_ticks_msec() + int(_skill_duration * 1000.0)
@@ -569,7 +569,7 @@ func open_store(tab := "", item_id := "") -> void:
 
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
-	hud.name = "ZkingKitHUD"
+	hud.name = "ZikingKitHUD"
 	hud.layer = 58
 	add_child(hud)
 	var root := Control.new()
@@ -577,7 +577,7 @@ func _build_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(root)
 	store_button = Button.new()
-	store_button.name = "ZkingStoreButton"
+	store_button.name = "ZikingStoreButton"
 	store_button.text = "ZIKING STORE"
 	store_button.focus_mode = Control.FOCUS_NONE
 	var accent := Color(1.0, 0.8, 0.3)

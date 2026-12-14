@@ -62,7 +62,7 @@ func _ready() -> void:
 	player = get_parent() as CharacterBody3D
 	abilities = player.get_node_or_null("AbilitySystem") if player != null else null
 	_ensure_input("star_laser", [KEY_L])
-	_ensure_input("zking_skill", [KEY_G])
+	_ensure_input("ziking_skill", [KEY_G])
 	call_deferred("_setup")
 
 static func _ensure_input(action: String, keys: Array) -> void:
@@ -174,7 +174,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("star_laser"):
 		fire_laser()
-	elif event.is_action_pressed("zking_skill"):
+	elif event.is_action_pressed("ziking_skill"):
 		use_skill()
 
 func _physics_process(delta: float) -> void:
@@ -457,7 +457,7 @@ func use_skill() -> Array:
 			if String(list[i]) == String(sw["name"]):
 				abilities.select_weapon(i)
 				break
-	var zk := player.get_node_or_null("ZkingKit")
+	var zk := player.get_node_or_null("ZikingKit")
 	var hit: Array = []
 	var dmg := int(round(int(sw["skill_damage"]) * sword_damage_multiplier()))
 	if zk != null and zk.has_method("run_effect"):
