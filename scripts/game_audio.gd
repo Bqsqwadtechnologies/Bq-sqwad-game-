@@ -166,7 +166,7 @@ func _play_random_city_sound() -> void:
     emitter.name = "TransientCitySound"
     var angle := rng.randf_range(0.0, TAU)
     var distance := rng.randf_range(10.0, 30.0)
-    emitter.global_position = player.global_position + Vector3(cos(angle) * distance, rng.randf_range(0.5, 2.0), sin(angle) * distance)
+    var spot := player.global_position + Vector3(cos(angle) * distance, rng.randf_range(0.5, 2.0), sin(angle) * distance)
     emitter.stream = stream
     emitter.bus = "Environment"
     emitter.volume_db = linear_to_db(clamp(area_sound_volume * rng.randf_range(0.18, 0.42), 0.001, 1.0))
@@ -174,6 +174,7 @@ func _play_random_city_sound() -> void:
     emitter.max_distance = 42.0
     emitter.finished.connect(emitter.queue_free)
     add_child(emitter)
+    emitter.global_position = spot   # (set after add_child: a node must be in the scene to take a world position)
     emitter.play()
 
 func _play_opening_music() -> void:
