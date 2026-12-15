@@ -106,8 +106,17 @@ func leave_room() -> void:
 func get_room_code() -> String:
     return room_code
 
+## Heroes in the room: everyone the server lists plus anyone already seen moving (their moves can arrive a
+## moment before the server's list updates), and always yourself.
 func player_count() -> int:
-    return maxi(1, room_players.size()) if in_room else 0
+    if not in_room:
+        return 0
+    var ids := {player_id: true}
+    for k in room_players:
+        ids[k] = true
+    for k in _remotes:
+        ids[k] = true
+    return ids.size()
 
 func is_online() -> bool:
     return in_room
@@ -291,7 +300,11 @@ func _on_message(text: String) -> void:
             if pid.is_empty() or pid == player_id:
                 return
             if kind == "state":
+                var was_new := not _remotes.has(pid)
                 _remote_for(pid, inner).apply_state(inner)
+                if was_new:
+                    players_changed.emit(player_count())
+                    _update_hud()
             elif kind == "act" and _remotes.has(pid):
                 _remotes[pid].play_action(String(inner.get("a", "")))
 

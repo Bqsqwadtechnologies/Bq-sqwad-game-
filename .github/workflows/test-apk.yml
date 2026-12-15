@@ -106,19 +106,20 @@ jobs:
 
       - name: Full game test suite (every hero, city, stores, saves, online)
         run: |
+          set +e
           set -uo pipefail
           mkdir -p build/test-logs
           rm -f /tmp/bq_room_code.txt
           # live online test first, with a second player joining from another process
           (timeout 150 godot --headless --path . -s res://tests/online_guest.gd > build/test-logs/online_guest.log 2>&1 &)
-          timeout 180 godot --headless --path . -s res://tests/online_play_test.gd > build/test-logs/online_play_test.log 2>&1
-          code=$?
+          code=0
+          timeout 180 godot --headless --path . -s res://tests/online_play_test.gd > build/test-logs/online_play_test.log 2>&1 || code=$?
           echo "$code $(grep -cE '^[[:space:]]*FAIL' build/test-logs/online_play_test.log || true) online_play_test" >> build/test-logs/_summary.txt
           sleep 3
           ls tests/*_test.gd | grep -v online_play_test | xargs -P 3 -I{} sh -c '
             n=$(basename {} .gd)
-            timeout 420 godot --headless --path . -s res://{} > build/test-logs/$n.log 2>&1
-            code=$?
+            code=0
+            timeout 420 godot --headless --path . -s res://{} > build/test-logs/$n.log 2>&1 || code=$?
             fails=$(grep -cE "^[[:space:]]*FAIL" build/test-logs/$n.log || true)
             echo "$code $fails $n" >> build/test-logs/_summary.txt'
           echo "exit fails test"; sort -k3 build/test-logs/_summary.txt
