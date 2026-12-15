@@ -388,6 +388,8 @@ func finish_arrival() -> void:
 	if _move_tw != null and _move_tw.is_valid():
 		_move_tw.kill()
 	player.global_position = _ground
+	if "velocity" in player:
+		player.velocity = Vector3.ZERO   # no leftover fall/run speed carries the hero off the landing spot
 	_drop_at = Vector3.INF
 	_arrival_done_ms = Time.get_ticks_msec()
 	_set_hero_visible(true)

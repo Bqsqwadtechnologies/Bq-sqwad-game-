@@ -12,6 +12,8 @@ var gas := 0.0
 var brake := 0.0
 var handbrake := false
 var view := 0
+## Lets the camera jump to the new view at once instead of waiting for the next drawn frame.
+signal view_changed(new_view: int)
 var car: Node3D
 
 var root: Control
@@ -103,6 +105,7 @@ func _layout() -> void:
 func cycle_view() -> void:
 	view = (view + 1) % VIEWS.size()
 	view_lbl.text = VIEWS[view]
+	view_changed.emit(view)
 
 func _hit(pos: Vector2) -> String:
 	for pair in [["wheel", wheel], ["gas", gas_btn], ["brake", brake_btn], ["cam", cam_btn], ["horn", horn_btn]]:

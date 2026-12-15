@@ -324,8 +324,20 @@ func _spend(n: int) -> bool:
 
 # =================================================================== context
 ## Text for the ACTION button ("" = nothing here).
+## Refreshes first when the hero has moved since the last check, so a slow phone never shows (or acts on)
+## a stale button: walking up to a car and tapping straight away always gives ENTER CAR.
 func action_label() -> String:
+	_refresh_if_stale()
 	return _context
+
+var _ctx_ms := 0
+var _ctx_pos := Vector3.INF
+
+func _refresh_if_stale(max_age_ms := 120) -> void:
+	if not enabled or not is_instance_valid(player):
+		return
+	if Time.get_ticks_msec() - _ctx_ms > max_age_ms or player.global_position.distance_to(_ctx_pos) > 0.4:
+		_refresh_context()
 
 var _ella_ops: Node
 
@@ -339,6 +351,9 @@ func _ella_busy() -> bool:
 	return false
 
 func _refresh_context() -> void:
+	_ctx_ms = Time.get_ticks_msec()
+	if is_instance_valid(player):
+		_ctx_pos = player.global_position
 	_context = ""
 	_target = null
 	for c in cars:
@@ -466,6 +481,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func do_action(label: String) -> void:
+	# acting during the hero's opening entrance ends the entrance first (it would otherwise pull the hero
+	# back to the landing spot while they get into a car, sit down, etc.)
+	var aura := player.get_node_or_null("HeroAura") if is_instance_valid(player) else null
+	if aura != null and bool(aura.get("arriving")) and aura.has_method("finish_arrival"):
+		aura.finish_arrival()
+	_refresh_if_stale()
 	if interiors != null and (label.begins_with("ENTER ") or label.begins_with("LEAVE ")):
 		var iid := BQInteriors.id_for_label(label)
 		if iid != "":
@@ -640,6 +661,8 @@ func enter_car(car: BQCityCar, role: String) -> void:
 		car._update_night_lights()
 		drive_hud = BQDriveHUD.new()
 		drive_hud.car = car
+		if not drive_hud.view_changed.is_connected(_on_drive_view_changed):
+			drive_hud.view_changed.connect(_on_drive_view_changed)
 		car.hud = drive_hud
 		get_tree().current_scene.add_child(drive_hud)
 	var rig := player.get("camera_rig") as SpringArm3D
@@ -715,6 +738,9 @@ func _drive_camera() -> void:
 			if cam != null:
 				cam.h_offset = 0.0
 				cam.rotation.x = 0.0
+
+func _on_drive_view_changed(_v: int) -> void:
+	_drive_camera()
 
 var _cockpit_hidden: Array = []
 
@@ -1173,8 +1199,9 @@ func stand_up() -> void:
 func _process(delta: float) -> void:
 	if not enabled:
 		return
-	# who/what is near is checked every 3rd frame, not every frame (it scans every car and person)
-	if Engine.get_process_frames() % 3 == 0 or in_car != null:
+	# who/what is near is checked about 20 times a second (it scans every car and person), by time not by
+	# frame count, so slow phones refresh just as often as fast ones
+	if in_car != null or Time.get_ticks_msec() - _ctx_ms >= 50:
 		_refresh_context()
 	prompt.text = ("E  •  " + _context) if not _context.is_empty() and not dialog.visible else ""
 	if _line_timer > 0.0:

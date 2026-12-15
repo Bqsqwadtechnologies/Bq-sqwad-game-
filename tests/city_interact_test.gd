@@ -50,7 +50,7 @@ func _run() -> void:
 	await _frames(90)
 	Input.action_release("move_forward")
 	_check(car.global_position.distance_to(start) > 3.0, "the hero drives the car (moved %.1f m)" % car.global_position.distance_to(start))
-	_check(player.global_position.distance_to(car.seat_point()) < 2.0, "the hero moves with the car")
+	_check(player.global_position.distance_to(car.seat_point()) < 2.0, "the hero moves with the car (%.2f m from the seat)" % player.global_position.distance_to(car.seat_point()))
 	# ---- drive HUD: wheel, pedals, camera views
 	var hud: BQDriveHUD = ci.drive_hud
 	_check(hud != null and hud.is_inside_tree() and car.hud == hud, "the drive HUD (wheel, GAS, BRAKE, CAMERA, HORN) shows while driving")
