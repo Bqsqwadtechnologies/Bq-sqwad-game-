@@ -275,6 +275,9 @@ func _build_hub_tiles(parent: VBoxContainer) -> void:
 	small_grid.add_child(_make_tile("LEADERBOARD", "Your records & rankings", "res://assets/ui/home/tile_leaders.jpg", Color(1.0, 0.8, 0.2), _open_leaderboard_modal))
 	small_grid.add_child(_make_tile("SQUAD UP", "Play with friends", "res://assets/ui/home/tile_friends.jpg", Color(0.35, 0.75, 1.0), _open_live_modal))
 	small_grid.add_child(_make_tile("HERO STORE", "Gear, suits & credits", "res://assets/ui/home/tile_store.jpg", Color(0.55, 0.45, 1.0), _open_store_modal))
+	small_grid.add_child(_make_tile("DAILY REWARDS", "Free gift every day", "res://assets/ui/home/tile_store.jpg", Color(1.0, 0.6, 0.2), _open_rewards_modal, false, "GIFT"))
+	small_grid.add_child(_make_tile("ACHIEVEMENTS", "Earn trophies & credits", "res://assets/ui/home/tile_leaders.jpg", Color(0.95, 0.85, 0.3), _open_rewards_modal))
+	small_grid.add_child(_make_tile("HOW TO PLAY", "Replay the tutorial", "res://assets/ui/home/tile_training.jpg", Color(0.4, 0.9, 1.0), _on_how_to_play_pressed))
 
 const ROUNDED_SHADER := """
 shader_type canvas_item;
@@ -1900,3 +1903,118 @@ func _show_hero_in_tile(i: int) -> void:
 			var b := lock.create_tween().set_loops(3)
 			b.tween_property(lock, "modulate:a", 0.25, 0.3)
 			b.tween_property(lock, "modulate:a", 1.0, 0.3)
+
+# -----------------------------------------------------------------------------
+# Daily rewards & achievements
+# -----------------------------------------------------------------------------
+var rewards_modal: Control
+var rewards_box: VBoxContainer
+
+func _on_how_to_play_pressed() -> void:
+	BQTutorial.set_done(false)
+	_on_practice_pressed()
+
+func _open_rewards_modal() -> void:
+	_play_ui_sound(700.0)
+	if rewards_modal == null:
+		var parts := _make_modal("RewardsModal", "REWARDS", Vector2(860, 620))
+		rewards_modal = parts[0]
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(800, 520)
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		parts[1].add_child(scroll)
+		rewards_box = VBoxContainer.new()
+		rewards_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rewards_box.add_theme_constant_override("separation", 10)
+		scroll.add_child(rewards_box)
+		var rw := get_node_or_null("/root/BQRewards")
+		if rw != null:
+			rw.rewards_changed.connect(func(): if rewards_modal.visible: _fill_rewards())
+	rewards_modal.visible = true
+	_fill_rewards()
+
+func _rw_label(text: String, size: int, color: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+func _fill_rewards() -> void:
+	for c in rewards_box.get_children():
+		rewards_box.remove_child(c)
+		c.queue_free()
+	var rw := get_node_or_null("/root/BQRewards")
+	if rw == null:
+		return
+	rewards_box.add_child(_rw_label("DAILY GIFT  •  come back every day, miss a day and it starts again", 16, Color(1.0, 0.8, 0.3)))
+	var days := HBoxContainer.new()
+	days.add_theme_constant_override("separation", 8)
+	rewards_box.add_child(days)
+	var next: int = rw.next_daily_index()
+	var can: bool = rw.can_claim_daily()
+	for i in rw.DAILY.size():
+		var g: Dictionary = rw.DAILY[i]
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var st := StyleBoxFlat.new()
+		var done: bool = (not can and i < rw.streak) or (can and i < next)
+		st.bg_color = Color(0.1, 0.45, 0.2) if done else (Color(0.95, 0.65, 0.1) if (can and i == next) else Color(0.08, 0.18, 0.4))
+		st.set_corner_radius_all(10)
+		st.set_content_margin_all(8)
+		card.add_theme_stylebox_override("panel", st)
+		var v := VBoxContainer.new()
+		card.add_child(v)
+		v.add_child(_rw_label("DAY %d" % (i + 1), 13, Color.WHITE))
+		v.add_child(_rw_label(("✓ " if done else "") + rw._gift_text(g).replace("  •  ", "\n"), 11, Color(0.95, 0.97, 1.0)))
+		days.add_child(card)
+	var claim := Button.new()
+	claim.name = "ClaimDaily"
+	claim.text = "CLAIM DAY %d GIFT" % (next + 1) if can else "COME BACK TOMORROW"
+	claim.disabled = not can
+	claim.custom_minimum_size = Vector2(0, 50)
+	_style_button(claim, Color(1.0, 0.68, 0.1) if can else Color(0.25, 0.3, 0.4), Color(0.05, 0.08, 0.2), 14)
+	claim.pressed.connect(func():
+		rw.claim_daily()
+		_play_ui_sound(980.0))
+	rewards_box.add_child(claim)
+
+	rewards_box.add_child(_rw_label("ACHIEVEMENTS", 16, Color(1.0, 0.8, 0.3)))
+	for a in rw.ACHIEVEMENTS:
+		var id := String(a["id"])
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var claimed: bool = rw.is_claimed(id)
+		var reached: bool = rw.is_reached(a)
+		info.add_child(_rw_label(("🏆 " if reached else "◇ ") + String(a["title"]), 15, Color.WHITE if reached else Color(0.7, 0.76, 0.86)))
+		var val := mini(int(rw.stat_value(String(a["stat"]))), int(a["target"]))
+		info.add_child(_rw_label("%s   (%d / %d)   Reward: %d credits" % [a["desc"], val, int(a["target"]), int(a["credits"])], 12, Color(0.75, 0.82, 0.92)))
+		var bar := ProgressBar.new()
+		bar.max_value = float(a["target"])
+		bar.value = float(val)
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(0, 6)
+		info.add_child(bar)
+		row.add_child(info)
+		var b := Button.new()
+		b.name = "Claim_" + id
+		b.custom_minimum_size = Vector2(120, 40)
+		if claimed:
+			b.text = "CLAIMED"
+			b.disabled = true
+			_style_button(b, Color(0.1, 0.4, 0.2), Color.WHITE, 10)
+		elif reached:
+			b.text = "CLAIM"
+			_style_button(b, Color(1.0, 0.68, 0.1), Color(0.05, 0.08, 0.2), 10)
+			b.pressed.connect(func():
+				rw.claim_achievement(id)
+				_play_ui_sound(980.0))
+		else:
+			b.text = "LOCKED"
+			b.disabled = true
+			_style_button(b, Color(0.2, 0.25, 0.35), Color(0.7, 0.75, 0.85), 10)
+		row.add_child(b)
+		rewards_box.add_child(row)
