@@ -286,6 +286,8 @@ func _physics_process(delta: float) -> void:
 	var star_kit := get_node_or_null("StarKit")
 	if star_kit != null and star_kit.has_method("speed_multiplier"):
 		target_speed *= star_kit.speed_multiplier()
+	if String(character.get("id", "")) == "goodshina" and ability_system != null and ability_system.has_method("gs_level"):
+		target_speed *= BQGoodshinaCatalog.speed_multiplier(ability_system.gs_level("gs_up_agility"))
 	var target_velocity := direction * target_speed
 
 	# Smooth Acceleration and Inertial Deceleration
@@ -376,6 +378,8 @@ func take_damage(amount: int) -> void:
 	var cs := get_node_or_null("CharacterSystem")
 	if state != null and cs != null and String(cs.get_active_character().get("id", "")) == "ella" and state.has_method("has_tech") and state.has_tech("shield"):
 		amount = maxi(1, int(round(amount * 0.67)))   # Personal Shield Emitter (Ella's STORE)
+	if state != null and cs != null and String(cs.get_active_character().get("id", "")) == "goodshina" and state.has_method("gs_level"):
+		amount = maxi(1, int(round(amount * BQGoodshinaCatalog.damage_taken_multiplier(state.gs_level("gs_up_agility")))))   # GOODSHINA STORE
 	var kit := get_node_or_null("EPKit")
 	if kit != null and kit.has_method("damage_taken_multiplier"):
 		amount = maxi(1, int(round(amount * kit.damage_taken_multiplier())))

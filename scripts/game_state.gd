@@ -12,6 +12,7 @@ signal ep_inventory_changed
 signal zk_inventory_changed
 ## STAR STORE: fired whenever Star gets or equips a sword, aura or laser.
 signal st_inventory_changed
+signal gs_inventory_changed
 signal ar_inventory_changed
 
 ## Ella's security detail, hired with credits. Each contract runs for a number of minutes of
@@ -68,6 +69,8 @@ var zk_equipped := {}
 ## Star's kit (see scripts/star_catalog.gd).
 var st_owned: Array[String] = []
 var st_equipped := {}
+## Goodshina's power upgrades (scripts/goodshina_catalog.gd): upgrade id -> level 0..5.
+var gs_levels := {}
 ## THE 100 HERO WEAPONS (scripts/hero_arsenal_catalog.gd): owned ids, and per hero the two weapons on the buttons.
 var ar_owned: Array[String] = []
 var ar_equipped := {}
@@ -390,7 +393,7 @@ func unlock_feature(feature_id: String) -> void:
     profile_changed.emit()
 
 func save_profile() -> void:
-    var data := {"save_version":SAVE_VERSION,"credits":credits,"bq_coins":bq_coins,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"completed_missions":completed_missions,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards,"bodyguard_count":bodyguard_count,"bodyguard_seconds_left":bodyguard_seconds_left,"rentals":rentals,"owned_items":owned_items,"ep":{"blades":ep_blades,"blade_pass_until":ep_blade_pass_until,"owned":ep_owned,"ammo":ep_ammo,"drones":ep_drones,"health_boosts":ep_health_boosts},"zk":{"owned":zk_owned,"equipped":zk_equipped},"st":{"owned":st_owned,"equipped":st_equipped},"ar":{"owned":ar_owned,"equipped":ar_equipped}}
+    var data := {"save_version":SAVE_VERSION,"credits":credits,"bq_coins":bq_coins,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"completed_missions":completed_missions,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards,"bodyguard_count":bodyguard_count,"bodyguard_seconds_left":bodyguard_seconds_left,"rentals":rentals,"owned_items":owned_items,"ep":{"blades":ep_blades,"blade_pass_until":ep_blade_pass_until,"owned":ep_owned,"ammo":ep_ammo,"drones":ep_drones,"health_boosts":ep_health_boosts},"zk":{"owned":zk_owned,"equipped":zk_equipped},"st":{"owned":st_owned,"equipped":st_equipped},"ar":{"owned":ar_owned,"equipped":ar_equipped},"gs":{"levels":gs_levels}}
     var file := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
     if file == null: return
     file.store_string(JSON.stringify(data)); file.close()
@@ -439,6 +442,11 @@ func load_profile() -> void:
         if seq is Dictionary:
             for k in seq: st_equipped[String(k)] = String(seq[k])
     _st_ensure_starter()
+    var gsd = parsed.get("gs", {})
+    gs_levels = {}
+    var lv = gsd.get("levels", {}) if gsd is Dictionary else {}
+    if lv is Dictionary:
+        for k in lv: gs_levels[String(k)] = clampi(int(lv[k]), 0, BQGoodshinaCatalog.MAX_LEVEL)
     var ar = parsed.get("ar", {})
     if ar is Dictionary:
         ar_owned.assign(Array(ar.get("owned", [])))
@@ -733,6 +741,36 @@ func st_owned_sword_names() -> Array:
     if not eq.is_empty():
         out.append(String(eq["name"]))
     return out
+
+
+# ------------------------------------------------------------------ GOODSHINA STORE (power upgrades)
+func gs_level(upgrade_id: String) -> int:
+    return int(gs_levels.get(upgrade_id, 0))
+
+## Buys the next level of one of Goodshina's upgrades.
+func gs_upgrade(upgrade_id: String) -> Dictionary:
+    var u := BQGoodshinaCatalog.find(upgrade_id)
+    if u.is_empty():
+        return {"ok": false, "reason": "unknown_item", "missing": 0}
+    var next := gs_level(upgrade_id) + 1
+    if next > BQGoodshinaCatalog.MAX_LEVEL:
+        return {"ok": false, "reason": "max_level", "missing": 0}
+    if not BQGoodshinaCatalog.level_enabled(upgrade_id, next):
+        notification_requested.emit("NOT ON SALE", "%s level %d is not on sale right now." % [u["name"], next])
+        return {"ok": false, "reason": "not_on_sale", "missing": 0}
+    var cost := BQGoodshinaCatalog.level_cost(upgrade_id, next)
+    if cost < 0 and not BQGoodshinaCatalog.TEST_MODE:
+        notification_requested.emit("COMING SOON", "%s level %d is not on sale yet." % [u["name"], next])
+        return {"ok": false, "reason": "not_on_sale", "missing": 0}
+    if cost > 0 and not spend_credits(cost):
+        notification_requested.emit("NOT ENOUGH COINS", "%s level %d costs %d coins — you have %d" % [u["name"], next, cost, credits])
+        return {"ok": false, "reason": "not_enough_credits", "missing": cost - credits}
+    gs_levels[upgrade_id] = next
+    _dirty = true
+    save_profile()
+    notification_requested.emit("GOODSHINA STORE", "%s is now level %d" % [u["name"], next])
+    gs_inventory_changed.emit()
+    return {"ok": true, "reason": "", "missing": 0, "level": next}
 
 
 # ------------------------------------------------------------------ THE 100 HERO WEAPONS

@@ -265,7 +265,7 @@ func use_primary() -> void:
     var id := String(character.get("id", "ziking"))
     match id:
         "ziking": _control_target(player, 5.5)
-        "goodshina": _yellow_electric_strike(player, 45)
+        "goodshina": _yellow_electric_strike(player, BQGoodshinaCatalog.strike_damage(gs_level("gs_up_volt")))
         "star": _hand_energy(player, 48)
         "ella": _tech_construct(player, 42)
         "ep":
@@ -556,7 +556,7 @@ func use_ultimate() -> void:
 func _deal(target: Node, damage: int, damage_type: String) -> void:
     # Goodshina striking from Disappearance lands an ambush hit for 50% more damage, then she reappears.
     if hidden and _active_id() == "goodshina":
-        damage = int(damage * AMBUSH_MULTIPLIER)
+        damage = int(damage * BQGoodshinaCatalog.ambush_multiplier(gs_level("gs_up_vanish")))
         _end_disappearance(true)
     var arsenal := get_parent().get_node_or_null("HeroArsenal") if get_parent() != null else null
     if arsenal != null and arsenal.has_method("damage_multiplier"):
@@ -727,7 +727,7 @@ func _yellow_electric_strike(player: CharacterBody3D, damage: int) -> void:
     var from := hand
     var current: Node3D = first
     var dmg := damage
-    for i in 3:
+    for i in BQGoodshinaCatalog.strike_jumps(gs_level("gs_up_volt")):
         var to := current.global_position + Vector3.UP * 1.0
         _spawn_lightning(from, to, GOODSHINA_YELLOW)
         _spawn_fx_at(to, GOODSHINA_YELLOW, 0.9)
@@ -758,7 +758,7 @@ func _toggle_disappearance(player: CharacterBody3D) -> void:
         _end_disappearance(true)
         return
     hidden = true
-    disappear_timer = DISAPPEAR_DURATION
+    disappear_timer = BQGoodshinaCatalog.disappear_seconds(gs_level("gs_up_vanish"))
     _set_stealth_visual(player, true)
     _spawn_power_fx(player, GOODSHINA_YELLOW, 0.8)
     power_state_changed.emit("Disappearance", true)
@@ -784,6 +784,11 @@ func _set_stealth_visual(player: CharacterBody3D, on: bool) -> void:
     elif player.has_method("set_character_visibility"):
         player.set_character_visibility(not on)
 
+## Level (0..5) of one of Goodshina's GOODSHINA STORE upgrades.
+func gs_level(upgrade_id: String) -> int:
+    var state := get_node_or_null("/root/BQGameState")
+    return int(state.gs_level(upgrade_id)) if state != null and state.has_method("gs_level") else 0
+
 func is_disappeared() -> bool:
     return hidden
 
@@ -802,7 +807,7 @@ func teleport_blink() -> bool:
             dir = md
     dir.y = 0.0
     dir = dir.normalized()
-    var dest := start + dir * BLINK_DISTANCE
+    var dest := start + dir * BQGoodshinaCatalog.blink_distance(gs_level("gs_up_blink"))
     var target := _auto_aim_target(player, dir)
     if target != null and target.global_position.distance_to(start) <= BLINK_TARGET_RANGE:
         var behind := target.global_position - start
@@ -849,9 +854,10 @@ func teleport_blink() -> bool:
     return true
 
 func _blink_cooldown() -> void:
-    var remaining := 1.2
+    var total := BQGoodshinaCatalog.blink_cooldown(gs_level("gs_up_blink"))
+    var remaining := total
     while remaining > 0.0:
-        cooldown_changed.emit("blink", remaining, 1.2)
+        cooldown_changed.emit("blink", remaining, total)
         if not is_inside_tree():
             blink_ready = true
             return
@@ -859,7 +865,7 @@ func _blink_cooldown() -> void:
         if not is_instance_valid(self):
             return
         remaining -= 0.1
-    cooldown_changed.emit("blink", 0.0, 1.2)
+    cooldown_changed.emit("blink", 0.0, total)
     blink_ready = true
 
 ## ULTIMATE — Thunder Storm: she calls down yellow lightning. Eight bolts strike enemies within 14 m over
@@ -868,15 +874,16 @@ func _thunder_storm(player: CharacterBody3D) -> void:
     _spawn_power_fx(player, GOODSHINA_YELLOW, 1.4)
     var rng := RandomNumberGenerator.new()
     rng.randomize()
-    for i in 8:
+    var storm_level := gs_level("gs_up_storm")
+    for i in BQGoodshinaCatalog.storm_bolts(storm_level):
         if not is_instance_valid(player) or not is_inside_tree():
             return
-        var targets := _targets_in_radius(player, 14.0)
+        var targets := _targets_in_radius(player, BQGoodshinaCatalog.storm_radius(storm_level))
         var point: Vector3
         if not targets.is_empty():
             var t: Node3D = targets[i % targets.size()]
             point = t.global_position
-            _deal(t, 30, "electric")
+            _deal(t, BQGoodshinaCatalog.storm_bolt_damage(storm_level), "electric")
             if t.has_method("apply_control"):
                 t.apply_control(1.5)
         else:

@@ -2009,6 +2009,231 @@
       "price_credits": -1,
       "price_usd": 0.0,
       "type": "weapon"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_volt_1",
+      "name": "Yellow Electricity Level 1",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_volt_2",
+      "name": "Yellow Electricity Level 2",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_volt_3",
+      "name": "Yellow Electricity Level 3",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_volt_4",
+      "name": "Yellow Electricity Level 4",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_volt_5",
+      "name": "Yellow Electricity Level 5",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_vanish_1",
+      "name": "Disappearance Level 1",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_vanish_2",
+      "name": "Disappearance Level 2",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_vanish_3",
+      "name": "Disappearance Level 3",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_vanish_4",
+      "name": "Disappearance Level 4",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_vanish_5",
+      "name": "Disappearance Level 5",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_blink_1",
+      "name": "Quantum Blink Level 1",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_blink_2",
+      "name": "Quantum Blink Level 2",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_blink_3",
+      "name": "Quantum Blink Level 3",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_blink_4",
+      "name": "Quantum Blink Level 4",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_blink_5",
+      "name": "Quantum Blink Level 5",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_storm_1",
+      "name": "Thunder Storm Level 1",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_storm_2",
+      "name": "Thunder Storm Level 2",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_storm_3",
+      "name": "Thunder Storm Level 3",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_storm_4",
+      "name": "Thunder Storm Level 4",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_storm_5",
+      "name": "Thunder Storm Level 5",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_agility_1",
+      "name": "Shadow Agility Level 1",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_agility_2",
+      "name": "Shadow Agility Level 2",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_agility_3",
+      "name": "Shadow Agility Level 3",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_agility_4",
+      "name": "Shadow Agility Level 4",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
+    },
+    {
+      "enabled": true,
+      "hero": "goodshina",
+      "id": "gs_up_agility_5",
+      "name": "Shadow Agility Level 5",
+      "price_credits": -1,
+      "price_usd": 0.0,
+      "type": "upgrade"
     }
   ],
   "note": "One price list for the whole game. price_credits: BQ credits (-1 = coming soon, 0 = free). price_usd: real money. enabled: false hides it from sale. Rebuild with tools/build_price_list.gd; your edits are kept.",

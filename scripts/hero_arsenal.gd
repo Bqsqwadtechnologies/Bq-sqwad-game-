@@ -937,8 +937,18 @@ func _sfx(item: Dictionary) -> void:
 				ev = "electric_zap"
 	sfx.play(ev, player.global_position + Vector3.UP)
 
-# ------------------------------------------------------------------ Goodshina has no store of her own yet
+# ------------------------------------------------------------------ GOODSHINA STORE (power upgrades + her weapons)
+var goodshina_store: BQGoodshinaStore
+
+func open_goodshina_store() -> void:
+	if goodshina_store != null:
+		goodshina_store.open()
+
 func _build_goodshina_store_button() -> void:
+	goodshina_store = BQGoodshinaStore.new()
+	goodshina_store.name = "GoodshinaStore"
+	add_child(goodshina_store)
+	goodshina_store.open_weapons.connect(func(): open_store())
 	var layer := CanvasLayer.new()
 	layer.name = "ArsenalHUD"
 	layer.layer = 58
@@ -960,7 +970,7 @@ func _build_goodshina_store_button() -> void:
 	b.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	b.position = Vector2(-150, 290)
 	b.size = Vector2(136, 40)
-	b.pressed.connect(func(): open_store())
+	b.pressed.connect(open_goodshina_store)
 	b.visible = false
 	layer.add_child(b)
 	_goodshina_store_btn = b
