@@ -1,0 +1,208 @@
+name: Build Play Store Release
+
+# Builds the signed Google Play bundle (.aab) and a signed release APK with Google Play Billing switched on.
+# Signing comes from repository secrets (Settings -> Secrets and variables -> Actions):
+#   BQ_KEYSTORE_BASE64    the upload keystore (.jks / .keystore), base64-encoded
+#   BQ_KEYSTORE_PASSWORD  its password
+#   BQ_KEY_ALIAS          the key alias inside it
+# Without those secrets the build still runs as a check, signed with a throw-away key: those files can be
+# installed for testing but must NOT be uploaded to Google Play.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Version shown to players (e.g. 1.0.0)'
+        required: true
+        default: '1.0.0'
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: '4.7.2'
+  ANDROID_HOME: /usr/local/lib/android/sdk
+  ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+  MODKIT_VERSION: 'v1.2'
+  BILLING_PLUGIN_VERSION: '3.3.0'
+
+jobs:
+  build-release:
+    name: Build signed Play Store bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Verify exact source revision
+        run: |
+          set -euo pipefail
+          echo "Building commit: $(git rev-parse HEAD)"
+          test -f project.godot
+          test -f scenes/main.tscn
+          test -f scripts/city_props.gd
+          test -f scripts/landly_human_npc.gd
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Prepare Android SDK
+        run: |
+          set -euo pipefail
+          test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" || test -x "$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager"; fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          java -version
+          "$ANDROID_HOME/platform-tools/adb" version
+
+      - name: Download professional CC0 3D city assets
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/modkit assets/world/landly_city/modkit
+          mkdir -p /tmp/modkit assets/world/landly_city/modkit
+          wget -q --show-progress "https://github.com/JaronKBragg7337/asset-pack-ue-threejs-blender-unity/releases/download/${MODKIT_VERSION}/ModKit-v1.2-Industrial-Outpost.zip" -O /tmp/modkit.zip
+          unzip -q /tmp/modkit.zip -d /tmp/modkit
+          asset="$(find /tmp/modkit -type f -name 'ModKit_Industrial_Outpost.glb' -print -quit)"
+          test -n "$asset"
+          test -s "$asset"
+          cp "$asset" assets/world/landly_city/modkit/ModKit_Industrial_Outpost.glb
+          ls -lh assets/world/landly_city/modkit/ModKit_Industrial_Outpost.glb
+
+      - name: Prepare uploaded audio for Godot
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          shopt -s nullglob
+          converted=0
+          for source in assets/audio/music/*.m4a; do
+            base="${source%.m4a}"
+            target="${base}.ogg"
+            ffmpeg -hide_banner -loglevel error -y -i "$source" -vn -c:a libvorbis -q:a 5 "$target"
+            converted=$((converted + 1))
+          done
+          echo "Converted $converted uploaded M4A music files to temporary Godot-compatible OGG assets."
+
+      - name: Download Godot
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
+          unzip -q Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
+          chmod +x Godot_v${GODOT_VERSION}-stable_linux.x86_64
+          sudo mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
+          godot --version
+
+      - name: Download Android export templates
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          unzip -q Godot_v${GODOT_VERSION}-stable_export_templates.tpz -d /tmp/godot_templates
+          cp -R /tmp/godot_templates/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
+
+      - name: Validate project and Android export preset
+        run: |
+          set -euo pipefail
+          test -s export_presets.cfg
+          grep -q '^platform="Android"$' export_presets.cfg
+
+      - name: Add Google Play Billing plugin
+        run: |
+          set -euo pipefail
+          wget -q "https://github.com/godot-sdk-integrations/godot-google-play-billing/releases/download/${BILLING_PLUGIN_VERSION}/godot-google-play-billing.zip" -O /tmp/billing.zip
+          rm -rf /tmp/billing && mkdir -p /tmp/billing addons
+          unzip -q /tmp/billing.zip -d /tmp/billing
+          cp -R "$(dirname "$(find /tmp/billing -name plugin.cfg -print -quit)")" addons/GodotGooglePlayBilling
+          test -f addons/GodotGooglePlayBilling/BillingClient.gd
+          grep -q '^\[editor_plugins\]' project.godot || printf '\n[editor_plugins]\n\nenabled=PackedStringArray("res://addons/GodotGooglePlayBilling/plugin.cfg")\n' >> project.godot
+          grep -n "GodotGooglePlayBilling" project.godot
+
+      - name: Set release version and Gradle build
+        env:
+          VERSION_NAME: ${{ github.event.inputs.version_name }}
+        run: |
+          set -euo pipefail
+          CODE=$((100 + GITHUB_RUN_NUMBER))
+          echo "VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          sed -i "s/^gradle_build\/use_gradle_build=.*/gradle_build\/use_gradle_build=true/" export_presets.cfg
+          sed -i "s/^version\/code=.*/version\/code=$CODE/" export_presets.cfg
+          sed -i "s/^version\/name=.*/version\/name=\"$VERSION_NAME\"/" export_presets.cfg
+          sed -i "s/^config\/version=.*/config\/version=\"$VERSION_NAME\"/" project.godot
+          grep -n "use_gradle_build\|version/code\|version/name" export_presets.cfg
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.BQ_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.BQ_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.BQ_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/sign
+          if [ -n "${KEYSTORE_B64}" ] && [ -n "${KEYSTORE_PASSWORD}" ] && [ -n "${KEY_ALIAS}" ]; then
+            echo "${KEYSTORE_B64}" | base64 -d > /tmp/sign/upload.keystore
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/tmp/sign/upload.keystore" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=${KEY_ALIAS}" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=${KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
+            echo "STORE_READY=yes" >> "$GITHUB_ENV"
+            echo "Signing with the BQ SQWAD upload key."
+          else
+            PW="$(openssl rand -hex 16)"
+            echo "::add-mask::$PW"
+            keytool -genkeypair -v -keystore /tmp/sign/check.keystore -alias check -keyalg RSA -keysize 2048 -validity 365 \
+              -storepass "$PW" -keypass "$PW" -dname "CN=BQ SQWAD build check" >/dev/null 2>&1
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/tmp/sign/check.keystore" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=check" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$PW" >> "$GITHUB_ENV"
+            echo "STORE_READY=no" >> "$GITHUB_ENV"
+            echo "::warning::No upload key in repository secrets (BQ_KEYSTORE_BASE64, BQ_KEYSTORE_PASSWORD, BQ_KEY_ALIAS). Building with a throw-away key: test only, do not upload to Google Play."
+          fi
+
+      - name: Import project and install Android build template
+        run: |
+          set -euo pipefail
+          godot --headless --path . --editor --quit
+          godot --headless --path . --install-android-build-template --quit || true
+          test -d android/build
+          ls android/build | head
+
+      - name: Export Play Store bundle (.aab)
+        run: |
+          set -euo pipefail
+          mkdir -p build/release
+          sed -i "s/^gradle_build\/export_format=.*/gradle_build\/export_format=1/" export_presets.cfg
+          godot --headless --path . --export-release "Android" build/release/BQ-SQWAD-27-${VERSION_CODE}.aab
+          test -s build/release/BQ-SQWAD-27-${VERSION_CODE}.aab
+
+      - name: Export signed release APK
+        run: |
+          set -euo pipefail
+          sed -i "s/^gradle_build\/export_format=.*/gradle_build\/export_format=0/" export_presets.cfg
+          godot --headless --path . --export-release "Android" build/release/BQ-SQWAD-27-${VERSION_CODE}.apk
+          test -s build/release/BQ-SQWAD-27-${VERSION_CODE}.apk
+
+      - name: Verify bundle and APK
+        run: |
+          set -euo pipefail
+          ls -lh build/release
+          unzip -l build/release/BQ-SQWAD-27-${VERSION_CODE}.aab | grep -q 'base/manifest/AndroidManifest.xml'
+          BT="$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)"
+          "$BT/apksigner" verify --print-certs build/release/BQ-SQWAD-27-${VERSION_CODE}.apk | head -3
+          "$BT/aapt2" dump badging build/release/BQ-SQWAD-27-${VERSION_CODE}.apk | grep -E "^package|sdkVersion|targetSdk|com.android.vending.BILLING" | head
+          "$BT/aapt2" dump permissions build/release/BQ-SQWAD-27-${VERSION_CODE}.apk | grep -q "com.android.vending.BILLING"
+          if [ "$STORE_READY" = "yes" ]; then echo "READY FOR GOOGLE PLAY" > build/release/README.txt; else echo "BUILD CHECK ONLY - signed with a throw-away key. Do not upload to Google Play. Add the BQ_KEYSTORE_* secrets and run again." > build/release/README.txt; fi
+
+      - name: Upload release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.STORE_READY == 'yes' && 'BQ-SQWAD-27-play-store' || 'BQ-SQWAD-27-build-check-only' }}-${{ env.VERSION_CODE }}
+          path: build/release
+          if-no-files-found: error
+          retention-days: 30
