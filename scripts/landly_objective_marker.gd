@@ -156,6 +156,9 @@ func _process(delta: float) -> void:
 func trigger_interaction() -> void:
 	if not is_active:
 		return
+	var ms := _get_mission_system()
+	if ms != null and ms.has_method("marker_can_complete") and not ms.marker_can_complete():
+		return   # gang still standing / checkpoints left
 	is_active = false
 	activated.emit(global_position)
 

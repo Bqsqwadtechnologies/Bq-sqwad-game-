@@ -20,56 +20,7 @@ const MISSION_IMAGES := [
 ## Heroes the player can deploy with right now. Others show as "coming soon".
 const PLAYABLE_HEROES := ["ziking", "ep", "star", "ella", "goodshina"]
 
-const MISSIONS := [
-	{
-		"index": 0,
-		"title": "Signal in Landly City",
-		"sector": "Commercial Boulevard",
-		"objective": "Investigate the anomalous telemetry beacon on Commercial Boulevard.",
-		"xp": 150,
-		"credits": 30
-	},
-	{
-		"index": 1,
-		"title": "Secure Tactical Arena",
-		"sector": "Tactical Arena (Boss Encounter)",
-		"objective": "Engage Overlord Vortex and secure the defensive relay.",
-		"xp": 200,
-		"credits": 50
-	},
-	{
-		"index": 2,
-		"title": "Report to BQ Sqwad HQ",
-		"sector": "HQ Bastion Canopy",
-		"objective": "Deliver recovered intelligence to the central command canopy.",
-		"xp": 350,
-		"credits": 75
-	},
-	{
-		"index": 3,
-		"title": "Dark Horizon: Power Substation",
-		"sector": "Auxiliary Grid Node",
-		"objective": "Neutralize auxiliary power node and reboot the power relay.",
-		"xp": 300,
-		"credits": 60
-	},
-	{
-		"index": 4,
-		"title": "Dark Horizon: Cipher Bastion",
-		"sector": "Commercial Alley",
-		"objective": "Decrypt the scrambled communications terminal in the alley.",
-		"xp": 400,
-		"credits": 90
-	},
-	{
-		"index": 5,
-		"title": "Dark Horizon: Skyward Extraction",
-		"sector": "HQ Skydeck",
-		"objective": "Assemble squad at the BQ Sqwad HQ Skydeck for tactical extraction.",
-		"xp": 500,
-		"credits": 120
-	}
-]
+const MISSIONS = BQMissionCatalog.MISSIONS
 
 # UI Node References
 var scroll_container: ScrollContainer
@@ -1391,7 +1342,7 @@ func _build_mission_modal() -> void:
 	dialog_vbox.add_child(dh_box)
 
 	var dh_title := Label.new()
-	dh_title.text = "SELECT MISSION (MISSIONS 1 - 6)"
+	dh_title.text = "SELECT MISSION (MISSIONS 1 - %d)" % MISSIONS.size()
 	dh_title.add_theme_font_size_override("font_size", 16)
 	dh_title.add_theme_color_override("font_color", Color(0.08, 0.12, 0.18))
 	dh_box.add_child(dh_title)
@@ -1419,6 +1370,19 @@ func _build_mission_modal() -> void:
 
 	for i in range(MISSIONS.size()):
 		var m: Dictionary = MISSIONS[i]
+		if BQMissionCatalog.opens_chapter(i):
+			var ch := BQMissionCatalog.chapter_of(i)
+			var ch_lbl := Label.new()
+			ch_lbl.text = String(ch["title"])
+			ch_lbl.add_theme_font_size_override("font_size", 13)
+			ch_lbl.add_theme_color_override("font_color", Color(0.85, 0.55, 0.05))
+			missions_vbox.add_child(ch_lbl)
+			var st_lbl := Label.new()
+			st_lbl.text = String(ch["story"])
+			st_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			st_lbl.add_theme_font_size_override("font_size", 11)
+			st_lbl.add_theme_color_override("font_color", Color(0.40, 0.46, 0.55))
+			missions_vbox.add_child(st_lbl)
 		var item_card := _create_white_card(14, 14, 10)
 		item_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		missions_vbox.add_child(item_card)
@@ -1432,7 +1396,7 @@ func _build_mission_modal() -> void:
 		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		thumb.clip_contents = true
-		thumb.texture = _load_texture(MISSION_IMAGES[i] if i < MISSION_IMAGES.size() else "")
+		thumb.texture = _load_texture(BQMissionCatalog.image(i))
 		item_row.add_child(thumb)
 
 		var ivbox := VBoxContainer.new()
@@ -1600,10 +1564,9 @@ func _update_credits_and_profile() -> void:
 func _update_mission_display() -> void:
 	var m: Dictionary = MISSIONS[clampi(selected_mission_index, 0, MISSIONS.size() - 1)]
 	if is_instance_valid(mission_tag_label):
-		mission_tag_label.text = "ACTIVE MISSION  •  MISSION %d OF 6" % (selected_mission_index + 1)
+		mission_tag_label.text = "ACTIVE MISSION  •  MISSION %d OF %d" % [selected_mission_index + 1, MISSIONS.size()]
 	if is_instance_valid(mission_image):
-		var idx := clampi(selected_mission_index, 0, MISSION_IMAGES.size() - 1)
-		mission_image.texture = _load_texture(MISSION_IMAGES[idx])
+		mission_image.texture = _load_texture(BQMissionCatalog.image(selected_mission_index))
 	if is_instance_valid(mission_title_label):
 		mission_title_label.text = String(m.get("title", ""))
 	if is_instance_valid(mission_title_tile):

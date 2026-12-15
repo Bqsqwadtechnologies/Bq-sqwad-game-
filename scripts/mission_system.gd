@@ -6,50 +6,9 @@ signal all_missions_completed
 
 const REWARD_SCREEN := preload("res://scripts/end_of_mission_screen.gd")
 
-const MISSIONS := [
-	{
-		"title": "Signal in Landly City",
-		"objective": "Investigate the anomalous telemetry beacon on Commercial Boulevard.",
-		"xp": 150,
-		"center": Vector3(26.0, 0.1, -26.0),
-		"prompt": "INVESTIGATE TELEMETRY"
-	},
-	{
-		"title": "Secure Tactical Arena",
-		"objective": "Defeat Overlord Vortex or secure the relay in the Tactical Arena.",
-		"xp": 200,
-		"center": Vector3(-36.0, 0.1, -36.0),
-		"prompt": "SECURE RELAY"
-	},
-	{
-		"title": "Report to BQ Sqwad HQ",
-		"objective": "Return to the BQ Sqwad HQ entrance canopy to deliver intelligence.",
-		"xp": 350,
-		"center": Vector3(0.0, 0.1, 38.0),
-		"prompt": "UPLOAD INTEL"
-	},
-	{
-		"title": "Dark Horizon: Power Substation",
-		"objective": "Overlord Vortex left an auxiliary grid node active. Neutralize and reboot the relay.",
-		"xp": 300,
-		"center": Vector3(45.0, 0.1, -45.0),
-		"prompt": "REBOOT GRID"
-	},
-	{
-		"title": "Dark Horizon: Cipher Bastion",
-		"objective": "Decrypt the scrambled communications terminal in Commercial Alley.",
-		"xp": 400,
-		"center": Vector3(-20.0, 0.1, 20.0),
-		"prompt": "DECRYPT DATA"
-	},
-	{
-		"title": "Dark Horizon: Skyward Extraction",
-		"objective": "Assemble the squad at the BQ Sqwad HQ Skydeck for tactical debrief.",
-		"xp": 500,
-		"center": Vector3(0.0, 0.1, 44.0),
-		"prompt": "SECURE SKYDECK"
-	}
-]
+## All missions live in BQMissionCatalog (shared with the homepage).
+const MISSIONS = BQMissionCatalog.MISSIONS
+const ENEMY_SCENE := preload("res://scenes/enemy_prototype.tscn")
 
 var active_mission := false
 var mission_index := 0
@@ -60,6 +19,14 @@ var objective_reached := false
 var accumulated_xp := 0
 
 var objective_marker: LandlyObjectiveMarker
+## squad missions: the gang spawned for this mission
+var squad: Array[Node] = []
+var squad_total := 0
+var squad_defeated := 0
+## patrol missions: which checkpoint is next, and the clock
+var patrol_step := 0
+var time_left := 0.0
+var _clock_accum := 0.0
 
 func _ready() -> void:
 	call_deferred("_setup_marker_and_start")
@@ -114,11 +81,27 @@ func start_mission(index: int) -> void:
 	xp_reward = int(mission.get("xp", 100))
 	mission_changed.emit(mission_title, objective, xp_reward)
 
+	_clear_squad()
+	patrol_step = 0
+	time_left = float(mission.get("time_limit", 0))
 	var marker_pos: Vector3 = mission.get("center", Vector3.ZERO)
 	var prompt: String = mission.get("prompt", "INVESTIGATE")
+	match mission_type():
+		"squad":
+			_spawn_squad(mission)
+			_refresh_objective()
+		"patrol":
+			marker_pos = _patrol_point(0)
+			prompt = "CHECKPOINT 1"
+			_refresh_objective()
 	if objective_marker != null:
 		objective_marker.visible = true
 		objective_marker.set_marker_position(marker_pos, prompt)
+	if BQMissionCatalog.opens_chapter(mission_index):
+		var ch := BQMissionCatalog.chapter_of(mission_index)
+		var gs := get_node_or_null("/root/BQGameState")
+		if gs != null:
+			gs.notification_requested.emit(String(ch["title"]), String(ch["story"]))
 
 func start_first_mission() -> void:
 	accumulated_xp = 0
@@ -129,7 +112,20 @@ func update_player_position(player_position: Vector3) -> void:
 		return
 
 	var mission: Dictionary = MISSIONS[mission_index]
+	if mission_type() == "squad":
+		return   # finished by defeating the gang, not by walking up
 	var mission_center: Vector3 = mission.get("center", Vector3.ZERO)
+	if mission_type() == "patrol":
+		mission_center = _patrol_point(patrol_step)
+		var d := Vector2(player_position.x, player_position.z).distance_to(Vector2(mission_center.x, mission_center.z))
+		if d <= 6.0 and patrol_step < _patrol_count() - 1:
+			patrol_step += 1
+			_play_checkpoint()
+			if objective_marker != null:
+				var last := patrol_step == _patrol_count() - 1
+				objective_marker.set_marker_position(_patrol_point(patrol_step), String(mission.get("prompt", "FINISH")) if last else "CHECKPOINT %d" % (patrol_step + 1))
+			_refresh_objective()
+			return
 	var distance := Vector2(player_position.x, player_position.z).distance_to(Vector2(mission_center.x, mission_center.z))
 
 	if distance <= 6.0:
@@ -142,7 +138,10 @@ func update_player_position(player_position: Vector3) -> void:
 func complete_current_mission() -> void:
 	if not active_mission:
 		return
+	if not marker_can_complete():
+		return
 	active_mission = false
+	time_left = 0.0
 	accumulated_xp += xp_reward
 	var state := get_node_or_null("/root/BQGameState")
 	if state != null and state.has_method("mark_mission_complete"):
@@ -156,3 +155,97 @@ func complete_current_mission() -> void:
 	# Brief delay before transitioning to next objective
 	await get_tree().create_timer(1.2).timeout
 	start_mission(mission_index + 1)
+
+# ------------------------------------------------------------------ mission types
+func mission_type() -> String:
+	if mission_index < 0 or mission_index >= MISSIONS.size():
+		return "reach"
+	return String(MISSIONS[mission_index].get("type", "reach"))
+
+## The objective marker / ACTION may only finish a mission once its job is done.
+func marker_can_complete() -> bool:
+	match mission_type():
+		"squad": return squad_total > 0 and squad_defeated >= squad_total
+		"patrol": return patrol_step >= _patrol_count() - 1 and objective_reached
+	return true
+
+func _patrol_count() -> int:
+	return Array(MISSIONS[mission_index].get("points", [])).size()
+
+func _patrol_point(i: int) -> Vector3:
+	var pts: Array = MISSIONS[mission_index].get("points", [])
+	return pts[clampi(i, 0, pts.size() - 1)] if not pts.is_empty() else MISSIONS[mission_index].get("center", Vector3.ZERO)
+
+func _spawn_squad(mission: Dictionary) -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var center: Vector3 = mission.get("center", Vector3.ZERO)
+	var kinds: Array = mission.get("squad", [])
+	squad_total = kinds.size()
+	squad_defeated = 0
+	for i in kinds.size():
+		var e := ENEMY_SCENE.instantiate()
+		e.set("enemy_type", String(kinds[i]))
+		e.name = "MissionGang%d" % i
+		var ang := TAU * float(i) / float(maxi(1, kinds.size()))
+		e.position = center + Vector3(cos(ang) * 4.5, 0.9, sin(ang) * 4.5)
+		if String(kinds[i]) == "boss":
+			e.position = center + Vector3(0, 0.9, 0)
+			e.set("patrol_radius", 8.0)
+		scene.add_child(e)
+		squad.append(e)
+		if e.has_signal("defeated"):
+			e.defeated.connect(_on_gang_member_defeated, CONNECT_ONE_SHOT)
+
+func _on_gang_member_defeated() -> void:
+	if not active_mission or mission_type() != "squad":
+		return
+	squad_defeated = mini(squad_defeated + 1, squad_total)
+	_refresh_objective()
+	if squad_defeated >= squad_total:
+		complete_current_mission()
+
+func _clear_squad() -> void:
+	for e in squad:
+		if is_instance_valid(e) and not bool(e.get("defeated_state")):
+			e.queue_free()
+	squad.clear()
+	squad_total = 0
+	squad_defeated = 0
+
+func _refresh_objective() -> void:
+	var m: Dictionary = MISSIONS[mission_index]
+	match mission_type():
+		"squad":
+			objective = "%s  (%d / %d defeated)" % [String(m.get("objective", "")), squad_defeated, squad_total]
+		"patrol":
+			objective = "%s  Checkpoint %d / %d" % [String(m.get("objective", "")), patrol_step + 1, _patrol_count()]
+			if time_left > 0.0:
+				objective += "  •  %d s left" % int(ceil(time_left))
+	mission_changed.emit(mission_title, objective, xp_reward)
+
+func _play_checkpoint() -> void:
+	var sfx := get_node_or_null("/root/BQSfx")
+	if sfx != null and sfx.has_method("play"):
+		sfx.call("play", "ui_confirm")
+
+func _process(delta: float) -> void:
+	if not active_mission or mission_type() != "patrol" or float(MISSIONS[mission_index].get("time_limit", 0)) <= 0.0:
+		return
+	time_left -= delta
+	_clock_accum += delta
+	if time_left <= 0.0:
+		# out of time: back to the first checkpoint with a fresh clock
+		var gs := get_node_or_null("/root/BQGameState")
+		if gs != null:
+			gs.notification_requested.emit("OUT OF TIME", "The relay locked. Back to checkpoint 1, go again!")
+		patrol_step = 0
+		objective_reached = false
+		time_left = float(MISSIONS[mission_index].get("time_limit", 0))
+		if objective_marker != null:
+			objective_marker.set_marker_position(_patrol_point(0), "CHECKPOINT 1")
+		_refresh_objective()
+	elif _clock_accum >= 1.0:
+		_clock_accum = 0.0
+		_refresh_objective()

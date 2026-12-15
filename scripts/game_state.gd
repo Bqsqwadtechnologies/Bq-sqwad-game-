@@ -349,8 +349,7 @@ func register_mission_completion(xp_reward: int) -> void:
     missions_completed += 1
     add_credits(max(10,xp_reward/5))
     add_coins(max(25,xp_reward/4))
-    var progression := get_tree().current_scene.get_node_or_null("ProgressionSystem")
-    if progression != null and progression.has_method("add_xp"): progression.add_xp(xp_reward)
+    # (the mission system already gives the XP; adding it here too paid it out twice)
     notification_requested.emit("MISSION COMPLETE", "+%d XP" % xp_reward)
     _dirty = true
     profile_changed.emit()
@@ -363,7 +362,7 @@ func set_active_character(character_id: String) -> void:
     profile_changed.emit()
 
 ## Records a finished career mission, unlocks the next one and saves straight away.
-func mark_mission_complete(index: int, mission_count: int = 6) -> void:
+func mark_mission_complete(index: int, mission_count: int = BQMissionCatalog.count()) -> void:
     if index < 0: return
     if not completed_missions.has(index):
         completed_missions.append(index)
@@ -406,6 +405,9 @@ func load_profile() -> void:
     var parsed = JSON.parse_string(file.get_as_text()); file.close()
     if not parsed is Dictionary: return
     credits=int(parsed.get("credits",0)); bq_coins=int(parsed.get("bq_coins",0)); enemies_defeated=int(parsed.get("enemies_defeated",0)); missions_completed=int(parsed.get("missions_completed",0)); completed_missions.assign(Array(parsed.get("completed_missions",[])).map(func(x): return int(x))); damage_dealt=int(parsed.get("damage_dealt",0)); play_time_seconds=float(parsed.get("play_time_seconds",0.0)); active_character_id=String(parsed.get("active_character_id","ziking")); selected_mission_index=int(parsed.get("selected_mission_index",0)); unlocked_features.assign(Array(parsed.get("unlocked_features",[]))); progression_level=int(parsed.get("progression_level",1)); progression_xp=int(parsed.get("progression_xp",0)); progression_total_xp=int(parsed.get("progression_total_xp",0)); progression_rewards.assign(Array(parsed.get("progression_rewards",[])))
+    # Chapter 3 arrived: a career that had finished all 6 old missions moves on to mission 7
+    if completed_missions.has(selected_mission_index) and selected_mission_index + 1 < BQMissionCatalog.count() and not completed_missions.has(selected_mission_index + 1):
+        selected_mission_index += 1
     bodyguard_count=int(parsed.get("bodyguard_count",0)); bodyguard_seconds_left=float(parsed.get("bodyguard_seconds_left",0.0))
     rentals = {}
     var saved_rentals = parsed.get("rentals", {})
