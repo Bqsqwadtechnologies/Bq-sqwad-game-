@@ -8,6 +8,8 @@ var backdrop: ColorRect
 var music_slider: HSlider
 var area_sound_slider: HSlider
 var master_slider: HSlider
+var home_music_slider: HSlider
+var home_music_check: CheckButton
 var fullscreen_check: CheckButton
 var night_check: CheckButton
 var vibration_check: CheckButton
@@ -42,6 +44,8 @@ func _save_settings() -> void:
     config.set_value("audio", "music_volume", music_slider.value if music_slider else 0.8)
     config.set_value("audio", "area_sound_volume", area_sound_slider.value if area_sound_slider else 0.65)
     config.set_value("audio", "master_volume", master_slider.value if master_slider else 1.0)
+    if home_music_slider: config.set_value("audio", "home_music_volume", home_music_slider.value)
+    if home_music_check: config.set_value("audio", "home_music_on", home_music_check.button_pressed)
     config.set_value("display", "fullscreen", fullscreen_check.button_pressed if fullscreen_check else true)
     config.set_value("display", "night_mode", night_check.button_pressed if night_check else false)
     config.set_value("controls", "vibration", vibration_check.button_pressed if vibration_check else true)
@@ -98,6 +102,17 @@ func _build_ui() -> void:
     area_sound_slider.value_changed.connect(_on_area_sound_volume_changed)
     master_slider = _add_slider(column, "MASTER VOLUME", 0.0, 1.0, float(config.get_value("audio", "master_volume", 1.0)))
     master_slider.value_changed.connect(_on_master_volume_changed)
+    home_music_slider = _add_slider(column, "HOME SONG VOLUME (home page only)", 0.0, 1.0, float(config.get_value("audio", "home_music_volume", 0.8)))
+    home_music_slider.value_changed.connect(func(v):
+        var m := get_node_or_null("/root/BQHomeMusic")
+        if m: m.set_volume(v))
+    home_music_check = CheckButton.new()
+    home_music_check.text = "HOME SONG ON/OFF"
+    home_music_check.button_pressed = bool(config.get_value("audio", "home_music_on", true))
+    home_music_check.toggled.connect(func(on):
+        var m := get_node_or_null("/root/BQHomeMusic")
+        if m: m.set_enabled(on))
+    column.add_child(home_music_check)
 
     fullscreen_check = CheckButton.new()
     fullscreen_check.text = "Fullscreen / Expanded Display"

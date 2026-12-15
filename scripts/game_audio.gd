@@ -263,6 +263,17 @@ func set_music_volume(linear_volume: float) -> void:
     if area_player != null:
         area_player.volume_db = -10.0 + music_db
 
+## While the owner's home song plays on the home page, the city music stays silent.
+var _music_suspended := false
+func suspend_music(on: bool) -> void:
+    if on == _music_suspended:
+        return
+    _music_suspended = on
+    if music_player != null:
+        music_player.stream_paused = on
+    if area_player != null:
+        area_player.stream_paused = on
+
 func set_area_sound_volume(linear_volume: float) -> void:
     area_sound_volume = clamp(linear_volume, 0.0, 1.0)
     var environment_bus := AudioServer.get_bus_index("Environment")

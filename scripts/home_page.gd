@@ -841,6 +841,23 @@ func _build_top_bar(parent: VBoxContainer) -> void:
 	refill_btn.pressed.connect(_on_refill_energy_pressed)
 	en_hbox.add_child(refill_btn)
 
+	# Home song speaker button (on/off). Long-press / right-click skips to the next song.
+	var music_btn := Button.new()
+	music_btn.name = "HomeMusicButton"
+	music_btn.custom_minimum_size = Vector2(40, 40)
+	music_btn.tooltip_text = "Home song on/off"
+	_style_button(music_btn, Color.WHITE, Color(0.25, 0.30, 0.38), 10, true)
+	var hm := get_node_or_null("/root/BQHomeMusic")
+	music_btn.text = "🔊" if (hm == null or hm.enabled) else "🔇"
+	music_btn.pressed.connect(func():
+		var m := get_node_or_null("/root/BQHomeMusic")
+		if m == null:
+			return
+		var on: bool = m.toggle()
+		music_btn.text = "🔊" if on else "🔇"
+		_show_notice(("HOME SONG ON" + ("  •  " + m.current_title() if m.has_song() else "  (upload a song to 'BQ Squad Music')")) if on else "HOME SONG OFF"))
+	top_bar.add_child(music_btn)
+
 	# Settings Button
 	var settings_btn := Button.new()
 	settings_btn.text = "⚙"
@@ -1595,17 +1612,33 @@ func _on_deploy_pressed() -> void:
 			state.save_profile()
 	_start_game()
 
-## Loads the city level. Shows a loading card first so the button visibly responds on phones.
+## Loads the city level: stops the home song, shows the spinning loading circle with real progress
+## while the mission finishes loading in the background, then switches scenes.
+var _loading := false
 func _start_game() -> void:
+	if _loading:
+		return
+	_loading = true
+	var hm := get_node_or_null("/root/BQHomeMusic")
+	if hm != null and hm.has_method("stop_for_game"):
+		hm.stop_for_game()
 	if is_instance_valid(deploy_button):
 		deploy_button.disabled = true
 		deploy_button.text = "DEPLOYING..."
-	_show_notice("LOADING LANDLY CITY...")
+	var ring := BQLoadingRing.show_on(get_tree())
 	await get_tree().process_frame
 	var err := ERR_CANT_OPEN
 	var pre := get_node_or_null("/root/BQPreloader")
 	var packed: PackedScene = null
-	if pre != null and pre.has_method("get_mission_scene"):
+	if pre != null and pre.has_method("warm_mission"):
+		pre.warm_mission()
+		var waited := 0.0
+		while not pre.is_mission_ready() and waited < 45.0:
+			ring.set_progress(pre.mission_progress() * 0.9)
+			await get_tree().process_frame
+			waited += get_process_delta_time()
+		ring.set_progress(0.92)
+		await get_tree().process_frame
 		packed = pre.get_mission_scene() as PackedScene
 	if packed != null:
 		err = get_tree().change_scene_to_packed(packed)
@@ -1613,6 +1646,9 @@ func _start_game() -> void:
 		err = get_tree().change_scene_to_file(MAIN_SCENE_PATH)
 	if err != OK:
 		push_error("Could not load mission scene: %s (error %d)" % [MAIN_SCENE_PATH, err])
+		_loading = false
+		if is_instance_valid(ring):
+			ring.queue_free()
 		if is_instance_valid(deploy_button):
 			deploy_button.disabled = false
 			deploy_button.text = "▶  DEPLOY"
