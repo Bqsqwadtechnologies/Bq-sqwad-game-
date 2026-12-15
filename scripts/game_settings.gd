@@ -2,7 +2,6 @@ extends CanvasLayer
 class_name BQGameSettings
 
 const SETTINGS_PATH := "user://bq_sqwad_settings.cfg"
-const DEFAULT_PORT := 24580
 
 var panel: PanelContainer
 var backdrop: ColorRect
@@ -11,9 +10,13 @@ var area_sound_slider: HSlider
 var master_slider: HSlider
 var fullscreen_check: CheckButton
 var night_check: CheckButton
-var address_edit: LineEdit
-var port_edit: LineEdit
-var status_label: Label
+var quality_option: OptionButton
+var fps_option: OptionButton
+var sensitivity_slider: HSlider
+
+const QUALITY_NAMES := ["LOW (battery saver)", "MEDIUM", "HIGH"]
+const FPS_NAMES := ["30 FPS", "60 FPS", "UNLIMITED"]
+const BASE_MOUSE_SENSITIVITY := 0.003
 var settings_button: Button
 var settings_open := false
 var config := ConfigFile.new()
@@ -38,6 +41,9 @@ func _save_settings() -> void:
     config.set_value("audio", "master_volume", master_slider.value if master_slider else 1.0)
     config.set_value("display", "fullscreen", fullscreen_check.button_pressed if fullscreen_check else true)
     config.set_value("display", "night_mode", night_check.button_pressed if night_check else false)
+    config.set_value("display", "quality", quality_option.selected if quality_option else 1)
+    config.set_value("display", "fps", fps_option.selected if fps_option else 1)
+    config.set_value("controls", "camera_sensitivity", sensitivity_slider.value if sensitivity_slider else 1.0)
     config.save(SETTINGS_PATH)
 
 func _build_ui() -> void:
@@ -107,47 +113,32 @@ func _build_ui() -> void:
     controls.add_theme_font_size_override("font_size", 12)
     column.add_child(controls)
 
-    var online_title := Label.new()
-    online_title.text = "ONLINE SESSION"
-    online_title.add_theme_font_size_override("font_size", 16)
-    column.add_child(online_title)
+    var gfx_title := Label.new()
+    gfx_title.text = "GRAPHICS & CONTROLS"
+    gfx_title.add_theme_font_size_override("font_size", 16)
+    column.add_child(gfx_title)
 
-    var online_row := HBoxContainer.new()
-    online_row.add_theme_constant_override("separation", 6)
-    online_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    column.add_child(online_row)
+    quality_option = _add_option(column, "Graphics quality", QUALITY_NAMES, int(config.get_value("display", "quality", 1)))
+    quality_option.item_selected.connect(func(i: int):
+        apply_quality(i)
+        _save_settings())
+    fps_option = _add_option(column, "Frame rate", FPS_NAMES, int(config.get_value("display", "fps", 1)))
+    fps_option.item_selected.connect(func(i: int):
+        apply_fps(i)
+        _save_settings())
+    sensitivity_slider = _add_slider(column, "Camera sensitivity", 0.3, 2.0, float(config.get_value("controls", "camera_sensitivity", 1.0)))
+    sensitivity_slider.value_changed.connect(func(v: float):
+        apply_sensitivity(v)
+        _save_settings())
 
-    address_edit = LineEdit.new()
-    address_edit.placeholder_text = "Host address / IP"
-    address_edit.text = "127.0.0.1"
-    address_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    online_row.add_child(address_edit)
-
-    port_edit = LineEdit.new()
-    port_edit.placeholder_text = "Port"
-    port_edit.text = str(DEFAULT_PORT)
-    port_edit.custom_minimum_size = Vector2(80, 0)
-    online_row.add_child(port_edit)
-
-    for button_text in ["HOST", "JOIN", "LEAVE"]:
-        var button := Button.new()
-        button.text = button_text
-        button.custom_minimum_size = Vector2(76, 38)
-        if button_text == "HOST":
-            button.pressed.connect(_host_session)
-        elif button_text == "JOIN":
-            button.pressed.connect(_join_session)
-        else:
-            button.pressed.connect(_leave_session)
-        online_row.add_child(button)
-
-    status_label = Label.new()
-    status_label.text = "OFFLINE"
-    status_label.add_theme_font_size_override("font_size", 12)
-    column.add_child(status_label)
+    var online_note := Label.new()
+    online_note.text = "ONLINE  •  Play with friends from the homepage: PLAY LIVE → Quick Match, or share your 5-letter room code."
+    online_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    online_note.add_theme_font_size_override("font_size", 12)
+    column.add_child(online_note)
 
     var info := Label.new()
-    info.text = "PRIVACY  •  Local settings are stored on this device. Online sessions use the network address and port entered by the player. No account system is required for the current offline game."
+    info.text = "PRIVACY  •  Local settings are stored on this device. Online rooms use a 5-letter room code and the hero name you choose. No account or sign-in is required."
     info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     info.add_theme_font_size_override("font_size", 11)
     column.add_child(info)
@@ -223,8 +214,6 @@ func toggle_settings() -> void:
     settings_open = not settings_open
     panel.visible = settings_open
     backdrop.visible = settings_open
-    if settings_open:
-        _refresh_online_status()
 
 func close_settings() -> void:
     settings_open = false
@@ -273,39 +262,49 @@ func _apply_saved_settings() -> void:
         night_check.button_pressed = night
     _on_fullscreen_toggled(bool(config.get_value("display", "fullscreen", true)))
     _on_night_toggled(night)
+    apply_quality(int(config.get_value("display", "quality", 1)))
+    apply_fps(int(config.get_value("display", "fps", 1)))
+    # the hero may be added after this node, so apply the look speed once the scene is ready
+    var sens := float(config.get_value("controls", "camera_sensitivity", 1.0))
+    get_tree().process_frame.connect(func(): apply_sensitivity(sens), CONNECT_ONE_SHOT)
 
-func _host_session() -> void:
-    var manager := get_node_or_null("/root/BQMultiplayerManager")
-    if manager == null:
-        status_label.text = "NETWORK MANAGER UNAVAILABLE"
+## Graphics quality: render resolution, anti-aliasing and shadow detail. LOW keeps cheaper phones smooth.
+func apply_quality(level: int) -> void:
+    level = clampi(level, 0, 2)
+    var vp := get_viewport()
+    if vp == null:
         return
-    var port := _read_port()
-    var result: int = manager.host(port)
-    status_label.text = "HOSTING • PORT %d" % port if result == OK else "HOST FAILED • %s" % error_string(result)
+    vp.scaling_3d_scale = [0.67, 0.85, 1.0][level]
+    vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X][level]
+    vp.positional_shadow_atlas_size = [1024, 2048, 4096][level]
+    RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][level], true)
 
-func _join_session() -> void:
-    var manager := get_node_or_null("/root/BQMultiplayerManager")
-    if manager == null:
-        status_label.text = "NETWORK MANAGER UNAVAILABLE"
-        return
-    var port := _read_port()
-    var result: int = manager.join(address_edit.text, port)
-    status_label.text = "CONNECTING TO %s" % address_edit.text if result == OK else "JOIN FAILED • %s" % error_string(result)
+func apply_fps(index: int) -> void:
+    Engine.max_fps = [30, 60, 0][clampi(index, 0, 2)]
 
-func _leave_session() -> void:
-    var manager := get_node_or_null("/root/BQMultiplayerManager")
-    if manager != null:
-        manager.leave_session()
-    _refresh_online_status()
+## Camera look speed (drag on the screen / mouse), applied to the hero in the city.
+func apply_sensitivity(mult: float) -> void:
+    var scene := get_tree().current_scene if get_tree() != null else null
+    var player := scene.get_node_or_null("Player") if scene != null else null
+    if player != null and "mouse_sensitivity" in player:
+        player.mouse_sensitivity = BASE_MOUSE_SENSITIVITY * mult
 
-func _refresh_online_status() -> void:
-    var manager := get_node_or_null("/root/BQMultiplayerManager")
-    if manager != null and manager.has_method("get_session_state"):
-        status_label.text = String(manager.get_session_state())
-
-func _read_port() -> int:
-    var value := int(port_edit.text)
-    return clamp(value, 1024, 65535)
+func _add_option(parent: VBoxContainer, title_text: String, names: Array, selected: int) -> OptionButton:
+    var row := HBoxContainer.new()
+    row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    parent.add_child(row)
+    var label := Label.new()
+    label.text = title_text
+    label.custom_minimum_size = Vector2(170, 0)
+    row.add_child(label)
+    var opt := OptionButton.new()
+    opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    opt.custom_minimum_size = Vector2(0, 38)
+    for n in names:
+        opt.add_item(String(n))
+    opt.select(clampi(selected, 0, names.size() - 1))
+    row.add_child(opt)
+    return opt
 
 func _reset_settings() -> void:
     music_slider.value = 0.8
@@ -313,6 +312,9 @@ func _reset_settings() -> void:
     master_slider.value = 1.0
     fullscreen_check.button_pressed = true
     night_check.button_pressed = false
+    quality_option.select(1); apply_quality(1)
+    fps_option.select(1); apply_fps(1)
+    sensitivity_slider.value = 1.0; apply_sensitivity(1.0)
     _save_settings()
     _on_music_volume_changed(0.8)
     _on_area_sound_volume_changed(0.65)
