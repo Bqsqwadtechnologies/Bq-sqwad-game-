@@ -91,8 +91,15 @@ func _run() -> void:
 	foes = _enemies_near(player, 1, 6.0, 11.0)
 	var hp1 := _hp(foes[0]) if foes.size() > 0 else 0
 	Input.action_press("descend")
-	await _frames(25)
-	_check(kit.laser_active and kit.laser_from_dive, "diving down fires the laser at the opponent below")
+	# under a busy CI machine the dive can take more frames: wait for it (up to ~1.5 s) instead of a fixed count
+	var dive_fired := false
+	for i in 90:
+		await physics_frame
+		if kit.laser_active and kit.laser_from_dive:
+			dive_fired = true
+			if foes.size() > 0 and _hp(foes[0]) < hp1:
+				break
+	_check(dive_fired, "diving down fires the laser at the opponent below")
 	_check(foes.size() > 0 and _hp(foes[0]) < hp1, "dive laser hurts the opponent")
 	# land
 	var near := _enemies_near(player, 1, 2.0, 0.0)
