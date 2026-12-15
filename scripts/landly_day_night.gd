@@ -162,10 +162,14 @@ func refresh() -> void:
 		sky_mat.set_shader_parameter("moon_dir", Vector3(cos(moon_a) * 0.6, 0.35 + sin(moon_a) * 0.5, -0.6))
 	if env != null:
 		env.ambient_light_color = k[5]
-		env.ambient_light_energy = float(k[6]) * 1.45   # even light: shaded sides are not black
+		# ambient mixes the flat colour with the sky dome: tops of things catch blue sky, undersides fall
+		# darker, so buildings read as solid 3D shapes instead of a flat, washed-out painting
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if not indoors else Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_sky_contribution = lerpf(0.55, 0.25, night)
+		env.ambient_light_energy = float(k[6]) * lerpf(1.1, 1.45, night)
 		env.fog_light_color = k[7]
 		env.fog_density = k[8]
-		env.tonemap_exposure = lerpf(1.05, 1.25, night)
+		env.tonemap_exposure = lerpf(0.92, 1.25, night)   # midday whites no longer clip to flat white
 		env.glow_intensity = lerpf(0.25, 1.0, night)
 		env.glow_bloom = lerpf(0.0, 0.08, night)
 	if sun != null and not indoors:

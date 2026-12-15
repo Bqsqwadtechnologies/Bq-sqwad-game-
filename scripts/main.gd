@@ -61,6 +61,11 @@ func _build_live_landly() -> void:
 	get_node("LandlyCity").add_child(heli_root)
 	BQFlyableHeli.spawn(heli_root, Vector3(102, 0.0, 106), PI)
 	BQFlyableHeli.spawn(heli_root, Vector3(55, 0.4, -36), PI * 0.5)
+	# real-looking water on the sea, harbour, waterfront, fountains and pools (scripts/water_look.gd)
+	var water := BQWaterLook.new()
+	water.name = "WaterLook"
+	add_child(water)
+	water.setup(get_node("LandlyCity"), day_night)
 	if BQCityFlyover.should_play():
 		var fly := BQCityFlyover.new()
 		add_child(fly)
