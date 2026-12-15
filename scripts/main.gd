@@ -55,6 +55,12 @@ func _build_live_landly() -> void:
 	get_node("LandlyCity").add_child(batch3)
 	batch3.build(player, get_node("LandlyCity"))
 	sounds.build_batch3(batch3.airliner, batch3.find_child("FireEngineOnCall", true, false) as Node3D)
+	# helicopters any hero can fly (scripts/flyable_helicopter.gd): airfield pad H3 and the Defence helipad
+	var heli_root := Node3D.new()
+	heli_root.name = "FlyableHelicopters"
+	get_node("LandlyCity").add_child(heli_root)
+	BQFlyableHeli.spawn(heli_root, Vector3(102, 0.0, 106), PI)
+	BQFlyableHeli.spawn(heli_root, Vector3(55, 0.4, -36), PI * 0.5)
 	if BQCityFlyover.should_play():
 		var fly := BQCityFlyover.new()
 		add_child(fly)

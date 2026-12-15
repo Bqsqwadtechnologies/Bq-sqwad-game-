@@ -135,6 +135,7 @@ func _on_viewport_resized() -> void:
 	_position_btn(buttons_dict.get("w2"), Vector2(safe_left + 356.0 * scale_factor, vp.y - safe_bottom - 100.0 * scale_factor), Vector2(96, 86) * scale_factor)
 	_refresh_ultimate_label()
 
+var _flying_heli := false
 var _driving := false
 
 ## W1 / W2 show the picture of the weapon on that button, a cooldown shade, and hide when empty.
@@ -178,17 +179,28 @@ func _refresh_driving() -> void:
 	var scene := get_tree().current_scene
 	var interact := scene.get_node_or_null("Player/CityInteract") if scene != null else null
 	var driving: bool = interact != null and interact.get("in_car") != null and String(interact.get("car_role")) == "driver"
-	if driving == _driving:
+	var heli: bool = interact != null and interact.get("in_heli") != null
+	if driving == _driving and heli == _flying_heli:
 		return
 	_driving = driving
+	_flying_heli = heli
 	if joystick_instance != null:
 		joystick_instance.visible = not driving
 	for key in buttons_dict.keys():
 		var b: Button = buttons_dict[key]
 		if key == "action":
 			continue
+		if heli:
+			# flying a helicopter: stick + UP / DOWN / full speed + ACTION (LAND / EXIT)
+			b.visible = key in ["jump", "descend", "sprint"]
+			continue
 		b.visible = not driving and not (key in ["face", "descend", "laser", "skill", "scope", "climb", "w1", "w2"])
-	if not driving:
+	if heli:
+		_set_label("jump", "UP")
+		_set_label("descend", "DOWN")
+	else:
+		_set_label("jump", "JUMP")
+	if not driving and not heli:
 		_release_all()
 
 ## Buttons show what they do for the current hero (power name, flight, weapon).
@@ -227,7 +239,7 @@ func _refresh_hero_labels() -> void:
 	if interact != null and interact.has_method("action_label"):
 		var ctx := String(interact.action_label())
 		const SHORT := {"STOP & GET OUT": "STOP", "HIRE TAXI": "TAXI", "ENTER CLUB": "ENTER", "LEAVE CLUB": "LEAVE",
-			"BUY DRINK": "DRINK", "RENT CAR": "RENT", "ENTER CAR": "DRIVE", "EXIT CAR": "EXIT", "RETURN CAR": "RETURN", "STAND UP": "STAND"}
+			"BUY DRINK": "DRINK", "RENT CAR": "RENT", "ENTER CAR": "DRIVE", "EXIT CAR": "EXIT", "FLY HELICOPTER": "FLY", "GET OUT": "EXIT", "RETURN CAR": "RETURN", "STAND UP": "STAND"}
 		var short_ctx := String(SHORT.get(ctx, ctx))
 		if not SHORT.has(ctx) and (ctx.begins_with("ENTER ") or ctx.begins_with("LEAVE ")):
 			short_ctx = ctx.substr(0, 5)
@@ -240,25 +252,25 @@ func _refresh_hero_labels() -> void:
 			face.visible = show
 		_set_label("face", "BACK" if float(player.get("face_zoom_target")) > 0.5 else "FACE")
 	var down: Button = buttons_dict.get("descend")
-	if down != null and down.visible != flying:
-		down.visible = flying
+	if down != null and down.visible != (flying or _flying_heli):
+		down.visible = flying or _flying_heli
 	var laser: Button = buttons_dict.get("laser")
-	var show_laser: bool = id == "star" and not _driving
+	var show_laser: bool = id == "star" and not _driving and not _flying_heli
 	if laser != null and laser.visible != show_laser:
 		laser.visible = show_laser
 	var skill: Button = buttons_dict.get("skill")
 	var star_kit := scene.get_node_or_null("Player/StarKit")
-	var show_skill: bool = not _driving and (id == "ziking" or (id == "star" and star_kit != null and star_kit.has_method("has_sword") and star_kit.has_sword()))
+	var show_skill: bool = not _driving and not _flying_heli and (id == "ziking" or (id == "star" and star_kit != null and star_kit.has_method("has_sword") and star_kit.has_sword()))
 	if skill != null and skill.visible != show_skill:
 		skill.visible = show_skill
 	var scope_btn: Button = buttons_dict.get("scope")
 	var sniper := scene.get_node_or_null("Player/SniperScope")
-	var show_scope: bool = not _driving and sniper != null and sniper.can_scope()
+	var show_scope: bool = not _driving and not _flying_heli and sniper != null and sniper.can_scope()
 	if scope_btn != null and scope_btn.visible != show_scope:
 		scope_btn.visible = show_scope
 	var climb_btn: Button = buttons_dict.get("climb")
 	var parkour := scene.get_node_or_null("Player/Parkour")
-	var climb_text: String = "" if (_driving or parkour == null) else String(parkour.button_label())
+	var climb_text: String = "" if (_driving or _flying_heli or parkour == null) else String(parkour.button_label())
 	if climb_btn != null:
 		if climb_btn.visible != (climb_text != ""):
 			climb_btn.visible = climb_text != ""

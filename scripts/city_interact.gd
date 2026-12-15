@@ -51,6 +51,7 @@ var enabled := false
 
 # car / ride
 var in_car: BQCityCar
+var in_heli: BQFlyableHeli     # scripts/flyable_helicopter.gd
 var drive_hud: BQDriveHUD
 var car_role := ""             # driver | passenger
 var rented_car: BQCityCar
@@ -364,6 +365,9 @@ func _refresh_context() -> void:
 	if in_car != null:
 		_context = "EXIT CAR" if car_role == "driver" else "STOP & GET OUT"
 		return
+	if in_heli != null:
+		_context = in_heli.action_text()
+		return
 	if not seated.is_empty():
 		_context = "BUY DRINK" if bool(seated.get("bar", false)) else "STAND UP"
 		return
@@ -423,6 +427,11 @@ func _refresh_context() -> void:
 			return
 		if _flat(p, atrium.entrance_point()) < 3.0:
 			_set_ctx("ENTER COLLEGE", "atrium")
+			return
+	for h in get_tree().get_nodes_in_group("flyable_helis"):
+		var heli := h as BQFlyableHeli
+		if heli != null and heli.is_parked() and _flat(p, heli.door_point()) < 3.6:
+			_set_ctx("FLY HELICOPTER", heli)
 			return
 	var best: BQCityCar
 	var bd := 3.0
@@ -529,6 +538,46 @@ func do_action(label: String) -> void:
 				get_in_through_door(_target)
 		"RETURN CAR":
 			return_car()
+		"FLY HELICOPTER":
+			if _target is BQFlyableHeli:
+				board_heli(_target)
+		"LAND":
+			if in_heli != null:
+				in_heli.land()
+		"GET OUT":
+			exit_heli()
+
+# ------------------------------------------------------------------- helicopter
+func board_heli(heli: BQFlyableHeli) -> void:
+	if in_heli != null or in_car != null:
+		return
+	close_dialog()
+	var sfx := get_node_or_null("/root/BQSfx")
+	if sfx != null:
+		sfx.play("door_close", null, -4.0)
+	in_heli = heli
+	player.set("in_vehicle", true)
+	player.velocity = Vector3.ZERO
+	player.set_physics_process(false)
+	_show_hero(false)
+	heli.board(player, self)
+	_refresh_context()
+
+func exit_heli() -> void:
+	if in_heli == null:
+		return
+	var heli := in_heli
+	in_heli = null
+	var at := heli.leave()
+	_show_hero(true)
+	player.set("in_vehicle", false)
+	player.set_physics_process(true)
+	player.global_position = at + Vector3(0, 0.6, 0)
+	player.velocity = Vector3.ZERO
+	var sfx := get_node_or_null("/root/BQSfx")
+	if sfx != null:
+		sfx.play("door_open", null, -4.0)
+	_refresh_context()
 
 # ------------------------------------------------------------------- rentals
 func offer_rental(car: BQCityCar) -> void:
@@ -1211,6 +1260,8 @@ func _process(delta: float) -> void:
 	if in_car != null:
 		_place_in_car()
 		_drive_camera()
+	elif in_heli != null:
+		in_heli.update_camera()
 	elif not seated.is_empty():
 		_place_on_seat()
 	_tick_meter(delta)
