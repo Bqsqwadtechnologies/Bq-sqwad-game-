@@ -13,6 +13,8 @@ var night_check: CheckButton
 var quality_option: OptionButton
 var fps_option: OptionButton
 var sensitivity_slider: HSlider
+var transfer_edit: LineEdit
+var transfer_status: Label
 
 const QUALITY_NAMES := ["LOW (battery saver)", "MEDIUM", "HIGH"]
 const FPS_NAMES := ["30 FPS", "60 FPS", "UNLIMITED"]
@@ -108,7 +110,7 @@ func _build_ui() -> void:
     column.add_child(night_check)
 
     var controls := Label.new()
-    controls.text = "CONTROLS  •  WASD / ARROWS Move   •   SPACE Jump   •   E Interact   •   F Action   •   Q / R Abilities   •   M Map   •   ESC Settings"
+    controls.text = "CONTROLS  •  WASD / ARROWS Move   •   SPACE Jump   •   E Interact   •   F Action   •   Q / R Abilities   •   M Map   •   ESC Pause"
     controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     controls.add_theme_font_size_override("font_size", 12)
     column.add_child(controls)
@@ -136,6 +138,42 @@ func _build_ui() -> void:
     online_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     online_note.add_theme_font_size_override("font_size", 12)
     column.add_child(online_note)
+
+    var move_title := Label.new()
+    move_title.text = "MOVE TO A NEW PHONE"
+    move_title.add_theme_font_size_override("font_size", 16)
+    column.add_child(move_title)
+    var move_note := Label.new()
+    move_note.text = "Your career and store purchases are backed up to BQ Sqwad Cloud. Copy your transfer code here, then paste it on your new phone to carry everything over. Keep the code private."
+    move_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    move_note.add_theme_font_size_override("font_size", 12)
+    column.add_child(move_note)
+    var move_row := HBoxContainer.new()
+    move_row.add_theme_constant_override("separation", 8)
+    column.add_child(move_row)
+    transfer_edit = LineEdit.new()
+    transfer_edit.name = "TransferCodeEdit"
+    transfer_edit.placeholder_text = "Paste a transfer code (BQ27-...)"
+    transfer_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    transfer_edit.custom_minimum_size = Vector2(0, 38)
+    move_row.add_child(transfer_edit)
+    var copy_code := Button.new()
+    copy_code.name = "CopyTransferCodeButton"
+    copy_code.text = "COPY MY CODE"
+    copy_code.custom_minimum_size = Vector2(130, 38)
+    copy_code.pressed.connect(copy_transfer_code)
+    move_row.add_child(copy_code)
+    var restore := Button.new()
+    restore.name = "RestoreTransferCodeButton"
+    restore.text = "RESTORE"
+    restore.custom_minimum_size = Vector2(100, 38)
+    restore.pressed.connect(func(): restore_from_code(transfer_edit.text))
+    move_row.add_child(restore)
+    transfer_status = Label.new()
+    transfer_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    transfer_status.add_theme_font_size_override("font_size", 12)
+    transfer_status.add_theme_color_override("font_color", Color(0.55, 0.85, 1.0))
+    column.add_child(transfer_status)
 
     var info := Label.new()
     info.text = "PRIVACY  •  Local settings are stored on this device. Online rooms use a 5-letter room code and the hero name you choose. No account or sign-in is required."
@@ -337,3 +375,23 @@ func _reset_settings() -> void:
     _on_master_volume_changed(1.0)
     _on_fullscreen_toggled(true)
     _on_night_toggled(false)
+
+func copy_transfer_code() -> String:
+    var cloud := get_node_or_null("/root/BQCloud")
+    var code: String = cloud.transfer_code() if cloud != null else ""
+    if code.is_empty():
+        transfer_status.text = "Your cloud backup is still being set up. Try again in a moment."
+        return ""
+    DisplayServer.clipboard_set(code)
+    transfer_status.text = "Code copied: %s…  Paste it on your new phone under MOVE TO A NEW PHONE." % code.left(16)
+    return code
+
+func restore_from_code(code: String) -> void:
+    var cloud := get_node_or_null("/root/BQCloud")
+    if cloud == null:
+        return
+    transfer_status.text = "Restoring…"
+    cloud.apply_transfer_code(code, func(ok: bool, msg: String):
+        if is_instance_valid(transfer_status):
+            transfer_status.text = msg
+            transfer_status.add_theme_color_override("font_color", Color(0.45, 1.0, 0.55) if ok else Color(1.0, 0.5, 0.45)))

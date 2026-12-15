@@ -109,6 +109,10 @@ func sync_now() -> void:
 		"stats": {"credits": int(gs.credits), "enemies_defeated": int(gs.enemies_defeated), "damage_dealt": int(gs.damage_dealt),
 			"missions_completed": int(gs.missions_completed), "play_time_seconds": int(gs.play_time_seconds),
 			"selected_mission_index": int(gs.selected_mission_index), "level_xp": int(gs.progression_xp)}}
+	# Store purchases ride along in unlocked_content as tagged strings so a new phone gets them back.
+	var unlocked: Array = Array(gs.unlocked_features).slice(0, 500)
+	unlocked.append_array(inventory_tags(gs))
+	career["unlocked_content"] = unlocked.slice(0, 500)
 	var snapshot := JSON.stringify([record, career])
 	if snapshot == _last_sent:
 		return
@@ -130,6 +134,77 @@ func set_display_name(new_name: String) -> void:
 		player_name = new_name
 		_last_sent = ""
 		sync_now()
+
+# ------------------------------------------------------------------ store purchases in the cloud save
+const INV_TAG := "inv|"
+const LVL_TAG := "lvl|"
+## kit tag -> name of the owned-items array in BQGameState
+const INV_LISTS := {"zk": "zk_owned", "st": "st_owned", "ar": "ar_owned", "ep": "ep_owned", "el": "owned_items"}
+
+## Everything the player bought, as short tagged strings: "inv|zk|sword_frost_edge", "lvl|gs|gs_up_volt|3".
+static func inventory_tags(gs: Object) -> Array:
+	var out: Array = []
+	for kit in INV_LISTS:
+		var list = gs.get(INV_LISTS[kit])
+		if list is Array:
+			for id in list:
+				out.append("%s%s|%s" % [INV_TAG, kit, String(id)])
+	var levels = gs.get("gs_levels")
+	if levels is Dictionary:
+		for id in levels:
+			if int(levels[id]) > 0:
+				out.append("%sgs|%s|%d" % [LVL_TAG, String(id), int(levels[id])])
+	return out
+
+## Adds back purchases from a cloud save (never removes anything). True when something was added.
+static func merge_inventory_tags(gs: Object, tags: Array) -> bool:
+	var changed := false
+	for t in tags:
+		var parts := String(t).split("|")
+		if String(t).begins_with(INV_TAG) and parts.size() == 3 and INV_LISTS.has(parts[1]):
+			var list = gs.get(INV_LISTS[parts[1]])
+			if list is Array and not list.has(parts[2]):
+				list.append(parts[2])
+				changed = true
+		elif String(t).begins_with(LVL_TAG) and parts.size() == 4 and parts[1] == "gs":
+			var levels = gs.get("gs_levels")
+			var n := clampi(int(parts[3]), 0, 5)
+			if levels is Dictionary and n > int(levels.get(parts[2], 0)):
+				levels[parts[2]] = n
+				changed = true
+	return changed
+
+# ------------------------------------------------------------------ move to a new phone
+## The player's transfer code: their cloud id and secret, so another phone can take over this career.
+func transfer_code() -> String:
+	if player_id.is_empty() or token.is_empty():
+		return ""
+	return "BQ27-%s-%s" % [player_id, token]
+
+static func parse_transfer_code(code: String) -> Dictionary:
+	var c := code.strip_edges().replace(" ", "")
+	var parts := c.split("-")
+	if parts.size() != 3 or parts[0].to_upper() != "BQ27" or parts[1].length() < 6 or parts[2].length() < 32:
+		return {}
+	return {"id": parts[1], "token": parts[2]}
+
+## Restores a career on this phone from a transfer code. cb(ok: bool, message: String)
+func apply_transfer_code(code: String, cb: Callable) -> void:
+	var p := parse_transfer_code(code)
+	if p.is_empty():
+		cb.call(false, "That code doesn't look right. It starts with BQ27-.")
+		return
+	_call("get_game_career", {"p_player_id": p["id"], "p_player_token": p["token"]}, func(ok: bool, data):
+		if not ok or not (data is Dictionary):
+			cb.call(false, "No saved career found for that code. Check it and try again.")
+			return
+		player_id = String(p["id"])
+		token = String(p["token"])
+		registered = true
+		_save_identity()
+		_last_sent = ""
+		_merge_career(data)
+		cb.call(true, "Career restored on this phone."))
 
 # ------------------------------------------------------------------ internals
 func _register() -> void:
@@ -155,7 +230,11 @@ func _merge_career(c: Dictionary) -> void:
 			gs.completed_missions.append(i)
 			changed = true
 	gs.completed_missions.sort()
+	if merge_inventory_tags(gs, Array(c.get("unlocked_content", []))):
+		changed = true
 	for u in Array(c.get("unlocked_content", [])):
+		if String(u).begins_with(INV_TAG) or String(u).begins_with(LVL_TAG):
+			continue
 		if String(u) not in gs.unlocked_features:
 			gs.unlocked_features.append(String(u))
 			changed = true
