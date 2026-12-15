@@ -10,6 +10,11 @@ on:
     branches: [main]
     paths:
       - 'BQ Squad Music/**'
+      - 'assets/audio/home_music/*.mp4'
+      - 'assets/audio/home_music/*.mp3'
+      - 'assets/audio/home_music/*.m4a'
+      - 'assets/audio/home_music/*.wav'
+      - 'assets/audio/home_music/*.mov'
   workflow_dispatch:
 
 permissions:
@@ -32,8 +37,13 @@ jobs:
           set -euo pipefail
           SRC="BQ Squad Music"
           OUT="assets/audio/home_music"
-          mkdir -p "$OUT"
+          mkdir -p "$OUT" "$SRC"
           shopt -s nullglob nocaseglob
+          # a song uploaded into the game folder by mistake is moved to the upload folder first
+          for m in "$OUT"/*.{mp3,m4a,aac,wav,flac,oga,opus,mp4,mov,webm,mkv,3gp,m4v,wma,amr}; do
+            echo "Moving $(basename "$m") to $SRC"; git mv -f "$m" "$SRC/" 2>/dev/null || mv -f "$m" "$SRC/"
+          done
+          old_titles="$(jq -c '[.tracks[]? | {(.file): .title}] | add // {}' "$OUT/playlist.json" 2>/dev/null || echo '{}')"
           keep=()
           entries="[]"
           for f in "$SRC"/*.{mp3,m4a,aac,wav,flac,ogg,oga,opus,mp4,mov,webm,mkv,3gp,m4v,wma,amr}; do
@@ -52,7 +62,8 @@ jobs:
             dur="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$target" | cut -d. -f1)"
             size="$(stat -c %s "$target")"
             sha="$(sha1sum "$target" | cut -c1-16)"
-            title="${name%.*}"
+            title="$(echo "$old_titles" | jq -r --arg f "$slug.ogg" '.[$f] // empty')"
+            [ -z "$title" ] && title="${name%.*}"
             entries="$(echo "$entries" | jq --arg f "$slug.ogg" --arg t "$title" --argjson s "$size" --arg h "$sha" --argjson d "${dur:-0}" \
               '. + [{file:$f, title:$t, bytes:$s, sha:$h, seconds:$d}]')"
             keep+=("$slug.ogg")
@@ -70,7 +81,7 @@ jobs:
           set -euo pipefail
           git config user.name "BQ Squad Music bot"
           git config user.email "actions@users.noreply.github.com"
-          git add -A assets/audio/home_music
+          git add -A assets/audio/home_music "BQ Squad Music"
           if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
           git commit -m "Home music: convert uploads from 'BQ Squad Music' to game OGG + playlist"
           for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
