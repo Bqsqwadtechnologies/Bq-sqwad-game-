@@ -44,6 +44,14 @@ func _ready() -> void:
     if s != null:
         s.credits_changed.connect(func(_c): refresh())
         s.ep_inventory_changed.connect(refresh)
+    var pay := get_node_or_null("/root/BQPayments")
+    if pay != null:
+        pay.prices_updated.connect(refresh)
+        pay.purchase_finished.connect(func(_id: String, ok: bool, msg: String):
+            if message_label != null and is_instance_valid(message_label):
+                message_label.add_theme_color_override("font_color", Color(0.4, 1.0, 0.6) if ok else Color(1.0, 0.6, 0.45))
+                message_label.text = msg
+            refresh())
     close()
 
 func _state() -> Node:
@@ -321,8 +329,11 @@ func items_for_tab(tab: String) -> Array:
                 out.append(d)
         "COINS":
             for c in BQEPCatalog.COIN_PACKS:
-                out.append({"id": c["id"], "type": "coins", "name": "%d COINS" % c["coins"], "cost": 0, "coins": c["coins"], "price": c["price"],
-                    "blurb": "Coin pack (%s when payments open). TEST MODE: added free while the game is being tested." % BQPriceList.apply(c).get("price", c["price"])})
+                var pay := get_node_or_null("/root/BQPayments")
+                var live: bool = pay != null and pay.play_available()
+                var price: String = pay.price_text(String(c["id"])) if pay != null else String(c["price"])
+                out.append({"id": c["id"], "type": "coins", "name": "%d COINS" % c["coins"], "cost": 0, "coins": c["coins"], "price": price,
+                    "blurb": ("Coin pack — %s through Google Play." % price) if live else ("Coin pack (%s when payments open). TEST MODE: added free while the game is being tested." % price)})
     return BQPriceList.for_sale(out)
 
 func _minutes_text(m: int) -> String:
@@ -531,6 +542,11 @@ func _report(item_id: String, r: Dictionary) -> void:
                 for c in extra_box.get_children():
                     c.queue_free()
                 extra_box.add_child(cb)
+            "payment_started":
+                message_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+                message_label.text = "Opening Google Play… your coins arrive as soon as the payment is confirmed."
+            "play_error": message_label.text = String(r.get("message", "Google Play couldn't complete the purchase."))
+            "payments_not_ready": message_label.text = "Payments open soon. Coin packs can't be bought yet."
             "already_owned": message_label.text = "EP already owns this."
             "full_health": message_label.text = "EP is already at full health."
             "limit_reached": message_label.text = "Maximum reached."

@@ -598,10 +598,13 @@ func ep_pay_life(item_id: String) -> Dictionary:
     ep_inventory_changed.emit()
     return paid
 
-## TEST MODE coin pack: adds coins without payment while billing is being set up.
+## Coin pack: a real Google Play purchase when Play Billing is live; free in TEST MODE otherwise.
 func ep_claim_coin_pack(pack_id: String) -> Dictionary:
     var pack := BQEPCatalog.find(BQEPCatalog.COIN_PACKS, pack_id)
     if pack.is_empty(): return {"ok": false, "reason": "unknown_item", "missing": 0}
+    var pay := get_node_or_null("/root/BQPayments")
+    if pay != null and pay.play_available():
+        return pay.buy(pack_id)   # real Google Play purchase; coins arrive when Play confirms
     if not BQEPCatalog.TEST_MODE: return {"ok": false, "reason": "payments_not_ready", "missing": 0}
     add_credits(int(pack["coins"]))
     return _ep_done("COINS ADDED", "+%d coins (test mode)  •  balance %d" % [pack["coins"], credits])
