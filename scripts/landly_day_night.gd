@@ -160,7 +160,9 @@ func refresh() -> void:
 		sky_mat.set_shader_parameter("night", night)
 		var moon_a := (hour - 18.0) / 12.0 * PI
 		sky_mat.set_shader_parameter("moon_dir", Vector3(cos(moon_a) * 0.6, 0.35 + sin(moon_a) * 0.5, -0.6))
-	if env != null:
+	if env != null and indoors:
+		pass          # inside a room / home: the interior owns ambient light and fog
+	elif env != null:
 		env.ambient_light_color = k[5]
 		# ambient mixes the flat colour with the sky dome: tops of things catch blue sky, undersides fall
 		# darker, so buildings read as solid 3D shapes instead of a flat, washed-out painting

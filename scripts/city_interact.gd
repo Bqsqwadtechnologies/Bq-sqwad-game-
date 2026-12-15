@@ -46,6 +46,7 @@ var state: Node
 var club: BQClubVerde
 var atrium: BQCollegeAtrium
 var interiors: BQInteriors
+var homes: BQHomes             # every other building's door + home/office interiors (scripts/landly_homes.gd)
 var cars: Array = []
 var enabled := false
 
@@ -113,6 +114,9 @@ func _setup() -> void:
 	interiors = BQInteriors.new()
 	scene.add_child(interiors)
 	interiors.build()
+	homes = BQHomes.new()
+	scene.add_child(homes)
+	homes.build(self)
 	var root := Node3D.new()
 	root.name = "CityCars"
 	scene.add_child(root)
@@ -374,6 +378,21 @@ func _refresh_context() -> void:
 	if player.get("in_vehicle") == true or _ella_busy():
 		return
 	var p := player.global_position
+	if homes != null:
+		var hctx := homes.context_at(p)
+		if not hctx.is_empty():
+			_set_ctx(String(hctx["label"]), hctx)
+			return
+		if homes.is_inside(p):
+			if pose_supported():
+				var hs: Dictionary = homes.free_seat_near(p, 1.3)
+				if not hs.is_empty():
+					_set_ctx("SIT", hs)
+					return
+			var resident := _nearest_person(p, 2.3, homes)
+			if resident != null:
+				_set_ctx("TALK", resident)
+			return
 	if interiors != null:
 		var ictx := interiors.context_at(p)
 		if not ictx.is_empty():
@@ -500,6 +519,9 @@ func do_action(label: String) -> void:
 	if aura != null and bool(aura.get("arriving")) and aura.has_method("finish_arrival"):
 		aura.finish_arrival()
 	_refresh_if_stale()
+	if homes != null and _target is Dictionary and bool((_target as Dictionary).get("homes", false)) and label == _context:
+		homes.do_action(_target)
+		return
 	if interiors != null and (label.begins_with("ENTER ") or label.begins_with("LEAVE ")):
 		var iid := BQInteriors.id_for_label(label)
 		if iid != "":
@@ -1096,6 +1118,11 @@ func leave_club() -> void:
 
 func _set_city_lights(on: bool) -> void:
 	var scene := get_tree().current_scene
+	var dn := scene.find_child("DayNight", false, false) if scene != null else null
+	if dn == null and scene != null and scene.get("day_night") != null:
+		dn = scene.get("day_night")
+	if dn != null and "indoors" in dn:
+		dn.indoors = not on
 	for n in ["Sun", "FillLight"]:
 		var l := scene.get_node_or_null(n) as Light3D
 		if l != null:
@@ -1145,6 +1172,20 @@ func _buy_drink(dname: String, price: int, heal: int) -> void:
 	say(bt, "BARTENDER", "One %s, coming right up! Enjoy." % dname.to_lower())
 	_release_later(bt)
 	_start_drinking(heal)
+
+## Eat or drink at home / from a fridge or vending machine: the hero lifts a real plate or glass
+## (assets/world/interiors/kit/plate_food.glb, juice_glass.glb) to the mouth twice and heals.
+func consume(heal: int, prop := "juice_glass", _food := false) -> void:
+	if glass != null and is_instance_valid(glass):
+		glass.queue_free()
+	glass = Node3D.new()
+	get_tree().current_scene.add_child(glass)
+	var piece := BQHomeKit.place(glass, prop, Vector3.ZERO, 0.0)
+	if piece != null:
+		piece.scale = Vector3.ONE * (0.6 if prop == "plate_food" else 1.0)
+	drink_left = 4.5
+	if player.has_method("heal"):
+		player.heal(heal)
 
 func _start_drinking(heal: int) -> void:
 	if glass != null and is_instance_valid(glass):

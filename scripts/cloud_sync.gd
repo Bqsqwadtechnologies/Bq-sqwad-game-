@@ -280,8 +280,10 @@ func _pump() -> void:
 		_pump()
 
 func _on_done(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-	var job: Array = _queue.pop_front()
 	_busy = false
+	if _queue.is_empty():          # the queue was cleared (sign-out / shutdown) while a request was in flight
+		return
+	var job: Array = _queue.pop_front()
 	var data = JSON.parse_string(body.get_string_from_utf8()) if body.size() > 0 else null
 	(job[2] as Callable).call(result == HTTPRequest.RESULT_SUCCESS and code >= 200 and code < 300, data)
 	_pump()

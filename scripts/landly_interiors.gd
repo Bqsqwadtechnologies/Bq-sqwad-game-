@@ -206,6 +206,7 @@ func open_room(id: String) -> Vector3:
 		"hospital": _hospital(r)
 		"airport": _airport(r)
 		"stadium": _stadium(r)
+	BQHomes.furnish_public(room, id, r["size"])   # a working TV, vending machine and water cooler
 	var path := PLACE_DIR + String(r["sound"]) + ".ogg"
 	if ResourceLoader.exists(path):
 		var st = load(path)
