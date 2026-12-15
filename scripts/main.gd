@@ -19,6 +19,12 @@ var boss_hud: BQBossHUD
 var day_night: BQDayNight
 
 func _ready() -> void:
+	var settings_node := get_node_or_null("Settings")
+	if settings_node != null:
+		settings_node.process_mode = Node.PROCESS_MODE_ALWAYS  # usable from the pause menu
+	var pause_menu := BQPauseMenu.new()
+	pause_menu.name = "PauseMenu"
+	add_child(pause_menu)
 	_build_landly_city()
 	_apply_time_of_day("golden")
 	_build_live_landly()

@@ -205,7 +205,9 @@ func _on_viewport_resized() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-        toggle_settings()
+        # In a mission the pause menu owns ESC / Back (it closes these settings first).
+        if get_tree().get_first_node_in_group("bq_pause_menu") == null:
+            toggle_settings()
     elif event is InputEventKey and event.pressed and event.keycode == KEY_N:
         if night_check != null:
             night_check.button_pressed = not night_check.button_pressed
@@ -220,6 +222,9 @@ func close_settings() -> void:
     panel.visible = false
     backdrop.visible = false
     _save_settings()
+    var pause_menu := get_tree().get_first_node_in_group("bq_pause_menu")
+    if pause_menu != null and pause_menu.has_method("child_overlay_closed"):
+        pause_menu.child_overlay_closed()
 
 func _on_music_volume_changed(value: float) -> void:
     var audio := get_node_or_null("/root/BQGameAudio")
