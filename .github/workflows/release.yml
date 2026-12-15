@@ -2,9 +2,11 @@ name: Build Play Store Release
 
 # Builds the signed Google Play bundle (.aab) and a signed release APK with Google Play Billing switched on.
 # Signing comes from repository secrets (Settings -> Secrets and variables -> Actions):
-#   BQ_KEYSTORE_BASE64    the upload keystore (.jks / .keystore), base64-encoded
-#   BQ_KEYSTORE_PASSWORD  its password
-#   BQ_KEY_ALIAS          the key alias inside it
+#   KEYSTORE_BASE64    the upload keystore (.jks / .keystore), base64-encoded
+#   KEYSTORE_PASSWORD  the keystore (store) password
+#   KEY_ALIAS          the key alias inside it
+#   KEY_PASSWORD       the key's own password (may be the same as KEYSTORE_PASSWORD)
+# Older BQ_KEYSTORE_* names are still accepted as a fallback.
 # Without those secrets the build still runs as a check, signed with a throw-away key: those files can be
 # installed for testing but must NOT be uploaded to Google Play.
 
@@ -140,19 +142,37 @@ jobs:
 
       - name: Signing key
         env:
-          KEYSTORE_B64: ${{ secrets.BQ_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.BQ_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.BQ_KEY_ALIAS }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 || secrets.BQ_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.BQ_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || secrets.BQ_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.KEYSTORE_PASSWORD || secrets.BQ_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
           mkdir -p /tmp/sign
           if [ -n "${KEYSTORE_B64}" ] && [ -n "${KEYSTORE_PASSWORD}" ] && [ -n "${KEY_ALIAS}" ]; then
-            echo "${KEYSTORE_B64}" | base64 -d > /tmp/sign/upload.keystore
-            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/tmp/sign/upload.keystore" >> "$GITHUB_ENV"
+            printf '%s' "${KEYSTORE_B64}" | tr -d '\r\n ' | base64 -d > /tmp/sign/upload.keystore
+            test -s /tmp/sign/upload.keystore
+            # The alias must exist in the keystore, otherwise stop with a clear message.
+            if ! keytool -list -keystore /tmp/sign/upload.keystore -storepass "${KEYSTORE_PASSWORD}" -alias "${KEY_ALIAS}" >/dev/null 2>&1; then
+              echo "::error::KEYSTORE_PASSWORD is wrong or KEY_ALIAS is not inside the keystore in KEYSTORE_BASE64."
+              keytool -list -keystore /tmp/sign/upload.keystore -storepass "${KEYSTORE_PASSWORD}" 2>&1 | grep -i "entry\|error" | head -5 || true
+              exit 1
+            fi
+            # Godot signs with ONE password for the store and the key. When KEY_PASSWORD differs,
+            # make a temporary copy (PKCS12) whose key uses the store password. The original file is untouched.
+            if [ "${KEY_PASSWORD}" != "${KEYSTORE_PASSWORD}" ]; then
+              keytool -importkeystore -noprompt \
+                -srckeystore /tmp/sign/upload.keystore -srcstorepass "${KEYSTORE_PASSWORD}" -srcalias "${KEY_ALIAS}" -srckeypass "${KEY_PASSWORD}" \
+                -destkeystore /tmp/sign/godot.keystore -deststoretype PKCS12 -deststorepass "${KEYSTORE_PASSWORD}" -destkeypass "${KEYSTORE_PASSWORD}" -destalias "${KEY_ALIAS}" >/dev/null
+              KS=/tmp/sign/godot.keystore
+            else
+              KS=/tmp/sign/upload.keystore
+            fi
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=${KS}" >> "$GITHUB_ENV"
             echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=${KEY_ALIAS}" >> "$GITHUB_ENV"
             echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=${KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
             echo "STORE_READY=yes" >> "$GITHUB_ENV"
-            echo "Signing with the BQ SQWAD upload key."
+            echo "Signing with the BQ SQWAD upload key (alias found in keystore)."
           else
             PW="$(openssl rand -hex 16)"
             echo "::add-mask::$PW"
@@ -162,7 +182,7 @@ jobs:
             echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=check" >> "$GITHUB_ENV"
             echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$PW" >> "$GITHUB_ENV"
             echo "STORE_READY=no" >> "$GITHUB_ENV"
-            echo "::warning::No upload key in repository secrets (BQ_KEYSTORE_BASE64, BQ_KEYSTORE_PASSWORD, BQ_KEY_ALIAS). Building with a throw-away key: test only, do not upload to Google Play."
+            echo "::warning::No upload key in repository secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD). Building with a throw-away key: test only, do not upload to Google Play."
           fi
 
       - name: Import project and install Android build template
@@ -204,7 +224,7 @@ jobs:
           "$BT/apksigner" verify --print-certs build/release/BQ-SQWAD-27-${VERSION_CODE}.apk | head -3
           "$BT/aapt2" dump badging build/release/BQ-SQWAD-27-${VERSION_CODE}.apk | grep -E "^package|sdkVersion|targetSdk|com.android.vending.BILLING" | head
           "$BT/aapt2" dump permissions build/release/BQ-SQWAD-27-${VERSION_CODE}.apk | grep -q "com.android.vending.BILLING"
-          if [ "$STORE_READY" = "yes" ]; then echo "READY FOR GOOGLE PLAY" > build/release/README.txt; else echo "BUILD CHECK ONLY - signed with a throw-away key. Do not upload to Google Play. Add the BQ_KEYSTORE_* secrets and run again." > build/release/README.txt; fi
+          if [ "$STORE_READY" = "yes" ]; then echo "READY FOR GOOGLE PLAY" > build/release/README.txt; else echo "BUILD CHECK ONLY - signed with a throw-away key. Do not upload to Google Play. Add the KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD secrets and run again." > build/release/README.txt; fi
 
       - name: Upload release files
         uses: actions/upload-artifact@v4
