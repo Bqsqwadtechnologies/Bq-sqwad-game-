@@ -21,13 +21,26 @@ func _ready() -> void:
 	set_process(false)
 
 ## Starts the background loads once. Safe to call many times.
+## Loads run ONE AT A TIME (scene first, then each city model) so two threads never build the same
+## meshes at once, and quitting mid-load waits for the current file instead of crashing.
+var _queue: Array[String] = []
+
 func warm_mission() -> void:
 	if _started:
 		return
 	_started = true
 	for path in MISSION_RESOURCES:
-		if not ResourceLoader.exists(path):
-			continue
+		if ResourceLoader.exists(path):
+			_queue.append(path)
+	# the mission scene first: it is the one DEPLOY needs
+	if _queue.has(MISSION_SCENE):
+		_queue.erase(MISSION_SCENE)
+		_queue.push_front(MISSION_SCENE)
+	_start_next()
+
+func _start_next() -> void:
+	while not _queue.is_empty() and _pending.is_empty():
+		var path: String = _queue.pop_front()
 		if ResourceLoader.load_threaded_request(path, "", false) == OK:
 			_pending.append(path)
 	set_process(not _pending.is_empty())
@@ -41,7 +54,19 @@ func _process(_delta: float) -> void:
 		elif status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			_pending.erase(path)
 	if _pending.is_empty():
-		set_process(false)
+		_start_next()
+
+## Wait for the file still loading before the game closes (a half-loaded thread crashes on exit).
+func _drain() -> void:
+	_queue.clear()
+	for path in _pending.duplicate():
+		ResourceLoader.load_threaded_get(path)
+	_pending.clear()
+	set_process(false)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE or what == NOTIFICATION_EXIT_TREE:
+		_drain()
 
 func is_mission_ready() -> bool:
 	return _cache.has(MISSION_SCENE)
@@ -64,9 +89,11 @@ func mission_progress() -> float:
 func get_mission_scene() -> PackedScene:
 	if _cache.has(MISSION_SCENE):
 		return _cache[MISSION_SCENE] as PackedScene
+	_queue.erase(MISSION_SCENE)
 	if MISSION_SCENE in _pending:
 		var res := ResourceLoader.load_threaded_get(MISSION_SCENE)
 		_pending.erase(MISSION_SCENE)
+		_start_next.call_deferred()
 		if res != null:
 			_cache[MISSION_SCENE] = res
 			return res as PackedScene

@@ -77,6 +77,7 @@ var credits_label: Label
 var coins_label: Label
 var credits_pill: PanelContainer
 var _shown_credits := -1
+var _shown_coins := -1
 var _shine_tween: Tween
 var chars_tile: Button
 var _cycle_index := 0
@@ -1588,6 +1589,7 @@ func _update_credits_and_profile() -> void:
 		_shown_credits = credits
 	if is_instance_valid(coins_label) and has_node("/root/BQGameState"):
 		coins_label.text = "%s BQ COIN" % _format_number(int(get_node("/root/BQGameState").bq_coins))
+		_shown_coins = int(get_node("/root/BQGameState").bq_coins)
 
 	if is_instance_valid(profile_rank_label):
 		profile_rank_label.text = "LEVEL %d  •  TACTICAL PROTECTOR" % level
@@ -1709,6 +1711,9 @@ func _on_coins_changed(v: int) -> void:
 		var t := coins_label.create_tween()
 		t.tween_property(coins_label, "scale", Vector2(1.3, 1.3), 0.12).set_trans(Tween.TRANS_BACK)
 		t.tween_property(coins_label, "scale", Vector2.ONE, 0.25)
+		if v > _shown_coins and _shown_coins >= 0 and is_visible_in_tree():
+			_spray_coins(coins_label, Color(1.0, 0.7, 0.1), 10)
+	_shown_coins = v
 
 func _on_profile_changed() -> void:
 	_refresh_all()
@@ -1844,6 +1849,33 @@ func celebrate_coins() -> void:
 	var t := credits_label.create_tween()
 	t.tween_property(credits_label, "scale", Vector2(1.35, 1.35), 0.12).set_trans(Tween.TRANS_BACK)
 	t.tween_property(credits_label, "scale", Vector2.ONE, 0.25)
+	_spray_coins(credits_label, Color(1.0, 0.82, 0.2))
+
+## A burst of gold coins flies out of a wallet label and fades, so every gain feels rewarding.
+func _spray_coins(from: Control, tint: Color, count := 14) -> void:
+	if not is_instance_valid(from) or not is_inside_tree():
+		return
+	var origin := from.global_position + from.size * 0.5 - global_position
+	for i in count:
+		var coin := Label.new()
+		coin.text = "●"
+		coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		coin.add_theme_font_size_override("font_size", randi_range(18, 30))
+		coin.add_theme_color_override("font_color", tint.lerp(Color(1, 1, 0.7), randf() * 0.4))
+		coin.add_theme_color_override("font_outline_color", Color(0.45, 0.28, 0.0))
+		coin.add_theme_constant_override("outline_size", 4)
+		coin.position = origin
+		coin.z_index = 50
+		add_child(coin)
+		var ang := randf_range(-PI * 0.95, -PI * 0.05)
+		var dist := randf_range(60.0, 170.0)
+		var target := origin + Vector2(cos(ang), sin(ang)) * dist
+		var dur := randf_range(0.55, 0.9)
+		var tw := coin.create_tween().set_parallel(true)
+		tw.tween_property(coin, "position", target, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(coin, "position:y", target.y + 90.0, dur * 0.6).set_delay(dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(coin, "modulate:a", 0.0, dur * 0.6).set_delay(dur)
+		tw.chain().tween_callback(coin.queue_free)
 
 # ------------------------------------------------------------------ CHARACTERS tile
 ## The CHARACTERS tile shows the game's own heroes one after another. Heroes the player hasn't got yet
