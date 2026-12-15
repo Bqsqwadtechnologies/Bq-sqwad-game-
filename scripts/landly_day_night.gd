@@ -210,10 +210,10 @@ func _update_clock() -> void:
 		clock_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
 		clock_label.offset_left = -110
 		clock_label.offset_right = 110
-		clock_label.offset_top = 8
+		clock_label.offset_top = 170   # under the BQ COIN / BQ CREDITS bar (the route banner used to cover it at the top)
 		clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		clock_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		clock_label.add_theme_font_size_override("font_size", 18)
+		clock_label.add_theme_font_size_override("font_size", 16)
 		clock_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 		clock_label.add_theme_constant_override("outline_size", 5)
 		layer.add_child(clock_label)

@@ -131,11 +131,14 @@ func _create_profile_hud() -> void:
     _hud_label = Label.new()
     # Top-centre so it never covers the minimap (top-right) or hero panel (top-left).
     _hud_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-    _hud_label.position = Vector2(-150, 184)
+    _hud_label.position = Vector2(-150, 194)   # below the clock, clear of the wallet bar
     _hud_label.size = Vector2(300, 70)
     _hud_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     _hud_label.add_theme_font_size_override("font_size", 13)
     _hud_label.add_theme_color_override("font_color", Color(0.65,0.9,1.0))
+    _hud_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+    _hud_label.add_theme_constant_override("outline_size", 4)
+    _hud_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
     layer.add_child(_hud_label)
     _notice_label = Label.new()
     _notice_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)

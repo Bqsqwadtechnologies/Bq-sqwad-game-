@@ -104,7 +104,32 @@ func end_pose() -> void:
 		p.cancel_action()
 	pose_ended.emit(was)
 
+var _hud_t := 0.0
+
+## Keeps the AURA button just under the mission panel, whatever its height (it grows with the text), so
+## the panel never covers it.
+func _place_button_under_mission() -> void:
+	if _button == null:
+		return
+	var hud := get_tree().current_scene.find_child("MissionHUD", true, false) if get_tree().current_scene != null else null
+	var panel := hud.get_node_or_null("Panel") as Control if hud != null else null
+	var top := 0.425 * 720.0
+	if panel != null and panel.is_visible_in_tree():
+		top = maxf(panel.get_global_rect().end.y + 10.0, 200.0)
+	_button.anchor_top = 0.0
+	_button.anchor_bottom = 0.0
+	_button.offset_top = top
+	_button.offset_bottom = top + 46.0
+	if _menu != null:
+		_menu.anchor_top = 0.0
+		_menu.anchor_bottom = 0.0
+		_menu.offset_top = top - 150.0
+
 func _process(delta: float) -> void:
+	_hud_t -= delta
+	if _hud_t <= 0.0:
+		_hud_t = 0.3
+		_place_button_under_mission()
 	if player == null:
 		return
 	var p := _pres()
@@ -216,8 +241,8 @@ func _build_ui() -> void:
 	_ui.layer = 12
 	add_child(_ui)
 	_button = _btn("AURA", Color(1.0, 0.82, 0.3))
-	_button.anchor_top = 0.36
-	_button.anchor_bottom = 0.36
+	_button.anchor_top = 0.425
+	_button.anchor_bottom = 0.425
 	_button.offset_left = 14
 	_button.offset_right = 104
 	_button.offset_top = 0
@@ -225,8 +250,8 @@ func _build_ui() -> void:
 	_button.pressed.connect(toggle_menu)
 	_ui.add_child(_button)
 	_menu = VBoxContainer.new()
-	_menu.anchor_top = 0.36
-	_menu.anchor_bottom = 0.36
+	_menu.anchor_top = 0.425
+	_menu.anchor_bottom = 0.425
 	_menu.offset_left = 112
 	_menu.offset_top = -150
 	_menu.visible = false
