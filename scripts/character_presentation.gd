@@ -35,7 +35,9 @@ var _last_max_health := -1
 const LOOPING_CLIPS := ["idle", "walk", "run", "speed_run", "sprint", "talk", "breath", "stand", "fly", "fly_forward",
     "rope_descend", "sword_idle", "crouch_idle", "crouch_walk", "climb", "dance", "strafe_left", "strafe_right", "sit",
     # presence ("aura") loops — tools/aura/presence_clips.py
-    "sit_crossleg", "lean", "phone_call", "arms_crossed", "power_pose"]
+    "sit_crossleg", "lean", "phone_call", "arms_crossed", "power_pose",
+    # swimming — tools/aura/presence_clips.py (scripts/swimming.gd tips the hero flat for the crawl)
+    "swim", "tread_water"]
 # What each gameplay action asks for, best clip first. Characters without a clip fall back down the list.
 const ACTION_CLIPS := {
     "attack": ["attack", "rapid_strike", "punch", "strike", "combat"],
@@ -237,6 +239,10 @@ func _process(_delta: float) -> void:
     _air_time = 0.0 if actor.is_on_floor() else _air_time + _delta
     var abilities := actor.get_node_or_null("AbilitySystem")
     var flying: bool = abilities != null and abilities.get("flying") == true
+    var swim := actor.get_node_or_null("Swimming")
+    if swim != null and swim.swimming:
+        _play_best_animation("swim" if ground_speed > 0.6 else "tread_water")
+        return
     if talk_requested:
         desired = "talk"
     elif flying:

@@ -1,0 +1,295 @@
+extends Node
+class_name BQSwimming
+## SWIMMING for every hero.
+## Walk or fall into the sea (west of the seawall) or the harbour and the hero swims instead of sinking:
+## - standing still: treads water, head and shoulders above the surface
+## - moving: front crawl, the hero lies flat on the water (sprint swims faster)
+## - swimming into a quay, pier or low wall: the hero pulls themself out onto it (or press JUMP there)
+## Splash on entry, stroke sounds, ripples around the hero. A sea floor stops anything (cars, props)
+## from falling forever.
+
+signal entered_water
+signal left_water
+
+const SEA_Y := -0.4               # sea surface height (LandlyExpansion "sea" meshes)
+const TREAD_DEPTH := 1.32         # feet this far below the surface while treading (shoulders out)
+const SWIM_DEPTH := 1.08          # lying flat: body just under the surface
+const ENTER_DEPTH := 0.9          # feet this deep = swimming
+const SWIM_SPEED := 3.4
+const SPRINT_SWIM_SPEED := 5.6
+const PIVOT := Vector3(0, 1.0, 0) # the body tips forward around the hips
+const FLAT_PITCH := deg_to_rad(78.0)
+const CLIMB_OUT_MAX := 2.3        # highest quay edge (above the water) the hero can pull up onto
+const CLIMB_TIME := 0.55
+
+var swimming := false
+var moving := false
+var times_entered := 0
+var climb_outs := 0
+var _pitch := 0.0
+var _stroke_t := 0.0
+var _climb_t := -1.0
+var _climb_from := Vector3.ZERO
+var _climb_to := Vector3.ZERO
+var _ripples: Node3D
+var _ripple_rings: Array[MeshInstance3D] = []
+var _ripple_t := 0.0
+
+@onready var player: CharacterBody3D = get_parent() as CharacterBody3D
+
+## Water surface height at x/z, or NAN on dry land.
+## Sea: everything west of the seawall (x < -240). Harbour: west of the quay (x < -165) south of z = -165.
+static func water_level_at(p: Vector3) -> float:
+	if p.x < -240.0 or (p.x < -165.0 and p.z < -165.0):
+		return SEA_Y
+	return NAN
+
+static func is_water(p: Vector3) -> bool:
+	return not is_nan(water_level_at(p))
+
+func _ready() -> void:
+	_ensure_sea_floor.call_deferred()
+
+## Swimming state for other systems (animations, camera, controls).
+func is_swimming() -> bool:
+	return swimming or _climb_t >= 0.0
+
+## Called from player._physics_process. Returns true while swimming (the player skips normal movement).
+func handles(delta: float) -> bool:
+	if player == null:
+		return false
+	if _climb_t >= 0.0:
+		_climb_step(delta)
+		return true
+	var pos := player.global_position
+	var lvl := water_level_at(pos)
+	var abilities := player.get_node_or_null("AbilitySystem")
+	var flying: bool = abilities != null and abilities.get("flying") == true
+	if is_nan(lvl) or flying or ("defeated_state" in player and player.defeated_state):
+		if swimming:
+			_leave()
+		return false
+	var depth := lvl - pos.y
+	if not swimming:
+		if depth < ENTER_DEPTH:
+			return false
+		_enter(lvl)
+	# --- steering: camera-relative like on land
+	var dir: Vector3 = player.get_move_direction() if player.has_method("get_move_direction") else Vector3.ZERO
+	moving = dir.length_squared() > 0.01
+	var sprint := Input.is_action_pressed("sprint")
+	var speed := (SPRINT_SWIM_SPEED if sprint else SWIM_SPEED) if moving else 0.0
+	var want := dir * speed
+	var drag := minf(1.0, delta * (2.2 if moving else 1.4))
+	player.velocity.x = lerpf(player.velocity.x, want.x, drag)
+	player.velocity.z = lerpf(player.velocity.z, want.z, drag)
+	# float at the right depth (a dive from height sinks first, then bobs back up)
+	var target_y := lvl - (SWIM_DEPTH if moving else TREAD_DEPTH) + sin(Time.get_ticks_msec() * 0.0021) * 0.04
+	var spring := (target_y - pos.y) * 3.2
+	player.velocity.y = lerpf(player.velocity.y, clampf(spring, -4.0, 3.0), minf(1.0, delta * 3.0))
+	if moving:
+		player.rotation.y = lerp_angle(player.rotation.y, atan2(dir.x, dir.z), minf(1.0, delta * 5.0))
+	player.move_and_slide()
+	# --- pull out onto a quay / pier when swimming into it (or JUMP next to it)
+	var jump := Input.is_action_just_pressed("jump")
+	if (moving or jump) and _try_climb_out(lvl, dir if moving else player.global_transform.basis.z):
+		return true
+	_stroke_sounds(delta, sprint)
+	_update_visual(delta)
+	_update_ripples(delta, lvl)
+	return true
+
+func _enter(lvl: float) -> void:
+	swimming = true
+	times_entered += 1
+	var fall := absf(minf(player.velocity.y, 0.0))
+	player.velocity.y *= 0.25
+	_splash(Vector3(player.global_position.x, lvl, player.global_position.z), clampf(fall / 10.0, 0.4, 1.4))
+	var cs := player.get_node_or_null("CombatSystem")
+	if cs != null and cs.has_method("cancel_attack"):
+		cs.cancel_attack()
+	entered_water.emit()
+
+func _leave() -> void:
+	swimming = false
+	moving = false
+	_pitch = 0.0
+	_apply_pitch(0.0)
+	if _ripples != null:
+		_ripples.visible = false
+	left_water.emit()
+
+# ------------------------------------------------------------------ climbing out
+func _try_climb_out(lvl: float, fwd: Vector3) -> bool:
+	fwd.y = 0.0
+	if fwd.length_squared() < 0.01:
+		return false
+	fwd = fwd.normalized()
+	var space := player.get_world_3d().direct_space_state
+	var chest := Vector3(player.global_position.x, lvl + 0.15, player.global_position.z)
+	var q := PhysicsRayQueryParameters3D.create(chest, chest + fwd * 1.1)
+	q.exclude = [player.get_rid()]
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return false
+	var top_from: Vector3 = (hit.position as Vector3) + fwd * 0.45 + Vector3.UP * (CLIMB_OUT_MAX + 0.6)
+	var q2 := PhysicsRayQueryParameters3D.create(top_from, top_from + Vector3.DOWN * (CLIMB_OUT_MAX + 1.0))
+	q2.exclude = [player.get_rid()]
+	var top := space.intersect_ray(q2)
+	if top.is_empty():
+		return false
+	var top_y: float = (top.position as Vector3).y
+	if top_y <= lvl + 0.05 or top_y - lvl > CLIMB_OUT_MAX:
+		return false   # a sheer wall or the invisible seawall: keep swimming along it
+	if is_water(top.position):
+		return false
+	_climb_from = player.global_position
+	_climb_to = (top.position as Vector3) + Vector3.UP * 0.05
+	_climb_t = 0.0
+	climb_outs += 1
+	swimming = false
+	player.velocity = Vector3.ZERO
+	player.rotation.y = atan2(fwd.x, fwd.z)
+	var pres := player.get_node_or_null("CharacterPresentation")
+	if pres != null and pres.has_method("play_action_animation"):
+		pres.play_action_animation("hero_landing", CLIMB_TIME + 0.3)
+	_play("swim_stroke", 2.0)
+	return true
+
+func _climb_step(delta: float) -> void:
+	_climb_t += delta / CLIMB_TIME
+	var u := clampf(_climb_t, 0.0, 1.0)
+	# up first, then forward over the edge
+	var up := clampf(u / 0.6, 0.0, 1.0)
+	var over := clampf((u - 0.45) / 0.55, 0.0, 1.0)
+	var p := _climb_from
+	p.y = lerpf(_climb_from.y, _climb_to.y, 1.0 - pow(1.0 - up, 2.0))
+	p.x = lerpf(_climb_from.x, _climb_to.x, over)
+	p.z = lerpf(_climb_from.z, _climb_to.z, over)
+	player.global_position = p
+	player.velocity = Vector3.ZERO
+	_pitch = lerpf(_pitch, 0.0, minf(1.0, delta * 10.0))
+	_apply_pitch(_pitch)
+	if u >= 1.0:
+		_climb_t = -1.0
+		_leave()
+
+# ------------------------------------------------------------------ look + sound
+func _update_visual(delta: float) -> void:
+	var want := FLAT_PITCH if moving else 0.0
+	_pitch = lerpf(_pitch, want, minf(1.0, delta * 4.0))
+	_apply_pitch(_pitch)
+
+## Tips the hero model (imported GLB or the simple fallback body) forward around the hips.
+func _apply_pitch(p: float) -> void:
+	var b := Basis(Vector3.RIGHT, p)
+	var tilt := Transform3D(b, PIVOT - b * PIVOT)
+	for n in ["ImportedCharacterModel", "CharacterVisual"]:
+		var visual := player.get_node_or_null(n) as Node3D
+		if visual == null:
+			continue
+		if not visual.has_meta("bq_swim_base"):
+			visual.set_meta("bq_swim_base", visual.transform)
+		var base: Transform3D = visual.get_meta("bq_swim_base")
+		visual.transform = tilt * base
+		if p == 0.0:
+			visual.remove_meta("bq_swim_base")
+
+func tilt() -> float:
+	return _pitch
+
+func _stroke_sounds(delta: float, sprint: bool) -> void:
+	if not moving:
+		_stroke_t = 0.0
+		return
+	_stroke_t += delta
+	var every := 0.45 if sprint else 0.65
+	if _stroke_t >= every:
+		_stroke_t = 0.0
+		_play("swim_stroke", -4.0)
+
+func _splash(at: Vector3, strength: float) -> void:
+	_play("splash", lerpf(-6.0, 2.0, clampf(strength, 0.0, 1.0)))
+	var scene := player.get_tree().current_scene
+	if scene == null:
+		return
+	var p := CPUParticles3D.new()
+	p.name = "SwimSplash"
+	p.one_shot = true
+	p.emitting = false
+	p.amount = int(60 * strength) + 20
+	p.lifetime = 1.1
+	p.explosiveness = 0.95
+	p.direction = Vector3.UP
+	p.spread = 35.0
+	p.initial_velocity_min = 2.5 * strength
+	p.initial_velocity_max = 6.0 * strength
+	p.gravity = Vector3(0, -12, 0)
+	p.scale_amount_min = 0.08
+	p.scale_amount_max = 0.22
+	var m := SphereMesh.new()
+	m.radius = 0.5; m.height = 1.0; m.radial_segments = 6; m.rings = 3
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.92, 0.97, 1.0, 0.85)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.material = mat
+	p.mesh = m
+	scene.add_child(p)
+	p.global_position = at
+	p.emitting = true
+	p.get_tree().create_timer(1.6).timeout.connect(p.queue_free)
+
+func _update_ripples(delta: float, lvl: float) -> void:
+	if _ripples == null or not is_instance_valid(_ripples):
+		_ripples = Node3D.new()
+		_ripples.name = "SwimRipples"
+		_ripples.top_level = true
+		player.add_child(_ripples)
+		_ripple_rings.clear()
+		for i in 3:
+			var ring := MeshInstance3D.new()
+			var t := TorusMesh.new()
+			t.inner_radius = 0.9; t.outer_radius = 1.0; t.rings = 24; t.ring_segments = 4
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = Color(0.9, 0.96, 1.0, 0.5)
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			t.material = mat
+			ring.mesh = t
+			ring.scale = Vector3(1, 0.02, 1)
+			ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_ripples.add_child(ring)
+			_ripple_rings.append(ring)
+	_ripples.visible = true
+	_ripples.global_position = Vector3(player.global_position.x, lvl + 0.03, player.global_position.z)
+	_ripple_t += delta * (0.9 if moving else 0.55)
+	for i in _ripple_rings.size():
+		var ph := fmod(_ripple_t + float(i) / 3.0, 1.0)
+		var r := lerpf(0.5, 2.6 if moving else 1.8, ph)
+		_ripple_rings[i].scale = Vector3(r, 0.02, r)
+		var mat := (_ripple_rings[i].mesh as TorusMesh).material as StandardMaterial3D
+		mat.albedo_color.a = 0.45 * (1.0 - ph)
+
+func _play(event: String, vol := 0.0) -> void:
+	var sfx := player.get_node_or_null("/root/BQSfx")
+	if sfx != null and sfx.has_method("play"):
+		sfx.play(event, player.global_position, vol)
+
+# ------------------------------------------------------------------ sea floor
+## The sea and harbour had no floor: anything driving or falling in dropped forever.
+func _ensure_sea_floor() -> void:
+	var scene := player.get_tree().current_scene if player != null and player.is_inside_tree() else null
+	if scene == null or scene.get_node_or_null("BQSeaFloor") != null:
+		return
+	var body := StaticBody3D.new()
+	body.name = "BQSeaFloor"
+	scene.add_child(body)
+	# west sea, and the harbour basin between the seawall and the quay
+	for box in [AABB(Vector3(-1400, -9, -1400), Vector3(1160, 1, 2800)), AABB(Vector3(-240, -9, -1400), Vector3(75, 1, 1235))]:
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = box.size
+		cs.shape = sh
+		cs.position = box.get_center()
+		body.add_child(cs)

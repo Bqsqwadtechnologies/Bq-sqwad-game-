@@ -65,6 +65,10 @@ func _ready() -> void:
 	health = max_health
 
 	floor_snap_length = 0.35
+	if get_node_or_null("Swimming") == null:
+		var swim := BQSwimming.new()
+		swim.name = "Swimming"
+		add_child(swim)
 
 	# Decouple camera rig from character mesh rotation for smooth third-person orbit
 	if camera_rig != null:
@@ -248,6 +252,13 @@ func _physics_process(delta: float) -> void:
 	var parkour := get_node_or_null("Parkour")
 	if parkour != null and dash_timer <= 0.0 and parkour.handles(delta):
 		jump_buffer_timer = 0.0
+		return
+
+	# SWIMMING: in the sea / harbour the hero swims (BQSwimming) instead of sinking
+	var swimming := get_node_or_null("Swimming")
+	if swimming != null and swimming.handles(delta):
+		jump_buffer_timer = 0.0
+		dash_timer = 0.0
 		return
 
 	# Handle Active Dash Burst

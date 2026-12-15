@@ -233,7 +233,8 @@ func build_walls() -> void:
 		[Vector3(EAST_X1 + 0.5, h * 0.5, (SOUTH_Z1 + OLD_HALF) * 0.5), Vector3(1, h, OLD_HALF - SOUTH_Z1)],       # east edge
 		[Vector3((OLD_HALF + EAST_X1) * 0.5, h * 0.5, OLD_HALF + 0.5), Vector3(EAST_X1 - OLD_HALF, h, 1)],        # north edge of the east strip
 		[Vector3((HARB + EAST_X1) * 0.5, h * 0.5, SOUTH_Z1 - 0.5), Vector3(EAST_X1 - HARB, h, 1)],                # south edge
-		[Vector3(HARB - 0.5, h * 0.5, (SOUTH_Z1 - OLD_HALF) * 0.5), Vector3(1, h, -OLD_HALF - SOUTH_Z1)],  # harbour quay (water side)
+		# (no wall along the harbour quay any more: heroes can dive in and swim — scripts/swimming.gd —
+		#  and climb back out onto the quay; BQSeaFloor stops cars/props from falling forever)
 	]
 	for w in walls:
 		var body := StaticBody3D.new()

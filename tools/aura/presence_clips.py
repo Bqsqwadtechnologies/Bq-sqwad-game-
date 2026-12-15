@@ -416,6 +416,55 @@ def clip_war_ready():
             (1.8, Pose(r={'head': R(('x', 6)), 'spine': R(('x', 6))}, hip=(0, -0.05, 0), arms={'L': up_l, 'R': up_r})),
             (2.6, standing(extra_r={'head': R(('x', -4))}))], False
 
+
+# ------------------------------------------------------------------ SWIMMING (front crawl + treading water)
+# Front crawl is keyed standing up; the game tips the whole hero forward to lie flat on the water,
+# so "+Z front" becomes "down into the water" and "+Y up" becomes "ahead".
+def _lerp_cycle(pts, ph):
+    n = len(pts); x = (ph % 1.0) * n; i = int(x) % n; u = x - int(x)
+    a = np.array(pts[i][0], float); b = np.array(pts[(i + 1) % n][0], float)
+    pa = np.array(pts[i][1], float); pb = np.array(pts[(i + 1) % n][1], float)
+    return a + (b - a) * u, pa + (pb - pa) * u
+
+def clip_swim():
+    # right-arm stroke in shoulder space (k-metres): reach ahead, catch, pull under the body, push past the hip, high-elbow recovery
+    stroke = [((-0.04, 0.53, 0.10), (-1.0, 0.0, -0.3)),
+              ((-0.03, 0.30, 0.40), (-1.0, 0.2, 0.0)),
+              ((-0.06, -0.10, 0.36), (-1.0, 0.0, 0.4)),
+              ((-0.10, -0.46, 0.10), (-0.6, 0.0, -1.0)),
+              ((-0.28, 0.12, -0.22), (-0.3, 0.6, -1.0))]
+    keys = []
+    N = 10; T = 1.3
+    for k in range(N + 1):
+        ph = k / N
+        oR, pR = _lerp_cycle(stroke, ph)
+        oL, pL = _lerp_cycle(stroke, ph + 0.5)
+        oL = oL * np.array([-1, 1, 1]); pL = pL * np.array([-1, 1, 1])
+        roll = 14.0 * math.sin(ph * 2 * math.pi)
+        kick = 0.07 * math.sin(ph * 6 * math.pi)
+        arm = lambda o, pole, side: (lambda L: (lm(L, 'upper_arm.' + side, tuple(o)), pole))
+        leg = lambda dz, side: (lambda L: (L['rig'].Gp[L['rig'].idx['foot.' + side]] + np.array([0, 0.03, dz]) * L['k'], np.array([0, 0.1, 1.0])))
+        keys.append((T * ph, Pose(r={'chest': R(('y', roll)), 'spine': R(('y', roll * 0.5)), 'hips': R(('y', -roll * 0.4)),
+                                     'head': R(('x', -28), ('y', -roll * 0.6)), 'neck': R(('x', -12))},
+                                  arms={'R': arm(oR, pR, 'R'), 'L': arm(oL, pL, 'L')},
+                                  legs={'R': leg(kick, 'R'), 'L': leg(-kick, 'L')})))
+    return keys, True
+
+def clip_tread_water():
+    keys = []
+    N = 8; T = 1.6
+    for k in range(N + 1):
+        ph = k / N
+        sweep = math.sin(ph * 2 * math.pi)
+        bob = 0.025 * math.sin(ph * 4 * math.pi)
+        hand = lambda side, sx: (lambda L: (chest(L, (sx * (0.30 + 0.12 * sweep), -0.20, 0.24 + 0.05 * sweep)), np.array([sx * 1.0, -0.6, 0.0])))
+        kick = lambda side, a: (lambda L: (L['rig'].Gp[L['rig'].idx['foot.' + side]] + np.array([0.0, 0.16 + 0.07 * a, -0.10 + 0.08 * a]) * L['k'], np.array([0, 0.2, 1.0])))
+        c = math.cos(ph * 2 * math.pi)
+        keys.append((T * ph, Pose(r={'head': R(('x', -6)), 'chest': R(('x', 4))}, hip=(0, bob, 0),
+                                  arms={'R': hand('R', -1), 'L': hand('L', 1)},
+                                  legs={'R': kick('R', c), 'L': kick('L', -c)})))
+    return keys, True
+
 def clips_for(rig):
     return {
         'gun_check': clip_gun_check(), 'drink': clip_drink(), 'phone_call': clip_phone_call(),
@@ -423,6 +472,7 @@ def clips_for(rig):
         'neck_crack': clip_neck_crack(), 'sit': clip_sit_frames(rig, False), 'sit_crossleg': clip_sit_frames(rig, True),
         'hero_landing': clip_hero_landing(rig), 'salute': clip_salute(), 'wave': clip_wave(),
         'look_around': clip_look_around(), 'point_command': clip_point_command(), 'war_ready': clip_war_ready(),
+        'swim': clip_swim(), 'tread_water': clip_tread_water(),
     }
 
 # ------------------------------------------------------------------ sampling + writing
