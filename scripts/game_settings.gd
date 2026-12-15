@@ -10,6 +10,7 @@ var area_sound_slider: HSlider
 var master_slider: HSlider
 var fullscreen_check: CheckButton
 var night_check: CheckButton
+var vibration_check: CheckButton
 var quality_option: OptionButton
 var fps_option: OptionButton
 var sensitivity_slider: HSlider
@@ -43,6 +44,7 @@ func _save_settings() -> void:
     config.set_value("audio", "master_volume", master_slider.value if master_slider else 1.0)
     config.set_value("display", "fullscreen", fullscreen_check.button_pressed if fullscreen_check else true)
     config.set_value("display", "night_mode", night_check.button_pressed if night_check else false)
+    config.set_value("controls", "vibration", vibration_check.button_pressed if vibration_check else true)
     config.set_value("display", "quality", quality_option.selected if quality_option else 1)
     config.set_value("display", "fps", fps_option.selected if fps_option else 1)
     config.set_value("controls", "camera_sensitivity", sensitivity_slider.value if sensitivity_slider else 1.0)
@@ -108,6 +110,13 @@ func _build_ui() -> void:
     night_check.button_pressed = bool(config.get_value("display", "night_mode", false))
     night_check.toggled.connect(_on_night_toggled)
     column.add_child(night_check)
+
+    vibration_check = CheckButton.new()
+    vibration_check.name = "VibrationCheck"
+    vibration_check.text = "Vibration (phone buzzes when your hero is hit)"
+    vibration_check.button_pressed = bool(config.get_value("controls", "vibration", true))
+    vibration_check.toggled.connect(func(_on: bool): _save_settings())
+    column.add_child(vibration_check)
 
     var controls := Label.new()
     controls.text = "CONTROLS  •  WASD / ARROWS Move   •   SPACE Jump   •   E Interact   •   F Action   •   Q / R Abilities   •   M Map   •   ESC Pause"
@@ -395,3 +404,12 @@ func restore_from_code(code: String) -> void:
         if is_instance_valid(transfer_status):
             transfer_status.text = msg
             transfer_status.add_theme_color_override("font_color", Color(0.45, 1.0, 0.55) if ok else Color(1.0, 0.5, 0.45)))
+
+## Phone vibration, if the player hasn't switched it off in Settings.
+static func vibrate(ms: int) -> void:
+    if not (OS.has_feature("android") or OS.has_feature("ios")):
+        return
+    var cfg := ConfigFile.new()
+    cfg.load(SETTINGS_PATH)
+    if bool(cfg.get_value("controls", "vibration", true)):
+        Input.vibrate_handheld(ms)

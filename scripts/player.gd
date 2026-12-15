@@ -400,6 +400,7 @@ func take_damage(amount: int) -> void:
 			return
 	health = max(0, health - amount)
 	health_changed.emit(health, max_health)
+	BQGameSettings.vibrate(350 if health == 0 else clampi(25 + amount, 30, 90))
 	if health == 0:
 		defeated_state = true
 		velocity = Vector3.ZERO
