@@ -104,12 +104,38 @@ jobs:
           mkdir -p build
           godot --headless --path . --editor --quit --verbose
 
-      - name: Hero gameplay tests (Ziking, EP, combat)
+      - name: Full game test suite (every hero, city, stores, saves, online)
         run: |
-          set -euo pipefail
-          godot --headless --path . -s res://tests/ziking_character_test.gd
-          godot --headless --path . -s res://tests/ep_character_test.gd
-          godot --headless --path . -s res://tests/hero_combat_test.gd
+          set -uo pipefail
+          mkdir -p build/test-logs
+          rm -f /tmp/bq_room_code.txt
+          # live online test first, with a second player joining from another process
+          (timeout 150 godot --headless --path . -s res://tests/online_guest.gd > build/test-logs/online_guest.log 2>&1 &)
+          timeout 180 godot --headless --path . -s res://tests/online_play_test.gd > build/test-logs/online_play_test.log 2>&1
+          code=$?
+          echo "$code $(grep -cE '^[[:space:]]*FAIL' build/test-logs/online_play_test.log || true) online_play_test" >> build/test-logs/_summary.txt
+          sleep 3
+          ls tests/*_test.gd | grep -v online_play_test | xargs -P 3 -I{} sh -c '
+            n=$(basename {} .gd)
+            timeout 420 godot --headless --path . -s res://{} > build/test-logs/$n.log 2>&1
+            code=$?
+            fails=$(grep -cE "^[[:space:]]*FAIL" build/test-logs/$n.log || true)
+            echo "$code $fails $n" >> build/test-logs/_summary.txt'
+          echo "exit fails test"; sort -k3 build/test-logs/_summary.txt
+          bad=$(awk '$1 != 0 || $2 != 0 {print $3}' build/test-logs/_summary.txt)
+          if [ -n "$bad" ]; then
+            for n in $bad; do echo "::group::$n"; grep -E "FAIL|SCRIPT ERROR" build/test-logs/$n.log | head -40; echo "::endgroup::"; done
+            echo "::error::Failing tests: $bad"
+            exit 1
+          fi
+
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: build/test-logs
+          if-no-files-found: ignore
 
       - name: Export test APK
         run: |
