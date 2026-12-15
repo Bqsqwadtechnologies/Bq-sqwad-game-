@@ -50,6 +50,13 @@ func _run() -> void:
 	_check(home.hero_name_label.text == "EP", "hero card now shows EP")
 
 	home._on_deploy_pressed()
+	await _frames(3)
+	_check(root.get_node_or_null("BQLoadingRing") != null, "DEPLOY shows the loading circle")
+	# the mission finishes loading in the background behind the loading circle
+	var waited := 0
+	while waited < 3000 and (current_scene == home or current_scene == null):
+		await process_frame
+		waited += 1
 	await _frames(30)
 	var main := current_scene
 	_check(main != null and main != home and main.get_node_or_null("Player") != null, "DEPLOY MISSION loads the city level")
@@ -57,7 +64,7 @@ func _run() -> void:
 		_finish(); return
 	var player := main.get_node("Player")
 	var cs := player.get_node("CharacterSystem")
-	_check(String(cs.active_character_id) == "ep", "player deploys as EP")
+	_check(String(cs.active_character_id) == "ep", "player deploys as EP (got %s, state %s)" % [cs.active_character_id, root.get_node("BQGameState").active_character_id])
 	await _frames(30)
 	var pres := player.get_node_or_null("CharacterPresentation")
 	_check(pres != null and pres.imported_model != null, "EP's 3D model is loaded in the city")
