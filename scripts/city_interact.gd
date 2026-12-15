@@ -380,8 +380,12 @@ func _refresh_context() -> void:
 			_set_ctx(String(ictx["label"]), String(ictx["id"]))
 			return
 		if interiors.room_at(p) != "":
-			if pose_supported():
-				pass
+			# sit on any free chair in the room (and wait for someone)
+			if pose_supported() and interiors.has_method("free_seat_near"):
+				var chair: Dictionary = interiors.free_seat_near(p, 1.3)
+				if not chair.is_empty():
+					_set_ctx("SIT", chair)
+					return
 			var guest := _nearest_person(p, 2.3, interiors)
 			if guest != null:
 				_set_ctx("TALK", guest)
@@ -1237,12 +1241,13 @@ func stand_up() -> void:
 		return
 	var p: Vector3 = seated["pos"]
 	var yaw: float = seated["yaw"]
+	var seat_h := float(seated.get("h", 0.78))   # bar stool 0.78, chair 0.47
 	seated["taken"] = false
 	seated = {}
 	stand_btn.visible = false
 	_apply_pose("", false)
 	player.set_physics_process(true)
-	player.global_position = Vector3(p.x, p.y - 0.78, p.z) + Vector3(sin(yaw), 0, cos(yaw)) * 0.9 + Vector3(0, _player_feet_offset() + 0.05, 0)
+	player.global_position = Vector3(p.x, p.y - seat_h, p.z) + Vector3(sin(yaw), 0, cos(yaw)) * 0.9 + Vector3(0, _player_feet_offset() + 0.05, 0)
 
 # =================================================================== frame
 func _process(delta: float) -> void:

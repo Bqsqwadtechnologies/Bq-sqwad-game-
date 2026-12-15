@@ -33,6 +33,7 @@ var door_nodes := {}
 var current_id := ""     # room the hero is in ("" = outside)
 var room: Node3D         # the built room (only one at a time)
 var people: Array = []
+var seats: Array = []    # free chairs in the open room: {pos (seat, world), yaw, taken, h} — heroes can SIT
 var _animated: Array = []   # [node, kind, phase]
 var _music: AudioStreamPlayer
 var _rng := RandomNumberGenerator.new()
@@ -219,6 +220,7 @@ func close_room() -> void:
 		room.queue_free()
 	room = null
 	people.clear()
+	seats.clear()
 	_animated.clear()
 	current_id = ""
 	if _music != null:
@@ -297,6 +299,10 @@ func _sitter(kind: String, seat: Vector3, face: Vector3, model := "") -> void:
 	var p := _person(model if model != "" else _citizen(), seat + Vector3(0, -0.02, 0), "sit", face, kind)
 	if p != null:
 		p.set_meta("seated", true)
+	for st in seats:
+		if st.has("lp") and (st["lp"] as Vector3).distance_to(seat) < 0.3:
+			st["taken"] = true
+			st["npc"] = true
 
 func _chair(pos: Vector3, yaw: float, col: Color) -> Vector3:
 	var c := Node3D.new()
@@ -309,7 +315,22 @@ func _chair(pos: Vector3, yaw: float, col: Color) -> Vector3:
 	for x in [-0.2, 0.2]:
 		for z in [-0.2, 0.2]:
 			_box(c, Vector3(0.04, 0.45, 0.04), Vector3(x, 0.22, z), _mat(Color(0.15, 0.15, 0.15), 0.0, 0.8))
+	seats.append({"lp": pos, "pos": room.to_global(pos) + Vector3(0, 0.47, 0), "yaw": yaw + room.global_rotation.y, "taken": false, "h": 0.47})
 	return pos
+
+## Nearest free chair within r of p, or {}.
+func free_seat_near(p: Vector3, r := 1.3) -> Dictionary:
+	var best := {}
+	var bd := r
+	for st in seats:
+		if bool(st["taken"]):
+			continue
+		var sp: Vector3 = st["pos"]
+		var d := Vector2(sp.x - p.x, sp.z - p.z).length()
+		if d < bd and absf(sp.y - p.y) < 2.0:
+			bd = d
+			best = st
+	return best
 
 func _table(pos: Vector3, size: Vector3, top: Color, solid := true) -> void:
 	_box(room, Vector3(size.x, 0.06, size.z), pos + Vector3(0, size.y, 0), _mat(top, 0.0, 0.1, 0.4), solid)
@@ -427,7 +448,8 @@ func _casino(r: Dictionary) -> void:
 		_person("business_01", c + Vector3(0, 0, -1.5), "idle", c, "dealer")
 		for x in [-1.0, 0.0, 1.0]:
 			var seat := _chair(c + Vector3(x, 0, 1.5), PI, Color(0.6, 0.1, 0.12))
-			_sitter("casino", seat, c)
+			if x < 0.5:   # the right-hand seat stays free for the hero
+				_sitter("casino", seat, c)
 	# roulette wheel
 	var rc := Vector3(10, 0, -6)
 	_box(room, Vector3(4.0, 0.9, 2.2), rc + Vector3(0, 0.45, 0), _mat(Color(0.25, 0.12, 0.05)), true)
@@ -466,6 +488,12 @@ func _hotel(r: Dictionary) -> void:
 	_box(room, Vector3(10, 1.15, 1.2), Vector3(0, 0.58, -s.z * 0.5 + 4), _mat(Color(0.3, 0.2, 0.12), 0.0, 0.3), true)
 	_box(room, Vector3(10.1, 0.06, 1.3), Vector3(0, 1.18, -s.z * 0.5 + 4), _mat(r["accent"], 1.2, 1.0, 0.2))
 	_label(room, "RECEPTION", Vector3(0, 3.4, -s.z * 0.5 + 0.35), 90, r["accent"])
+	# lounge: low tables with chairs round them — sit and wait for someone
+	for lx in [-9.0, 9.0]:
+		var lc := Vector3(lx, 0, 3.0)
+		_table(lc, Vector3(1.4, 0.42, 1.4), Color(0.2, 0.14, 0.08))
+		for d in [Vector3(0, 0, -1.3), Vector3(0, 0, 1.3), Vector3(-1.3, 0, 0), Vector3(1.3, 0, 0)]:
+			_chair(lc + d, atan2(-d.x, -d.z), Color(0.55, 0.42, 0.25))
 	for x in [-3.0, 0.0, 3.0]:
 		_person(["business_01", "citizen_03", "citizen_06"][int(x / 3.0 + 1)], Vector3(x, 0, -s.z * 0.5 + 2.8), "idle", Vector3(x, 0, 0), "receptionist")
 	# guests queueing at check-in
