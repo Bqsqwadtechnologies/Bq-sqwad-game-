@@ -277,10 +277,24 @@ func _set_label(key: String, text: String) -> void:
 	var clean := text.replace("⟳ ", "")
 	if cap != null and cap.text != clean:
 		cap.text = clean
+		_fit_caption(cap, b)
 		var ic := b.get_node_or_null("Icon") as BQControlIcon
 		if ic != null:
 			var fallback: String = ICONS.get(key, "action")
 			ic.kind = BQControlIcon.kind_for(clean, fallback) if key in ["action", "fire", "dash", "spec", "pwr", "face"] else fallback
+
+## Shrinks a caption's font until the whole word fits the button (long weapon names were cut off,
+## e.g. "INDER GREATSW"); anything still too long ends in "…" instead of being chopped mid-word.
+func _fit_caption(cap: Label, b: Control) -> void:
+	cap.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var font := cap.get_theme_font("font")
+	var avail: float = maxf(b.size.x, b.custom_minimum_size.x) - 6.0
+	if font == null or avail <= 0.0:
+		return
+	var fs := 11
+	while fs > 7 and font.get_string_size(cap.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > avail:
+		fs -= 1
+	cap.add_theme_font_size_override("font_size", fs)
 
 ## Current caption of a button (the picture sits above it).
 func button_caption(key: String) -> String:

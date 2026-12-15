@@ -122,7 +122,8 @@ func _box(bg: Color, border: Color, width := 1, radius := 12) -> StyleBoxFlat:
 
 func _layout() -> void:
 	var vp := get_viewport().get_visible_rect().size
-	pause_button.position = Vector2((vp.x - pause_button.size.x) * 0.5, 10)
+	# beside (not on top of) the centred route banner "TURN LEFT IN 6 m"
+	pause_button.position = Vector2(vp.x * 0.5 + 172.0, 10)
 	var w: float = min(420.0, vp.x - 32.0)
 	var h: float = min(520.0, vp.y - 32.0)
 	panel.size = Vector2(w, h)
