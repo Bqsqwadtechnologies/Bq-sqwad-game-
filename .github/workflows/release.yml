@@ -169,8 +169,15 @@ jobs:
         run: |
           set -euo pipefail
           godot --headless --path . --editor --quit
-          godot --headless --path . --install-android-build-template --quit || true
-          test -d android/build
+          # Same as the editor's "Install Android Build Template": unpack android_source.zip into android/build
+          SRC=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_source.zip
+          test -s "$SRC"
+          rm -rf android/build
+          mkdir -p android/build
+          unzip -q "$SRC" -d android/build
+          echo "${GODOT_VERSION}.stable" > android/.build_version
+          touch android/build/.gdignore
+          test -f android/build/build.gradle
           ls android/build | head
 
       - name: Export Play Store bundle (.aab)
