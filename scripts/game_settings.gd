@@ -163,6 +163,17 @@ func _build_ui() -> void:
     )
     buttons.add_child(home)
 
+    var report := Button.new()
+    report.name = "ReportProblemButton"
+    report.text = "✉ REPORT A PROBLEM"
+    report.custom_minimum_size = Vector2(170, 40)
+    report.pressed.connect(func():
+        var crash := get_node_or_null("/root/BQCrash")
+        if crash != null:
+            crash.send_report()
+    )
+    buttons.add_child(report)
+
     var reset := Button.new()
     reset.text = "RESET"
     reset.custom_minimum_size = Vector2(100, 40)
