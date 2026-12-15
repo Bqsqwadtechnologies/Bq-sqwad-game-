@@ -1,0 +1,77 @@
+name: Prepare BQ Squad Music
+
+# Runs whenever a song (or video) is added to / removed from the "BQ Squad Music" folder.
+# Converts every file there into a compressed, loudness-normalised OGG for the home page,
+# writes assets/audio/home_music/playlist.json and commits the result.
+# Installed games read that playlist from GitHub and download new songs without a rebuild.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'BQ Squad Music/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: home-music
+  cancel-in-progress: false
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg jq
+      - name: Convert uploads to game OGG
+        run: |
+          set -euo pipefail
+          SRC="BQ Squad Music"
+          OUT="assets/audio/home_music"
+          mkdir -p "$OUT"
+          shopt -s nullglob nocaseglob
+          keep=()
+          entries="[]"
+          for f in "$SRC"/*.{mp3,m4a,aac,wav,flac,ogg,oga,opus,mp4,mov,webm,mkv,3gp,m4v,wma,amr}; do
+            name="$(basename "$f")"
+            slug="$(echo "${name%.*}" | iconv -t ascii//TRANSLIT 2>/dev/null | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/_/g; s/^_+|_+$//g' | cut -c1-48)"
+            [ -z "$slug" ] && slug="song_$(sha1sum "$f" | cut -c1-8)"
+            target="$OUT/$slug.ogg"
+            src_sha="$(sha1sum "$f" | cut -c1-12)"
+            stamp="$OUT/.$slug.src"
+            if [ ! -f "$target" ] || [ "$(cat "$stamp" 2>/dev/null)" != "$src_sha" ]; then
+              echo "Converting: $name -> $target"
+              ffmpeg -hide_banner -loglevel error -y -i "$f" -vn -ac 2 -ar 44100 \
+                -af "loudnorm=I=-16:TP=-1.5:LRA=11" -c:a libvorbis -q:a 3 "$target"
+              echo "$src_sha" > "$stamp"
+            fi
+            dur="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$target" | cut -d. -f1)"
+            size="$(stat -c %s "$target")"
+            sha="$(sha1sum "$target" | cut -c1-16)"
+            title="${name%.*}"
+            entries="$(echo "$entries" | jq --arg f "$slug.ogg" --arg t "$title" --argjson s "$size" --arg h "$sha" --argjson d "${dur:-0}" \
+              '. + [{file:$f, title:$t, bytes:$s, sha:$h, seconds:$d}]')"
+            keep+=("$slug.ogg")
+          done
+          # drop converted songs whose upload was deleted
+          for o in "$OUT"/*.ogg; do
+            b="$(basename "$o")"
+            if [[ ! " ${keep[*]:-} " =~ " $b " ]]; then echo "Removing $b"; rm -f "$o" "$OUT/.${b%.ogg}.src" "$o.import"; fi
+          done
+          echo "{\"version\": $(date +%s), \"tracks\": $entries}" | jq . > "$OUT/playlist.json"
+          cat "$OUT/playlist.json"
+          ls -lh "$OUT"
+      - name: Commit converted music
+        run: |
+          set -euo pipefail
+          git config user.name "BQ Squad Music bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A assets/audio/home_music
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git commit -m "Home music: convert uploads from 'BQ Squad Music' to game OGG + playlist"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+          exit 1
