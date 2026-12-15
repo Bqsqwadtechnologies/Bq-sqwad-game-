@@ -25,6 +25,9 @@ func _ready() -> void:
 	var pause_menu := BQPauseMenu.new()
 	pause_menu.name = "PauseMenu"
 	add_child(pause_menu)
+	var tutorial := BQTutorial.new()
+	tutorial.name = "Tutorial"
+	add_child(tutorial)
 	_build_landly_city()
 	_apply_time_of_day("golden")
 	_build_live_landly()

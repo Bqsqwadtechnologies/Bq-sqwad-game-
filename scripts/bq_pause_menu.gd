@@ -183,7 +183,7 @@ func open_settings() -> void:
 func open_tutorial() -> void:
 	var tutorial := get_tree().get_first_node_in_group("bq_tutorial")
 	if tutorial != null and tutorial.has_method("start"):
-		panel.visible = false
+		resume()  # the guide is hands-on: the hero has to move, jump and fight
 		tutorial.start(true)
 
 ## Called by the settings / tutorial overlays when they close while the game is paused.
