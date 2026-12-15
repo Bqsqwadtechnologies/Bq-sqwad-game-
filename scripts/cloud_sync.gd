@@ -118,7 +118,8 @@ func sync_now() -> void:
 		return
 	_last_sent = snapshot
 	_call("submit_game_record", record, func(_ok, _d): pass)
-	_call("save_game_career", {"p_player_id": player_id, "p_player_token": token, "p_career": career}, func(_ok, _d): pass)
+	_call("save_game_career", {"p_player_id": player_id, "p_player_token": token, "p_career": career}, func(ok, d):
+		if not ok: push_warning("cloud career save refused: %s" % str(d)))
 
 ## Loads the cloud save and merges it in: nothing already earned on this device is ever lost.
 func restore_career() -> void:
@@ -230,8 +231,7 @@ func _merge_career(c: Dictionary) -> void:
 			gs.completed_missions.append(i)
 			changed = true
 	gs.completed_missions.sort()
-	if merge_inventory_tags(gs, Array(c.get("unlocked_content", []))):
-		changed = true
+	var inventory_changed := merge_inventory_tags(gs, Array(c.get("unlocked_content", [])))
 	for u in Array(c.get("unlocked_content", [])):
 		if String(u).begins_with(INV_TAG) or String(u).begins_with(LVL_TAG):
 			continue
@@ -251,9 +251,11 @@ func _merge_career(c: Dictionary) -> void:
 		if int(stats.get(k, 0)) > int(gs.get(k)):
 			gs.set(k, int(stats.get(k, 0))); changed = true
 	if changed:
+		# the hero choice only follows real career progress, not a purchases top-up
 		var hero := String(c.get("active_hero", ""))
 		if not hero.is_empty():
 			gs.active_character_id = hero
+	if changed or inventory_changed:
 		gs.save_profile()
 		gs.profile_changed.emit()
 		career_restored.emit()

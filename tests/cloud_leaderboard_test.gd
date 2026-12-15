@@ -22,6 +22,8 @@ func _run() -> void:
 	await process_frame
 	var cloud := root.get_node("BQCloud")
 	var gs := root.get_node("BQGameState")
+	# let the device's own start-up cloud restore finish first so it can't land on top of the test profile
+	await _wait(func(): return cloud._queue.is_empty() and not cloud._busy, 15.0)
 	# a throw-away identity so the test never touches a real player's save
 	cloud.player_id = "t" + Crypto.new().generate_random_bytes(5).hex_encode()
 	cloud.token = Crypto.new().generate_random_bytes(24).hex_encode()
