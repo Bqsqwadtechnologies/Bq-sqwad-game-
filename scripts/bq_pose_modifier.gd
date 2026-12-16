@@ -17,6 +17,8 @@ var aim := 0.0
 var aim_dir := Vector3.FORWARD
 var aim_side := "l"
 var _hand_world := Vector3.INF
+var _hand_pos := Vector3.INF   # aiming hand in skeleton space, captured inside the modifier pass
+var _hand_bone := -1
 var _bones := {}      # role -> bone index
 var _signs := {}      # role -> +1 / -1
 var _ready_for := -1
@@ -227,14 +229,18 @@ func _apply_aim(sk: Skeleton3D) -> void:
 	var local_q := (pg.inverse() * new_basis).get_rotation_quaternion()
 	sk.set_bone_pose_rotation(iu, sk.get_bone_pose_rotation(iu).slerp(local_q, aim))
 	var hb: int = _bones[hd] if _bones.has(hd) else ifa
-	_hand_world = Vector3(hb, 0, 0)   # bone index; turned into a world point in hand_global()
+	# The hand position is read HERE, right after the arm is turned, because outside the modifier
+	# pass the skeleton reports the un-modified pose (the hand hanging inside the car).
+	_hand_bone = hb
+	_hand_pos = sk.get_bone_global_pose(hb).origin   # skeleton space, so a moving car never lags
+	_hand_world = _hand_pos
 
 ## World position of the aiming hand (Vector3.INF when no arm is aiming).
 func hand_global() -> Vector3:
 	var sk := get_skeleton()
 	if _hand_world == Vector3.INF or sk == null or aim <= 0.001:
 		return Vector3.INF
-	return sk.global_transform * sk.get_bone_global_pose(int(_hand_world.x)).origin
+	return sk.global_transform * _hand_pos
 
 func _apply_pose_bones(sk: Skeleton3D) -> void:
 	for role in _bones:

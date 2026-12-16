@@ -69,6 +69,7 @@ var drink_left := 0.0
 var glass: Node3D
 var pose: BQPoseModifier
 var _hips_height := 0.95
+var _torso_height := 0.75     # hips -> top of the head while sitting upright (measured from the rig)
 var _hidden := {}
 # conversation
 var talking_to: Node3D
@@ -783,7 +784,8 @@ func _place_in_car() -> void:
 	if in_car == null:
 		return
 	var seat := in_car.seat_point(car_role == "passenger")
-	player.global_position = seat + Vector3(0, 0.62 - _hips_height + _player_feet_offset(), 0)
+	# tall heroes (Star in the low supercar) sink into the seat so the head and shoulders stay under the roof
+	player.global_position = seat + Vector3(0, 0.62 - _hips_height + _player_feet_offset() - seat_sink(in_car), 0)
 	player.rotation.y = in_car.rotation.y
 	var visual := player.get_node_or_null("CharacterVisual") as Node3D
 	if visual != null:
@@ -804,6 +806,8 @@ func _drive_camera() -> void:
 	match view:
 		0, 1:
 			_show_hero(true)
+			if _gun_camera(rig):
+				return
 			var far := view == 1
 			player.set("camera_pitch", lerpf(float(player.get("camera_pitch")), -0.36 if far else -0.2, 0.08))
 			rig.rotation = Vector3(float(player.get("camera_pitch")), float(player.get("camera_yaw")), 0.0)
@@ -820,6 +824,32 @@ func _drive_camera() -> void:
 			if cam != null:
 				cam.h_offset = 0.0
 				cam.rotation.x = 0.0
+
+## COMBAT CAMERA: while the hero shoots from the window, the camera swings round behind the gun arm and
+## comes closer, so the arm, the gun and the target are all in view; when shooting stops it goes back
+## behind the car (the normal chase view takes over and eases the yaw back).
+var gun_cam_blend := 0.0
+func _gun_camera(rig: SpringArm3D) -> bool:
+	var active := is_instance_valid(car_gun) and car_gun.arm_t > 0.0
+	gun_cam_blend = move_toward(gun_cam_blend, 1.0 if active else 0.0, get_process_delta_time() * 3.0)
+	if gun_cam_blend <= 0.001:
+		return false
+	var aim: Vector3 = car_gun.aim_dir if is_instance_valid(car_gun) else in_car.forward()
+	var flat := Vector3(aim.x, 0, aim.z)
+	if flat.length() < 0.05:
+		flat = in_car.forward()
+	flat = flat.normalized()
+	var want_yaw := atan2(-flat.x, -flat.z)
+	var cam_yaw := lerp_angle(float(player.get("camera_yaw")), want_yaw, 0.14 * gun_cam_blend + 0.02)
+	player.set("camera_yaw", cam_yaw)
+	player.set("camera_pitch", lerpf(float(player.get("camera_pitch")), -0.16, 0.1))
+	rig.rotation = Vector3(float(player.get("camera_pitch")), cam_yaw, 0.0)
+	# pivot at the hero's shoulder, nudged out to the window side, a little higher than the roof
+	var pivot := player.global_position + Vector3.UP * 1.15 + flat * 0.4
+	var chase := in_car.global_position + Vector3(0, in_car.height + 1.0, 0)
+	rig.global_position = chase.lerp(pivot + Vector3.UP * 0.35, gun_cam_blend)
+	rig.spring_length = lerpf(8.5, 4.6, gun_cam_blend)
+	return true
 
 func _on_drive_view_changed(_v: int) -> void:
 	_drive_camera()
@@ -1224,6 +1254,7 @@ func pose_supported() -> bool:
 		pose = BQPoseModifier.find_for(visual if visual != null else player)
 		if pose != null:
 			_hips_height = _measure_hips()
+			_torso_height = _measure_torso()
 	return pose != null
 
 func _measure_hips() -> float:
@@ -1246,6 +1277,33 @@ func _measure_hips() -> float:
 	if feet == INF:
 		feet = player.global_position.y - _player_feet_offset()
 	return clampf(hy - feet + 0.06, 0.5, 1.4)
+
+## Hips -> top of the head on the rest pose (the torso stays upright when the hero sits).
+func _measure_torso() -> float:
+	var sk := pose.get_skeleton()
+	if sk == null:
+		return 0.75
+	var hips := -1
+	var head := -1
+	for i in sk.get_bone_count():
+		var n := sk.get_bone_name(i).to_lower()
+		if hips < 0 and (n.contains("hips") or n.contains("pelvis")):
+			hips = i
+		if head < 0 and n.contains("head") and not n.contains("end") and not n.contains("top"):
+			head = i
+	if hips < 0 or head < 0:
+		return 0.75
+	var hy := (sk.global_transform * sk.get_bone_global_rest(hips)).origin.y
+	var top := (sk.global_transform * sk.get_bone_global_rest(head)).origin.y
+	return clampf(top - hy + 0.2, 0.4, 1.3)
+
+## How far a tall hero sinks into the seat so the head stays under the car roof.
+func seat_sink(car: BQCityCar) -> float:
+	if car == null:
+		return 0.0
+	var roof := car.global_position.y + car.height - 0.1
+	var head := car.seat_point(car_role == "passenger").y + 0.62 + _torso_height
+	return clampf(head - roof, 0.0, 0.55)
 
 func _apply_pose(name: String, hide_if_unsupported: bool) -> void:
 	if name.is_empty():

@@ -17,7 +17,8 @@ class_name BQCarGun
 const RANGE := 60.0
 const LOCK_CONE := 0.55        # cos ~57 degrees around the aim for the auto lock
 const ARM_HOLD := 1.1          # seconds the arm stays out after the last shot
-const KB_ROT_SPEED := 2.6      # radians per second for , / . and the right stick
+const KB_ROT_SPEED := 2.6
+const GUN_SCALE := 1.6         # car gun drawn larger than on foot so it is visible from the chase view      # radians per second for , / . and the right stick
 
 var player: CharacterBody3D
 var car: Node3D
@@ -403,6 +404,7 @@ func _build_gun() -> Node3D:
 	var inner := Node3D.new()
 	BQArsenalModels._gun(inner, m, 0.3, 0.05, false)
 	inner.rotation = Vector3(0, 0, 0)
+	inner.scale = Vector3.ONE * GUN_SCALE   # bigger so it reads clearly from the chase camera
 	g.add_child(inner)
 	var flash := OmniLight3D.new()
 	flash.name = "Flash"
@@ -443,7 +445,7 @@ func fire_once() -> Node:
 	var weapon := _weapon()
 	var stats: Dictionary = a.weapon_stats(weapon) if a != null else {"damage": 18, "cooldown": 0.22, "range": 40.0, "color": Color(1, 0.6, 0.2)}
 	var reach := minf(float(stats.get("range", 40.0)) * 1.2, 120.0)
-	var muzzle := _hand_point() + aim_dir * 0.35
+	var muzzle := _hand_point() + aim_dir * 0.35 * GUN_SCALE
 	var start := muzzle + aim_dir * 0.6
 	var end := start + aim_dir * reach
 	var hit_actor := BQTeams.bullet(player, start, end, reach)
