@@ -89,6 +89,9 @@ func tune_environment(env: Environment) -> void:
 	# contrast and colour gives the city the punchy "photo" look of the Landly reference pictures
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_white = 6.0
+	if method == "mobile":
+		# the phone renderer stores light only up to 2.0: a white point of 6 made whites grey and rooms dim
+		env.tonemap_white = 2.0
 	env.adjustment_enabled = true
 	env.adjustment_brightness = 1.0
 	env.adjustment_contrast = 1.08 if med_up else 1.04
@@ -167,6 +170,12 @@ func tune_interior(room: Node3D, size: Vector3) -> void:
 		probe.enable_shadows = false
 		probe.update_mode = ReflectionProbe.UPDATE_ONCE
 		probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT
+		if method == "mobile":
+			# the phone renderer lights each mesh with at most 8 lamps, so big walls and floors only
+			# catch a few of the ceiling lights: give the room a warm neutral fill so walls keep their colour
+			probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+			probe.ambient_color = Color(1.0, 0.95, 0.88)
+			probe.ambient_color_energy = 0.6
 		probe.max_distance = maxf(size.x, size.z) + 4.0
 		probe.mesh_lod_threshold = 4.0
 		room.add_child(probe)
