@@ -242,6 +242,7 @@ func _shell(r: Dictionary) -> void:
 	_box(room, Vector3(s.x, s.y, 0.4), Vector3(0, s.y * 0.5, s.z * 0.5), wall, true)
 	_box(room, Vector3(0.4, s.y, s.z), Vector3(-s.x * 0.5, s.y * 0.5, 0), wall, true)
 	_box(room, Vector3(0.4, s.y, s.z), Vector3(s.x * 0.5, s.y * 0.5, 0), wall, true)
+	_finish_walls(r, s, wall)
 	# accent strips along the walls
 	var acc := _mat(r["accent"], 2.5)
 	for z in [-s.z * 0.5 + 0.22, s.z * 0.5 - 0.22]:
@@ -269,6 +270,47 @@ func _shell(r: Dictionary) -> void:
 	_box(ex, Vector3(3.2, 3.6, 0.1), Vector3(0, 1.8, 0), _mat(Color(0.1, 0.12, 0.14, 0.8), 0.6))
 	_label(ex, "EXIT", Vector3(0, 3.9, -0.15), 56, Color(0.3, 1.0, 0.4), PI)
 	_label(room, String(r["name"]), Vector3(0, s.y - 1.4, -s.z * 0.5 + 0.3), 120, (r["accent"] as Color).lerp(Color.WHITE, 0.25))
+
+## Architectural finish so rooms stop looking like empty boxes: skirting boards, wall pilasters,
+## a lower wall panel (wainscot), a two-tone floor border, a ceiling cove and a centre rug.
+func _finish_walls(r: Dictionary, s: Vector3, wall: Material) -> void:
+	var wc: Color = r["wall"]
+	var fc: Color = r["floor"]
+	var trim := _mat(wc.darkened(0.45), 0.0, 0.1, 0.45)
+	var panel := _mat(wc.darkened(0.18), 0.0, 0.0, 0.7)
+	var border := _mat(fc.darkened(0.35), 0.0, 0.2, 0.3)
+	var hx := s.x * 0.5 - 0.22
+	var hz := s.z * 0.5 - 0.22
+	# skirting + wainscot (lower 1.1 m panel with a rail on top)
+	for z in [-hz, hz]:
+		var sd := 1.0 if z < 0 else -1.0
+		_box(room, Vector3(s.x - 0.5, 0.18, 0.06), Vector3(0, 0.09, z + sd * 0.03), trim)
+		_box(room, Vector3(s.x - 0.5, 1.1, 0.03), Vector3(0, 0.55, z + sd * 0.015), panel)
+		_box(room, Vector3(s.x - 0.5, 0.06, 0.08), Vector3(0, 1.12, z + sd * 0.04), trim)
+	for x in [-hx, hx]:
+		var sd := 1.0 if x < 0 else -1.0
+		_box(room, Vector3(0.06, 0.18, s.z - 0.5), Vector3(x + sd * 0.03, 0.09, 0), trim)
+		_box(room, Vector3(0.03, 1.1, s.z - 0.5), Vector3(x + sd * 0.015, 0.55, 0), panel)
+		_box(room, Vector3(0.08, 0.06, s.z - 0.5), Vector3(x + sd * 0.04, 1.12, 0), trim)
+	# pilasters every ~7 m on the long walls
+	var n := maxi(2, int(s.x / 7.0))
+	for i in range(1, n):
+		var px := -s.x * 0.5 + i * s.x / n
+		for z in [-hz, hz]:
+			var sd := 1.0 if z < 0 else -1.0
+			_box(room, Vector3(0.5, s.y - 0.2, 0.18), Vector3(px, (s.y - 0.2) * 0.5, z + sd * 0.09), wall)
+	# ceiling cove (dropped band round the edge) + floor border
+	var cove := _mat(wc.lightened(0.1), 0.0, 0.0, 0.8)
+	for z in [-hz + 0.5, hz - 0.5]:
+		_box(room, Vector3(s.x - 0.5, 0.35, 1.0), Vector3(0, s.y - 0.18, z), cove)
+	for x in [-hx + 0.5, hx - 0.5]:
+		_box(room, Vector3(1.0, 0.35, s.z - 2.5), Vector3(x, s.y - 0.18, 0), cove)
+	for z in [-hz + 0.6, hz - 0.6]:
+		_box(room, Vector3(s.x - 0.6, 0.012, 1.1), Vector3(0, 0.006, z), border)
+	for x in [-hx + 0.6, hx - 0.6]:
+		_box(room, Vector3(1.1, 0.012, s.z - 2.8), Vector3(x, 0.006, 0), border)
+	var rug := _mat((r["accent"] as Color).darkened(0.55), 0.0, 0.0, 0.95)
+	_box(room, Vector3(minf(8.0, s.x * 0.3), 0.015, minf(5.0, s.z * 0.25)), Vector3(0, 0.008, s.z * 0.18), rug)
 
 func _person(model: String, pos: Vector3, mode: String, face: Vector3, kind: String, path: Array = []) -> Node3D:
 	var file := PEOPLE_DIR + model + ".glb"
@@ -719,7 +761,7 @@ func _stadium(r: Dictionary) -> void:
 	for k in stands.size():
 		var c := Vector3(-18 + k * 7.2, 0, -s.z * 0.5 + 2.2)
 		_box(room, Vector3(5.0, 1.1, 1.2), c + Vector3(0, 0.55, 0), _mat(Color(0.25, 0.25, 0.3)), true)
-		var sign := _box(room, Vector3(5.0, 0.9, 0.1), c + Vector3(0, 3.2, -0.5), _mat([r["accent"], r["accent2"]][k % 2], 2.0))
+		var sd := _box(room, Vector3(5.0, 0.9, 0.1), c + Vector3(0, 3.2, -0.5), _mat([r["accent"], r["accent2"]][k % 2], 2.0))
 		_anim(sign, "pulse")
 		_label(room, stands[k], c + Vector3(0, 3.2, -0.42), 60, Color.WHITE, PI)
 		_person(_citizen(), c + Vector3(0, 0, -1.0), "idle", c + Vector3(0, 0, 4), "vendor")
