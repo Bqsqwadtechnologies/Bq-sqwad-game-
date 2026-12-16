@@ -208,7 +208,7 @@ func tune_interior_auto(room: Node3D) -> void:
 ## (concrete, asphalt, plaster, painted walls, furniture) gets a tiling bump + roughness grain so light
 ## catches it like a real surface instead of flat plastic. Two shared generated textures, object-space
 ## triplanar mapping (no UVs needed, does not slide on moving cars). Skipped on LOW.
-var _detail_queue: Array[MeshInstance3D] = []
+var _detail_queue: Array = []   # untyped: queued meshes may be freed before their turn
 var _done_mats := {}
 var _tex := {}
 const DETAIL_PER_FRAME := 250
@@ -250,10 +250,10 @@ func _process(_d: float) -> void:
 		return
 	var n := 0
 	while not _detail_queue.is_empty() and n < DETAIL_PER_FRAME:
-		var mi: MeshInstance3D = _detail_queue.pop_back()
+		var mi = _detail_queue.pop_back()
 		n += 1
 		if is_instance_valid(mi):
-			_detail_mesh(mi)
+			_detail_mesh(mi as MeshInstance3D)
 
 func _queue_detail(mi: MeshInstance3D) -> void:
 	if quality == QUALITY_LOW:

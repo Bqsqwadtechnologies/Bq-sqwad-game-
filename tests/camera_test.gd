@@ -18,7 +18,7 @@ func _initialize() -> void:
 	var cam := p.get_node("CameraRig/Camera3D") as Camera3D
 	check(cam.h_offset > 0.5, "camera sits to the side (over the shoulder)")
 	var rig := p.get_node("CameraRig") as SpringArm3D
-	check(absf(rig.spring_length - 5.0) < 0.2, "normal camera distance is 5 m")
+	check(absf(rig.spring_length - 4.4) < 0.2, "normal camera distance is 4.4 m")
 	p.zoom_face(1.0)
 	check(p.face_zoom_target == 0.0, "face zoom refused while standing still")
 	var yaw0: float = p.camera_yaw

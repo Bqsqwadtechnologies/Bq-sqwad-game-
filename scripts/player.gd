@@ -35,9 +35,9 @@ var spawn_rotation := Vector3.ZERO
 # Camera: a side-on view from behind the hero (over the right shoulder). Players can rotate it any time; while
 # moving it slowly swings back behind the hero. The only zoom is FACE ZOOM: while the hero is moving, the camera
 # can swing round and close in on their face; it returns to the normal view as soon as they stop.
-const CAMERA_DISTANCE := 5.0
+const CAMERA_DISTANCE := 4.4      # closer over-the-shoulder view: hero, street and buildings read bigger
 const CAMERA_SIDE_ANGLE := 0.0   # the side view comes from the shoulder offset, so steering never drifts
-const CAMERA_SHOULDER := 0.75
+const CAMERA_SHOULDER := 0.85
 const FACE_DISTANCE := 1.15
 var face_zoom := 0.0          # 0 normal view .. 1 full face close-up (eased)
 var face_zoom_target := 0.0
@@ -157,6 +157,7 @@ func _process(delta: float) -> void:
 	if camera_3d != null:
 		camera_3d.h_offset = lerpf(CAMERA_SHOULDER, 0.0, f)
 		camera_3d.rotation.x = lerpf(deg_to_rad(-10.0), 0.0, f)
+		_update_face_focus(f)
 	# SNIPER SCOPE: camera moves to the hero's eye, the hero faces where the scope looks
 	var scope := get_node_or_null("SniperScope")
 	if scope != null and float(scope.zoom) > 0.0:
@@ -505,3 +506,20 @@ func _control_yaw() -> float:
 	if camera_rig == null:
 		return rotation.y
 	return _move_yaw if (face_zoom > 0.01 or face_zoom_target > 0.0) else camera_yaw
+
+
+## FACE ZOOM / close-ups: the background softly goes out of focus so the hero stands out (cinematic look).
+## Vulkan renderers only (PC Forward+ and phone Mobile); the battery-saver renderer skips it.
+var _focus_attr: CameraAttributesPractical
+func _update_face_focus(f: float) -> void:
+	if camera_3d == null or str(RenderingServer.get_current_rendering_method()) == "gl_compatibility":
+		return
+	if _focus_attr == null:
+		if f <= 0.02:
+			return
+		_focus_attr = CameraAttributesPractical.new()
+		camera_3d.attributes = _focus_attr
+	_focus_attr.dof_blur_far_enabled = f > 0.02
+	_focus_attr.dof_blur_far_distance = FACE_DISTANCE + 2.5
+	_focus_attr.dof_blur_far_transition = 6.0
+	_focus_attr.dof_blur_amount = 0.07 * f

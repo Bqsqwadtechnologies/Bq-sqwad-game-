@@ -124,8 +124,22 @@ func _build_completion_banner() -> void:
 	banner_subtitle.add_theme_color_override("font_color", Color(0.75, 0.95, 1.0))
 	vbox.add_child(banner_subtitle)
 
-func _process(_delta: float) -> void:
+## The mission card fades back after a few seconds so it does not cover the city (report: smaller HUD).
+## It lights up again when the mission changes, completes, or the target is in reach. Tap/hover = full.
+const FADE_AFTER := 7.0
+const FADED_ALPHA := 0.38
+var _shown_for := 0.0
+func _wake_panel() -> void:
+	_shown_for = 0.0
+
+func _process(delta: float) -> void:
 	_update_distance_tracker()
+	if panel == null:
+		return
+	_shown_for += delta
+	var hover := panel.get_global_rect().has_point(panel.get_global_mouse_position()) and not DisplayServer.is_touchscreen_available()
+	var want := 1.0 if (_shown_for < FADE_AFTER or hover) else FADED_ALPHA
+	panel.modulate.a = move_toward(panel.modulate.a, want, delta * 1.5)
 
 func _update_distance_tracker() -> void:
 	if distance_label == null:
@@ -139,6 +153,7 @@ func _update_distance_tracker() -> void:
 	if player_ref != null and marker_ref != null and marker_ref.visible:
 		var dist := player_ref.global_position.distance_to(marker_ref.global_position)
 		if dist <= 4.5:
+			_wake_panel()
 			distance_label.text = "⌖ TARGET IN REACH (INTERACT NOW)"
 			distance_label.add_theme_color_override("font_color", Color(0.35, 1.0, 0.55))
 		else:
@@ -148,6 +163,7 @@ func _update_distance_tracker() -> void:
 		distance_label.text = "⌖ ALL SECTOR OBJECTIVES SECURED"
 
 func _on_mission_changed(title: String, objective: String, xp_reward: int) -> void:
+	_wake_panel()
 	if panel != null:
 		panel.call_deferred("reset_size")
 	current_objective_base = objective
@@ -162,6 +178,7 @@ func _on_mission_changed(title: String, objective: String, xp_reward: int) -> vo
 		status_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.22))
 
 func _on_mission_completed(xp_reward: int) -> void:
+	_wake_panel()
 	if status_label != null:
 		status_label.text = "STATUS: COMPLETED"
 		status_label.add_theme_color_override("font_color", Color(0.35, 1.0, 0.55))
