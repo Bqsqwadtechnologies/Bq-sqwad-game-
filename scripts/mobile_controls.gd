@@ -25,6 +25,7 @@ func _ready() -> void:
 		return
 
 	_build_controls()
+	_load_button_prefs()
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	_on_viewport_resized()
 
@@ -99,12 +100,27 @@ func _build_controls() -> void:
 		buttons_dict["w%d" % (i + 1)] = wb
 	# Hero switching lives on the HUD's CHARACTER button (no duplicate button over the minimap).
 
+## Settings > CONTROLS: BUTTON SIZE (70%-130%) and BUTTON OPACITY (35%-100%), saved in the settings file.
+var ui_size := 1.0
+var ui_alpha := 1.0
+func apply_button_prefs(size_k: float, alpha: float) -> void:
+	ui_size = clampf(size_k, 0.7, 1.3)
+	ui_alpha = clampf(alpha, 0.35, 1.0)
+	_on_viewport_resized()
+
+func _load_button_prefs() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load("user://bq_sqwad_settings.cfg") == OK:
+		ui_size = clampf(float(cfg.get_value("controls", "button_size", 1.0)), 0.7, 1.3)
+		ui_alpha = clampf(float(cfg.get_value("controls", "button_opacity", 1.0)), 0.35, 1.0)
+
 func _on_viewport_resized() -> void:
 	if root_control == null:
 		return
 
 	var vp := get_viewport().get_visible_rect().size
-	var scale_factor := clampf(minf(vp.x / 1280.0, vp.y / 720.0), 0.75, 1.45)
+	var scale_factor := clampf(minf(vp.x / 1280.0, vp.y / 720.0), 0.75, 1.45) * ui_size
+	root_control.modulate.a = ui_alpha
 
 	# Safe area offset (for phone notches / cutouts)
 	var safe := DisplayServer.get_display_safe_area()
@@ -184,12 +200,13 @@ func _process(_delta: float) -> void:
 	_refresh_driving()
 	_refresh_arsenal()
 
-## While the hero drives, the drive HUD (wheel, pedals, camera, horn) replaces the joystick and the
-## combat buttons; only ACTION (EXIT) stays.
+## While the hero sits in a car (driving OR riding as a passenger) the drive HUD / car SHOOT,
+## TARGET and POWER buttons replace the joystick and the on-foot combat buttons, so nothing
+## overlaps SHOOT; only ACTION (EXIT / STOP) stays.
 func _refresh_driving() -> void:
 	var scene := get_tree().current_scene
 	var interact := scene.get_node_or_null("Player/CityInteract") if scene != null else null
-	var driving: bool = interact != null and interact.get("in_car") != null and String(interact.get("car_role")) == "driver"
+	var driving: bool = interact != null and interact.get("in_car") != null
 	var heli: bool = interact != null and interact.get("in_heli") != null
 	if driving == _driving and heli == _flying_heli:
 		return

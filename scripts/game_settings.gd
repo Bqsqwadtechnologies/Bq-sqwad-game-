@@ -18,6 +18,14 @@ var fps_option: OptionButton
 var sensitivity_slider: HSlider
 var transfer_edit: LineEdit
 var transfer_status: Label
+var button_size_slider: HSlider
+var button_opacity_slider: HSlider
+var fps_counter_check: CheckButton
+var share_check: CheckButton
+var privacy_status: Label
+var privacy_panel: PanelContainer
+var erase_confirm: ConfirmationDialog
+var fps_label: Label
 
 const QUALITY_NAMES := ["LOW (battery saver)", "MEDIUM", "HIGH"]
 const FPS_NAMES := ["30 FPS", "60 FPS", "UNLIMITED"]
@@ -30,6 +38,7 @@ func _ready() -> void:
     layer = 50
     _load_settings()
     _build_ui()
+    _build_fps_label()
     set_process_input(true)
     panel.visible = false
     backdrop.visible = false  # only dim the game while the settings panel is open
@@ -52,6 +61,9 @@ func _save_settings() -> void:
     config.set_value("display", "quality", quality_option.selected if quality_option else 1)
     config.set_value("display", "fps", fps_option.selected if fps_option else 1)
     config.set_value("controls", "camera_sensitivity", sensitivity_slider.value if sensitivity_slider else 1.0)
+    if button_size_slider: config.set_value("controls", "button_size", button_size_slider.value)
+    if button_opacity_slider: config.set_value("controls", "button_opacity", button_opacity_slider.value)
+    if fps_counter_check: config.set_value("display", "show_fps", fps_counter_check.button_pressed)
     config.save(SETTINGS_PATH)
 
 func _build_ui() -> void:
@@ -157,6 +169,25 @@ func _build_ui() -> void:
         apply_sensitivity(v)
         _save_settings())
 
+    button_size_slider = _add_slider(column, "TOUCH BUTTON SIZE", 0.7, 1.3, float(config.get_value("controls", "button_size", 1.0)))
+    button_size_slider.name = "ButtonSizeSlider"
+    button_size_slider.value_changed.connect(func(_v):
+        _apply_button_prefs()
+        _save_settings())
+    button_opacity_slider = _add_slider(column, "TOUCH BUTTON OPACITY", 0.35, 1.0, float(config.get_value("controls", "button_opacity", 1.0)))
+    button_opacity_slider.name = "ButtonOpacitySlider"
+    button_opacity_slider.value_changed.connect(func(_v):
+        _apply_button_prefs()
+        _save_settings())
+    fps_counter_check = CheckButton.new()
+    fps_counter_check.name = "FpsCounterCheck"
+    fps_counter_check.text = "Show FPS counter"
+    fps_counter_check.button_pressed = bool(config.get_value("display", "show_fps", false))
+    fps_counter_check.toggled.connect(func(on: bool):
+        fps_label.visible = on
+        _save_settings())
+    column.add_child(fps_counter_check)
+
     var online_note := Label.new()
     online_note.text = "ONLINE  •  Play with friends from the homepage: PLAY LIVE → Quick Match, or share your 5-letter room code."
     online_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -199,11 +230,7 @@ func _build_ui() -> void:
     transfer_status.add_theme_color_override("font_color", Color(0.55, 0.85, 1.0))
     column.add_child(transfer_status)
 
-    var info := Label.new()
-    info.text = "PRIVACY  •  Local settings are stored on this device. Online rooms use a 5-letter room code and the hero name you choose. No account or sign-in is required."
-    info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    info.add_theme_font_size_override("font_size", 11)
-    column.add_child(info)
+    _build_privacy_section(column)
 
     var legal := Label.new()
     legal.text = "© 2026 BQ Sqwad Technologies. BQ Sqwad and Landly City are original game properties of BQ Sqwad Technologies. Made / product of MDSTN, BQ Sqwad Technologies."
@@ -247,6 +274,172 @@ func _build_ui() -> void:
     close.custom_minimum_size = Vector2(110, 40)
     close.pressed.connect(close_settings)
     buttons.add_child(close)
+
+# ------------------------------------------------------------------ PRIVACY & DATA (Google Play)
+const PRIVACY_TEXT := """BQ SQWAD 27 - PRIVACY NOTICE (summary)
+BQ Sqwad Technologies, contact: isaacoshiomole0@gmail.com
+
+WHAT IS STORED ON YOUR PHONE
+Settings, career progress, coins and purchases are saved on this device.
+
+WHAT IS SENT TO BQ SQWAD CLOUD
+- A random player id and a secret key made by the game (no email, phone number or real name).
+- The hero name you choose, your hero, level, missions done, enemies defeated, damage dealt and BQ Coin, for the global leaderboard (you can turn this off below).
+- A backup of your career progress and store items, so you can move to a new phone with your transfer code.
+
+ONLINE PLAY
+When you use PLAY LIVE / SQUAD UP, your hero name, hero and position in the match are shared with the other players in that room.
+
+PROBLEM REPORTS
+Only when you press REPORT A PROBLEM, your email app opens with a report you can read and choose to send.
+
+PURCHASES
+Coin packs are paid through Google Play. We never see your card details.
+
+NOT COLLECTED
+No location, contacts, photos, microphone, advertising id or ads tracking.
+
+YOUR CHOICES
+- Turn off SHOW ME ON THE GLOBAL LEADERBOARD at any time.
+- ERASE MY CLOUD DATA wipes your leaderboard scores and empties your cloud save straight away, and gives this phone a new private id.
+- REQUEST FULL DELETION opens an email to BQ Sqwad Technologies asking for every record of your player id to be removed from the server.
+
+CHILDREN
+The game asks for no personal information. Please do not put your real name or other private details in your hero name."""
+
+func _build_privacy_section(column: VBoxContainer) -> void:
+    var t := Label.new()
+    t.text = "PRIVACY & DATA"
+    t.add_theme_font_size_override("font_size", 16)
+    column.add_child(t)
+    var note := Label.new()
+    note.text = "No sign-in is needed. Your hero name, scores and a career backup go to BQ Sqwad Cloud under a random player id. No location, contacts, ads or tracking."
+    note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    note.add_theme_font_size_override("font_size", 11)
+    column.add_child(note)
+    share_check = CheckButton.new()
+    share_check.name = "ShareScoresCheck"
+    share_check.text = "Show me on the global leaderboard"
+    var cloud := get_node_or_null("/root/BQCloud")
+    share_check.button_pressed = cloud == null or bool(cloud.get("share_scores"))
+    share_check.toggled.connect(func(on: bool):
+        var c := get_node_or_null("/root/BQCloud")
+        if c != null: c.set_share_scores(on)
+        privacy_status.text = "Your records show on the global leaderboard." if on else "Hidden: your records no longer show on the global leaderboard.")
+    column.add_child(share_check)
+    var row := HBoxContainer.new()
+    row.add_theme_constant_override("separation", 8)
+    column.add_child(row)
+    var pol := Button.new()
+    pol.name = "PrivacyPolicyButton"
+    pol.text = "📄 PRIVACY POLICY"
+    pol.custom_minimum_size = Vector2(150, 38)
+    pol.pressed.connect(open_privacy_policy)
+    row.add_child(pol)
+    var erase := Button.new()
+    erase.name = "EraseCloudDataButton"
+    erase.text = "🗑 ERASE MY CLOUD DATA"
+    erase.custom_minimum_size = Vector2(190, 38)
+    erase.add_theme_color_override("font_color", Color(1.0, 0.55, 0.5))
+    erase.pressed.connect(func(): erase_confirm.popup_centered(Vector2i(460, 170)))
+    row.add_child(erase)
+    var full := Button.new()
+    full.name = "RequestDeletionButton"
+    full.text = "✉ REQUEST FULL DELETION"
+    full.custom_minimum_size = Vector2(190, 38)
+    full.pressed.connect(request_full_deletion)
+    row.add_child(full)
+    privacy_status = Label.new()
+    privacy_status.name = "PrivacyStatus"
+    privacy_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    privacy_status.add_theme_font_size_override("font_size", 12)
+    privacy_status.add_theme_color_override("font_color", Color(0.55, 0.85, 1.0))
+    column.add_child(privacy_status)
+    erase_confirm = ConfirmationDialog.new()
+    erase_confirm.name = "EraseConfirm"
+    erase_confirm.title = "Erase cloud data?"
+    erase_confirm.dialog_text = "This clears your global leaderboard entry and your cloud career backup, and gives this phone a new private id.\nYour progress on THIS phone is kept. Old transfer codes stop working."
+    erase_confirm.dialog_autowrap = true
+    erase_confirm.ok_button_text = "ERASE"
+    erase_confirm.confirmed.connect(erase_cloud_data)
+    add_child(erase_confirm)
+
+func open_privacy_policy() -> void:
+    if privacy_panel == null:
+        privacy_panel = PanelContainer.new()
+        privacy_panel.name = "PrivacyPolicyPanel"
+        var sb := StyleBoxFlat.new()
+        sb.bg_color = Color(0.03, 0.05, 0.09, 0.97)
+        sb.border_color = Color(0.3, 0.7, 1.0)
+        sb.set_border_width_all(2)
+        sb.set_corner_radius_all(14)
+        sb.set_content_margin_all(18)
+        privacy_panel.add_theme_stylebox_override("panel", sb)
+        privacy_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        privacy_panel.offset_left = 60
+        privacy_panel.offset_right = -60
+        privacy_panel.offset_top = 40
+        privacy_panel.offset_bottom = -40
+        var v := VBoxContainer.new()
+        privacy_panel.add_child(v)
+        var sc := ScrollContainer.new()
+        sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+        v.add_child(sc)
+        var l := Label.new()
+        l.text = PRIVACY_TEXT
+        l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        l.add_theme_font_size_override("font_size", 14)
+        sc.add_child(l)
+        var close := Button.new()
+        close.text = "CLOSE"
+        close.custom_minimum_size = Vector2(120, 42)
+        close.size_flags_horizontal = Control.SIZE_SHRINK_END
+        close.pressed.connect(func(): privacy_panel.visible = false)
+        v.add_child(close)
+        add_child(privacy_panel)
+    privacy_panel.visible = true
+
+var _erased_id := ""
+func erase_cloud_data() -> void:
+    var c := get_node_or_null("/root/BQCloud")
+    if c == null:
+        return
+    privacy_status.text = "Erasing..."
+    _erased_id = c.erase_cloud_data(func(_ok: bool, msg: String):
+        privacy_status.text = msg
+        if share_check != null: share_check.set_pressed_no_signal(false))
+
+func request_full_deletion() -> void:
+    var c := get_node_or_null("/root/BQCloud")
+    var pid := String(c.get("player_id")) if c != null else "unknown"
+    if not _erased_id.is_empty():
+        pid = "%s (earlier id: %s)" % [pid, _erased_id]
+    var body := "Please delete all BQ Sqwad Cloud data for my player id: %s\n" % pid
+    OS.shell_open("mailto:isaacoshiomole0@gmail.com?subject=%s&body=%s" % ["BQ SQWAD 27 data deletion request".uri_encode(), body.uri_encode()])
+    privacy_status.text = "Your email app opened with a deletion request for player id %s." % pid
+
+func _apply_button_prefs() -> void:
+    var scene := get_tree().current_scene if get_tree() != null else null
+    var mc := scene.get_node_or_null("MobileControls") if scene != null else null
+    if mc != null and mc.has_method("apply_button_prefs"):
+        mc.apply_button_prefs(button_size_slider.value if button_size_slider else 1.0, button_opacity_slider.value if button_opacity_slider else 1.0)
+
+func _build_fps_label() -> void:
+    fps_label = Label.new()
+    fps_label.name = "FpsCounter"
+    fps_label.position = Vector2(8, 4)
+    fps_label.add_theme_font_size_override("font_size", 13)
+    fps_label.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6))
+    fps_label.add_theme_color_override("font_outline_color", Color.BLACK)
+    fps_label.add_theme_constant_override("outline_size", 4)
+    fps_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    fps_label.visible = bool(config.get_value("display", "show_fps", false))
+    add_child(fps_label)
+
+func _process(_delta: float) -> void:
+    if fps_label != null and fps_label.visible:
+        fps_label.text = "%d FPS" % Engine.get_frames_per_second()
 
 func _add_slider(parent: VBoxContainer, title_text: String, min_value: float, max_value: float, initial_value: float) -> HSlider:
     var label := Label.new()
@@ -393,6 +586,10 @@ func _reset_settings() -> void:
     quality_option.select(1); apply_quality(1)
     fps_option.select(1); apply_fps(1)
     sensitivity_slider.value = 1.0; apply_sensitivity(1.0)
+    if button_size_slider: button_size_slider.value = 1.0
+    if button_opacity_slider: button_opacity_slider.value = 1.0
+    if fps_counter_check: fps_counter_check.button_pressed = false
+    _apply_button_prefs()
     _save_settings()
     _on_music_volume_changed(0.8)
     _on_area_sound_volume_changed(0.65)

@@ -24,6 +24,26 @@ var _busy := false
 var _http: HTTPRequest
 var _sync_timer := 0.0
 var _last_sent := ""
+var share_scores := true      # player choice (Settings > PRIVACY & DATA): show my records on the global board
+
+## Names that show on the public leaderboard are filtered so nobody can put abuse on it.
+const BLOCKED_WORDS := ["fuck", "shit", "bitch", "cunt", "nigg", "fag", "rape", "nazi", "hitler", "porn", "sex",
+	"dick", "pussy", "whore", "slut", "kill yourself", "kys", "asshole", "bastard", "retard"]
+const ERASED_NAME := "Deleted player"
+
+static func safe_name(n: String) -> String:
+	var clean := ""
+	for ch in n.strip_edges():
+		var c := ch.unicode_at(0)
+		# letters, digits, space and a few safe symbols only (no control / invisible characters)
+		if (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c >= 192 or ch in " _-.'":
+			clean += ch
+	clean = clean.strip_edges().left(16)
+	var low := clean.to_lower().replace(" ", "").replace("0", "o").replace("1", "i").replace("3", "e").replace("4", "a").replace("5", "s").replace("@", "a")
+	for w in BLOCKED_WORDS:
+		if low.contains(w.replace(" ", "")):
+			return "Hero"
+	return clean if clean.length() >= 2 else "Hero"
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -47,6 +67,7 @@ func _load_identity() -> void:
 	if token.is_empty():
 		token = _random_hex(48)
 	registered = bool(cfg.get_value("cloud", "registered", false))
+	share_scores = bool(cfg.get_value("cloud", "share", true))
 	_save_identity()
 	var gs := get_node_or_null("/root/BQGameState")
 	if gs != null and gs.has_signal("profile_changed"):
@@ -62,6 +83,7 @@ func _save_identity() -> void:
 	cfg.set_value("cloud", "id", player_id)
 	cfg.set_value("cloud", "token", token)
 	cfg.set_value("cloud", "registered", registered)
+	cfg.set_value("cloud", "share", share_scores)
 	cfg.save(CFG)
 
 func _random_hex(n: int) -> String:
@@ -80,7 +102,7 @@ func fetch_leaderboard(metric: String = "level", limit: int = 20) -> void:
 	_call("get_game_leaderboard", body, func(ok: bool, data):
 		if ok and data is Dictionary:
 			var me = data.get("player_rank")
-			leaderboard_loaded.emit(metric, Array(data.get("entries", [])), me if me is Dictionary else {})
+			leaderboard_loaded.emit(metric, visible_entries(Array(data.get("entries", []))), me if me is Dictionary else {})
 		else:
 			leaderboard_failed.emit("LEADERBOARD OFFLINE - CHECK YOUR INTERNET"))
 
@@ -93,7 +115,7 @@ func sync_now() -> void:
 	if gs == null:
 		return
 	var hero := String(gs.active_character_id)
-	var record := {"p_player_id": player_id, "p_player_token": token, "p_display_name": player_name.left(32),
+	var record := {"p_player_id": player_id, "p_player_token": token, "p_display_name": safe_name(player_name),
 		"p_hero": hero, "p_level": clampi(int(gs.progression_level), 1, 10000),
 		"p_missions_completed": clampi(int(gs.missions_completed), 0, 1000000),
 		"p_enemies_defeated": clampi(int(gs.enemies_defeated), 0, 1000000000),
@@ -117,7 +139,8 @@ func sync_now() -> void:
 	if snapshot == _last_sent:
 		return
 	_last_sent = snapshot
-	_call("submit_game_record", record, func(_ok, _d): pass)
+	if share_scores:
+		_call("submit_game_record", record, func(_ok, _d): pass)
 	_call("save_game_career", {"p_player_id": player_id, "p_player_token": token, "p_career": career}, func(ok, d):
 		if not ok: push_warning("cloud career save refused: %s" % str(d)))
 
@@ -129,8 +152,58 @@ func restore_career() -> void:
 		if ok and data is Dictionary:
 			_merge_career(data))
 
+## Settings > PRIVACY & DATA: stop / start showing this player's records on the global leaderboard.
+func set_share_scores(on: bool) -> void:
+	if share_scores == on:
+		return
+	share_scores = on
+	_save_identity()
+	if not on and registered:
+		# take the entry off the top of the board right away: zero record under a neutral name
+		_call("submit_game_record", _blank_record(), func(_ok, _d): pass)
+	_last_sent = ""
+
+## Players who hid themselves or erased their data keep a blank row on the server (it has no delete
+## function yet), so those rows are left out of the board and the ranks are counted again without them.
+static func visible_entries(entries: Array) -> Array:
+	var out: Array = []
+	for e in entries:
+		if e is Dictionary and String(e.get("display_name", "")) != ERASED_NAME:
+			var row: Dictionary = (e as Dictionary).duplicate()
+			row["rank"] = out.size() + 1
+			out.append(row)
+	return out
+
+func _blank_record() -> Dictionary:
+	# the server refuses an empty hero, so a blank row keeps a valid hero id with every score at zero
+	return {"p_player_id": player_id, "p_player_token": token, "p_display_name": ERASED_NAME, "p_hero": "ziking",
+		"p_level": 1, "p_missions_completed": 0, "p_enemies_defeated": 0, "p_damage_dealt": 0, "p_bq_coins": 0}
+
+## Settings > ERASE MY CLOUD DATA (Google Play data deletion): blanks this player's leaderboard
+## record and cloud career save, forgets the cloud id + secret key on this phone and starts a fresh,
+## private identity (leaderboard sharing OFF). Progress on this phone is kept. Returns the old id so a
+## full removal request can quote it. cb(ok: bool, message: String)
+func erase_cloud_data(cb: Callable) -> String:
+	var old_id := player_id
+	var finish := func(ok: bool):
+		player_id = "p" + _random_hex(8)
+		token = _random_hex(48)
+		registered = false
+		share_scores = false
+		_last_sent = ""
+		_save_identity()
+		cb.call(ok, "Cloud data cleared. Your scores are wiped from the leaderboard, your cloud save is emptied, and this phone has a new private id." if ok \
+			else "Erased on this phone. The cloud could not be reached, so use REQUEST FULL DELETION to finish it.")
+	if not registered:
+		finish.call(true)
+		return old_id
+	_call("submit_game_record", _blank_record(), func(_ok, _d): pass)
+	_call("save_game_career", {"p_player_id": player_id, "p_player_token": token, "p_career": {"completed_missions": [],
+		"unlocked_content": [], "active_hero": "ziking", "level": 1, "xp": 0, "coins": 0, "stats": {}}}, func(ok, _d): finish.call(bool(ok)))
+	return old_id
+
 func set_display_name(new_name: String) -> void:
-	new_name = new_name.strip_edges().left(16)
+	new_name = safe_name(new_name)
 	if not new_name.is_empty():
 		player_name = new_name
 		_last_sent = ""
@@ -209,7 +282,7 @@ func apply_transfer_code(code: String, cb: Callable) -> void:
 
 # ------------------------------------------------------------------ internals
 func _register() -> void:
-	_call("register_game_player", {"p_player_id": player_id, "p_display_name": player_name.left(32), "p_player_token": token}, func(ok: bool, data):
+	_call("register_game_player", {"p_player_id": player_id, "p_display_name": safe_name(player_name) if share_scores else ERASED_NAME, "p_player_token": token}, func(ok: bool, data):
 		if ok:
 			registered = true
 			_save_identity()
