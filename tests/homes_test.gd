@@ -47,7 +47,7 @@ func _run() -> void:
 	await _wait(4)
 	check(homes.doors.has(house), "the house door is built when the hero is near")
 	var door: Node3D = homes.doors.get(house)
-	check(door != null and door.find_child("DoorLeaf", true, false) != null, "door has a hinged leaf")
+	check(door != null and (door.get_meta("leaves", []) as Array).size() >= 1, "door has hinged leaves")
 	ci._refresh_context()
 	check(ci._context == "ENTER HOUSE", "ACTION says ENTER HOUSE at the door (%s)" % ci._context)
 	ci.do_action(ci._context)

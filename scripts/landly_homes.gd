@@ -95,8 +95,15 @@ func _blocked_by_other_door(c: Vector3) -> bool:
 				return true
 	return false
 
-## Finds the open street side of a building and the real wall surface there.
+## Finds the open street side of a building and the real wall surface there. A second, looser pass
+## (garden walls, pool decks, raised plots) makes sure every building still gets its entrance.
 func _find_spot(i: int) -> Dictionary:
+	var sp := _find_spot_pass(i, 2.5, 1.2, 0.5)
+	if not bool(sp.get("ok", false)) and not _blocked_by_other_door(building(i)[0]):
+		sp = _find_spot_pass(i, 1.0, 2.6, 0.3)
+	return sp
+
+func _find_spot_pass(i: int, min_open: float, max_ground: float, probe_r: float) -> Dictionary:
 	var b := building(i)
 	var c: Vector3 = b[0]
 	var s: Vector3 = b[1]
@@ -105,7 +112,7 @@ func _find_spot(i: int) -> Dictionary:
 		return {"ok": false}
 	var space := get_world_3d().direct_space_state
 	var shape := SphereShape3D.new()
-	shape.radius = 0.5
+	shape.radius = probe_r
 	var faces := [[Vector3(0, 0, -1), s.z * 0.5, s.x], [Vector3(0, 0, 1), s.z * 0.5, s.x], [Vector3(-1, 0, 0), s.x * 0.5, s.z], [Vector3(1, 0, 0), s.x * 0.5, s.z]]
 	var best := {"ok": false}
 	var best_score := -1.0
@@ -116,8 +123,8 @@ func _find_spot(i: int) -> Dictionary:
 		for off in [0.0, 0.22, -0.22, 0.38, -0.38]:
 			var wall: Vector3 = c + n * float(f[1]) + tan * float(off) * float(f[2])
 			var probe := wall + n * 1.6
-			var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(probe.x, 40, probe.z), Vector3(probe.x, -5, probe.z)))
-			if down.is_empty() or float(down.position.y) > 1.2:
+			var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(probe.x, 40.0 if probe_r > 0.4 else 6.0, probe.z), Vector3(probe.x, -5, probe.z)))
+			if down.is_empty() or float(down.position.y) > max_ground:
 				continue
 			var gy := float(down.position.y)
 			var sq := PhysicsShapeQueryParameters3D.new()
@@ -137,39 +144,72 @@ func _find_spot(i: int) -> Dictionary:
 			var fwd := space.intersect_ray(PhysicsRayQueryParameters3D.create(o0, o0 + n * 14.0))
 			var openness := 14.0 if fwd.is_empty() else o0.distance_to(fwd.position)
 			var score := openness + (1.5 if fi == 0 else 0.0) - absf(float(off)) * 2.0
-			if openness >= 2.5 and score > best_score:
+			if openness >= min_open and score > best_score:
 				best_score = score
-				best = {"ok": true, "pos": Vector3(at.x, gy, at.z), "yaw": atan2(n.x, n.z)}
+				best = {"ok": true, "pos": Vector3(at.x, gy, at.z), "yaw": atan2(n.x, n.z), "face_w": float(f[2])}
 		if best_score >= 12.0:
 			break
 	return best
+
+## Full-size street entrance: a portico double door for houses and villas, a glass lobby entrance with a
+## canopy for apartment blocks and offices (tools/interiors/build_entrances.py). Sized for the building:
+## narrow fronts get a slightly smaller entrance, towers a slightly taller one.
+func entrance_piece(i: int) -> String:
+	return "entrance_house" if String(building(i)[3]) == "house" else "entrance_lobby"
+
+func entrance_scale(i: int) -> float:
+	var sp: Dictionary = spots.get(i, {})
+	var face := float(sp.get("face_w", 12.0))
+	var h := float((building(i)[1] as Vector3).y)
+	var k := 1.0
+	if face < 9.0:
+		k = 0.82
+	elif h > 22.0:
+		k = 1.12
+	return k
 
 func _make_door(i: int) -> Node3D:
 	var sp: Dictionary = spots[i]
 	var root := Node3D.new()
 	root.name = "HomeDoor_%d" % i
 	add_child(root)
-	root.global_position = (sp["pos"] as Vector3) + Vector3.UP * 0.0
+	root.global_position = (sp["pos"] as Vector3)
 	root.rotation.y = float(sp["yaw"])
-	var d := BQHomeKit.place(root, "door", Vector3(0, 0, 0.03), 0.0)
+	var k := entrance_scale(i)
+	var d := BQHomeKit.place(root, entrance_piece(i), Vector3(0, 0, 0.02), 0.0)
+	if d == null:
+		d = BQHomeKit.place(root, "door", Vector3(0, 0, 0.03), 0.0)
+	if d != null:
+		d.scale = Vector3.ONE * k
 	var kind := String(building(i)[3])
+	var house := kind == "house"
 	var l := Label3D.new()
 	l.text = "%s  %d" % [kind_label(kind), i + 1]
-	l.font_size = 40
-	l.outline_size = 10
-	l.position = Vector3(0, 2.65, 0.12)
-	l.modulate = Color(1, 0.95, 0.85)
+	l.font_size = 64
+	l.pixel_size = 0.006
+	l.outline_size = 14
+	l.position = Vector3(0, (4.42 if house else 4.35) * k, (2.66 if house else 2.62) * k)
+	l.modulate = Color(1, 0.95, 0.85) if house else Color(0.9, 0.97, 1.0)
 	l.outline_modulate = Color(0, 0, 0, 0.8)
 	l.shaded = false
 	l.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	root.add_child(l)
-	var lamp := OmniLight3D.new()
-	lamp.light_color = Color(1.0, 0.85, 0.6)
-	lamp.light_energy = 0.9
-	lamp.omni_range = 4.0
-	lamp.position = Vector3(0.78, 2.0, 0.45)
-	root.add_child(lamp)
-	root.set_meta("leaf", d.find_child("DoorLeaf", true, false) if d != null else null)
+	for sx in [-1.0, 1.0]:
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color(1.0, 0.84, 0.6)
+		lamp.light_energy = 0.8
+		lamp.omni_range = 5.0
+		lamp.position = Vector3(sx * 2.05, 2.3, 0.5) * k if house else Vector3(sx * 1.8, 3.7, 1.6) * k
+		root.add_child(lamp)
+	var leaves := []
+	if d != null:
+		for nm in ["DoorLeafL", "DoorLeafR", "DoorLeaf"]:
+			var lf := d.find_child(nm, true, false)
+			if lf != null:
+				leaves.append(lf)
+	root.set_meta("leaves", leaves)
+	root.set_meta("leaf", leaves[0] if not leaves.is_empty() else null)
+	root.set_meta("scale", k)
 	return root
 
 func door_point(i: int) -> Vector3:
@@ -177,15 +217,21 @@ func door_point(i: int) -> Vector3:
 	if sp.is_empty() or not bool(sp.get("ok", false)):
 		return Vector3.INF
 	var yaw := float(sp["yaw"])
-	return (sp["pos"] as Vector3) + Vector3(sin(yaw), 0, cos(yaw)) * 1.3
+	return (sp["pos"] as Vector3) + Vector3(sin(yaw), 0, cos(yaw)) * 1.6
 
 func _swing(door: Node3D, open: bool) -> void:
 	if door == null or not is_instance_valid(door):
 		return
-	var leaf := door.get_meta("leaf", null) as Node3D
-	if leaf != null and is_instance_valid(leaf):
-		var tw := door.create_tween()
-		tw.tween_property(leaf, "rotation:y", -1.6 if open else 0.0, 0.45).set_trans(Tween.TRANS_SINE)
+	var tw: Tween
+	for lf in door.get_meta("leaves", []):
+		var leaf := lf as Node3D
+		if leaf == null or not is_instance_valid(leaf):
+			continue
+		if tw == null:
+			tw = door.create_tween().set_parallel(true)
+		# left leaf turns one way, right leaf the other; both swing out onto the step
+		var ang := -1.45 if String(leaf.name).ends_with("R") == false else 1.45
+		tw.tween_property(leaf, "rotation:y", ang if open else 0.0, 0.5).set_trans(Tween.TRANS_SINE)
 
 # ================================================================== context
 func is_inside(p: Vector3) -> bool:
@@ -214,7 +260,7 @@ func context_at(p: Vector3) -> Dictionary:
 		return {"label": _appliance_label(best), "homes": true, "act": "use", "node": best}
 	if current < 0 and p.y > -40.0:
 		for i in doors:
-			if _flat(p, door_point(i)) < 1.9:
+			if _flat(p, door_point(i)) < 2.4:
 				return {"label": "ENTER " + kind_label(String(building(i)[3])), "homes": true, "act": "enter", "i": i}
 	return {}
 
