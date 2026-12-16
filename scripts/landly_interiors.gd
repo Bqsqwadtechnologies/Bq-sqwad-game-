@@ -761,7 +761,7 @@ func _stadium(r: Dictionary) -> void:
 	for k in stands.size():
 		var c := Vector3(-18 + k * 7.2, 0, -s.z * 0.5 + 2.2)
 		_box(room, Vector3(5.0, 1.1, 1.2), c + Vector3(0, 0.55, 0), _mat(Color(0.25, 0.25, 0.3)), true)
-		var sd := _box(room, Vector3(5.0, 0.9, 0.1), c + Vector3(0, 3.2, -0.5), _mat([r["accent"], r["accent2"]][k % 2], 2.0))
+		var sign := _box(room, Vector3(5.0, 0.9, 0.1), c + Vector3(0, 3.2, -0.5), _mat([r["accent"], r["accent2"]][k % 2], 2.0))
 		_anim(sign, "pulse")
 		_label(room, stands[k], c + Vector3(0, 3.2, -0.42), 60, Color.WHITE, PI)
 		_person(_citizen(), c + Vector3(0, 0, -1.0), "idle", c + Vector3(0, 0, 4), "vendor")
