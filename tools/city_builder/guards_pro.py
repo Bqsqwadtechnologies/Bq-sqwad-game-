@@ -4,8 +4,8 @@ Built on people_pro (same 12-bone rig, rigid parts on bones, so the guards share
 but dressed and equipped as a professional close-protection team:
   * bodyguard_01 / 02 — tailored black suits with satin lapels, white shirt, slim tie, emerald BQ lapel pin,
     leather gloves, coiled earpiece, sunglasses, compact carbine.
-  * bodyguard_03 — tactical operator: plate carrier with magazine pouches and BQ shield patch, cap,
-    headset, knee pads, thigh holster, carbine.
+  * bodyguard_03 — black suit, earpiece, sunglasses, carbine (owner: every guard wears a suit).
+  * bodyguard_05 / 06 — female agents in black trouser suits (braids / ponytail), carbine / SMG.
   * bodyguard_04 — female agent in a black trouser suit, low bun, submachine gun.
 Every guard holds a real weapon in the right hand (rigid on forearm.R) with a "Muzzle" marker node where
 shots leave the barrel.
@@ -208,6 +208,13 @@ def armed_actions(rig, spec):
     ma("get_up", [(1, lie, -0.82, -0.2), (14, kneel, -0.45), (30, pose(LOW), 0.0)])
     sitp = P_(thigh_L=(85, 0, -4), shin_L=(-85, 0, 0), thigh_R=(85, 0, 4), shin_R=(-85, 0, 0), upper_arm_L=(25, 0, -8), forearm_L=(-50, 0, 0), upper_arm_R=(35, 0, 8), forearm_R=(-55, 0, 0))
     ma("sit_ride", [(1, sitp, -0.42, -0.08), (31, sitp, -0.42, -0.08)])
+    # close-quarters fighting: a jab-cross with the free hand and a front kick
+    guardp = pose(LOW, upper_arm_L=(70, 0, 20), forearm_L=(-100, 0, 0), chest=(0, 15, 0))
+    jab = pose(LOW, upper_arm_L=(88, 0, 4), forearm_L=(-8, 0, 0), chest=(0, -18, 0), spine=(-6, 0, 0))
+    ma("punch", [(1, pose(LOW), 0.0), (5, guardp, 0.0), (9, jab, 0.0), (14, guardp, 0.0), (18, jab, 0.0), (26, pose(LOW), 0.0)])
+    chamber = pose(LOW, thigh_R=(75, 0, 0), shin_R=(-95, 0, 0), spine=(8, 0, 0), upper_arm_L=(60, 0, 25), forearm_L=(-90, 0, 0))
+    kick = pose(LOW, thigh_R=(88, 0, 0), shin_R=(-4, 0, 0), spine=(14, 0, 0), upper_arm_L=(60, 0, 25), forearm_L=(-90, 0, 0))
+    ma("kick", [(1, pose(LOW), 0.0), (7, chamber, 0.0), (11, kick, 0.0), (17, chamber, 0.0), (24, pose(LOW), 0.0)])
     sig = pose(LOW, upper_arm_L=(20, 0, -100), forearm_L=(-60, 0, 0), head=(0, -30, 0))
     ma("signal", [(1, pose(LOW), 0.0), (8, sig, 0.0), (14, pose(LOW, upper_arm_L=(20, 0, -80), forearm_L=(-90, 0, 0), head=(0, -30, 0)), 0.0), (20, sig, 0.0), (30, pose(LOW), 0.0)])
 
@@ -217,8 +224,12 @@ GUARDS = [
          hair_style="fade", sunglasses=True, earpiece=True, uniform="bodyguard", tie=(0.02, 0.02, 0.025), gloves=(0.03, 0.03, 0.03), accent=(0.12, 0.95, 0.45), style="suit", weapon="rifle"),
     dict(name="bodyguard_02", height=1.86, build=1.16, skin=(0.36, 0.22, 0.14), hair=(0.02, 0.02, 0.02), top=SUIT, legs=SUIT, shoes=(0.02, 0.02, 0.02),
          hair_style="buzz", beard=True, sunglasses=True, earpiece=True, uniform="bodyguard", tie=(0.03, 0.2, 0.12), gloves=(0.03, 0.03, 0.03), style="suit", weapon="rifle"),
-    dict(name="bodyguard_03", height=1.88, build=1.22, skin=(0.42, 0.28, 0.18), hair=(0.03, 0.025, 0.02), top=(0.05, 0.05, 0.055), legs=(0.06, 0.06, 0.065), shoes=(0.03, 0.03, 0.03),
-         hair_style="short", hat="cap", hat_color=(0.03, 0.03, 0.035), sunglasses=True, uniform="tactical", gloves=(0.04, 0.04, 0.04), boots=True, style="tactical", weapon="rifle"),
+    dict(name="bodyguard_03", height=1.88, build=1.22, skin=(0.42, 0.28, 0.18), hair=(0.03, 0.025, 0.02), top=SUIT, legs=SUIT, shoes=(0.02, 0.02, 0.02),
+         hair_style="short", sunglasses=True, earpiece=True, uniform="bodyguard", tie=(0.02, 0.02, 0.025), gloves=(0.03, 0.03, 0.03), style="suit", weapon="rifle"),
     dict(name="bodyguard_04", height=1.74, female=True, build=1.0, skin=(0.3, 0.17, 0.1), hair=(0.02, 0.018, 0.016), top=SUIT, legs=SUIT, shoes=(0.02, 0.02, 0.02),
          hair_style="bun", sunglasses=True, earpiece=True, uniform="bodyguard", tie_on=False, shirt=(0.03, 0.03, 0.035), gloves=(0.03, 0.03, 0.03), belt=False, style="suit", weapon="smg"),
+    dict(name="bodyguard_05", height=1.72, female=True, build=1.0, skin=(0.25, 0.14, 0.09), hair=(0.02, 0.018, 0.016), top=SUIT, legs=SUIT, shoes=(0.02, 0.02, 0.02),
+         hair_style="braids", sunglasses=True, earpiece=True, uniform="bodyguard", tie_on=False, shirt=(0.93, 0.93, 0.94), gloves=(0.03, 0.03, 0.03), belt=False, style="suit", weapon="rifle"),
+    dict(name="bodyguard_06", height=1.76, female=True, build=1.02, skin=(0.47, 0.31, 0.2), hair=(0.03, 0.022, 0.018), top=SUIT, legs=SUIT, shoes=(0.02, 0.02, 0.02),
+         hair_style="ponytail", sunglasses=True, earpiece=True, uniform="bodyguard", tie_on=False, shirt=(0.03, 0.03, 0.035), gloves=(0.03, 0.03, 0.03), belt=False, style="suit", weapon="smg"),
 ]

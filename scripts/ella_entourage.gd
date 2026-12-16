@@ -14,8 +14,11 @@ class_name BQEllaEntourage
 ## jogging in; when the contract runs out they stand down.
 
 const HELICOPTER_PATH := "res://assets/world/landly_city/models/vehicles/bq_helicopter.glb"
-const GUARD_MODELS := ["res://assets/world/landly_city/models/people/bodyguard_01.glb", "res://assets/world/landly_city/models/people/bodyguard_02.glb",
-    "res://assets/world/landly_city/models/people/bodyguard_04.glb", "res://assets/world/landly_city/models/people/bodyguard_03.glb"]
+## Six suited agents, men and women alternating (tools/city_builder/guards_pro.py).
+const GUARD_MODELS := ["res://assets/world/landly_city/models/people/bodyguard_01.glb", "res://assets/world/landly_city/models/people/bodyguard_04.glb", "res://assets/world/landly_city/models/people/bodyguard_02.glb",
+    "res://assets/world/landly_city/models/people/bodyguard_05.glb", "res://assets/world/landly_city/models/people/bodyguard_03.glb", "res://assets/world/landly_city/models/people/bodyguard_06.glb"]
+const MELEE_RANGE := 1.9
+const MELEE_DAMAGE := 14
 const GUARD_SCRIPT := preload("res://scripts/ella_guard.gd")
 const OPS_SCRIPT := preload("res://scripts/ella_ops.gd")
 const SHOP_SCRIPT := preload("res://scripts/bodyguard_shop.gd")
@@ -420,13 +423,27 @@ func _physics_process(delta: float) -> void:
                 g.play("aim")
             if g.shot_timer <= 0.0 and speed < 6.0:
                 g.shot_timer = (0.55 if evacuating else 0.8) + 0.12 * i
-                _guard_shoot(g, threat)
+                if g is BQEllaGuard and g.global_position.distance_to(threat.global_position) < MELEE_RANGE:
+                    _guard_strike(g, threat)   # enemy at arm's length: punch / kick instead of shooting
+                else:
+                    _guard_shoot(g, threat)
         elif speed > 4.0:
             g.play("escort_run" if evacuating else "run_armed")
         elif speed > 0.0:
             g.play("walk_armed")
         else:
             g.play("idle_armed" if i % 2 == 0 else ("signal" if int(Time.get_ticks_msec() / 7000) % 4 == 0 and i == 1 else "idle_armed"))
+
+## Close-quarters fight: jab-cross or front kick, knocks the attacker back.
+func _guard_strike(g: BQEllaGuard, target: Node3D) -> void:
+    if not BQTeams.can_hurt(g, target):
+        return
+    g.act("kick" if (g.index + int(Time.get_ticks_msec() / 900)) % 3 == 0 else "punch")
+    BQTeams.hurt(target, MELEE_DAMAGE)
+    if is_instance_valid(target) and target is CharacterBody3D:
+        var push := (target.global_position - g.global_position)
+        push.y = 0.0
+        (target as CharacterBody3D).velocity += push.normalized() * 4.0
 
 func _guard_shoot(g: Node3D, target: Node3D) -> void:
     if not target.has_method("take_damage"):
