@@ -70,6 +70,8 @@ func _build_live_landly() -> void:
 	water.name = "WaterLook"
 	add_child(water)
 	water.setup(get_node("LandlyCity"), day_night)
+	# oil stains, tyre marks, cracks and puddles on the ground (scripts/city_wear.gd; MEDIUM/HIGH only)
+	get_node("LandlyCity").add_child(preload("res://scripts/city_wear.gd").new())
 	if BQCityFlyover.should_play():
 		var fly := BQCityFlyover.new()
 		add_child(fly)
