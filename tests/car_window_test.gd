@@ -13,7 +13,9 @@ func check(ok: bool, what: String) -> void:
 	if not ok: fails += 1
 func _shot(n: String) -> void:
 	await _frames(3)
-	root.get_viewport().get_texture().get_image().save_jpg("/tmp/live_shots/car_window_%s.jpg" % n, 0.85)
+	# headless CI has no rendered picture: skip the screenshot instead of crashing the test
+	var img := root.get_viewport().get_texture().get_image()
+	if img != null: img.save_jpg("/tmp/live_shots/car_window_%s.jpg" % n, 0.85)
 func _enemy(car: Node3D, side: Vector3, dist: float) -> Node3D:
 	var e := (load("res://scenes/enemy_prototype.tscn") as PackedScene).instantiate()
 	e.enemy_type = "city_guard"

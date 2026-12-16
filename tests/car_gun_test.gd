@@ -47,7 +47,9 @@ func _run() -> void:
 	check(hp1 < hp0 or not is_instance_valid(e) or e.get("defeated_state") == true, "bullets hurt the enemy (%s -> %s)" % [hp0, hp1])
 	check(gun.gun.visible, "gun is in the hero's hand")
 	await _frames(4)
-	root.get_viewport().get_texture().get_image().save_jpg("/tmp/live_shots/car_gun.jpg", 0.85)
+	# headless CI has no rendered picture: skip the screenshot instead of crashing the test
+	var shot := root.get_viewport().get_texture().get_image()
+	if shot != null: shot.save_jpg("/tmp/live_shots/car_gun.jpg", 0.85)
 	gun.set_trigger(false)
 	await _frames(100)
 	check(p == null or p.aim < 0.05, "arm goes back in after shooting")

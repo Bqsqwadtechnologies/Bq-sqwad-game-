@@ -204,6 +204,11 @@ func _run() -> void:
 	for hero in ["ep", "ziking", "goodshina", "star", "ella"]:
 		player.get_node("CharacterSystem").select_character(hero)
 		await _frames(6)
+		# Ella arrives by helicopter and rope: she is hidden until she lands, so wait for her
+		for i in 600:
+			var ent := player.find_child("*Entourage*", true, false)
+			if player.visible and (ent == null or not bool(ent.get("_arriving"))): break
+			await _frames(1)
 		ci.pose = null
 		_check(ci.pose_supported(), "%s can sit / drive with a posed skeleton" % hero)
 	print("RESULT: %d failure(s)" % failures)

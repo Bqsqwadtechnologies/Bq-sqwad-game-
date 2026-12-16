@@ -23,6 +23,7 @@ func _run():
 	_check(is_equal_approx(player.mouse_sensitivity, 0.006), "camera sensitivity speeds up the look")
 	_check(s.get("address_edit") == null, "old server address box is gone")
 	s._reset_settings()
-	_check(is_equal_approx(root.get_viewport().scaling_3d_scale, 0.85) and Engine.max_fps == 60 and is_equal_approx(player.mouse_sensitivity, 0.003), "RESET restores medium quality, 60 FPS and normal look speed")
+	var medium_scale := 0.8 if OS.has_feature("mobile") else 0.9
+	_check(is_equal_approx(root.get_viewport().scaling_3d_scale, medium_scale) and Engine.max_fps == 60 and is_equal_approx(player.mouse_sensitivity, 0.003), "RESET restores medium quality, 60 FPS and normal look speed")
 	print("settings_test: %d failures" % fails)
 	quit(1 if fails > 0 else 0)

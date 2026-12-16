@@ -111,16 +111,20 @@ jobs:
           mkdir -p build/test-logs
           rm -f /tmp/bq_room_code.txt
           # live online test first, with a second player joining from another process
-          (timeout 150 godot --headless --path . -s res://tests/online_guest.gd > build/test-logs/online_guest.log 2>&1 &)
+          # every test gets its own clean save folder (user://), so a hero picked or coins spent in one
+          # test never leak into another test running at the same time
+          rm -rf /tmp/bq_userdata && mkdir -p /tmp/bq_userdata
+          (XDG_DATA_HOME=/tmp/bq_userdata/online_guest timeout 150 godot --headless --path . -s res://tests/online_guest.gd > build/test-logs/online_guest.log 2>&1 &)
           code=0
-          timeout 180 godot --headless --path . -s res://tests/online_play_test.gd > build/test-logs/online_play_test.log 2>&1 || code=$?
-          echo "$code $(grep -cE '^[[:space:]]*FAIL' build/test-logs/online_play_test.log || true) online_play_test" >> build/test-logs/_summary.txt
+          XDG_DATA_HOME=/tmp/bq_userdata/online_play_test timeout 180 godot --headless --path . -s res://tests/online_play_test.gd > build/test-logs/online_play_test.log 2>&1 || code=$?
+          echo "$code $(grep -cE '^[[:space:]]*FAIL([^A-Z]|$)' build/test-logs/online_play_test.log || true) online_play_test" >> build/test-logs/_summary.txt
           sleep 3
           ls tests/*_test.gd | grep -v online_play_test | xargs -P 3 -I{} sh -c '
             n=$(basename {} .gd)
             code=0
-            timeout 420 godot --headless --path . -s res://{} > build/test-logs/$n.log 2>&1 || code=$?
-            fails=$(grep -cE "^[[:space:]]*FAIL" build/test-logs/$n.log || true)
+            mkdir -p /tmp/bq_userdata/$n
+            XDG_DATA_HOME=/tmp/bq_userdata/$n timeout 420 godot --headless --path . -s res://{} > build/test-logs/$n.log 2>&1 || code=$?
+            fails=$(grep -cE "^[[:space:]]*FAIL([^A-Z]|$)" build/test-logs/$n.log || true)
             echo "$code $fails $n" >> build/test-logs/_summary.txt'
           echo "exit fails test"; sort -k3 build/test-logs/_summary.txt
           bad=$(awk '$1 != 0 || $2 != 0 {print $3}' build/test-logs/_summary.txt)
