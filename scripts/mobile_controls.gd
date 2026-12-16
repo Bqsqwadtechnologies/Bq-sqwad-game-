@@ -114,25 +114,33 @@ func _on_viewport_resized() -> void:
 	if joystick_instance != null:
 		joystick_instance.position = Vector2(safe_left + 15.0 * scale_factor, vp.y - safe_bottom - 210.0 * scale_factor)
 
-	# Position Action Buttons ergonomically
-	_position_btn(buttons_dict.get("jump"), Vector2(vp.x - safe_right - 145.0 * scale_factor, vp.y - safe_bottom - 110.0 * scale_factor), Vector2(90, 72) * scale_factor)
-	_position_btn(buttons_dict.get("dash"), Vector2(vp.x - safe_right - 250.0 * scale_factor, vp.y - safe_bottom - 110.0 * scale_factor), Vector2(90, 72) * scale_factor)
-	_position_btn(buttons_dict.get("action"), Vector2(vp.x - safe_right - 70.0 * scale_factor, vp.y - safe_bottom - 195.0 * scale_factor), Vector2(92, 65) * scale_factor)
-	_position_btn(buttons_dict.get("attack"), Vector2(vp.x - safe_right - 170.0 * scale_factor, vp.y - safe_bottom - 195.0 * scale_factor), Vector2(88, 65) * scale_factor)
-	_position_btn(buttons_dict.get("pwr"), Vector2(vp.x - safe_right - 270.0 * scale_factor, vp.y - safe_bottom - 195.0 * scale_factor), Vector2(85, 65) * scale_factor)
-	_position_btn(buttons_dict.get("spec"), Vector2(vp.x - safe_right - 365.0 * scale_factor, vp.y - safe_bottom - 150.0 * scale_factor), Vector2(82, 58) * scale_factor)
-	_position_btn(buttons_dict.get("fire"), Vector2(vp.x - safe_right - 120.0 * scale_factor, vp.y - safe_bottom - 285.0 * scale_factor), Vector2(100, 76) * scale_factor)
-	_position_btn(buttons_dict.get("ultimate"), Vector2(vp.x - safe_right - 230.0 * scale_factor, vp.y - safe_bottom - 280.0 * scale_factor), Vector2(98, 70) * scale_factor)
-	_position_btn(buttons_dict.get("sprint"), Vector2(safe_left + 40.0 * scale_factor, vp.y - safe_bottom - 300.0 * scale_factor), Vector2(110, 64) * scale_factor)
-	_position_btn(buttons_dict.get("weapon"), Vector2(vp.x - safe_right - 345.0 * scale_factor, vp.y - safe_bottom - 280.0 * scale_factor), Vector2(105, 62) * scale_factor)
-	_position_btn(buttons_dict.get("face"), Vector2(safe_left + 40.0 * scale_factor, vp.y - safe_bottom - 380.0 * scale_factor), Vector2(110, 64) * scale_factor)
-	_position_btn(buttons_dict.get("laser"), Vector2(vp.x - safe_right - 250.0 * scale_factor, vp.y - safe_bottom - 375.0 * scale_factor), Vector2(90, 70) * scale_factor)
-	_position_btn(buttons_dict.get("skill"), Vector2(vp.x - safe_right - 355.0 * scale_factor, vp.y - safe_bottom - 375.0 * scale_factor), Vector2(90, 70) * scale_factor)
-	_position_btn(buttons_dict.get("scope"), Vector2(vp.x - safe_right - 460.0 * scale_factor, vp.y - safe_bottom - 375.0 * scale_factor), Vector2(90, 70) * scale_factor)
-	_position_btn(buttons_dict.get("climb"), Vector2(vp.x - safe_right - 250.0 * scale_factor, vp.y - safe_bottom - 470.0 * scale_factor), Vector2(100, 76) * scale_factor)
-	_position_btn(buttons_dict.get("descend"), Vector2(vp.x - safe_right - 145.0 * scale_factor, vp.y - safe_bottom - 375.0 * scale_factor), Vector2(90, 70) * scale_factor)
-	_position_btn(buttons_dict.get("w1"), Vector2(safe_left + 250.0 * scale_factor, vp.y - safe_bottom - 100.0 * scale_factor), Vector2(96, 86) * scale_factor)
-	_position_btn(buttons_dict.get("w2"), Vector2(safe_left + 356.0 * scale_factor, vp.y - safe_bottom - 100.0 * scale_factor), Vector2(96, 86) * scale_factor)
+	# Action buttons: round buttons in arcs around a big ATTACK button in the bottom-right corner
+	# (the layout of modern mobile shooters). Ring 1 = moves you use every second, ring 2 = powers and
+	# weapons, ring 3 = buttons that only appear when they can be used.
+	var sf := scale_factor
+	var c := Vector2(vp.x - safe_right - 78.0 * sf, vp.y - safe_bottom - 78.0 * sf)
+	_place_round(buttons_dict.get("attack"), c, 0.0, 0.0, 112.0 * sf)
+	var r1 := 134.0 * sf
+	_place_round(buttons_dict.get("jump"), c, r1, 192.0, 76.0 * sf)
+	_place_round(buttons_dict.get("dash"), c, r1, 156.0, 72.0 * sf)
+	_place_round(buttons_dict.get("pwr"), c, r1, 121.0, 76.0 * sf)
+	_place_round(buttons_dict.get("action"), c, r1, 86.0, 76.0 * sf)
+	var r2 := 236.0 * sf
+	_place_round(buttons_dict.get("spec"), c, r2, 184.0, 70.0 * sf)
+	_place_round(buttons_dict.get("ultimate"), c, r2, 160.0, 80.0 * sf)
+	_place_round(buttons_dict.get("fire"), c, r2, 136.0, 78.0 * sf)
+	_place_round(buttons_dict.get("weapon"), c, r2, 113.0, 68.0 * sf)
+	var r3 := 330.0 * sf
+	_place_round(buttons_dict.get("laser"), c, r3, 165.0, 66.0 * sf)
+	_place_round(buttons_dict.get("skill"), c, r3, 143.0, 66.0 * sf)
+	_place_round(buttons_dict.get("scope"), c, r3, 121.0, 66.0 * sf)
+	_place_round(buttons_dict.get("climb"), c, r3, 101.0, 72.0 * sf)
+	_place_round(buttons_dict.get("descend"), c, r3, 187.0, 70.0 * sf)
+	# left thumb: SPRINT and FACE side by side above the joystick, weapons W1 / W2 beside it
+	_place_round(buttons_dict.get("sprint"), Vector2(safe_left + 60.0 * sf, vp.y - safe_bottom - 262.0 * sf), 0.0, 0.0, 72.0 * sf)
+	_place_round(buttons_dict.get("face"), Vector2(safe_left + 150.0 * sf, vp.y - safe_bottom - 262.0 * sf), 0.0, 0.0, 64.0 * sf)
+	_position_btn(buttons_dict.get("w1"), Vector2(safe_left + 250.0 * sf, vp.y - safe_bottom - 100.0 * sf), Vector2(96, 86) * sf)
+	_position_btn(buttons_dict.get("w2"), Vector2(safe_left + 356.0 * sf, vp.y - safe_bottom - 100.0 * sf), Vector2(96, 86) * sf)
 	_refresh_ultimate_label()
 
 var _flying_heli := false
@@ -300,7 +308,7 @@ func _set_label(key: String, text: String) -> void:
 func _fit_caption(cap: Label, b: Control) -> void:
 	cap.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var font := cap.get_theme_font("font")
-	var avail: float = maxf(b.size.x, b.custom_minimum_size.x) - 6.0
+	var avail: float = maxf(b.size.x, b.custom_minimum_size.x) * 0.82 - 4.0   # round buttons: caption sits in the lower chord
 	if font == null or avail <= 0.0:
 		return
 	var fs := 11
@@ -326,6 +334,29 @@ func _refresh_ultimate_label() -> void:
 		var id := String(system.get_active_character().get("id", ""))
 		label = {"ep": "SURGE", "ziking": "SHOCK", "goodshina": "STORM", "star": "NOVA", "ella": "OVERDRIVE"}.get(id, "ULT")
 	_set_label("ultimate", label)
+
+## Round button of diameter d whose centre sits r pixels from c at angle deg (0 = right, 90 = up).
+func _place_round(btn: Button, c: Vector2, r: float, deg: float, d: float) -> void:
+	if btn == null:
+		return
+	var a := deg_to_rad(deg)
+	var centre := c + Vector2(cos(a), -sin(a)) * r
+	_position_btn(btn, centre - Vector2(d, d) * 0.5, Vector2(d, d))
+	for st in ["normal", "pressed"]:
+		var sb := btn.get_theme_stylebox(st) as StyleBoxFlat
+		if sb != null:
+			sb.set_corner_radius_all(int(d * 0.5))
+			sb.anti_aliasing = true
+	var cap := btn.get_node_or_null("Caption") as Label
+	if cap != null:
+		cap.offset_top = -d * 0.36
+		cap.offset_bottom = -d * 0.14
+	var ic := btn.get_node_or_null("Icon") as Control
+	if ic != null:
+		ic.offset_top = d * 0.16
+		ic.offset_bottom = -d * 0.34
+		ic.offset_left = d * 0.2
+		ic.offset_right = -d * 0.2
 
 func _position_btn(btn: Button, pos: Vector2, b_size: Vector2) -> void:
 	if btn == null:

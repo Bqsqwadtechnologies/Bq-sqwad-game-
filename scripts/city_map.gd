@@ -191,9 +191,9 @@ func _update_ground_arrow(nxt: Vector3, total: float) -> void:
 	var dir := Vector3(nxt.x - player_pos.x, 0, nxt.z - player_pos.z).normalized()
 	if dir.length() < 0.1:
 		return
-	ground_arrow.global_position = Vector3(player_pos.x, player_pos.y + 0.12, player_pos.z) + dir * 2.6
+	ground_arrow.global_position = Vector3(player_pos.x, player_pos.y + 0.07, player_pos.z) + dir * 3.2
 	ground_arrow.global_rotation = Vector3(0, atan2(dir.x, dir.z), 0)
-	ground_arrow.scale = Vector3.ONE * (1.0 + 0.08 * sin(Time.get_ticks_msec() * 0.006))
+	ground_arrow.scale = Vector3.ONE * (0.6 + 0.04 * sin(Time.get_ticks_msec() * 0.006))   # slim, not shouting
 
 func _show_ground_arrow(on: bool) -> void:
 	if ground_arrow != null and ground_arrow.visible != on:
@@ -205,7 +205,7 @@ func _make_ground_arrow() -> Node3D:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(TARGET_COLOR, 0.85)
+	mat.albedo_color = Color(TARGET_COLOR, 0.6)
 	mat.no_depth_test = false
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	# chevron "^" pointing to +z, three in a row so it reads as moving

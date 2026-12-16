@@ -30,7 +30,7 @@ func _ready() -> void:
 	_bar.name = "WalletBar"
 	_bar.add_theme_constant_override("separation", 12)
 	_bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_bar.position = Vector2(-205, 116)   # under the route banner + weapon bar
+	_bar.position = Vector2(-205, 130)   # under the route banner + weapon bar (clear of both)
 	_bar.size = Vector2(410, 52)
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bar)

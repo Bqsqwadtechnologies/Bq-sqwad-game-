@@ -139,7 +139,7 @@ func _layout() -> void:
 	var x: float = (vp.x - w) * 0.5
 	if vp.x >= w + 540.0:
 		x = max(x, 516.0)
-	card.position = Vector2(clamp(x, 16.0, max(16.0, vp.x - w - 16.0)), 64)
+	card.position = Vector2(clamp(x, 16.0, max(16.0, vp.x - w - 16.0)), 190)   # below route banner, weapon bar and wallet
 
 ## Begin (or replay) the tutorial from the first step.
 func start(replay := false) -> void:
