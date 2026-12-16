@@ -38,9 +38,6 @@ var _scan := 0.0
 var _rng := RandomNumberGenerator.new()
 var _lamp: OmniLight3D
 var _busy := false
-var roof_hut: Node3D          # stair hut on the roof the hero went up to (only while up there)
-var roof_i := -1
-const ROOF_MIN_H := 4.5      # taller than this = more than one storey: stairs (or a lift) to the roof
 
 func build(ci: Node) -> void:
 	name = "LandlyHomes"
@@ -63,10 +60,6 @@ func _process(delta: float) -> void:
 	if current >= 0:
 		return
 	var p := player.global_position
-	if roof_hut != null and is_instance_valid(roof_hut) and roof_hut.global_position.distance_to(p) > 70.0:
-		roof_hut.queue_free()
-		roof_hut = null
-		roof_i = -1
 	if p.y < -40.0:
 		return
 	var budget := 4          # placing a door runs a few physics probes: spread them over frames
@@ -252,8 +245,6 @@ func context_at(p: Vector3) -> Dictionary:
 	if is_inside(p):
 		if _flat(p, home.to_global(home.get_meta("exit_point"))) < 1.6:
 			return {"label": "LEAVE " + kind_label(String(building(current)[3])), "homes": true, "act": "leave"}
-		if home.has_meta("roof_point") and p.distance_to(home.to_global(home.get_meta("roof_point"))) < 1.7:
-			return {"label": String(home.get_meta("roof_label", "GO UP TO THE ROOF")), "homes": true, "act": "roof"}
 	# appliances: homes and the public rooms
 	var best: Node3D
 	var bd := 1.45
@@ -267,9 +258,6 @@ func context_at(p: Vector3) -> Dictionary:
 			best = a
 	if best != null:
 		return {"label": _appliance_label(best), "homes": true, "act": "use", "node": best}
-	if current < 0 and roof_hut != null and is_instance_valid(roof_hut) and roof_i >= 0:
-		if p.distance_to(roof_hut.to_global(roof_hut.get_meta("door_point"))) < 1.8:
-			return {"label": "GO DOWNSTAIRS", "homes": true, "act": "down"}
 	if current < 0 and p.y > -40.0:
 		for i in doors:
 			if _flat(p, door_point(i)) < 2.4:
@@ -310,8 +298,6 @@ func do_action(ctx: Dictionary) -> void:
 		"enter": enter(int(ctx["i"]))
 		"leave": leave()
 		"use": use(ctx["node"])
-		"roof": go_to_roof()
-		"down": go_downstairs()
 
 func enter(i: int) -> void:
 	_busy = true
@@ -623,26 +609,9 @@ func _resident(model: String, pos: Vector3, mode: String, face: Vector3) -> void
 	home.add_child(p)
 	p.global_position = w
 
-func _shell(W: float, D: float, H: float, floor_mat: Material, wall_mat: Material, hole := Rect2()) -> void:
+func _shell(W: float, D: float, H: float, floor_mat: Material, wall_mat: Material) -> void:
 	_solid(Vector3(W + 0.4, 0.2, D + 0.4), Vector3(0, -0.1, 0), floor_mat)
-	var ceil_mat := BQHomeKit.mat("plaster", Color(0.95, 0.95, 0.94))
-	if hole.has_area():
-		# ceiling in four pieces around the stairwell opening (hole is x/z in room space)
-		var x0 := -W * 0.5 - 0.2
-		var x1 := W * 0.5 + 0.2
-		var z0 := -D * 0.5 - 0.2
-		var z1 := D * 0.5 + 0.2
-		var hx0 := hole.position.x
-		var hx1 := hole.end.x
-		var hz0 := hole.position.y
-		var hz1 := hole.end.y
-		for r in [[x0, x1, hz1, z1], [x0, x1, z0, hz0], [x0, hx0, hz0, hz1], [hx1, x1, hz0, hz1]]:
-			var w: float = r[1] - r[0]
-			var d: float = r[3] - r[2]
-			if w > 0.05 and d > 0.05:
-				_solid(Vector3(w, 0.2, d), Vector3((r[0] + r[1]) * 0.5, H + 0.1, (r[2] + r[3]) * 0.5), ceil_mat)
-	else:
-		_solid(Vector3(W + 0.4, 0.2, D + 0.4), Vector3(0, H + 0.1, 0), ceil_mat)
+	_solid(Vector3(W + 0.4, 0.2, D + 0.4), Vector3(0, H + 0.1, 0), BQHomeKit.mat("plaster", Color(0.95, 0.95, 0.94)))
 	_solid(Vector3(W, H, 0.2), Vector3(0, H * 0.5, -D * 0.5 - 0.1), wall_mat)
 	_solid(Vector3(W, H, 0.2), Vector3(0, H * 0.5, D * 0.5 + 0.1), wall_mat)
 	_solid(Vector3(0.2, H, D), Vector3(-W * 0.5 - 0.1, H * 0.5, 0), wall_mat)
@@ -691,11 +660,7 @@ func _house(i: int) -> void:
 	var sofa_fab: String = fabrics[_rng.randi() % fabrics.size()]
 	var chair_mat := "M_leather_brown" if _rng.randf() < 0.5 else "M_leather_black"
 	var view: String = VIEWS[_rng.randi() % VIEWS.size()]
-	var stairs := is_multi_storey(i)
-	var hole := Rect2(-W * 0.5, -D * 0.5, 6.6, 1.35) if stairs else Rect2()
-	_shell(W, D, H, BQHomeKit.mat(fk, Color(0.92, 0.92, 0.92) if fk == "marble_tile" else Color(1, 1, 1), 0.9 if fk == "marble_tile" else -1.0), wall, hole)
-	if stairs:
-		_stairs(W, D, H, wall)
+	_shell(W, D, H, BQHomeKit.mat(fk, Color(0.92, 0.92, 0.92) if fk == "marble_tile" else Color(1, 1, 1), 0.9 if fk == "marble_tile" else -1.0), wall)
 	# ---- entrance (south wall, +z)
 	var front := _put("door", Vector3(1.2, 0, D * 0.5 - 0.02), PI)
 	home.set_meta("exit_point", Vector3(1.2, 0, D * 0.5 - 0.9))
@@ -731,7 +696,7 @@ func _house(i: int) -> void:
 	_put("plant", Vector3(-8.4, 0, -1.3), 0.0, {}, Vector3(0.5, 1.5, 0.5))
 	_window(Vector3(-5.3, 1.65, D * 0.5 - 0.005), 4.6, 2.1, PI, view)
 	_put("curtains", Vector3(-5.3, 0, D * 0.5 - 0.14), PI)
-	var art := _put("wall_art", Vector3(-5.3, 1.25, -D * 0.5 + 0.01), 0.0) if not stairs else null
+	var art := _put("wall_art", Vector3(-5.3, 1.25, -D * 0.5 + 0.01), 0.0)
 	if art != null:
 		var canvas := art.find_child("canvas*", true, false) as MeshInstance3D
 		if canvas != null:
@@ -870,15 +835,6 @@ func _office(i: int) -> void:
 		_vis(Vector3(1.8, 2.6, 0.06), Vector3(x, 1.3, -D * 0.5 + 0.04), BQHomeKit.mat("M_steel"))
 		_vis(Vector3(0.02, 2.6, 0.08), Vector3(x, 1.3, -D * 0.5 + 0.05), BQHomeKit.plain(Color(0.1, 0.1, 0.1)))
 		_vis(Vector3(0.3, 0.12, 0.03), Vector3(x, 2.85, -D * 0.5 + 0.06), BQHomeKit.plain(Color(1.0, 0.6, 0.2), 0.3, 0.0, 3.0))
-	var lift_sign := Label3D.new()
-	lift_sign.text = "LIFT  ▲ ROOF"
-	lift_sign.font_size = 48
-	lift_sign.modulate = Color(1.0, 0.85, 0.5)
-	lift_sign.shaded = false
-	lift_sign.position = Vector3(9.5, 3.15, -D * 0.5 + 0.08)
-	home.add_child(lift_sign)
-	home.set_meta("roof_point", Vector3(9.5, 0, -D * 0.5 + 1.0))
-	home.set_meta("roof_label", "TAKE LIFT TO ROOF")
 	# lounge
 	for k in 2:
 		var b := _put("lounge_bench", Vector3(-6.5, 0, -0.5 + k * 3.5), PI * 0.5, {}, Vector3(1.8, 0.46, 0.6))
@@ -907,209 +863,6 @@ func _office(i: int) -> void:
 	sky.rotation = Vector3(deg_to_rad(-55), deg_to_rad(20), 0)
 	sky.light_energy = 0.4
 	home.add_child(sky)
-
-
-# ================================================================== stairs + roof
-## More than one storey (taller than ROOF_MIN_H): the home gets a staircase up to a roof door.
-func is_multi_storey(i: int) -> bool:
-	return i >= 0 and i < BQBuildingsData.BUILDINGS.size() and (building(i)[1] as Vector3).y > ROOF_MIN_H
-
-## A real staircase along the north wall: 16 oak steps (walkable ramp under them), glass balustrade,
-## a landing at the top, a lit stair hall above the ceiling and a door marked ROOF.
-func _stairs(W: float, D: float, H: float, wall_mat: Material) -> void:
-	var n := 16
-	var rise := H / n
-	var run := 0.28
-	var zc := -D * 0.5 + 0.6          # centre line of the 1.2 m wide flight
-	var xb := -W * 0.5 + 6.4          # bottom step (stairs climb toward the west wall)
-	var tread := BQHomeKit.mat("oak_floor")
-	var riser := BQHomeKit.plain(Color(0.96, 0.96, 0.94), 0.5)
-	for k in n:
-		var top := (k + 1) * rise
-		var x := xb - (k + 0.5) * run
-		_vis(Vector3(run, 0.04, 1.2), Vector3(x, top - 0.02, zc), tread)
-		_vis(Vector3(run, top - 0.04, 1.16), Vector3(x, (top - 0.04) * 0.5, zc), riser)
-	var x_top := xb - n * run
-	# walkable slope under the steps (smooth climb, no snagging on each step)
-	var dx := xb - x_top
-	var L := sqrt(dx * dx + H * H)
-	var ang := atan2(H, dx)
-	var ramp := StaticBody3D.new()
-	var rc := CollisionShape3D.new()
-	var rs := BoxShape3D.new()
-	rs.size = Vector3(L, 0.1, 1.2)
-	rc.shape = rs
-	ramp.add_child(rc)
-	ramp.position = Vector3((xb + x_top) * 0.5, H * 0.5 - 0.05, zc)
-	ramp.rotation.z = -ang
-	home.add_child(ramp)
-	# landing
-	var lw := x_top - (-W * 0.5)
-	_solid(Vector3(lw, 0.2, 1.3), Vector3(-W * 0.5 + lw * 0.5, H - 0.1, zc + 0.05), tread)
-	# glass balustrade on the open side + steel handrail
-	var glass := BQHomeKit.plain(Color(0.8, 0.9, 1.0), 0.05, 0.2)
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.albedo_color.a = 0.25
-	var steel := BQHomeKit.plain(Color(0.75, 0.76, 0.78), 0.25, 0.9)
-	var rail_z := zc + 0.62
-	var gp := MeshInstance3D.new()
-	var gm := BoxMesh.new()
-	gm.size = Vector3(L, 0.9, 0.02)
-	gp.mesh = gm
-	gp.material_override = glass
-	gp.position = Vector3((xb + x_top) * 0.5, H * 0.5 + 0.45, rail_z)
-	gp.rotation.z = -ang
-	home.add_child(gp)
-	var hr := MeshInstance3D.new()
-	var hm := BoxMesh.new()
-	hm.size = Vector3(L, 0.05, 0.06)
-	hr.mesh = hm
-	hr.material_override = steel
-	hr.position = Vector3((xb + x_top) * 0.5, H * 0.5 + 0.92, rail_z)
-	hr.rotation.z = -ang
-	home.add_child(hr)
-	# invisible side guard where the flight is high enough to fall from
-	var guard := StaticBody3D.new()
-	var gc := CollisionShape3D.new()
-	var gs := BoxShape3D.new()
-	gs.size = Vector3(dx * 0.7, 2.4, 0.08)
-	gc.shape = gs
-	guard.add_child(gc)
-	guard.position = Vector3(x_top + dx * 0.35, H * 0.5 + 0.9, rail_z + 0.03)
-	home.add_child(guard)
-	# stair hall above the ceiling: walls, ceiling, light
-	var top_h := 2.9
-	var hx0 := -W * 0.5
-	var hx1 := -W * 0.5 + 6.6
-	var hz1 := -D * 0.5 + 1.35
-	_solid(Vector3(6.8, top_h, 0.12), Vector3((hx0 + hx1) * 0.5, H + top_h * 0.5, hz1 + 0.06), wall_mat)
-	_solid(Vector3(6.8, top_h, 0.12), Vector3((hx0 + hx1) * 0.5, H + top_h * 0.5, -D * 0.5 - 0.06), wall_mat)
-	_solid(Vector3(0.12, top_h, 1.6), Vector3(hx0 - 0.06, H + top_h * 0.5, -D * 0.5 + 0.67), wall_mat)
-	_solid(Vector3(0.12, top_h, 1.6), Vector3(hx1 + 0.06, H + top_h * 0.5, -D * 0.5 + 0.67), wall_mat)
-	_solid(Vector3(6.8, 0.15, 1.6), Vector3((hx0 + hx1) * 0.5, H + top_h + 0.07, -D * 0.5 + 0.67), BQHomeKit.mat("plaster", Color(0.95, 0.95, 0.94)))
-	_light(Vector3(-W * 0.5 + 3.3, H + top_h - 0.4, zc), Color(1.0, 0.92, 0.8), 0.9, 6.0)
-	# roof door on the landing (north wall, facing into the house)
-	var dxp := -W * 0.5 + lw * 0.5
-	_put("door", Vector3(dxp, H, -D * 0.5 + 0.02), 0.0)
-	var sign := Label3D.new()
-	sign.text = "▲ ROOF"
-	sign.font_size = 46
-	sign.modulate = Color(1.0, 0.85, 0.5)
-	sign.shaded = false
-	sign.position = Vector3(dxp, H + 2.55, -D * 0.5 + 0.1)
-	home.add_child(sign)
-	home.set_meta("roof_point", Vector3(dxp, H, -D * 0.5 + 0.9))
-	home.set_meta("roof_label", "GO UP TO THE ROOF")
-	home.set_meta("stair_bottom", Vector3(xb + 0.6, 0, zc))
-
-## Point on top of building i (raycast so parapets, roof gardens and slopes are respected).
-func roof_top(i: int) -> Vector3:
-	var b := building(i)
-	var c: Vector3 = b[0]
-	var sz: Vector3 = b[1]
-	var top := c.y + sz.y
-	var space := get_viewport().world_3d.direct_space_state if get_viewport() != null else null
-	if space != null:
-		var q := PhysicsRayQueryParameters3D.create(Vector3(c.x, top + 25.0, c.z), Vector3(c.x, top - 6.0, c.z), 1)
-		if player != null:
-			q.exclude = [player.get_rid()]
-		var hit := space.intersect_ray(q)
-		if not hit.is_empty():
-			return hit["position"]
-	return Vector3(c.x, top, c.z)
-
-## Walk up the stairs (or ride the lift) and come out on the building's own roof.
-func go_to_roof() -> void:
-	if current < 0 or _busy:
-		return
-	_busy = true
-	var i := current
-	var sfx := get_node_or_null("/root/BQSfx")
-	if sfx != null:
-		sfx.play("door_open", null, -4.0)
-	await interact._fade(true)
-	if not (interact.seated as Dictionary).is_empty():
-		interact.stand_up()
-	_close()
-	interact._set_city_lights(true)
-	_outdoor_light()
-	await get_tree().physics_frame
-	var top := roof_top(i)
-	_make_roof_hut(i, top)
-	var yaw: float = roof_hut.rotation.y
-	var out := roof_hut.to_global(roof_hut.get_meta("door_point")) + Vector3(sin(yaw), 0, cos(yaw)) * 0.6
-	player.global_position = out + Vector3(0, 0.25 + interact._player_feet_offset(), 0)
-	player.velocity = Vector3.ZERO
-	player.set("camera_yaw", yaw + PI)
-	await interact._fade(false)
-	_busy = false
-	interact.say(null, "ROOFTOP", "You're on the roof, %s. Take aim from up here - snipers zoom with SCOPE." % interact.hero_name(), [], 3.0)
-
-func go_downstairs() -> void:
-	if roof_i < 0 or _busy:
-		return
-	_busy = true
-	var i := roof_i
-	await interact._fade(true)
-	if roof_hut != null and is_instance_valid(roof_hut):
-		roof_hut.queue_free()
-	roof_hut = null
-	roof_i = -1
-	current = i
-	_build_interior(i)
-	var rp: Vector3 = home.get_meta("roof_point", home.get_meta("spawn"))
-	player.global_position = home.to_global(rp + Vector3(0, 0.6, 0.4)) + Vector3(0, interact._player_feet_offset(), 0)
-	player.velocity = Vector3.ZERO
-	player.set("camera_yaw", PI)
-	interact._set_city_lights(false)
-	_indoor_light()
-	await interact._fade(false)
-	_busy = false
-
-## Small stair hut with a door on the roof (so the way back down is obvious).
-func _make_roof_hut(i: int, top: Vector3) -> void:
-	if roof_hut != null and is_instance_valid(roof_hut):
-		roof_hut.queue_free()
-	var b := building(i)
-	var sz: Vector3 = b[1]
-	var yaw: float = b[2]
-	roof_hut = Node3D.new()
-	roof_hut.name = "RoofHut_%d" % i
-	add_child(roof_hut)
-	# set back toward a corner so the middle of the roof stays open
-	var off := Vector3(-sz.x * 0.25, 0, -sz.z * 0.25).rotated(Vector3.UP, yaw)
-	var hp := top + off
-	var space := get_viewport().world_3d.direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(hp + Vector3(0, 20, 0), hp + Vector3(0, -6, 0), 1, [player.get_rid()])
-	var hit := space.intersect_ray(q)
-	if not hit.is_empty() and absf(float(hit["position"].y) - top.y) < 2.5:
-		hp = hit["position"]
-	else:
-		hp = top
-	roof_hut.global_position = hp
-	roof_hut.rotation.y = yaw
-	roof_i = i
-	var wall := BQHomeKit.mat("plaster", Color(0.78, 0.78, 0.76))
-	var cap := BQHomeKit.plain(Color(0.25, 0.26, 0.28), 0.6, 0.3)
-	for w in [[Vector3(2.6, 2.7, 0.15), Vector3(0, 1.35, -1.2)], [Vector3(0.15, 2.7, 2.4), Vector3(-1.25, 1.35, 0)], [Vector3(0.15, 2.7, 2.4), Vector3(1.25, 1.35, 0)],
-			[Vector3(0.75, 2.7, 0.15), Vector3(-0.92, 1.35, 1.2)], [Vector3(0.75, 2.7, 0.15), Vector3(0.92, 1.35, 1.2)], [Vector3(1.1, 0.4, 0.15), Vector3(0, 2.5, 1.2)]]:
-		_solid(w[0], w[1], wall, roof_hut)
-	_solid(Vector3(2.9, 0.18, 2.7), Vector3(0, 2.79, 0), cap, roof_hut)
-	BQHomeKit.place(roof_hut, "door", Vector3(0, 0, 1.18), PI)
-	var lamp := OmniLight3D.new()
-	lamp.position = Vector3(0, 2.4, 1.6)
-	lamp.light_color = Color(1.0, 0.85, 0.6)
-	lamp.light_energy = 0.9
-	lamp.omni_range = 5.0
-	roof_hut.add_child(lamp)
-	var sign := Label3D.new()
-	sign.text = "STAIRS ▼"
-	sign.font_size = 52
-	sign.modulate = Color(1.0, 0.85, 0.5)
-	sign.shaded = false
-	sign.position = Vector3(0, 2.45, 1.3)
-	roof_hut.add_child(sign)
-	roof_hut.set_meta("door_point", Vector3(0, 0, 1.9))
 
 # ================================================================== public rooms get TVs and vending
 ## Called by scripts/landly_interiors.gd after a public room is built.
