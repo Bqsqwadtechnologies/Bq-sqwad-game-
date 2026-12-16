@@ -87,7 +87,7 @@ position = Vector3(34, 1.0, -26)
 enemy_type = "elite_guard"
 
 [node name="HQBoss" parent="." instance=ExtResource("5_enemy")]
-position = Vector3(0, 1.0, 40)
+position = Vector3(-44, 1.0, -44)
 enemy_type = "boss"
 patrol_radius = 10.0
 

@@ -145,6 +145,9 @@ func _build_landly_city() -> void:
 	city.add_child(overlord_boss)
 	boss_hud.connect_boss(overlord_boss)
 
+	# BQ HQ plaza: safe place where the other heroes show their powers and weapons
+	city.add_child(BQHQHeroDisplay.new())
+
 	# Traffic and pedestrians (Blender-made cars and people)
 	var city_life := CITY_LIFE.new()
 	city_life.name = "CityLifeManager"

@@ -105,6 +105,27 @@ func _physics_process(delta: float) -> void:
         move_and_slide()
         _drive_animation()
         return
+    if BQSafeZone.contains(global_position, 2.0):
+        # BQ HQ is a safe place: walk straight out, never fight here.
+        _safe_time += delta
+        var out := BQSafeZone.exit_dir(global_position).rotated(Vector3.UP, _safe_turn)
+        velocity.x = out.x * move_speed
+        velocity.z = out.z * move_speed
+        rotation.y = lerp_angle(rotation.y, atan2(out.x, out.z), min(1.0, delta * 6.0))
+        _apply_gravity(delta)
+        var before := global_position
+        move_and_slide()
+        if before.distance_to(global_position) < move_speed * delta * 0.3:
+            _safe_turn = wrapf(_safe_turn + 0.9, -PI, PI)   # blocked: try round the obstacle
+        if _safe_time > 8.0:
+            # still stuck inside: step off to the edge of the plaza
+            var edge := BQSafeZone.CENTER + BQSafeZone.exit_dir(global_position) * (BQSafeZone.RADIUS + 4.0)
+            global_position = Vector3(edge.x, global_position.y + 0.5, edge.z)
+            _safe_time = 0.0
+        _drive_animation()
+        return
+    _safe_time = 0.0
+    _safe_turn = 0.0
     if _is_engaged():
         if not taunted and model != null:
             taunted = true
@@ -117,6 +138,8 @@ func _physics_process(delta: float) -> void:
         _patrol(delta)
     _drive_animation()
 
+var _safe_time := 0.0
+var _safe_turn := 0.0
 const SPAWN_SAFE_RADIUS := 14.0
 const LEASH_EXTRA := 10.0
 
@@ -134,6 +157,8 @@ func _is_engaged() -> bool:
         return false
     if origin.distance_to(target.global_position) > detection_range + LEASH_EXTRA:
         return false
+    if BQSafeZone.contains(target.global_position):
+        return false   # nobody is attacked inside BQ HQ
     var spawn = target.get("spawn_position")
     if spawn is Vector3 and Vector2(spawn.x, spawn.z).distance_to(Vector2(target.global_position.x, target.global_position.z)) < SPAWN_SAFE_RADIUS:
         return false

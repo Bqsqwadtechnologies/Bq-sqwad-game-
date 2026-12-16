@@ -65,9 +65,9 @@ const MISSIONS := [
 		"xp": 700, "credits": 150, "center": Vector3(-36.0, 0.1, -36.0), "prompt": "BREAK THE LOCKDOWN",
 		"squad": ["elite_guard", "elite_guard", "city_guard", "city_guard"],
 		"image": "res://assets/ui/missions/mission_2.jpg"},
-	{"chapter": 2, "type": "squad", "title": "Vortex Returns", "sector": "HQ Skydeck",
-		"objective": "Overlord Vortex is back with his elite guard at BQ Sqwad HQ. End this for good.",
-		"xp": 1000, "credits": 250, "center": Vector3(0.0, 0.1, 44.0), "prompt": "DEFEAT VORTEX",
+	{"chapter": 2, "type": "squad", "title": "Vortex Returns", "sector": "Tactical Arena",
+		"objective": "Overlord Vortex is back with his elite guard at the Tactical Arena. End this for good.",
+		"xp": 1000, "credits": 250, "center": Vector3(-40.0, 0.1, -42.0), "prompt": "DEFEAT VORTEX",
 		"squad": ["boss", "elite_guard", "elite_guard"],
 		"image": "res://assets/ui/home/tile_boss.jpg"},
 ]
