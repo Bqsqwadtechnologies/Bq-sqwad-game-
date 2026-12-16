@@ -261,7 +261,10 @@ func _queue_detail(mi: MeshInstance3D) -> void:
 	_detail_queue.append(mi)
 
 func _detail_mesh(mi: MeshInstance3D) -> void:
-	if mi.mesh == null or mi.get_node_or_null(mi.skeleton) is Skeleton3D:
+	if mi.mesh == null:
+		return
+	if mi.get_node_or_null(mi.skeleton) is Skeleton3D:
+		_people_mesh(mi)
 		return
 	for s in mi.mesh.get_surface_count():
 		var m := mi.get_active_material(s) as StandardMaterial3D
@@ -281,8 +284,13 @@ func add_detail(m: StandardMaterial3D) -> void:
 		return
 	if m.emission_enabled and m.emission_energy_multiplier > 0.5:
 		return
-	if m.metallic > 0.7 and m.roughness < 0.3:
-		return                      # mirror metal / chrome stays clean
+	if m.metallic >= 0.4 and m.roughness <= 0.45:
+		# car paint / lacquered metal: a glossy clear coat on top instead of grain (report step 6)
+		if m.metallic < 0.9:
+			m.clearcoat_enabled = true
+			m.clearcoat = 0.7
+			m.clearcoat_roughness = 0.12
+		return
 	var gritty := m.roughness >= 0.7
 	m.normal_enabled = true
 	m.normal_texture = _noise_tex("grain_n" if gritty else "soft_n")
@@ -293,3 +301,21 @@ func add_detail(m: StandardMaterial3D) -> void:
 	m.uv1_world_triplanar = false
 	m.uv1_triplanar_sharpness = 4.0
 	m.uv1_scale = Vector3.ONE * (0.6 if gritty else 0.25)
+
+## People (heroes, citizens, guards, enemies): soft rim light so they stand out from the street and read as
+## rounded bodies (their colours and faces are not changed). Skinned meshes skip the triplanar grain
+## (it would slide over moving limbs).
+func _people_mesh(mi: MeshInstance3D) -> void:
+	for s in mi.mesh.get_surface_count():
+		var m := mi.get_active_material(s) as StandardMaterial3D
+		if m == null:
+			continue
+		var id := m.get_instance_id()
+		if _done_mats.has(id):
+			continue
+		_done_mats[id] = true
+		if m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
+			continue
+		m.rim_enabled = true
+		m.rim = 0.35
+		m.rim_tint = 0.6
