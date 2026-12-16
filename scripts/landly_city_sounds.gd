@@ -47,6 +47,7 @@ func build(p_day_night: Node, train: Node3D, flyers: Array = []) -> void:
 			fp.position = Vector3.ZERO
 	_build_expansion_sounds(traffic, chatter, water, bird, neon)
 	crickets = AudioStreamPlayer.new()
+	crickets.bus = "Environment"   # background noise: follows the NOISE button / slider
 	crickets.name = "NightCrickets"
 	crickets.stream = _make(_crickets())
 	crickets.volume_db = -80.0
@@ -152,6 +153,7 @@ func _process(_delta: float) -> void:
 
 func _spot(n: String, stream: AudioStream, pos: Vector3, vol: float, dist: float) -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new()
+	p.bus = "Environment"   # background noise: follows the NOISE button / slider
 	p.name = n
 	p.stream = stream
 	p.position = pos

@@ -292,6 +292,7 @@ func _build_place_loops() -> void:
 			if stream is AudioStreamOggVorbis:
 				(stream as AudioStreamOggVorbis).loop = true
 			var a := AudioStreamPlayer3D.new()
+			a.bus = "Environment"   # background noise: follows the NOISE button / slider
 			a.name = "%s_%s" % [id, bed]
 			a.stream = stream
 			a.volume_db = -6.0 if String(bed) == "crowd_murmur" else -3.0

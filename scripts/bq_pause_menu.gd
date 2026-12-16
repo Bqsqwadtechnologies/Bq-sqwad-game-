@@ -14,6 +14,11 @@ const HOME_SCENE := "res://scenes/home_page.tscn"
 
 var is_open := false
 var pause_button: Button
+## Owner: "buttons to reduce in-game background noise". One tap steps the city's background noise
+## (traffic, crowds, birds, club / TV / place sounds) 100% > 60% > 30% > OFF; it moves the Settings
+## "AREA SOUNDS / AMBIENCE" slider too, so the choice is saved. Music and fight sounds are not touched.
+const NOISE_LEVELS := [1.0, 0.6, 0.3, 0.0]
+var noise_button: Button
 var backdrop: ColorRect
 var panel: PanelContainer
 var title_label: Label
@@ -46,6 +51,21 @@ func _build_ui() -> void:
 	pause_button.add_theme_stylebox_override("pressed", _box(Color(0.2, 0.15, 0.04, 0.95), GOLD, 2))
 	pause_button.pressed.connect(open_menu)
 	add_child(pause_button)
+
+	noise_button = Button.new()
+	noise_button.name = "NoiseButton"
+	noise_button.tooltip_text = "Background noise (tap to lower)"
+	noise_button.focus_mode = Control.FOCUS_NONE
+	noise_button.custom_minimum_size = Vector2(112, 46)
+	noise_button.size = Vector2(112, 46)
+	noise_button.add_theme_font_size_override("font_size", 15)
+	noise_button.add_theme_color_override("font_color", GOLD)
+	noise_button.add_theme_stylebox_override("normal", _box(Color(0.02, 0.05, 0.11, 0.72), GOLD, 2))
+	noise_button.add_theme_stylebox_override("hover", _box(Color(0.06, 0.1, 0.2, 0.9), GOLD, 2))
+	noise_button.add_theme_stylebox_override("pressed", _box(Color(0.2, 0.15, 0.04, 0.95), GOLD, 2))
+	noise_button.pressed.connect(cycle_noise)
+	add_child(noise_button)
+	_refresh_noise_label.call_deferred()
 
 	backdrop = ColorRect.new()
 	backdrop.name = "PauseBackdrop"
@@ -124,6 +144,7 @@ func _layout() -> void:
 	var vp := get_viewport().get_visible_rect().size
 	# beside (not on top of) the centred route banner "TURN LEFT IN 6 m"
 	pause_button.position = Vector2(vp.x * 0.5 + 172.0, 10)
+	noise_button.position = pause_button.position + Vector2(66.0, 0.0)
 	var w: float = min(420.0, vp.x - 32.0)
 	var h: float = min(520.0, vp.y - 32.0)
 	panel.size = Vector2(w, h)
@@ -133,6 +154,7 @@ func _show_menu(show: bool) -> void:
 	backdrop.visible = show
 	panel.visible = show
 	pause_button.visible = not show
+	noise_button.visible = not show
 
 ## True while an online room is active: the world must keep running for the other players.
 func _online() -> bool:
@@ -197,6 +219,32 @@ func go_home() -> void:
 	is_open = false
 	get_tree().paused = false
 	get_tree().change_scene_to_file(HOME_SCENE)
+
+func noise_level() -> float:
+	var audio := get_node_or_null("/root/BQGameAudio")
+	return float(audio.area_sound_volume) if audio != null else 1.0
+
+func cycle_noise() -> void:
+	var cur := noise_level()
+	var next := 0.0
+	for i in NOISE_LEVELS.size():
+		if cur > float(NOISE_LEVELS[i]) + 0.01:
+			next = float(NOISE_LEVELS[i]); break
+	if cur <= 0.01:
+		next = 1.0
+	var st := _settings()
+	if st != null and st.area_sound_slider != null:
+		st.area_sound_slider.value = next   # runs the Settings handler: applies + saves
+	var audio := get_node_or_null("/root/BQGameAudio")
+	if audio != null and audio.has_method("set_area_sound_volume"):
+		audio.set_area_sound_volume(next)
+	_refresh_noise_label()
+
+func _refresh_noise_label() -> void:
+	if noise_button == null:
+		return
+	var v := noise_level()
+	noise_button.text = "NOISE OFF" if v <= 0.01 else "NOISE %d%%" % int(round(v * 100.0))
 
 func _settings() -> BQGameSettings:
 	return get_parent().get_node_or_null("Settings") as BQGameSettings if get_parent() != null else null

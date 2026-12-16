@@ -43,6 +43,7 @@ var _placed := false
 func build() -> void:
 	name = "LandlyInteriors"
 	_music = AudioStreamPlayer.new()
+	_music.bus = "Environment"   # background noise: follows the NOISE button / slider
 	_music.volume_db = -8.0
 	add_child(_music)
 	_place_doors.call_deferred()

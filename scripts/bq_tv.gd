@@ -62,6 +62,7 @@ func _ready() -> void:
 	_glow.light_energy = 0.35
 	add_child(_glow)
 	crowd = AudioStreamPlayer3D.new()
+	crowd.bus = "Environment"   # background noise: follows the NOISE button / slider
 	crowd.unit_size = 3.0
 	crowd.volume_db = -16.0
 	crowd.position = Vector3(0, 0.4, 0.2)

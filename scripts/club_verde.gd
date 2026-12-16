@@ -343,6 +343,7 @@ func _build_people() -> void:
 # ------------------------------------------------------------------ music: 124 bpm house loop made on the fly
 func _build_music() -> void:
 	music = AudioStreamPlayer.new()
+	music.bus = "Environment"   # background noise: follows the NOISE button / slider
 	var gen := AudioStreamGenerator.new()
 	gen.mix_rate = RATE
 	gen.buffer_length = 0.25
