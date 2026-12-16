@@ -45,6 +45,14 @@ var shield_mesh: MeshInstance3D
 var shield_mat: StandardMaterial3D
 var left_cannon: MeshInstance3D
 var right_cannon: MeshInstance3D
+## Real rigged villain body (owner: no block / capsule villains). The old mech primitives stay as hidden
+## "drivers" for the tweens; the model is what the player sees.
+const VILLAIN_MODEL := "res://assets/world/landly_city/models/enemies/thug_boss_01.glb"
+const VILLAIN_SCALE := 2.2
+var villain: Node3D
+var vanim: AnimationPlayer
+var _vclip := ""
+var _vlock := 0.0
 
 func _ready() -> void:
 	health = max_health
@@ -148,6 +156,8 @@ func _build_visuals() -> void:
 	shield_mesh.visible = false
 	chassis.add_child(shield_mesh)
 	
+	_dress_villain()
+
 	# Collision Shape for character
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -156,6 +166,56 @@ func _build_visuals() -> void:
 	col.shape = cap
 	col.position = Vector3(0, 2.25, 0)
 	add_child(col)
+
+func _dress_villain() -> void:
+	var packed := load(VILLAIN_MODEL) as PackedScene if ResourceLoader.exists(VILLAIN_MODEL) else null
+	if packed == null:
+		return
+	villain = packed.instantiate() as Node3D
+	villain.name = "OverlordBody"
+	villain.scale = Vector3.ONE * VILLAIN_SCALE
+	chassis.add_child(villain)
+	for c in chassis.get_children():
+		if c is MeshInstance3D and c != core_mesh and c != shield_mesh and c != left_cannon and c != right_cannon:
+			(c as MeshInstance3D).visible = false
+	# glowing reactor on the chest, plasma cannons on the shoulders
+	core_mesh.scale = Vector3.ONE * 0.45
+	core_mesh.position = Vector3(0, 2.75, 0.42)
+	for cn in [left_cannon, right_cannon]:
+		cn.scale = Vector3(0.45, 0.5, 0.45)
+	left_cannon.position = Vector3(-0.62, 3.35, 0.05)
+	right_cannon.position = Vector3(0.62, 3.35, 0.05)
+	var players := villain.find_children("*", "AnimationPlayer", true, false)
+	if not players.is_empty():
+		vanim = players[0] as AnimationPlayer
+		for n in ["idle", "idle_armed", "fight_idle", "walk", "run", "walk_armed", "run_armed", "taunt"]:
+			if vanim.has_animation(n):
+				vanim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+	_vplay("taunt")
+
+func _vplay(clip: String, one_shot := false) -> void:
+	if vanim == null or not vanim.has_animation(clip):
+		return
+	if not one_shot and (_vlock > 0.0 or _vclip == clip):
+		return
+	_vclip = clip
+	vanim.play(clip, 0.2)
+	if one_shot:
+		_vlock = vanim.get_animation(clip).length * 0.95
+
+func _drive_villain(delta: float) -> void:
+	_vlock = maxf(0.0, _vlock - delta)
+	var flat := Vector2(velocity.x, velocity.z).length()
+	if defeated_state:
+		return
+	if staggered:
+		_vplay("hurt")
+	elif flat > 3.0:
+		_vplay("run")
+	elif flat > 0.3:
+		_vplay("walk")
+	else:
+		_vplay("fight_idle")
 
 func _create_cannon(pos: Vector3) -> MeshInstance3D:
 	var cannon := MeshInstance3D.new()
@@ -185,6 +245,7 @@ func _create_leg(pos: Vector3) -> MeshInstance3D:
 	return leg
 
 func _physics_process(delta: float) -> void:
+	_drive_villain(delta)
 	if defeated_state:
 		return
 		
@@ -304,6 +365,7 @@ func _process_phase_3(delta: float) -> void:
 			_trigger_plasma_barrage_telegraph()
 
 func _trigger_shockwave_telegraph() -> void:
+	_vplay("heavy_slash", true)
 	telegraph_warning.emit("⚠ INCOMING SHOCKWAVE — JUMP OR FLY!", "shockwave")
 	
 	# Visual windup telegraph: raising arms & glowing core
@@ -325,6 +387,7 @@ func _trigger_shockwave_telegraph() -> void:
 	wave.global_position = global_position
 
 func _trigger_plasma_barrage_telegraph() -> void:
+	_vplay("throw", true)
 	telegraph_warning.emit("⚠ PLASMA BARRAGE TARGETING YOU — EVADE!", "plasma")
 	
 	if target_player == null:
@@ -469,6 +532,7 @@ func _flash_hit() -> void:
 	tween.tween_property(torso_mesh.material_override, "albedo_color", Color(0.08, 0.09, 0.12), 0.12)
 
 func _trigger_defeat() -> void:
+	_vplay("down", true)
 	defeated_state = true
 	velocity = Vector3.ZERO
 	defeated.emit()

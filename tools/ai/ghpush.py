@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Push local files to GitHub main via Git Data API through lovable connector.
-usage: ghpush.py "commit message" path1 path2 ...   (paths relative to /tmp/repo)"""
+usage: ghpush.py "commit message" path1 path2 ...   (paths relative to /tmp/repo; a path that no longer exists locally is deleted)"""
 import sys, json, base64, subprocess, os, tempfile
 C=os.environ.get("GH_CONNECTION","<your GitHub connection id>"); R="/repos/Bqsqwadtechnologies/Bq-sqwad-game-"
 ROOT=os.environ.get("REPO","/tmp/repo")
@@ -29,6 +29,8 @@ if os.path.exists(LAST):
 base_tree=call("/git/commits/"+head)["tree"]["sha"]
 tree=[]
 for p in paths:
+    if not os.path.exists(os.path.join(ROOT,p)):   # file removed locally -> delete it on main
+        tree.append({"path":p,"mode":"100644","type":"blob","sha":None}); print("delete",p); continue
     data=open(os.path.join(ROOT,p),"rb").read()
     b=call("/git/blobs","POST",{"content":base64.b64encode(data).decode(),"encoding":"base64"})
     tree.append({"path":p,"mode":"100644","type":"blob","sha":b["sha"]})
