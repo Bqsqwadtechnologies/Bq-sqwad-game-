@@ -12,6 +12,11 @@ var pose := ""
 var amount := 1.0
 ## 0..1: right arm lifts a glass to the face, on top of any pose (standing, sitting).
 var drink := 0.0
+## 0..1: one arm points straight along `aim_dir` (world space) — a gun held out of a car window.
+var aim := 0.0
+var aim_dir := Vector3.FORWARD
+var aim_side := "l"
+var _hand_world := Vector3.INF
 var _bones := {}      # role -> bone index
 var _signs := {}      # role -> +1 / -1
 var _ready_for := -1
@@ -30,11 +35,24 @@ static func find_for(root: Node) -> BQPoseModifier:
 		return null
 	for sk in root.find_children("*", "Skeleton3D", true, false):
 		var s := sk as Skeleton3D
+		if _in_preview(s, root):
+			continue   # store / showroom previews live in SubViewports: never pose those
+		if not s.is_visible_in_tree():
+			continue
 		if s.get_bone_count() > 8:
 			var m := attach(s)
 			if m.supports():
 				return m
 	return null
+
+## True when `n` sits inside a SubViewport or a CanvasLayer below `root` (UI previews of a model).
+static func _in_preview(n: Node, root: Node) -> bool:
+	var cur := n.get_parent()
+	while cur != null and cur != root:
+		if cur is SubViewport or cur is CanvasLayer or cur is Control:
+			return true
+		cur = cur.get_parent()
+	return false
 
 func supports() -> bool:
 	_prepare()
@@ -163,7 +181,8 @@ func _role_of(i: int) -> String:
 
 func _process_modification() -> void:
 	var sk := get_skeleton()
-	if sk == null or ((pose.is_empty() or amount <= 0.001) and drink <= 0.001):
+	if sk == null or ((pose.is_empty() or amount <= 0.001) and drink <= 0.001 and aim <= 0.001):
+		_hand_world = Vector3.INF
 		return
 	_prepare()
 	for role in _DRINK:
@@ -174,8 +193,50 @@ func _process_modification() -> void:
 			if not pose.is_empty() and _angle(role) != 0.0:
 				base_q = base_q.slerp(rq * Quaternion(Vector3.RIGHT, deg_to_rad(_angle(role)) * _signs[role]), amount)
 			sk.set_bone_pose_rotation(bi, base_q.slerp(rq * Quaternion(Vector3.RIGHT, deg_to_rad(_DRINK[role]) * _signs[role]), drink))
-	if pose.is_empty() or amount <= 0.001:
+	if not pose.is_empty() and amount > 0.001:
+		_apply_pose_bones(sk)
+	_apply_aim(sk)
+
+## Right / left arm straight out along aim_dir: the upper arm is turned so its bone points at the
+## aim, forearm and hand go straight (rest) so the gun in the hand lines up with the shot.
+func _apply_aim(sk: Skeleton3D) -> void:
+	var ua := "upper_arm_" + aim_side
+	var fa := "forearm_" + aim_side
+	var hd := "hand_" + aim_side
+	if aim <= 0.001 or not _bones.has(ua) or not _bones.has(fa):
+		_hand_world = Vector3.INF
 		return
+	var iu: int = _bones[ua]
+	var ifa: int = _bones[fa]
+	for r in [fa, hd]:
+		if _bones.has(r):
+			var bi: int = _bones[r]
+			sk.set_bone_pose_rotation(bi, sk.get_bone_pose_rotation(bi).slerp(sk.get_bone_rest(bi).basis.get_rotation_quaternion(), aim))
+	var g := sk.get_bone_global_pose(iu)
+	var child := sk.get_bone_global_pose(ifa).origin
+	var cur := (child - g.origin)
+	var target := (sk.global_transform.basis.inverse() * aim_dir)
+	if cur.length() < 1e-5 or target.length() < 1e-5:
+		return
+	cur = cur.normalized()
+	target = target.normalized()
+	var rot := Quaternion(cur, target) if cur.dot(target) > -0.999 else Quaternion(Vector3.UP, PI)
+	var new_basis := Basis(rot) * g.basis
+	var parent := sk.get_bone_parent(iu)
+	var pg := sk.get_bone_global_pose(parent).basis if parent >= 0 else Basis.IDENTITY
+	var local_q := (pg.inverse() * new_basis).get_rotation_quaternion()
+	sk.set_bone_pose_rotation(iu, sk.get_bone_pose_rotation(iu).slerp(local_q, aim))
+	var hb: int = _bones[hd] if _bones.has(hd) else ifa
+	_hand_world = Vector3(hb, 0, 0)   # bone index; turned into a world point in hand_global()
+
+## World position of the aiming hand (Vector3.INF when no arm is aiming).
+func hand_global() -> Vector3:
+	var sk := get_skeleton()
+	if _hand_world == Vector3.INF or sk == null or aim <= 0.001:
+		return Vector3.INF
+	return sk.global_transform * sk.get_bone_global_pose(int(_hand_world.x)).origin
+
+func _apply_pose_bones(sk: Skeleton3D) -> void:
 	for role in _bones:
 		if drink > 0.001 and _DRINK.has(role):
 			continue

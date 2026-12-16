@@ -54,6 +54,7 @@ var enabled := false
 var in_car: BQCityCar
 var in_heli: BQFlyableHeli     # scripts/flyable_helicopter.gd
 var drive_hud: BQDriveHUD
+var car_gun: BQCarGun          # SHOOT from the window while in a car (driver or passenger)
 var car_role := ""             # driver | passenger
 var rented_car: BQCityCar
 var meter_on := false
@@ -743,6 +744,9 @@ func enter_car(car: BQCityCar, role: String) -> void:
 	var rig := player.get("camera_rig") as SpringArm3D
 	if rig != null and car.body != null:
 		rig.add_excluded_object(car.body.get_rid())
+	car_gun = BQCarGun.new()
+	car_gun.setup(player, car, self)
+	get_tree().current_scene.add_child(car_gun)
 	_place_in_car()
 
 func exit_car() -> void:
@@ -756,6 +760,9 @@ func exit_car() -> void:
 	if is_instance_valid(drive_hud):
 		drive_hud.queue_free()
 	drive_hud = null
+	if is_instance_valid(car_gun):
+		car_gun.queue_free()
+	car_gun = null
 	_show_hero(true)
 	var rig := player.get("camera_rig") as SpringArm3D
 	if rig != null and car.body != null:
