@@ -4,6 +4,7 @@ extends SceneTree
 var out_dir := "/tmp/gfx"
 var quality := 2
 var only: PackedStringArray = []
+var _first := true
 const OUT_SPOTS := [
 	["spawn_avenue", Vector3(4, 3.2, -46), Vector3(0, 4, -10)],
 	["boulevard", Vector3(-8, 4.5, -10), Vector3(-30, 5, 4)],
@@ -21,8 +22,10 @@ func _frames(n: int) -> void:
 func _shot(name: String) -> void:
 	for c in root.find_children("*", "CanvasLayer", true, false): (c as CanvasLayer).visible = false
 	for w in root.find_children("*", "AcceptDialog", true, false): (w as Window).hide()
-	RenderingServer.force_draw(false)
-	RenderingServer.force_draw(false)   # second draw lets temporal effects settle
+	# the sky's lighting map builds up over several frames: draw extra the first time
+	for i in (10 if _first else 2):
+		RenderingServer.force_draw(false)
+	_first = false
 	root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out_dir, name])
 	print("SHOT ", name)
 

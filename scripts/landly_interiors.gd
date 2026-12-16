@@ -309,8 +309,10 @@ func _finish_walls(r: Dictionary, s: Vector3, wall: Material) -> void:
 		_box(room, Vector3(s.x - 0.6, 0.012, 1.1), Vector3(0, 0.006, z), border)
 	for x in [-hx + 0.6, hx - 0.6]:
 		_box(room, Vector3(1.1, 0.012, s.z - 2.8), Vector3(x, 0.006, 0), border)
-	var rug := _mat((r["accent"] as Color).darkened(0.55), 0.0, 0.0, 0.95)
-	_box(room, Vector3(minf(8.0, s.x * 0.3), 0.015, minf(5.0, s.z * 0.25)), Vector3(0, 0.008, s.z * 0.18), rug)
+	var rug_size := Vector3(minf(8.0, s.x * 0.3), 0.015, minf(5.0, s.z * 0.25))
+	var rug_at := Vector3(0, 0.008, s.z * 0.18)
+	_box(room, rug_size + Vector3(0.5, 0, 0.5), rug_at, _mat((r["accent"] as Color).darkened(0.15), 0.4, 0.0, 0.9))
+	_box(room, rug_size + Vector3(0, 0.004, 0), rug_at, _mat((r["accent"] as Color).lerp(fc, 0.5).darkened(0.45), 0.0, 0.0, 0.95))
 
 func _person(model: String, pos: Vector3, mode: String, face: Vector3, kind: String, path: Array = []) -> Node3D:
 	var file := PEOPLE_DIR + model + ".glb"

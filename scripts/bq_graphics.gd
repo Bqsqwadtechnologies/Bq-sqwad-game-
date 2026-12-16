@@ -294,7 +294,7 @@ func add_detail(m: StandardMaterial3D) -> void:
 	var gritty := m.roughness >= 0.7
 	m.normal_enabled = true
 	m.normal_texture = _noise_tex("grain_n" if gritty else "soft_n")
-	m.normal_scale = 0.55 if gritty else 0.3
+	m.normal_scale = 0.55 if gritty else 0.18
 	m.roughness_texture = _noise_tex("rough")
 	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	m.uv1_triplanar = true
