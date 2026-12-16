@@ -554,6 +554,8 @@ func use_ultimate() -> void:
     _start_cooldown("ultimate", ultimate_cooldown)
 
 func _deal(target: Node, damage: int, damage_type: String) -> void:
+    if not BQTeams.can_hurt(get_parent(), target):
+        return   # own side (Ella's guards, teammates) is never hurt by the hero
     # Goodshina striking from Disappearance lands an ambush hit for 50% more damage, then she reappears.
     if hidden and _active_id() == "goodshina":
         damage = int(damage * BQGoodshinaCatalog.ambush_multiplier(gs_level("gs_up_vanish")))
@@ -561,6 +563,7 @@ func _deal(target: Node, damage: int, damage_type: String) -> void:
     var arsenal := get_parent().get_node_or_null("HeroArsenal") if get_parent() != null else null
     if arsenal != null and arsenal.has_method("damage_multiplier"):
         damage = int(damage * arsenal.damage_multiplier())   # Command Blade / Overdrive Cannon team buff
+    damage = int(round(damage * BQHeroPower.ratio(_active_id())))   # hero deadliness ladder (Ziking 1 … Ella 24)
     if target is Node3D:
         _sfx("hit", [(target as Node3D).global_position + Vector3.UP, damage_type])
     if target.has_method("take_damage_typed"):
@@ -1279,9 +1282,12 @@ func _area_damage(player: CharacterBody3D, damage: int, radius: float, damage_ty
     query.exclude = [player]
     var hits := space_state.intersect_shape(query, 48)
     var state := get_node_or_null("/root/BQGameState")
+    damage = int(round(damage * BQHeroPower.ratio(_active_id())))   # hero deadliness ladder
     for hit in hits:
         var target := hit.get("collider") as Node3D
         if target != null:
+            if BQTeams.same_team(get_parent(), target):
+                continue   # never hurt your own side
             if target.has_method("take_damage_typed"):
                 target.take_damage_typed(damage, damage_type)
             elif target.has_method("take_damage"):

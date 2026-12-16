@@ -441,10 +441,12 @@ func _guard_shoot(g: Node3D, target: Node3D) -> void:
         var gg := g as BQEllaGuard
         if gg.lock_time <= 0.0 and gg.clip == "aim":
             gg.act("fire")
-    if target.has_method("take_damage_typed"):
-        target.take_damage_typed(GUARD_DAMAGE, "kinetic")
-    else:
-        target.take_damage(GUARD_DAMAGE)
+    # Real bullet: Ella, the hero and the other guards are never hit; whoever is in the way of an enemy is.
+    var victim := BQTeams.bullet(g, from, to)
+    if victim == null:
+        return
+    target = victim as Node3D
+    BQTeams.hurt(target, GUARD_DAMAGE)
     if is_instance_valid(target) and target.has_method("apply_suppression"):
         var state := _state()
         var t := SUPPRESS_TIME * (2.0 if state != null and state.has_method("has_tech") and state.has_tech("hack_glove") else 1.0)

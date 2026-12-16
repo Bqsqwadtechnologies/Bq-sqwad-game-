@@ -30,7 +30,11 @@ func _attack() -> void:
     if target != null and target.has_method("take_damage"):
         locked_target = target
         target_locked.emit(target)
-        target.take_damage(attack_damage)
+        var hero_id := "ziking"
+        var cs := player.get_node_or_null("CharacterSystem")
+        if cs != null and cs.has_method("get_active_character"):
+            hero_id = String(cs.get_active_character().get("id", "ziking"))
+        target.take_damage(int(round(attack_damage * BQHeroPower.ratio(hero_id))))
         var state := get_node_or_null("/root/BQGameState")
         if state != null and state.has_method("register_damage"):
             state.register_damage(attack_damage)

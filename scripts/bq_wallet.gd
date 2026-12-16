@@ -86,8 +86,9 @@ func _hook() -> void:
 
 func _process(_d: float) -> void:
 	var scene := get_tree().current_scene
-	# The home page draws its own (bigger) pills; everywhere else the wallet bar shows.
-	_bar.visible = scene != null and not (scene is BQHomePage) and not _is_capture_or_test()
+	# Owner's rule: BQ COIN / BQ CREDITS live on the HOME PAGE only (it draws its own big pills).
+	# They never show during a game (3D mission/city scenes); 2D menus outside home still show the bar.
+	_bar.visible = scene != null and not (scene is BQHomePage) and not (scene is Node3D) and not _is_capture_or_test()
 	var t := Time.get_ticks_msec() * 0.001
 	(_icons["coin"] as BQWalletIcon).spin = fmod(t * 0.35, 1.0) if fmod(t, 6.0) < 1.0 else 0.0
 
@@ -127,6 +128,9 @@ func _target(kind: String) -> Vector2:
 ## The splash: icons burst from the middle, scatter over the WHOLE screen, then fly home.
 func splash(kind: String, amount: int) -> void:
 	bursts_played += 1
+	var sc := get_tree().current_scene
+	if sc is Node3D:
+		return   # in a game: no wallet on screen, the reward shows on the home page / end-of-mission screen
 	var vs := _fx_root.get_viewport_rect().size
 	if vs.x < 10:
 		return

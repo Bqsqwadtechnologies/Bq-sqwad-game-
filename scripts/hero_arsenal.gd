@@ -247,7 +247,8 @@ func _night() -> bool:
 func _hit(t: Node, dmg: int, p: Dictionary, col: Color, kind := "blade") -> void:
 	if not is_instance_valid(t):
 		return
-	var d := float(dmg)   # the team buff is applied in ability_system._deal
+	var d := float(dmg)   # the team buff + hero ladder are applied in ability_system._deal
+	d *= BQHeroPower.weapon_normalise(hero_id())
 	if p.has("back"):
 		var to_me: Vector3 = (player.global_position - (t as Node3D).global_position).normalized()
 		var their_fwd: Vector3 = (t as Node3D).global_transform.basis.z

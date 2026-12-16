@@ -354,6 +354,7 @@ func _update_laser(delta: float) -> void:
 func _burn(t: Node, dmg: int, with_sound: bool) -> void:
 	if not is_instance_valid(t):
 		return
+	dmg = int(round(dmg * BQHeroPower.ratio("star")))   # Star = 12 x Ziking
 	if t.has_method("take_damage_typed"):
 		t.take_damage_typed(dmg, "energy")
 	elif t.has_method("take_damage"):

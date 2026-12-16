@@ -460,10 +460,14 @@ func _fire_shot(amount: int) -> void:
     var sfx := get_node_or_null("/root/BQSfx")
     if sfx != null:
         sfx.weapon_fired("Rifle" if enemy_type == "elite_guard" else "Pistol", from)
-    _spawn_tracer(from, to)
-    if target.has_method("take_damage"):
-        target.take_damage(_hit_damage(amount))
-        _report_hit()
+    # A real bullet: hits the first person in the line of fire (a bodyguard stepping in front takes it),
+    # a wall stops it, other gang members are passed by.
+    var victim := BQTeams.bullet(self, from, to, attack_range + 4.0)
+    _spawn_tracer(from, (victim as Node3D).global_position + Vector3.UP * 1.0 if victim is Node3D else to)
+    if victim != null:
+        BQTeams.hurt(victim, _hit_damage(amount))
+        if victim == target:
+            _report_hit()
 
 func _spawn_tracer(from: Vector3, to: Vector3) -> void:
     if not is_inside_tree():
