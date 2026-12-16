@@ -495,6 +495,9 @@ func _build_interior(i: int) -> void:
 		_office(i)
 	else:
 		_house(i)
+	var gfx := get_node_or_null("/root/BQGraphics")
+	if gfx != null:
+		gfx.tune_interior_auto(home)
 
 func _solid(size: Vector3, pos: Vector3, mat: Material, parent: Node3D = null, yaw := 0.0) -> MeshInstance3D:
 	var par := parent if parent != null else home

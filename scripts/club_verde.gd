@@ -41,6 +41,10 @@ func build() -> void:
 	_build_lounge()
 	_build_people()
 	_build_music()
+	var gfx := get_node_or_null("/root/BQGraphics")
+	var room_node := get_node_or_null("Room") as Node3D
+	if gfx != null and room_node != null:
+		gfx.tune_interior_auto.call_deferred(room_node)
 
 # ------------------------------------------------------------------ helpers
 func _mat(c: Color, emit := 0.0, metal := 0.0, rough := 0.6) -> StandardMaterial3D:

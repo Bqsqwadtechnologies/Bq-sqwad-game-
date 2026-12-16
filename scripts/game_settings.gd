@@ -29,7 +29,7 @@ var fps_label: Label
 var invert_y_check: CheckButton
 var left_handed_check: CheckButton
 
-const QUALITY_NAMES := ["LOW (battery saver)", "MEDIUM", "HIGH"]
+const QUALITY_NAMES := ["LOW (older phones, battery saver)", "MEDIUM (phones)", "HIGH (PC / strong phones)"]
 const FPS_NAMES := ["30 FPS", "60 FPS", "UNLIMITED"]
 const BASE_MOUSE_SENSITIVITY := 0.003
 var settings_button: Button
@@ -162,8 +162,8 @@ func _build_ui() -> void:
 
     quality_option = _add_option(column, "Graphics quality", QUALITY_NAMES, int(config.get_value("display", "quality", 1)))
     quality_option.item_selected.connect(func(i: int):
-        apply_quality(i)
-        _save_settings())
+        _save_settings()
+        apply_quality(i, true))
     fps_option = _add_option(column, "Frame rate", FPS_NAMES, int(config.get_value("display", "fps", 1)))
     fps_option.item_selected.connect(func(i: int):
         apply_fps(i)
@@ -620,15 +620,41 @@ func _apply_saved_settings() -> void:
     get_tree().process_frame.connect(func(): apply_sensitivity(sens), CONNECT_ONE_SHOT)
 
 ## Graphics quality: render resolution, anti-aliasing and shadow detail. LOW keeps cheaper phones smooth.
-func apply_quality(level: int) -> void:
+func apply_quality(level: int, from_menu := false) -> void:
     level = clampi(level, 0, 2)
     var vp := get_viewport()
     if vp == null:
         return
-    vp.scaling_3d_scale = [0.67, 0.85, 1.0][level]
+    # BQGraphics (scripts/bq_graphics.gd) owns renderer, colour, shadows and screen effects
+    var gfx := get_node_or_null("/root/BQGraphics")
+    var needs_restart := false
+    if gfx != null:
+        needs_restart = gfx.set_quality(level)
+    if from_menu and needs_restart:
+        _show_restart_note(level)
+    var vulkan := str(RenderingServer.get_current_rendering_method()) != "gl_compatibility"
+    # FSR upscaling keeps the picture sharp when phones render below screen resolution
+    vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if (vulkan and level < 2) else Viewport.SCALING_3D_MODE_BILINEAR
+    vp.fsr_sharpness = 0.3
+    var on_phone := OS.has_feature("mobile")
+    vp.scaling_3d_scale = [0.67, 0.8 if on_phone else 0.9, 0.9 if on_phone else 1.0][level]
     vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X][level]
     vp.positional_shadow_atlas_size = [1024, 2048, 4096][level]
     RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][level], true)
+
+var _restart_note: Label
+func _show_restart_note(level: int) -> void:
+    if quality_option == null:
+        return
+    if _restart_note == null or not is_instance_valid(_restart_note):
+        _restart_note = Label.new()
+        _restart_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        _restart_note.add_theme_font_size_override("font_size", 13)
+        _restart_note.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+        var row := quality_option.get_parent()
+        row.get_parent().add_child(_restart_note)
+        row.get_parent().move_child(_restart_note, row.get_index() + 1)
+    _restart_note.text = "Close and reopen the game to switch to the %s renderer." % ("battery-saver" if level == 0 else "full-quality")
 
 func apply_fps(index: int) -> void:
     Engine.max_fps = [30, 60, 0][clampi(index, 0, 2)]
