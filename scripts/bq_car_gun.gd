@@ -3,10 +3,13 @@ class_name BQCarGun
 ## SHOOT FROM THE CAR. While a hero sits in a car (driving or as a passenger), the SHOOT button
 ## (phone) or F (keyboard, hold) makes the hero push the gun arm out of the window and fire.
 ##  - Hold SHOOT to keep firing at the gun's own rate (the hero's gun in hand, else the Sidearm).
-##  - Drag your finger on SHOOT to swing the aim around the car (left / right) and up / down;
-##    the arm leaves through the window on that side (driver's window or across the passenger window).
-##  - Not dragging: the aim locks on the nearest enemy in range (a red ring marks the lock),
-##    otherwise it points out of the driver's window.
+##    Hero guns have unlimited bullets, so holding SHOOT never stops firing until you let go,
+##    and you can keep steering / riding with the other thumb the whole time.
+##  - Drag your finger on SHOOT to ROTATE the aim all the way round the car (360 degrees) and up / down;
+##    the arm leaves through the window on that side. Keyboard: , and . rotate, gamepad: right stick.
+##  - Not rotating: the aim stays LOCKED on one enemy (red ring + name + health bar). TARGET
+##    (phone button, or TAB) switches the lock to the next enemy, nearest first; other enemies
+##    in range get small white brackets so you can see what you can switch to.
 ##  - Real bullets (BQTeams.bullet): the first body in the line of fire is hit, walls stop them,
 ##    teammates are never hurt; damage goes through the hero's ability system so the
 ##    deadliness ladder and team rules apply exactly as on foot.
@@ -14,6 +17,7 @@ class_name BQCarGun
 const RANGE := 60.0
 const LOCK_CONE := 0.55        # cos ~57 degrees around the aim for the auto lock
 const ARM_HOLD := 1.1          # seconds the arm stays out after the last shot
+const KB_ROT_SPEED := 2.6      # radians per second for , / . and the right stick
 
 var player: CharacterBody3D
 var car: Node3D
@@ -31,6 +35,20 @@ var cooldown := 0.0
 var arm_t := 0.0
 var aim_dir := Vector3.FORWARD
 var lock: Node3D
+var targets: Array = []        # enemies the lock can switch to, nearest first
+var manual := false            # true after the player rotated the aim by hand
+var aim_yaw := 0.0             # manual aim, radians around the car (0 = driver's window)
+var aim_pitch := 0.0
+var _yaw_from := 0.0
+var switches := 0              # for tests
+var tbtn: Panel
+var pbtn: Panel                # POWER: the hero's advanced power from inside the car
+var plabel: Label
+var tlabel: Label
+var info: Label
+var bar: ColorRect
+var bar_bg: ColorRect
+var brackets: Control
 var gun: Node3D
 var shots := 0                 # for tests
 var last_hit: Node = null
@@ -43,7 +61,8 @@ func setup(p: CharacterBody3D, c: Node3D, it: Node) -> void:
 func _ready() -> void:
 	layer = 53
 	name = "CarGun"
-	for a in [["car_shoot", KEY_F], ["car_aim_left", KEY_Q], ["car_aim_right", KEY_E]]:
+	# (Q / E are on-foot POWER 1 and the car door, so the aim keys are , and .)
+	for a in [["car_shoot", KEY_F], ["car_aim_left", KEY_COMMA], ["car_aim_right", KEY_PERIOD], ["car_target", KEY_TAB]]:
 		if not InputMap.has_action(a[0]):
 			InputMap.add_action(a[0])
 			var ev := InputEventKey.new()
@@ -78,12 +97,63 @@ func _ready() -> void:
 	l.add_theme_color_override("font_color", Color(1.0, 0.8, 0.7))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(l)
+	tbtn = Panel.new()
+	tbtn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb2 := StyleBoxFlat.new()
+	sb2.bg_color = Color(0.05, 0.05, 0.08, 0.82)
+	sb2.border_color = Color(1.0, 0.85, 0.3)
+	sb2.set_border_width_all(3)
+	sb2.set_corner_radius_all(48)
+	tbtn.add_theme_stylebox_override("panel", sb2)
+	root.add_child(tbtn)
+	tlabel = Label.new()
+	tlabel.text = "⟳\nTARGET"
+	tlabel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tlabel.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tlabel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tlabel.add_theme_font_size_override("font_size", 13)
+	tlabel.add_theme_color_override("font_color", Color(1.0, 0.9, 0.55))
+	tlabel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tbtn.add_child(tlabel)
+	pbtn = tbtn.duplicate() as Panel
+	var sb3 := sb2.duplicate() as StyleBoxFlat
+	sb3.border_color = Color(1.0, 0.35, 0.65)
+	pbtn.add_theme_stylebox_override("panel", sb3)
+	root.add_child(pbtn)
+	plabel = pbtn.get_child(0) as Label
+	plabel.add_theme_color_override("font_color", Color(1.0, 0.7, 0.85))
+	brackets = Control.new()
+	brackets.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	brackets.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	brackets.draw.connect(_draw_brackets)
+	root.add_child(brackets)
 	marker = Control.new()
 	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marker.size = Vector2(56, 56)
 	marker.visible = false
 	marker.draw.connect(_draw_marker)
 	root.add_child(marker)
+	info = Label.new()
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.add_theme_font_size_override("font_size", 14)
+	info.add_theme_color_override("font_color", Color(1, 0.92, 0.9))
+	info.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	info.add_theme_constant_override("outline_size", 5)
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info.size = Vector2(220, 22)
+	info.visible = false
+	root.add_child(info)
+	bar_bg = ColorRect.new()
+	bar_bg.color = Color(0, 0, 0, 0.7)
+	bar_bg.size = Vector2(90, 7)
+	bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar_bg.visible = false
+	root.add_child(bar_bg)
+	bar = ColorRect.new()
+	bar.color = Color(1, 0.25, 0.2)
+	bar.size = Vector2(90, 7)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar_bg.add_child(bar)
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 	gun = _build_gun()
@@ -99,6 +169,28 @@ func _layout() -> void:
 	var k := clampf(minf(vp.x / 1280.0, vp.y / 720.0), 0.75, 1.45)
 	btn.size = Vector2(124, 124) * k
 	btn.position = Vector2(vp.x - 300 * k, vp.y - 382 * k)
+	tbtn.size = Vector2(84, 84) * k
+	tbtn.position = btn.position + Vector2(-100 * k, 22 * k)
+	pbtn.size = tbtn.size
+	pbtn.position = tbtn.position + Vector2(-96 * k, 0)
+
+func _draw_brackets() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	for t in targets:
+		if t == lock or not is_instance_valid(t):
+			continue
+		var wp: Vector3 = (t as Node3D).global_position + Vector3.UP * 1.0
+		if cam.is_position_behind(wp):
+			continue
+		var c := cam.unproject_position(wp)
+		var r := 13.0
+		for sx in [-1, 1]:
+			for sy in [-1, 1]:
+				var corner := c + Vector2(sx, sy) * r
+				brackets.draw_line(corner, corner - Vector2(sx * 6, 0), Color(1, 1, 1, 0.85), 2.0)
+				brackets.draw_line(corner, corner - Vector2(0, sy * 6), Color(1, 1, 1, 0.85), 2.0)
 
 func _draw_marker() -> void:
 	var c := marker.size * 0.5
@@ -109,17 +201,36 @@ func _draw_marker() -> void:
 
 # ------------------------------------------------------------------ input
 func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("car_target"):
+		switch_target()
+		get_viewport().set_input_as_handled()
+		return
+	if (event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT \
+			and not DisplayServer.is_touchscreen_available())) and event.pressed and pbtn.get_global_rect().grow(8).has_point(event.position):
+		use_power()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventScreenTouch and event.pressed and tbtn.get_global_rect().grow(8).has_point(event.position):
+		switch_target()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
+			and not DisplayServer.is_touchscreen_available() and tbtn.get_global_rect().grow(8).has_point(event.position):
+		switch_target()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventScreenTouch:
 		if event.pressed and _touch == -999 and btn.get_global_rect().grow(10).has_point(event.position):
 			_touch = event.index
 			_from = event.position
 			_drag = Vector2.ZERO
+			_yaw_from = aim_yaw if manual else _yaw_of(aim_dir)
 			get_viewport().set_input_as_handled()
 		elif not event.pressed and event.index == _touch:
 			_touch = -999
 			get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag and event.index == _touch:
-		var d: Vector2 = (event.position - _from) / (btn.size.x * 0.9)
+		var d: Vector2 = (event.position - _from) / (btn.size.x * 1.6)
 		_drag = Vector2(clampf(d.x, -1, 1), clampf(d.y, -1, 1))
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not DisplayServer.is_touchscreen_available():
@@ -127,17 +238,44 @@ func _input(event: InputEvent) -> void:
 			_touch = -100
 			_from = event.position
 			_drag = Vector2.ZERO
+			_yaw_from = aim_yaw if manual else _yaw_of(aim_dir)
 			get_viewport().set_input_as_handled()
 		elif not event.pressed and _touch == -100:
 			_touch = -999
 	elif event is InputEventMouseMotion and _touch == -100:
-		var d2: Vector2 = (event.position - _from) / (btn.size.x * 0.9)
+		var d2: Vector2 = (event.position - _from) / (btn.size.x * 1.6)
 		_drag = Vector2(clampf(d2.x, -1, 1), clampf(d2.y, -1, 1))
 
 ## Tests / other code can hold the trigger directly.
 func set_trigger(on: bool, swing := Vector2.ZERO) -> void:
+	if on and not holding:
+		_yaw_from = aim_yaw if manual else 0.0
 	holding = on
 	_drag = swing
+
+func _advanced() -> Node:
+	return player.get_node_or_null("HeroAdvanced") if player != null else null
+
+## POWER button in the car (U on a keyboard works too, through BQHeroAdvanced itself).
+func use_power() -> bool:
+	var adv := _advanced()
+	return adv != null and adv.use_advanced()
+
+## TARGET / TAB: lock the next enemy (nearest first, wrapping round). Ends hand-rotated aim.
+func switch_target() -> Node3D:
+	_refresh_targets()
+	manual = false
+	if targets.is_empty():
+		lock = null
+		return null
+	var i := targets.find(lock)
+	lock = targets[(i + 1) % targets.size()]
+	switches += 1
+	if is_instance_valid(btn) and player != null:
+		var a := _abilities()
+		if a != null:
+			a._sfx("_on_button", [])
+	return lock
 
 func _abilities() -> Node:
 	return player.get_node_or_null("AbilitySystem") if player != null else null
@@ -162,38 +300,75 @@ func _car_fwd() -> Vector3:
 	f.y = 0
 	return f.normalized() if f.length() > 0.01 else Vector3.FORWARD
 
-func _compute_aim() -> void:
+func _car_left() -> Vector3:
+	return Vector3.UP.cross(_car_fwd()).normalized()   # driver's window side
+
+## yaw of a world direction around the car, 0 = straight out of the driver's window
+func _yaw_of(dir: Vector3) -> float:
+	var left := _car_left()
 	var fwd := _car_fwd()
-	var left := Vector3.UP.cross(fwd).normalized()   # +X of the car when it faces +Z
-	var swinging := (_touch != -999 and _drag.length() > 0.12) or absf(_kb_aim) > 0.05 or (holding and _drag.length() > 0.12)
-	lock = null
-	if swinging:
-		var sx := _drag.x if absf(_drag.x) > 0.05 else _kb_aim
-		# centre = straight out of the driver's window; full drag swings 150 degrees either way
-		var yaw := -sx * deg_to_rad(150.0)
-		var base := left.rotated(Vector3.UP, yaw)
-		var pitch := clampf(-_drag.y, -1, 1) * deg_to_rad(35.0)
-		aim_dir = (base * cos(pitch) + Vector3.UP * sin(pitch)).normalized()
-		return
+	var flat := Vector3(dir.x, 0, dir.z)
+	if flat.length() < 0.01:
+		return 0.0
+	flat = flat.normalized()
+	return atan2(flat.dot(fwd), flat.dot(left))
+
+func _dir_from_yaw(yaw: float, pitch: float) -> Vector3:
+	var base := (_car_left() * cos(yaw) + _car_fwd() * sin(yaw)).normalized()
+	return (base * cos(pitch) + Vector3.UP * sin(pitch)).normalized()
+
+func _alive(n) -> bool:
+	if n == null or not is_instance_valid(n) or not n.is_inside_tree() or not n.is_visible_in_tree():
+		return false
+	if n.get("defeated_state") == true or n.get("dead") == true:
+		return false
+	return BQTeams.can_hurt(player, n)
+
+func _refresh_targets() -> void:
 	var from := player.global_position + Vector3.UP * 1.2
-	var best_d := RANGE
+	var found: Array = []
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var n := e as Node3D
-		if n == null or not n.is_inside_tree() or not n.is_visible_in_tree():
+		if not _alive(n):
 			continue
-		if n.get("defeated_state") == true or n.get("dead") == true:
-			continue
-		if not BQTeams.can_hurt(player, n):
-			continue
-		var off := n.global_position + Vector3.UP * 1.0 - from
-		var d := off.length()
-		if d < best_d and d > 1.0:
-			best_d = d
-			lock = n
+		var d := (n.global_position + Vector3.UP - from).length()
+		if d > 1.0 and d < RANGE:
+			found.append([d, n])
+	found.sort_custom(func(a, b): return a[0] < b[0])
+	targets = found.map(func(x): return x[1])
+
+func _compute_aim(delta: float) -> void:
+	_refresh_targets()
+	var dragging := (_touch != -999 or holding) and _drag.length() > 0.08
+	var stick := 0.0
+	if Input.get_connected_joypads().size() > 0:
+		stick = Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
+		if absf(stick) < 0.25:
+			stick = 0.0
+	var rate := _kb_aim + stick
+	if dragging:
+		# a full drag (1.6 button widths) turns the aim half way round; keep dragging = all the way round
+		manual = true
+		aim_yaw = wrapf(_yaw_from - _drag.x * PI, -PI, PI)
+		aim_pitch = clampf(-_drag.y, -1, 1) * deg_to_rad(35.0)
+	elif absf(rate) > 0.05:
+		if not manual:
+			aim_yaw = _yaw_of(aim_dir)
+			aim_pitch = 0.0
+		manual = true
+		aim_yaw = wrapf(aim_yaw - rate * KB_ROT_SPEED * delta, -PI, PI)
+	if manual:
+		lock = null
+		aim_dir = _dir_from_yaw(aim_yaw, aim_pitch)
+		return
+	# sticky lock: keep the chosen enemy until it falls or leaves range, then take the nearest
+	if not _alive(lock) or not targets.has(lock):
+		lock = targets[0] if not targets.is_empty() else null
+	var from := player.global_position + Vector3.UP * 1.2
 	if lock != null:
 		aim_dir = (lock.global_position + Vector3.UP * 1.0 - from).normalized()
 	else:
-		aim_dir = left
+		aim_dir = _car_left()
 
 # ------------------------------------------------------------------ arm + gun
 func _pose() -> BQPoseModifier:
@@ -305,7 +480,7 @@ func _process(delta: float) -> void:
 	_kb_aim = Input.get_action_strength("car_aim_right") - Input.get_action_strength("car_aim_left")
 	var trigger := holding or _touch != -999 or Input.is_action_pressed("car_shoot")
 	cooldown = maxf(0.0, cooldown - delta)
-	_compute_aim()
+	_compute_aim(delta)
 	if trigger:
 		arm_t = ARM_HOLD
 		# give the arm a moment to come out before the first shot
@@ -324,9 +499,38 @@ func _process(delta: float) -> void:
 	btn.get_child(0).queue_redraw()
 	var cam := get_viewport().get_camera_3d()
 	marker.visible = false
+	info.visible = false
+	bar_bg.visible = false
+	brackets.queue_redraw()
+	var n := targets.size()
+	var adv := _advanced()
+	pbtn.visible = adv != null
+	if adv != null:
+		plabel.text = "★ POWER\n" + String(adv.button_text())
+	tlabel.text = "⟳ TARGET\n%d / %d" % [targets.find(lock) + 1, n] if lock != null else ("⟳ TARGET\n%d" % n if n > 0 else "TARGET\n—")
 	if lock != null and cam != null:
 		var wp := lock.global_position + Vector3.UP * 1.0
 		if not cam.is_position_behind(wp):
-			marker.position = cam.unproject_position(wp) - marker.size * 0.5
+			var sp := cam.unproject_position(wp)
+			marker.position = sp - marker.size * 0.5
 			marker.visible = true
 			marker.queue_redraw()
+			var dist := player.global_position.distance_to(lock.global_position)
+			info.text = "LOCKED  %s  %d m" % [lock_name(lock), int(dist)]
+			info.position = sp + Vector2(-110, -58)
+			info.visible = true
+			var hp = lock.get("health")
+			var mhp = lock.get("max_health")
+			if hp != null and mhp != null and float(mhp) > 0.0:
+				bar_bg.position = sp + Vector2(-45, -34)
+				bar.size.x = 90.0 * clampf(float(hp) / float(mhp), 0.0, 1.0)
+				bar_bg.visible = true
+
+static func lock_name(n: Node) -> String:
+	var dn = n.get("display_name")
+	if dn != null and String(dn) != "":
+		return String(dn).to_upper()
+	var t = n.get("enemy_type")
+	if t != null:
+		return String(t).replace("_", " ").to_upper()
+	return "ENEMY"

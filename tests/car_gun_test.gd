@@ -54,7 +54,7 @@ func _run() -> void:
 	# swing the aim to the right (across the passenger window)
 	gun.set_trigger(true, Vector2(1.0, 0.0))
 	await _frames(30)
-	check(p == null or p.aim_side == "r", "dragging SHOOT swings the aim to the other side")
+	check(p == null or p.aim_side == "r", "dragging SHOOT rotates the aim to the other side")
 	gun.set_trigger(false)
 	ci.exit_car()
 	await _frames(5)

@@ -57,6 +57,8 @@ func _build_controls() -> void:
 	buttons_dict["fire"] = _create_action_button("FIRE", "fire", Color(1.0, 0.55, 0.12))
 	buttons_dict["ultimate"] = _create_action_button("SURGE", "ability_ultimate", Color(0.25, 0.75, 1.0))
 	buttons_dict["sprint"] = _create_action_button("SPRINT", "sprint", Color(0.3, 0.95, 0.85))
+	# ADVANCED POWER: each hero's unique signature move (BQHeroAdvanced), with its own cooldown
+	buttons_dict["adv"] = _create_action_button("ADV", "hero_advanced", Color(1.0, 0.32, 0.6))
 	buttons_dict["weapon"] = _create_action_button("WEAPON", "weapon_next", Color(0.95, 0.95, 0.95))
 	buttons_dict["descend"] = _create_action_button("DOWN", "descend", Color(1.0, 0.4, 0.75))
 	buttons_dict["descend"].visible = false
@@ -130,6 +132,7 @@ func _on_viewport_resized() -> void:
 	_place_round(buttons_dict.get("ultimate"), c, r2, 160.0, 80.0 * sf)
 	_place_round(buttons_dict.get("fire"), c, r2, 136.0, 78.0 * sf)
 	_place_round(buttons_dict.get("weapon"), c, r2, 113.0, 68.0 * sf)
+	_place_round(buttons_dict.get("adv"), c, r2, 90.0, 72.0 * sf)
 	var r3 := 330.0 * sf
 	_place_round(buttons_dict.get("laser"), c, r3, 165.0, 66.0 * sf)
 	_place_round(buttons_dict.get("skill"), c, r3, 143.0, 66.0 * sf)
@@ -231,6 +234,9 @@ func _refresh_hero_labels() -> void:
 	_set_label("pwr", pwr)
 	_set_label("spec", spec)
 	_set_label("sprint", sprint)
+	var adv := scene.get_node_or_null("Player/HeroAdvanced")
+	if adv != null and adv.has_method("button_text"):
+		_set_label("adv", adv.button_text())
 	if abilities.has_method("current_weapon"):
 		var w := String(abilities.current_weapon()).replace("Established ", "").replace("Advanced ", "").replace(" Equipment", "").replace("Ash Steel ", "").to_upper()
 		if id != "ep":
@@ -287,7 +293,7 @@ func _refresh_hero_labels() -> void:
 
 ## Default picture for each button; the picture changes with what the button does right now.
 const ICONS := {"jump": "jump", "dash": "dash", "action": "action", "attack": "attack", "pwr": "power", "spec": "shield",
-	"fire": "fire", "ultimate": "surge", "sprint": "sprint", "weapon": "weapon", "descend": "down", "face": "face", "laser": "fire", "skill": "attack", "scope": "fire", "climb": "jump"}
+	"fire": "fire", "ultimate": "surge", "adv": "surge", "sprint": "sprint", "weapon": "weapon", "descend": "down", "face": "face", "laser": "fire", "skill": "attack", "scope": "fire", "climb": "jump"}
 
 func _set_label(key: String, text: String) -> void:
 	var b: Button = buttons_dict.get(key)
@@ -432,7 +438,7 @@ func _create_action_button(caption: String, action: String, accent_color: Color,
 func _key_for_action(action: String) -> String:
 	const A := {"jump": "jump", "dash": "dash", "interact": "action", "attack": "attack", "ability_primary": "pwr",
 		"ability_secondary": "spec", "fire": "fire", "ability_ultimate": "ultimate", "sprint": "sprint",
-		"weapon_next": "weapon", "descend": "descend", "face_zoom": "face"}
+		"weapon_next": "weapon", "descend": "descend", "face_zoom": "face", "hero_advanced": "adv"}
 	return String(A.get(action, "action"))
 
 func _button_at(pos: Vector2) -> Button:
@@ -509,6 +515,6 @@ func _apply_camera_drag(relative: Vector2) -> void:
 		player_ref._rotate_camera(relative * 1.3)
 
 func _release_all() -> void:
-	for action in ["move_left", "move_right", "move_forward", "move_back", "jump", "dash", "sprint", "attack", "interact", "ability_primary", "ability_secondary", "ability_ultimate", "fire", "character_select", "weapon_next", "descend", "face_zoom", "arsenal_a", "arsenal_b"]:
+	for action in ["move_left", "move_right", "move_forward", "move_back", "jump", "dash", "sprint", "attack", "interact", "ability_primary", "ability_secondary", "ability_ultimate", "fire", "character_select", "weapon_next", "descend", "face_zoom", "arsenal_a", "arsenal_b", "hero_advanced"]:
 		if InputMap.has_action(action):
 			Input.action_release(action)
