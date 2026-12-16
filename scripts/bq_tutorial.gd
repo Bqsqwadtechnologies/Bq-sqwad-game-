@@ -56,7 +56,7 @@ func _ready() -> void:
 	_build_ui()
 	card.visible = false
 	get_viewport().size_changed.connect(_layout)
-	if not is_done() and DisplayServer.get_name() != "headless":
+	if (not is_done() or _run_next()) and DisplayServer.get_name() != "headless":
 		_auto_start.call_deferred()
 
 ## First visit: wait for the opening city flyover and the hero's entrance, then begin.
@@ -64,8 +64,33 @@ func _auto_start() -> void:
 	await get_tree().create_timer(1.5).timeout
 	while is_inside_tree() and _flyover_running():
 		await get_tree().create_timer(0.5).timeout
-	if is_inside_tree() and not active:
+	if not is_inside_tree() or active:
+		return
+	# The tutorial is optional: new players are asked first (unless they chose PLAY THE TUTORIAL
+	# from Settings, or turned off "Show control tips for new players").
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH)
+	if bool(cfg.get_value("tutorial", "run_next", false)):
+		cfg.set_value("tutorial", "run_next", false)
+		cfg.save(SAVE_PATH)
 		start(false)
+		return
+	if not BQControlsGuide.tips_enabled() or BQControlsGuide.asked_before():
+		return
+	var guide := get_tree().get_first_node_in_group("bq_controls_guide")
+	if guide == null:
+		start(false)
+		return
+	var wants: bool = await guide.ask_new_player()
+	if wants and is_inside_tree() and not active:
+		start(false)
+	elif not wants:
+		set_done(true)
+
+static func _run_next() -> bool:
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE_PATH)
+	return bool(cfg.get_value("tutorial", "run_next", false))
 
 func _flyover_running() -> bool:
 	var scene := get_tree().current_scene

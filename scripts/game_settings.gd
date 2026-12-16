@@ -209,6 +209,8 @@ func _build_ui() -> void:
         _save_settings())
     column.add_child(fps_counter_check)
 
+    _build_controls_guide_section(column)
+
     var online_note := Label.new()
     online_note.text = "ONLINE  •  Play with friends from the homepage: PLAY LIVE → Quick Match, or share your 5-letter room code."
     online_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -327,6 +329,56 @@ YOUR CHOICES
 
 CHILDREN
 The game asks for no personal information. Please do not put your real name or other private details in your hero name."""
+
+## CONTROLS GUIDE: see every button and what it does, replay the tutorial, and choose whether
+## new players get asked about the controls when they first enter Landly City.
+func _build_controls_guide_section(column: VBoxContainer) -> void:
+    var title := Label.new()
+    title.text = "CONTROLS GUIDE"
+    title.add_theme_font_size_override("font_size", 16)
+    column.add_child(title)
+    var note := Label.new()
+    note.text = "See every button, what it does and its keyboard key. Optional: you can turn off the tips for new players."
+    note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    note.add_theme_font_size_override("font_size", 12)
+    column.add_child(note)
+    var row := HBoxContainer.new()
+    row.add_theme_constant_override("separation", 8)
+    column.add_child(row)
+    var show_btn := Button.new()
+    show_btn.name = "ShowControlsGuideButton"
+    show_btn.text = "SHOW ALL BUTTONS"
+    show_btn.custom_minimum_size = Vector2(170, 40)
+    show_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    show_btn.pressed.connect(open_controls_guide)
+    row.add_child(show_btn)
+    var tut_btn := Button.new()
+    tut_btn.name = "ReplayTutorialButton"
+    tut_btn.text = "PLAY THE TUTORIAL"
+    tut_btn.custom_minimum_size = Vector2(170, 40)
+    tut_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    tut_btn.pressed.connect(func():
+        close_settings()
+        _controls_guide().start_tutorial())
+    row.add_child(tut_btn)
+    var tips := CheckButton.new()
+    tips.name = "ControlTipsCheck"
+    tips.text = "Show control tips for new players"
+    tips.button_pressed = BQControlsGuide.tips_enabled()
+    tips.toggled.connect(func(on: bool): BQControlsGuide.set_tips_enabled(on))
+    column.add_child(tips)
+
+func _controls_guide() -> BQControlsGuide:
+    var guide := get_tree().get_first_node_in_group("bq_controls_guide") as BQControlsGuide
+    if guide == null:
+        guide = BQControlsGuide.new()
+        guide.name = "ControlsGuide"
+        get_tree().root.add_child(guide)
+    return guide
+
+func open_controls_guide() -> void:
+    var guide := _controls_guide()
+    guide.show_guide()
 
 func _build_privacy_section(column: VBoxContainer) -> void:
     var t := Label.new()

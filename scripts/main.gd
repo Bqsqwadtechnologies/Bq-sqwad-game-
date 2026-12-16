@@ -25,6 +25,10 @@ func _ready() -> void:
 	var pause_menu := BQPauseMenu.new()
 	pause_menu.name = "PauseMenu"
 	add_child(pause_menu)
+	if get_tree().get_first_node_in_group("bq_controls_guide") == null:
+		var guide := BQControlsGuide.new()
+		guide.name = "ControlsGuide"
+		add_child(guide)
 	var tutorial := BQTutorial.new()
 	tutorial.name = "Tutorial"
 	add_child(tutorial)

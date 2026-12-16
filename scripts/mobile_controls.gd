@@ -127,6 +127,9 @@ func _on_viewport_resized() -> void:
 
 	# Safe area offset (for phone notches / cutouts)
 	var safe := DisplayServer.get_display_safe_area()
+	# Some devices / headless runs report an empty or off-screen safe area: fall back to the full screen.
+	if safe.size.x < vp.x * 0.5 or safe.size.y < vp.y * 0.5 or safe.position.x < 0 or safe.position.y < 0:
+		safe = Rect2i(Vector2i.ZERO, Vector2i(vp))
 	var safe_left := maxf(20.0, float(safe.position.x))
 	var safe_right := maxf(20.0, float(vp.x - (safe.position.x + safe.size.x)))
 	var safe_bottom := maxf(18.0, float(vp.y - (safe.position.y + safe.size.y)))
