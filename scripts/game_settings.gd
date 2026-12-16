@@ -26,6 +26,8 @@ var privacy_status: Label
 var privacy_panel: PanelContainer
 var erase_confirm: ConfirmationDialog
 var fps_label: Label
+var invert_y_check: CheckButton
+var left_handed_check: CheckButton
 
 const QUALITY_NAMES := ["LOW (battery saver)", "MEDIUM", "HIGH"]
 const FPS_NAMES := ["30 FPS", "60 FPS", "UNLIMITED"]
@@ -64,6 +66,8 @@ func _save_settings() -> void:
     if button_size_slider: config.set_value("controls", "button_size", button_size_slider.value)
     if button_opacity_slider: config.set_value("controls", "button_opacity", button_opacity_slider.value)
     if fps_counter_check: config.set_value("display", "show_fps", fps_counter_check.button_pressed)
+    if invert_y_check: config.set_value("controls", "invert_y", invert_y_check.button_pressed)
+    if left_handed_check: config.set_value("controls", "left_handed", left_handed_check.button_pressed)
     config.save(SETTINGS_PATH)
 
 func _build_ui() -> void:
@@ -168,6 +172,23 @@ func _build_ui() -> void:
     sensitivity_slider.value_changed.connect(func(v: float):
         apply_sensitivity(v)
         _save_settings())
+
+    invert_y_check = CheckButton.new()
+    invert_y_check.name = "InvertYCheck"
+    invert_y_check.text = "Invert camera up / down"
+    invert_y_check.button_pressed = bool(config.get_value("controls", "invert_y", false))
+    invert_y_check.toggled.connect(func(_on: bool):
+        _apply_look_prefs()
+        _save_settings())
+    column.add_child(invert_y_check)
+    left_handed_check = CheckButton.new()
+    left_handed_check.name = "LeftHandedCheck"
+    left_handed_check.text = "Left-handed layout (joystick on the right)"
+    left_handed_check.button_pressed = bool(config.get_value("controls", "left_handed", false))
+    left_handed_check.toggled.connect(func(_on: bool):
+        _apply_button_prefs()
+        _save_settings())
+    column.add_child(left_handed_check)
 
     button_size_slider = _add_slider(column, "TOUCH BUTTON SIZE", 0.7, 1.3, float(config.get_value("controls", "button_size", 1.0)))
     button_size_slider.name = "ButtonSizeSlider"
@@ -423,7 +444,13 @@ func _apply_button_prefs() -> void:
     var scene := get_tree().current_scene if get_tree() != null else null
     var mc := scene.get_node_or_null("MobileControls") if scene != null else null
     if mc != null and mc.has_method("apply_button_prefs"):
-        mc.apply_button_prefs(button_size_slider.value if button_size_slider else 1.0, button_opacity_slider.value if button_opacity_slider else 1.0)
+        mc.apply_button_prefs(button_size_slider.value if button_size_slider else 1.0, button_opacity_slider.value if button_opacity_slider else 1.0, left_handed_check.button_pressed if left_handed_check else false)
+
+func _apply_look_prefs() -> void:
+    var scene := get_tree().current_scene if get_tree() != null else null
+    var player := scene.get_node_or_null("Player") if scene != null else null
+    if player != null and "invert_look_y" in player:
+        player.invert_look_y = invert_y_check.button_pressed if invert_y_check else false
 
 func _build_fps_label() -> void:
     fps_label = Label.new()
@@ -533,6 +560,7 @@ func _apply_saved_settings() -> void:
         night_check.button_pressed = night
     _on_fullscreen_toggled(bool(config.get_value("display", "fullscreen", true)))
     _on_night_toggled(night)
+    _apply_look_prefs.call_deferred()
     apply_quality(int(config.get_value("display", "quality", 1)))
     apply_fps(int(config.get_value("display", "fps", 1)))
     # the hero may be added after this node, so apply the look speed once the scene is ready
@@ -589,7 +617,10 @@ func _reset_settings() -> void:
     if button_size_slider: button_size_slider.value = 1.0
     if button_opacity_slider: button_opacity_slider.value = 1.0
     if fps_counter_check: fps_counter_check.button_pressed = false
+    if invert_y_check: invert_y_check.button_pressed = false
+    if left_handed_check: left_handed_check.button_pressed = false
     _apply_button_prefs()
+    _apply_look_prefs()
     _save_settings()
     _on_music_volume_changed(0.8)
     _on_area_sound_volume_changed(0.65)

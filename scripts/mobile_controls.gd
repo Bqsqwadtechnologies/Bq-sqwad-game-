@@ -103,9 +103,11 @@ func _build_controls() -> void:
 ## Settings > CONTROLS: BUTTON SIZE (70%-130%) and BUTTON OPACITY (35%-100%), saved in the settings file.
 var ui_size := 1.0
 var ui_alpha := 1.0
-func apply_button_prefs(size_k: float, alpha: float) -> void:
+var left_handed := false   # Settings > CONTROLS: LEFT-HANDED LAYOUT (joystick right, action buttons left)
+func apply_button_prefs(size_k: float, alpha: float, lefty: bool = left_handed) -> void:
 	ui_size = clampf(size_k, 0.7, 1.3)
 	ui_alpha = clampf(alpha, 0.35, 1.0)
+	left_handed = lefty
 	_on_viewport_resized()
 
 func _load_button_prefs() -> void:
@@ -113,6 +115,7 @@ func _load_button_prefs() -> void:
 	if cfg.load("user://bq_sqwad_settings.cfg") == OK:
 		ui_size = clampf(float(cfg.get_value("controls", "button_size", 1.0)), 0.7, 1.3)
 		ui_alpha = clampf(float(cfg.get_value("controls", "button_opacity", 1.0)), 0.35, 1.0)
+		left_handed = bool(cfg.get_value("controls", "left_handed", false))
 
 func _on_viewport_resized() -> void:
 	if root_control == null:
@@ -160,7 +163,20 @@ func _on_viewport_resized() -> void:
 	_place_round(buttons_dict.get("face"), Vector2(safe_left + 150.0 * sf, vp.y - safe_bottom - 262.0 * sf), 0.0, 0.0, 64.0 * sf)
 	_position_btn(buttons_dict.get("w1"), Vector2(safe_left + 250.0 * sf, vp.y - safe_bottom - 100.0 * sf), Vector2(96, 86) * sf)
 	_position_btn(buttons_dict.get("w2"), Vector2(safe_left + 356.0 * sf, vp.y - safe_bottom - 100.0 * sf), Vector2(96, 86) * sf)
+	if left_handed:
+		_mirror_layout(vp.x)
 	_refresh_ultimate_label()
+
+## Left-handed layout: every on-foot control is mirrored across the screen (joystick on the right).
+func _mirror_layout(width: float) -> void:
+	var nodes: Array = buttons_dict.values()
+	if joystick_instance != null:
+		nodes.append(joystick_instance)
+	for n in nodes:
+		if n is Control and is_instance_valid(n):
+			var c := n as Control
+			var w := c.size.x * c.scale.x
+			c.position.x = width - c.position.x - w
 
 var _flying_heli := false
 var _driving := false

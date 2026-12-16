@@ -32,8 +32,20 @@ func _run():
 	s.fps_counter_check.button_pressed = true
 	for i in 40: await process_frame
 	_check(s.fps_label.visible and s.fps_label.text.contains("FPS"), "FPS counter shows (%s)" % s.fps_label.text)
+	var player = current_scene.get_node("Player")
+	s.invert_y_check.button_pressed = true
+	var p0: float = player.camera_pitch
+	player._rotate_camera(Vector2(0, 20))
+	_check(player.invert_look_y and player.camera_pitch > p0, "INVERT CAMERA turns dragging down into looking up")
+	var vp: Vector2 = root.get_viewport().get_visible_rect().size
+	var jx: float = mc.joystick_instance.position.x
+	s.left_handed_check.button_pressed = true
+	await process_frame
+	_check(mc.left_handed and mc.joystick_instance.position.x > vp.x * 0.5 and jx < vp.x * 0.5, "LEFT-HANDED moves the joystick to the right")
+	_check(mc.buttons_dict["attack"].position.x < vp.x * 0.5, "LEFT-HANDED moves ATTACK to the left")
 	s._reset_settings()
 	await process_frame
+	_check(not player.invert_look_y and mc.joystick_instance.position.x < vp.x * 0.5, "RESET brings back normal look and right-handed layout")
 	_check(mc != null and is_equal_approx(mc.ui_size, 1.0) and is_equal_approx(mc.root_control.modulate.a, 1.0) and not s.fps_label.visible, "RESET brings back normal buttons and hides FPS")
 	# privacy
 	_check(s.share_check != null, "PRIVACY & DATA has the leaderboard switch")

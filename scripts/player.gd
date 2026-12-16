@@ -17,6 +17,7 @@ signal dashed
 @export var max_health := 100
 @export var respawn_delay := 2.5
 @export var mouse_sensitivity := 0.003
+var invert_look_y := false   # Settings > CONTROLS: INVERT CAMERA UP / DOWN
 @export var dash_speed := 16.0
 @export var dash_duration := 0.22
 @export var dash_cooldown := 1.2
@@ -120,7 +121,7 @@ func _rotate_camera(relative: Vector2) -> void:
 	if sc != null and sc.has_method("look_multiplier"):
 		relative *= sc.look_multiplier()
 	camera_yaw -= relative.x * mouse_sensitivity
-	camera_pitch = clampf(camera_pitch - relative.y * mouse_sensitivity, deg_to_rad(-65.0), deg_to_rad(12.0))   # never low enough to film from under the ground
+	camera_pitch = clampf(camera_pitch - relative.y * mouse_sensitivity * (-1.0 if invert_look_y else 1.0), deg_to_rad(-65.0), deg_to_rad(12.0))   # never low enough to film from under the ground
 	if camera_rig != null:
 		camera_rig.rotation = Vector3(camera_pitch, camera_yaw, 0.0)
 
