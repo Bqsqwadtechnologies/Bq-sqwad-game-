@@ -37,7 +37,7 @@ const LOOPING_CLIPS := ["idle", "walk", "run", "speed_run", "sprint", "talk", "b
     # presence ("aura") loops — tools/aura/presence_clips.py
     "sit_crossleg", "lean", "phone_call", "arms_crossed", "power_pose",
     # swimming — tools/aura/presence_clips.py (scripts/swimming.gd tips the hero flat for the crawl)
-    "swim", "tread_water"]
+    "swim", "tread_water", "drive", "hang", "pistol_run", "run_armed", "idle_armed", "climb_ladder"]
 # What each gameplay action asks for, best clip first. Characters without a clip fall back down the list.
 const ACTION_CLIPS := {
     "attack": ["attack", "rapid_strike", "punch", "strike", "combat"],
@@ -46,6 +46,10 @@ const ACTION_CLIPS := {
     "electric_surge": ["electric_surge", "electric", "attack"],
     "power": ["power", "cast", "attack"],
     "energy_burst": ["energy_burst", "power", "attack"],
+    "star_laser": ["star_laser", "energy_burst", "power", "attack"],
+    "starfall": ["starfall", "star_nova", "power", "attack"],
+    "hand_energy": ["power", "energy_burst", "attack"],
+    "jump_attack": ["jump_attack", "kick", "attack"],
     "star_nova": ["star_nova", "electric_surge", "power", "attack"],
     "takeoff": ["takeoff", "jump"],
     "fire": ["shoot", "fire", "blade_shot", "attack"],
@@ -127,9 +131,11 @@ const ABILITY_ACTIONS := {
     "Thunder Storm": "thunder_storm",
     "Nova Flare": "power",
     "Tech Overdrive": "tech_overdrive",
-    "Star Laser": "energy_burst",
-    "Star Laser — miss": "energy_burst",
-    "Starfall Landing": "star_nova",
+    "Star Laser": "star_laser",
+    "Star Laser — miss": "star_laser",
+    "Starfall Landing": "starfall",
+    "Starfall": "starfall",
+    "Hand Energy": "hand_energy",
     "Sword Cut — miss": "sword_attack",
     "Sword Heavy — miss": "sword_heavy"
 }

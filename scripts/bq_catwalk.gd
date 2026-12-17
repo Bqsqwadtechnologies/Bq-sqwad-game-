@@ -4,7 +4,8 @@ class_name BQCatwalk
 ## hips sway and swing with each step, the chest counter-rotates, the feet cross toward one line and the
 ## arms swing a little closer to the body. Generated at load time, so the hero GLBs stay untouched.
 
-const FEMALE_HEROES := ["ella", "goodshina", "star"]
+## Star walks with Mixamo motion capture (female walk), so she needs no generated sway.
+const FEMALE_HEROES := ["ella", "goodshina"]
 const FPS := 30.0
 ## Tunables (degrees / metres)
 const HIP_YAW := 9.0
