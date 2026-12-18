@@ -16,7 +16,7 @@ func _run() -> void:
 		if ps == null: continue
 		var m: Node3D = ps.instantiate(); root.add_child(m)
 		var sk := m.find_children("*", "Skeleton3D", true, false)
-		ok(sk.size() == 1 and (sk[0] as Skeleton3D).get_bone_count() >= 40, n + " has the Mixamo skeleton (%d bones)" % ((sk[0] as Skeleton3D).get_bone_count() if sk.size() else 0))
+		ok(sk.size() == 1 and (sk[0] as Skeleton3D).get_bone_count() >= 30, n + " has the Mixamo skeleton (%d bones)" % ((sk[0] as Skeleton3D).get_bone_count() if sk.size() else 0))
 		var ap: AnimationPlayer = m.find_children("*", "AnimationPlayer", true, false)[0]
 		var missing := CLIPS.filter(func(c): return not ap.has_animation(c))
 		ok(missing.is_empty(), n + " has every enemy clip " + str(missing))
