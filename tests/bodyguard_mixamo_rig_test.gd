@@ -1,7 +1,7 @@
 extends SceneTree
 # Run: godot --headless -s res://tests/bodyguard_mixamo_rig_test.gd
 # Checks every Mixamo-rigged bodyguard: real skeleton, every clip ella_guard.gd / the city plays, gun in the hand and aimed forward.
-const MODELS := ["bodyguard_01","bodyguard_02","bodyguard_03","bodyguard_04"]
+const MODELS := ["bodyguard_01","bodyguard_02","bodyguard_03","bodyguard_04","bodyguard_05"]
 const CLIPS := ["aim","clap","cover_ella","crouch_aim","down","escort_run","fire","get_up","guard","hurt","idle","idle_armed","kick","look_around","open_door","point","punch","push","radio","run","run_armed","salute","signal","sit","sit_ride","stop","talk","walk","walk_armed","wave"]
 var fails := 0
 func ok(c: bool, m: String) -> void:
