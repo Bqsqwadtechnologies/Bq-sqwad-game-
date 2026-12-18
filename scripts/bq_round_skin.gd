@@ -10,6 +10,11 @@ var pulse := false:
 		pulse = v
 		set_process(v)
 		queue_redraw()
+## pressed look for skins on plain Controls (drive pedals): set while a finger holds it
+var held := false:
+	set(v):
+		held = v
+		queue_redraw()
 var _t := 0.0
 
 func _init() -> void:
@@ -22,7 +27,7 @@ func _process(delta: float) -> void:
 
 func _pressed() -> bool:
 	var b := get_parent() as BaseButton
-	return b != null and b.button_pressed
+	return held or (b != null and b.button_pressed)
 
 func _draw() -> void:
 	var r := minf(size.x, size.y) * 0.5

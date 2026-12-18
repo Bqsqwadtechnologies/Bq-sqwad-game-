@@ -60,27 +60,35 @@ func _ready() -> void:
 func _icon_button(kind: String, caption: String, accent: Color, framed := true) -> Control:
 	var p := Panel.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.04, 0.08, 0.13, 0.78) if framed else Color(0, 0, 0, 0)
-	sb.border_color = accent * 0.85
-	sb.set_border_width_all(2 if framed else 0)
-	sb.set_corner_radius_all(14)
-	p.add_theme_stylebox_override("panel", sb)
+	p.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	if framed:
+		# same modern round look as the on-foot buttons
+		var skin := BQRoundSkin.new()
+		skin.name = "Skin"
+		skin.accent = accent
+		skin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		p.add_child(skin)
 	var ic := BQControlIcon.new()
 	ic.name = "Icon"
 	ic.kind = kind
 	ic.accent = accent
 	ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ic.offset_bottom = -18 if caption != "" else 0
+	ic.offset_top = 14 if framed else 0
+	ic.offset_left = 16 if framed else 0
+	ic.offset_right = -16 if framed else 0
+	ic.offset_bottom = -30 if caption != "" else 0
 	p.add_child(ic)
 	var l := Label.new()
 	l.name = "Caption"
 	l.text = caption
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	l.offset_top = -20
-	l.add_theme_font_size_override("font_size", 13)
-	l.add_theme_color_override("font_color", accent.lightened(0.2))
+	l.offset_top = -30
+	l.offset_bottom = -10
+	l.add_theme_font_size_override("font_size", 12)
+	l.add_theme_color_override("font_color", Color(0.97, 0.99, 1.0))
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("outline_size", 3)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(l)
 	root.add_child(p)
@@ -91,14 +99,15 @@ func _layout() -> void:
 	var k := clampf(minf(vp.x / 1280.0, vp.y / 720.0), 0.75, 1.45)
 	wheel.size = Vector2(190, 190) * k
 	wheel.position = Vector2(30 * k, vp.y - 220 * k)
-	gas_btn.size = Vector2(96, 150) * k
-	gas_btn.position = Vector2(vp.x - 126 * k, vp.y - 180 * k)
-	brake_btn.size = Vector2(120, 104) * k
-	brake_btn.position = Vector2(vp.x - 262 * k, vp.y - 134 * k)
-	cam_btn.size = Vector2(92, 72) * k
-	cam_btn.position = Vector2(vp.x - 236 * k, vp.y - 236 * k)
-	horn_btn.size = Vector2(92, 72) * k
-	horn_btn.position = Vector2(vp.x - 340 * k, vp.y - 236 * k)
+	# round pedals and buttons (owner: "buttons should be circle, modern")
+	gas_btn.size = Vector2(124, 124) * k
+	gas_btn.position = Vector2(vp.x - 148 * k, vp.y - 154 * k)
+	brake_btn.size = Vector2(106, 106) * k
+	brake_btn.position = Vector2(vp.x - 276 * k, vp.y - 128 * k)
+	cam_btn.size = Vector2(82, 82) * k
+	cam_btn.position = Vector2(vp.x - 246 * k, vp.y - 252 * k)
+	horn_btn.size = Vector2(82, 82) * k
+	horn_btn.position = Vector2(vp.x - 346 * k, vp.y - 252 * k)
 	speed_lbl.size = Vector2(320, 50)
 	speed_lbl.position = Vector2(vp.x * 0.5 - 160, vp.y - 70 * k)
 
@@ -131,6 +140,14 @@ func _press(idx: int, pos: Vector2) -> bool:
 func _drag(idx: int, pos: Vector2) -> void:
 	if _touch.get(idx, "") == "wheel":
 		_wheel_steer = clampf((pos.x - _wheel_from.x) / (wheel.size.x * 0.45), -1.0, 1.0)
+
+func _held_glow() -> void:
+	for pair in [["gas", gas_btn], ["brake", brake_btn], ["cam", cam_btn], ["horn", horn_btn]]:
+		var sk := (pair[1] as Control).get_node_or_null("Skin") as BQRoundSkin
+		if sk != null:
+			var on: bool = _touch.values().has(pair[0])
+			if sk.held != on:
+				sk.held = on
 
 func _release(idx: int) -> void:
 	if _touch.get(idx, "") == "wheel":
@@ -165,6 +182,7 @@ func _honk() -> void:
 		car.honk()
 
 func _process(delta: float) -> void:
+	_held_glow()
 	if Input.is_action_just_pressed("drive_camera"):
 		cycle_view()
 	if Input.is_action_just_pressed("drive_horn"):
