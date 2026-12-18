@@ -4,7 +4,14 @@
 gloves, boots, blue belt emblem; **no sword on the back and no thigh weapon**). The sword was then made separately in
 Blender as his own weapon.
 
-## Pipeline (Blender, same as the other heroes)
+## Current build: Mixamo rig + motion capture (Dec 2026)
+His mesh was auto-rigged in Mixamo (`assets/characters/ziking/mixamo/ziking_mixamo_rig.fbx`) and 49 Mixamo motion-capture
+clips were exported for that rig (`assets/characters/ziking/mixamo/anims/`). Build the game model with:
+`blender -b --python build_ziking_mixamo.py -- ../../../assets/characters/ziking/mixamo/ziking_mixamo_rig.fbx ../../../assets/characters/ziking/mixamo/anims <old ziking.glb with the sword> ziking.glb`
+It renames the bones to the game's names, locks every clip in place, keeps the Ash Steel Sword, scabbard and strap,
+adds thumb and weapon sockets and exports 55 clips (49 + aliases such as idle_armed, run_armed, speed_run).
+
+## Original pipeline (Blender, replaced by the Mixamo build above)
 1. `python trellis_generate.py 1` turns the photo into a textured mesh (TRELLIS, trellis-community Space): `trellis_1.glb`
 2. `blender -b --python prep_ziking.py -- --src trellis_1.glb --out ziking_static.glb` centres him and scales him to 1.88 m
 3. `blender -b --python rig_ziking.py -- --src ziking_static.glb --out ziking.glb` adds the skeleton, bone-heat skin weights, sword, scabbard, strap and 23 clips
