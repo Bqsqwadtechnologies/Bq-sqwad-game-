@@ -60,3 +60,18 @@ Commits `f225fca`, `856ff29` (on top of `2708834`).
   is timing-flaky on a busy machine (passed once, failed twice; untouched code).
 - Not done yet: in-game screenshot check of the new buttons (this sandbox has no display libraries);
   Mixamo is signed in (saved Adobe login) but no new rigs were made in this session.
+
+## 18 Dec 2026 — all 8 gang enemies rigged in Mixamo
+Every gang model in `assets/world/landly_city/models/enemies/` now has a real Mixamo skeleton (65 bones) and
+41 motion-capture clips (idle, walk, run, punches, kicks, slashes, aim, fire, hurt, fall-down…), built by
+`tools/character_rigging/enemies/build_enemy_mixamo.py` (weapons stay in the hand they were in, left or right).
+| Model | Commit |
+|---|---|
+| thug_brawler_01 / 02 | `8e59f34`, `f6f2a2c`, `b8a5ff8` |
+| thug_brawler_03 (knife in left hand fixed) | `3726a37`, `a2aa53b` |
+| thug_gunner_01 / 02 | `95dfec0`, `52fa773` |
+| thug_rifle_01 / 02 | `648cc3e`, `c1c4a9c` |
+| thug_boss_01 | `72d964d` |
+Tests: `tests/enemy_mixamo_rig_test.gd` 0 failures (all 8), `tests/gang_enemy_test.gd` 0 failures.
+Raw Mixamo exports + A-pose upload files are kept next to each model under `mixamo/` so they can be redone.
+Still to rig: Ella's bodyguards and the citizens (rigid-part animation today), then real power/weapon effects.
