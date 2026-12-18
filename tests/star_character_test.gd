@@ -48,6 +48,12 @@ func _run() -> void:
 		for a in names:
 			if String(a).to_lower() == n:
 				_check(ap.get_animation(a).loop_mode != Animation.LOOP_NONE, "clip loops: " + n)
+	# Motion-capture moves added from Mixamo (Dec 18): catwalk walk, car entry/exit, door, block, heavy hit, punch combo
+	for n in ["catwalk", "catwalk_idle", "interact", "car_exit", "open_door", "block", "hurt_big", "punch_combo", "look_around", "power_pose", "phone_call", "drink", "point", "neck_crack", "jump_attack"]:
+		_check(names.has(n), "mocap clip present: " + n)
+	if names.has("catwalk"):
+		_check(ap.get_animation("catwalk").loop_mode != Animation.LOOP_NONE, "catwalk loops")
+		_check(pres._find_clip(["catwalk", "walk"]) == "catwalk", "Star walks with the catwalk motion capture")
 	# Feet on the ground: lowest mesh point near the player's origin
 	var lowest := INF
 	var highest := -INF

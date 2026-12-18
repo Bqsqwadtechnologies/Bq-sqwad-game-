@@ -34,7 +34,7 @@ for b in arm.data.bones: b.name=mapname(b.name)
 print('BONES',[b.name for b in arm.data.bones])
 for a in list(bpy.data.actions): bpy.data.actions.remove(a)
 arm.animation_data_create()
-RN={'attack_jab':'attack','attack_cross':'attack_combo','fly_idle':'fly','speed_run':'speed_burst','sword_draw':'sword_sheathe','sword_combo':'sword_attack','sword_power':'sword_heavy','climb_wall':'climb','rifle_fire':'shoot','rifle_idle':'gun_check','laser':'star_laser','hand_energy':'power','jump':'takeoff'}
+RN={'attack_jab':'attack','attack_cross':'attack_combo','fly_idle':'fly','speed_run':'speed_burst','sword_draw':'sword_sheathe','sword_combo':'sword_attack','sword_power':'sword_heavy','climb_wall':'climb','rifle_fire':'shoot','rifle_idle':'gun_check','laser':'star_laser','hand_energy':'power','jump':'takeoff','car_enter':'interact'}
 acts={}
 for f in sorted(glob.glob(ANIMS+'/*.fbx')):
     n=os.path.splitext(os.path.basename(f))[0]; n=RN.get(n,n)
@@ -66,6 +66,7 @@ if 'speed_burst' in acts: dup('speed_burst','sprint')
 if 'gun_check' in acts: dup('gun_check','war_ready'); dup('gun_check','idle_armed')
 if 'speed_burst' in acts: dup('speed_burst','speed_run')
 if 'pistol_run' in acts: dup('pistol_run','run_armed')
+if 'look_around' in acts: dup('look_around','idle_variant2')
 def trim(a,last):
     for fc in FC(a):
         for k in [k for k in fc.keyframe_points if k.co.x>last][::-1]: fc.keyframe_points.remove(k)

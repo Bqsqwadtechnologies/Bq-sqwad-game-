@@ -32,7 +32,7 @@ var _last_health := -1
 var _last_max_health := -1
 
 # Clips that repeat; glTF files import every clip as play-once, so loops are set here.
-const LOOPING_CLIPS := ["idle", "walk", "run", "speed_run", "sprint", "talk", "breath", "stand", "fly", "fly_forward",
+const LOOPING_CLIPS := ["idle", "walk", "catwalk", "run", "speed_run", "sprint", "talk", "breath", "stand", "fly", "fly_forward",
     "rope_descend", "sword_idle", "crouch_idle", "crouch_walk", "climb", "dance", "strafe_left", "strafe_right", "sit",
     # presence ("aura") loops — tools/aura/presence_clips.py
     "sit_crossleg", "lean", "phone_call", "arms_crossed", "power_pose",

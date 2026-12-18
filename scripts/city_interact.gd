@@ -775,6 +775,9 @@ func exit_car() -> void:
 	player.set_physics_process(true)
 	player.global_position = car.door_point() + Vector3(0, 1.0, 0)
 	player.velocity = Vector3.ZERO
+	var pres := player.get_node_or_null("CharacterPresentation")
+	if pres != null and pres.has_method("play_action_animation"):
+		pres.play_action_animation("car_exit")   # motion-capture step out of the car (heroes that have the clip)
 	var dt := car.swing_door(true, 0.25)
 	if dt != null:
 		dt.tween_interval(0.35)
