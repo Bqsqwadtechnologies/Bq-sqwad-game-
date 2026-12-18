@@ -4,6 +4,7 @@ var player_inside := false
 var completed := false
 
 func _ready() -> void:
+    add_to_group("bq_interact_zone")   # the CONTEXT button pops out as ACTION here
     body_entered.connect(_on_body_entered)
     body_exited.connect(_on_body_exited)
 

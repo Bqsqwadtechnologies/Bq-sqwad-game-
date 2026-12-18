@@ -23,6 +23,7 @@ var prompt_label: Label3D
 var beacon_light: OmniLight3D
 
 func _ready() -> void:
+	add_to_group("bq_interact_zone")   # the CONTEXT button pops out as ACTION here
 	collision_layer = 0
 	collision_mask = 1
 	body_entered.connect(_on_body_entered)

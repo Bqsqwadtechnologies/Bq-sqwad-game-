@@ -84,7 +84,7 @@ func _build_controls() -> void:
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		pic.offset_left = 4; pic.offset_top = 4; pic.offset_right = -4; pic.offset_bottom = -18
+		pic.offset_left = 16; pic.offset_top = 12; pic.offset_right = -16; pic.offset_bottom = -24
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		wb.add_child(pic)
 		var shade := ColorRect.new()
@@ -92,6 +92,7 @@ func _build_controls() -> void:
 		shade.color = Color(0, 0, 0, 0.6)
 		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		shade.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		shade.offset_left = 14; shade.offset_right = -14
 		wb.add_child(shade)
 		var ic := wb.get_node_or_null("Icon")
 		if ic != null:
@@ -148,7 +149,6 @@ func _on_viewport_resized() -> void:
 	_place_round(buttons_dict.get("jump"), c, r1, 192.0, 76.0 * sf)
 	_place_round(buttons_dict.get("dash"), c, r1, 156.0, 72.0 * sf)
 	_place_round(buttons_dict.get("pwr"), c, r1, 121.0, 76.0 * sf)
-	_place_round(buttons_dict.get("action"), c, r1, 86.0, 76.0 * sf)
 	var r2 := 236.0 * sf
 	_place_round(buttons_dict.get("spec"), c, r2, 184.0, 70.0 * sf)
 	_place_round(buttons_dict.get("ultimate"), c, r2, 160.0, 80.0 * sf)
@@ -164,8 +164,14 @@ func _on_viewport_resized() -> void:
 	# left thumb: SPRINT and FACE side by side above the joystick, weapons W1 / W2 beside it
 	_place_round(buttons_dict.get("sprint"), Vector2(safe_left + 60.0 * sf, vp.y - safe_bottom - 262.0 * sf), 0.0, 0.0, 72.0 * sf)
 	_place_round(buttons_dict.get("face"), Vector2(safe_left + 150.0 * sf, vp.y - safe_bottom - 262.0 * sf), 0.0, 0.0, 64.0 * sf)
-	_position_btn(buttons_dict.get("w1"), Vector2(safe_left + 250.0 * sf, vp.y - safe_bottom - 100.0 * sf), Vector2(96, 86) * sf)
-	_position_btn(buttons_dict.get("w2"), Vector2(safe_left + 356.0 * sf, vp.y - safe_bottom - 100.0 * sf), Vector2(96, 86) * sf)
+	_place_round(buttons_dict.get("w1"), Vector2(safe_left + 298.0 * sf, vp.y - safe_bottom - 58.0 * sf), 0.0, 0.0, 88.0 * sf)
+	_place_round(buttons_dict.get("w2"), Vector2(safe_left + 398.0 * sf, vp.y - safe_bottom - 58.0 * sf), 0.0, 0.0, 88.0 * sf)
+	# CONTEXT button: pops out bottom-centre only when something can be done right here (SIT, DRINK,
+	# TALK, DRIVE, ENTER, LEAN ...). In a car / helicopter it goes back into the button arc as EXIT / LAND.
+	if _driving or _flying_heli:
+		_place_round(buttons_dict.get("action"), c, r1, 86.0, 76.0 * sf)
+	else:
+		_place_round(buttons_dict.get("action"), Vector2(vp.x * 0.5, vp.y - safe_bottom - 150.0 * sf), 0.0, 0.0, 92.0 * sf)
 	if left_handed:
 		_mirror_layout(vp.x)
 	_refresh_ultimate_label()
@@ -183,6 +189,15 @@ func _mirror_layout(width: float) -> void:
 
 var _flying_heli := false
 var _driving := false
+## "interact" = the CONTEXT button presses ACTION; "pose" = it plays the hero's move for this spot
+var _action_mode := "interact"
+
+## Pop-out: the CONTEXT button springs up when it appears.
+func _pop(b: Control) -> void:
+	b.pivot_offset = b.size * 0.5
+	b.scale = Vector2(0.35, 0.35)
+	var tw := b.create_tween()
+	tw.tween_property(b, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 ## W1 / W2 show the picture of the weapon on that button, a cooldown shade, and hide when empty.
 func _refresh_arsenal() -> void:
@@ -249,6 +264,7 @@ func _refresh_driving() -> void:
 		_set_label("jump", "JUMP")
 	if not driving and not heli:
 		_release_all()
+	_on_viewport_resized()
 
 ## Buttons show what they do for the current hero (power name, flight, weapon).
 func _refresh_hero_labels() -> void:
@@ -284,16 +300,41 @@ func _refresh_hero_labels() -> void:
 			fire_text = "THROW" if cw == "Electric Blades" else ("PUNCH" if cw == "Fists" else "SHOOT")
 			_set_label("weapon", "⟳ " + ("BLADES" if cw == "Electric Blades" else cw.to_upper()))
 		_set_label("fire", fire_text)
-	# ACTION says what can be done right here: ENTER CAR, HIRE TAXI, TALK, SIT, BUY DRINK ...
+	# CONTEXT BUTTON: shows only when something can be done right here — ENTER CAR, TAXI, TALK, SIT,
+	# DRINK, ENTER ... (CityInteract), a mission spot, or one of the hero's own moves for this spot
+	# (SIT on a bench, LEAN on a wall, their signature move when they stand still: BQHeroPresence).
 	var interact := scene.get_node_or_null("Player/CityInteract")
+	var ctx := ""
 	if interact != null and interact.has_method("action_label"):
-		var ctx := String(interact.action_label())
+		ctx = String(interact.action_label())
+	_action_mode = "interact"
+	var short_ctx := ""
+	if not ctx.is_empty():
 		const SHORT := {"STOP & GET OUT": "STOP", "HIRE TAXI": "TAXI", "ENTER CLUB": "ENTER", "LEAVE CLUB": "LEAVE",
 			"BUY DRINK": "DRINK", "RENT CAR": "RENT", "ENTER CAR": "DRIVE", "EXIT CAR": "EXIT", "FLY HELICOPTER": "FLY", "GET OUT": "EXIT", "RETURN CAR": "RETURN", "STAND UP": "STAND"}
-		var short_ctx := String(SHORT.get(ctx, ctx))
+		short_ctx = String(SHORT.get(ctx, ctx))
 		if not SHORT.has(ctx) and (ctx.begins_with("ENTER ") or ctx.begins_with("LEAVE ")):
 			short_ctx = ctx.substr(0, 5)
-		_set_label("action", short_ctx if not ctx.is_empty() else "ACTION")
+	elif BQHeroPresence.zone_active(get_tree()):
+		short_ctx = "ACTION"
+	else:
+		var pres := scene.get_node_or_null("Player/HeroPresence")
+		var m: Dictionary = pres.current_moment() if pres != null and pres.has_method("current_moment") else {}
+		if not m.is_empty():
+			short_ctx = String(m["label"])
+			_action_mode = "pose"
+	var act: Button = buttons_dict.get("action")
+	if act != null:
+		var want := not short_ctx.is_empty()
+		if want:
+			_set_label("action", short_ctx)
+		if act.visible != want:
+			act.visible = want
+			if want:
+				_pop(act)
+		var sk := act.get_node_or_null("Skin") as BQRoundSkin
+		if sk != null and sk.pulse != (want and not _driving and not _flying_heli):
+			sk.pulse = want and not _driving and not _flying_heli
 	var face: Button = buttons_dict.get("face")
 	var player := scene.get_node_or_null("Player")
 	if face != null and player != null and player.has_method("is_face_zoom_allowed"):
@@ -384,6 +425,7 @@ func _place_round(btn: Button, c: Vector2, r: float, deg: float, d: float) -> vo
 	var a := deg_to_rad(deg)
 	var centre := c + Vector2(cos(a), -sin(a)) * r
 	_position_btn(btn, centre - Vector2(d, d) * 0.5, Vector2(d, d))
+	btn.pivot_offset = Vector2(d, d) * 0.5
 	for st in ["normal", "pressed"]:
 		var sb := btn.get_theme_stylebox(st) as StyleBoxFlat
 		if sb != null:
@@ -415,31 +457,14 @@ func _create_action_button(caption: String, action: String, accent_color: Color,
 	btn.add_theme_color_override("font_hover_color", accent_color)
 	btn.add_theme_color_override("font_pressed_color", accent_color.lightened(0.3))
 
-	var style_normal := StyleBoxFlat.new()
-	style_normal.bg_color = Color(0.05, 0.10, 0.16, 0.82)
-	style_normal.border_width_bottom = 2
-	style_normal.border_width_top = 2
-	style_normal.border_width_left = 2
-	style_normal.border_width_right = 2
-	style_normal.border_color = accent_color * 0.8
-	style_normal.corner_radius_top_left = 8
-	style_normal.corner_radius_top_right = 8
-	style_normal.corner_radius_bottom_left = 8
-	style_normal.corner_radius_bottom_right = 8
-	btn.add_theme_stylebox_override("normal", style_normal)
-
-	var style_pressed := StyleBoxFlat.new()
-	style_pressed.bg_color = Color(accent_color.r * 0.45, accent_color.g * 0.45, accent_color.b * 0.45, 0.95)
-	style_pressed.border_width_bottom = 3
-	style_pressed.border_width_top = 3
-	style_pressed.border_width_left = 3
-	style_pressed.border_width_right = 3
-	style_pressed.border_color = accent_color
-	style_pressed.corner_radius_top_left = 8
-	style_pressed.corner_radius_top_right = 8
-	style_pressed.corner_radius_bottom_left = 8
-	style_pressed.corner_radius_bottom_right = 8
-	btn.add_theme_stylebox_override("pressed", style_pressed)
+	# modern round look (BQRoundSkin draws it); the button's own boxes are empty
+	for st in ["normal", "pressed", "hover", "hover_pressed", "focus", "disabled"]:
+		btn.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	var skin := BQRoundSkin.new()
+	skin.name = "Skin"
+	skin.accent = accent_color
+	skin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	btn.add_child(skin)
 
 	# picture icon + small caption underneath (the button itself has no text)
 	btn.text = ""
@@ -459,7 +484,9 @@ func _create_action_button(caption: String, action: String, accent_color: Color,
 	cap.offset_top = -18
 	cap.offset_bottom = -2
 	cap.add_theme_font_size_override("font_size", 11)
-	cap.add_theme_color_override("font_color", accent_color.lightened(0.25))
+	cap.add_theme_color_override("font_color", Color(0.97, 0.99, 1.0))
+	cap.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	cap.add_theme_constant_override("outline_size", 3)
 	cap.clip_text = true
 	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(cap)
@@ -486,7 +513,20 @@ func _button_at(pos: Vector2) -> Button:
 
 func _press_button(id: int, b: Button) -> void:
 	touch_buttons[id] = b
-	Input.action_press(String(button_actions[b]))
+	var action := String(button_actions[b])
+	if b == buttons_dict.get("action") and _action_mode == "pose":
+		var pres := get_tree().current_scene.get_node_or_null("Player/HeroPresence") if get_tree().current_scene != null else null
+		if pres != null and pres.has_method("do_moment"):
+			pres.do_moment()
+	elif action == "interact":
+		# CityInteract / EllaOps react to input EVENTS (Input.action_press alone sends none, so phone
+		# taps on ACTION did nothing for cars, seats, doors): send a real press event too.
+		var ev := InputEventAction.new()
+		ev.action = action
+		ev.pressed = true
+		Input.parse_input_event(ev)
+	else:
+		Input.action_press(action)
 	b.button_pressed = true
 	b.scale = Vector2(0.94, 0.94)
 
@@ -496,6 +536,11 @@ func _release_touch(id: int) -> void:
 	if b == null or not is_instance_valid(b):
 		return
 	if not touch_buttons.values().has(b):
+		if String(button_actions[b]) == "interact" and Input.is_action_pressed("interact"):
+			var ev := InputEventAction.new()
+			ev.action = "interact"
+			ev.pressed = false
+			Input.parse_input_event(ev)
 		Input.action_release(String(button_actions[b]))
 		b.button_pressed = false
 		b.scale = Vector2.ONE

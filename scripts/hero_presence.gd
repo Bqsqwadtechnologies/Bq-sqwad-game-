@@ -4,9 +4,13 @@ class_name BQHeroPresence
 ##   • LONG IDLE: a hero left standing settles into their own way of waiting —
 ##       Ziking crosses his arms / takes a call, EP leans and sips a drink, Goodshina stands
 ##       arms crossed, Star strikes a power pose, Ella takes a phone call and checks her gun.
-##   • AURA button (left edge): pick a pose any time — LEAN, PHONE, ARMS, POWER, GUN CHECK,
-##       READY, SALUTE, WAVE, LOOK, DRINK, SIT (sits cross-legged on the nearest bench).
-##       Moving, jumping or fighting ends the pose straight away.
+##   • CONTEXT MOVES (owner, Dec 2026: "no AURA button on screen — it pops out only when it fits"):
+##       the round CONTEXT button (BQMobileControls, bottom-centre; E on a keyboard) pops out with
+##       SIT next to a free bench, LEAN next to a wall, STAND while seated, and the hero's own
+##       signature move (READY, DRINK, ARMS, POWER, GUN CHECK) after standing still a moment.
+##       CityInteract's spots (chairs, bars = DRINK, cars, doors, people) use the same button.
+##       Moving, jumping or fighting ends the pose straight away. The old always-on AURA menu is
+##       kept only for keyboard testing (G key) and is hidden on screen.
 ##   • FINISHER: when the last enemy falls or a boss goes down (BQCombatFeel slow motion), the hero
 ##       does their own finisher pose in the slow-mo.
 ## Clips come from tools/aura/presence_clips.py (every hero GLB has them).
@@ -32,9 +36,16 @@ const MENU := [
 	["SALUTE", "salute", 0.0], ["WAVE", "wave", 0.0], ["LOOK", "look_around", 0.0],
 	["DRINK", "drink", 0.0], ["SIT", "sit_crossleg", 30.0],
 ]
+## The hero's own move offered on the CONTEXT button once they stand still: label, clip, hold.
+const SIGNATURE := {
+	"ziking": ["READY", "war_ready", 0.0], "ep": ["DRINK", "drink", 0.0], "goodshina": ["ARMS", "arms_crossed", 10.0],
+	"star": ["POWER", "power_pose", 8.0], "ella": ["GUN CHECK", "gun_check", 0.0],
+}
+const SIGNATURE_AFTER := 2.5      # seconds standing still before the signature move pops out
+const WALL_REACH := 0.9
 const LONG_IDLE_SECONDS := 18.0
 const BENCH_REACH := 3.0
-static var show_button := DisplayServer.get_name() != "headless"
+static var show_button := false   # the on-screen AURA menu is retired (context button instead)
 
 var player: CharacterBody3D
 var hero_id := "ziking"
@@ -61,7 +72,7 @@ func _ready() -> void:
 	var feel := get_node_or_null("/root/BQCombatFeel")
 	if feel != null and feel.has_signal("slow_motion_started"):
 		feel.slow_motion_started.connect(_on_slow_motion)
-	if show_button:
+	if DisplayServer.get_name() != "headless":
 		_build_ui()
 
 func _pres() -> Node:
@@ -126,6 +137,10 @@ func _place_button_under_mission() -> void:
 		_menu.offset_top = top - 150.0
 
 func _process(delta: float) -> void:
+	_moment_t -= delta
+	if _moment_t <= 0.0:
+		_moment_t = 0.2
+		_update_moment()
 	_hud_t -= delta
 	if _hud_t <= 0.0:
 		_hud_t = 0.3
@@ -168,6 +183,100 @@ func _on_slow_motion(reason: String) -> void:
 	await get_tree().create_timer(0.35, true, false, true).timeout
 	if is_instance_valid(player) and pose == "":
 		play_pose(clip, 1.6 if clip == "power_pose" else 0.0)
+
+# ------------------------------------------------------------------ context moves
+var _moment: Dictionary = {}
+var _moment_t := 0.0
+
+## True while the hero stands in a mission / objective spot that ACTION completes.
+static func zone_active(tree: SceneTree) -> bool:
+	if tree == null:
+		return false
+	for z in tree.get_nodes_in_group("bq_interact_zone"):
+		if z.get("player_inside") == true and z.get("completed") != true:
+			return true
+		if z.get("player_in_range") == true:
+			return true
+	return false
+
+## What the CONTEXT button offers right now: {label, clip, hold} (or {"label": "STAND", "stand": true}), {} for nothing.
+func current_moment() -> Dictionary:
+	return _moment
+
+func _update_moment() -> void:
+	_moment = {}
+	if player == null:
+		return
+	if pose != "":
+		if seated_on != null:
+			_moment = {"label": "STAND", "stand": true}
+		return
+	if _busy() or player.get("defeated_state") == true:
+		return
+	var abilities := player.get_node_or_null("AbilitySystem")
+	if abilities != null and abilities.get("flying") == true:
+		return
+	if not player.is_on_floor() or player.get("in_vehicle") == true:
+		return
+	if nearest_bench() != null:
+		_moment = {"label": "SIT", "clip": "sit_crossleg", "hold": 30.0}
+		return
+	if _wall_ahead():
+		_moment = {"label": "LEAN", "clip": "lean", "hold": 12.0}
+		return
+	if _still >= SIGNATURE_AFTER:
+		var sig: Array = SIGNATURE.get(hero_id, SIGNATURE["ziking"])
+		_moment = {"label": String(sig[0]), "clip": String(sig[1]), "hold": float(sig[2])}
+
+## A wall or building side right next to the hero (front or either side), chest high.
+func _wall_ahead() -> bool:
+	var space := player.get_world_3d().direct_space_state if player.is_inside_tree() else null
+	if space == null:
+		return false
+	var from := player.global_position + Vector3(0, 1.1, 0)
+	var b := player.global_transform.basis
+	for dir in [-b.z, b.x, -b.x, b.z]:
+		var d := (dir as Vector3)
+		d.y = 0.0
+		if d.length() < 0.01:
+			continue
+		var q := PhysicsRayQueryParameters3D.create(from, from + d.normalized() * WALL_REACH)
+		q.exclude = [player.get_rid()]
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty() and absf((hit["normal"] as Vector3).y) < 0.3 and not (hit["collider"] is CharacterBody3D) and not (hit["collider"] is VehicleBody3D):
+			return true
+	return false
+
+## CONTEXT button pressed (or E with nothing else here): play the move offered right now.
+func do_moment() -> bool:
+	var m := _moment
+	if m.is_empty():
+		return false
+	if bool(m.get("stand", false)):
+		end_pose()
+	else:
+		end_pose()
+		play_pose(String(m["clip"]), float(m["hold"]))
+		_still = -6.0
+	_moment_t = 0.0
+	_update_moment()
+	return true
+
+func _unhandled_input(event: InputEvent) -> void:
+	if player == null:
+		return
+	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_G:
+		toggle_menu()
+		return
+	if event.is_action_pressed("interact") or (event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_E):
+		# CityInteract handles its own spots first (it marks the event handled); mission spots too
+		var ci := player.get_node_or_null("CityInteract")
+		if ci != null and ci.has_method("action_label") and String(ci.action_label()) != "":
+			return
+		if zone_active(get_tree()):
+			return
+		if do_moment():
+			get_viewport().set_input_as_handled()
 
 # ------------------------------------------------------------------ benches
 func nearest_bench() -> Node3D:
@@ -248,6 +357,7 @@ func _build_ui() -> void:
 	_button.offset_top = 0
 	_button.offset_bottom = 46
 	_button.pressed.connect(toggle_menu)
+	_button.visible = show_button
 	_ui.add_child(_button)
 	_menu = VBoxContainer.new()
 	_menu.anchor_top = 0.425
