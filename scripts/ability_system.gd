@@ -91,6 +91,7 @@ func _on_hero_changed() -> void:
         _set_flying(false)
     speed_mode_timer = 0.0
     speed_mode_changed.emit(false)
+    BQEPFX.clear_all(get_player())
     if hidden:
         _end_disappearance(false)
     weapon_changed.emit(current_weapon())
@@ -212,6 +213,8 @@ func start_speed_mode(label: String) -> void:
     if player != null:
         if _active_id() == "star":
             BQStarFX.speed_trail(player, speed_mode_duration)
+        elif _active_id() == "ep":
+            BQEPFX.speed_trail(player, 600.0)   # held SPEED can outlast the timer; cleared when speed ends
         else:
             _spawn_power_fx(player, Color(0.2, 0.55, 1.0), 0.9)
         if player.has_method("burst_forward"):
@@ -230,6 +233,7 @@ func _physics_process(delta: float) -> void:
         speed_mode_timer -= delta
         if speed_mode_timer <= 0.0:
             speed_mode_changed.emit(false)
+            BQEPFX.clear_all(get_player())
     if Input.is_action_just_pressed("weapon_next"):
         cycle_weapon()
     for i in 3:
@@ -525,6 +529,7 @@ func use_ultimate() -> void:
         return
     match id:
         "ep":
+            BQEPFX.surge(player, 9.0, _targets_in_radius(player, 9.0))
             _area_damage(player, 70, 9.0, "electric")
             if kit != null:
                 kit.surge_extra()

@@ -39,6 +39,7 @@ func _ready() -> void:
     _light.light_energy = 1.6
     _light.omni_range = 3.0
     add_child(_light)
+    BQEPFX.blade_trail(self)
 
 func _physics_process(delta: float) -> void:
     life -= delta
@@ -117,6 +118,7 @@ func _strike(c: Node) -> void:
             abilities._spawn_lightning(p + Vector3(cos(a) * 0.9, 2.2, sin(a) * 0.9), p + Vector3(0, 0.6, 0), Color(0.55, 0.85, 1.0), 5)
     if abilities != null and abilities.has_method("_spawn_fx_at"):
         abilities._spawn_fx_at(global_position, color, 0.9)
+    BQEPFX.zap(self, global_position, 0.9)
     var audio := get_node_or_null("/root/BQGameAudio")
     if audio != null and audio.has_method("play_sfx"):
         audio.play_sfx("hit")

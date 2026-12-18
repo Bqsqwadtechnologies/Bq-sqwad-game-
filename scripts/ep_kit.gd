@@ -405,6 +405,7 @@ func blade_storm() -> bool:
         var dir := fwd.rotated(Vector3.UP, (float(i) - (STORM_BLADES - 1) * 0.5) * 0.16)
         var t: Node3D = targets[i % targets.size()] if not targets.is_empty() else null
         spawn_blade(from + Vector3.UP * (0.08 * (i % 3)), dir, t, STORM_DAMAGE)
+    BQEPFX.blade_storm(player, from, fwd)
     abilities._spawn_power_fx(player, Color(0.2, 0.6, 1.0), 1.1)
     abilities.ability_used.emit("Blade Shot")
     return true
@@ -641,6 +642,8 @@ func _drone_target(node: Node3D, range_m: float) -> Node3D:
     return null
 
 func _on_hero_changed() -> void:
+    if not is_active():
+        BQEPFX.clear_all(player)
     _gun_id = "~"
     _update_hand_gun()
     _refresh_hud()
