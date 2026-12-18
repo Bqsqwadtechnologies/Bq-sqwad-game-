@@ -48,6 +48,10 @@ func _run() -> void:
 		for a in names:
 			if String(a).to_lower() == n:
 				_check(ap.get_animation(a).loop_mode != Animation.LOOP_NONE, "clip loops: " + n)
+	# Motion-capture rebuild from Mixamo (Dec 18): every move EP had, plus car, door, block, heavy hit, combos, climbing
+	for n in ["arms_crossed", "attack_combo", "kick", "punch_combo", "block", "hurt_big", "interact", "car_exit", "open_door", "drive", "climb", "climb_ladder", "hang", "sprint", "roll", "war_ready", "gun_check", "shoot", "pistol_run", "jump_attack", "sit_crossleg", "swim", "tread_water", "hero_landing", "point_command"]:
+		_check(names.has(n), "mocap clip present: " + n)
+	_check(names.size() >= 54, "EP has the full motion-capture set (%d clips)" % names.size())
 	# Feet on the ground: lowest mesh point near the player's origin
 	var lowest := INF
 	var highest := -INF
