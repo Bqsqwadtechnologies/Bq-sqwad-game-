@@ -39,3 +39,24 @@ Run one: `godot --headless --path . -s res://tests/<name>.gd`.
 4. Realism: NPC look, pavement albedo, camera-into-building cases (buildings are on collision layer 1; the guard in
    `player.gd::_camera_guard` raycasts layer 1).
 5. The feature list (target ~50), each pushed on its own.
+
+## 18 Dec 2026 — modern round buttons + pop-out CONTEXT button
+Commits `f225fca`, `856ff29` (on top of `2708834`).
+- **Look:** every on-foot touch button and the driving GAS/BRAKE/CAMERA/HORN are circles drawn by
+  `scripts/bq_round_skin.gd` (shadow, dark glass disc, coloured ring, top sheen, glow while held,
+  pulsing ring on the pop-out button). W1/W2 weapon buttons are round too.
+- **No always-on AURA button.** The CONTEXT button (`buttons_dict["action"]` in `mobile_controls.gd`)
+  is hidden until something can be done right here, then pops out bottom-centre with the right word:
+  CityInteract spots (SIT on chairs, DRINK at bars, TALK, DRIVE, TAXI, ENTER/LEAVE, FLY), mission /
+  objective spots (group `bq_interact_zone`), and the hero's own moves from `BQHeroPresence.current_moment()`:
+  SIT by a bench, LEAN by a wall, STAND while seated, signature move after 2.5 s standing still
+  (Ziking READY, EP DRINK, Goodshina ARMS, Star POWER, Ella GUN CHECK). Keyboard: E; old pose menu on G.
+  In a car / helicopter it moves back into the arc as EXIT / LAND.
+- **Bug fixed:** phone taps on ACTION only called `Input.action_press`, which sends no input event, so
+  CityInteract (`_unhandled_input`) never saw them — cars, seats, doors and talking did nothing on phones.
+  The button now also sends an `InputEventAction`.
+- Tests: `tests/context_button_test.gd` (15/15), `hero_presence_test` 0 fails, `city_interact_test` 0,
+  `controls_guide_test` 0, `car_gun_test` 0, `car_window_test` 0. `car_combat_test` "SHOOT held = 7 shots"
+  is timing-flaky on a busy machine (passed once, failed twice; untouched code).
+- Not done yet: in-game screenshot check of the new buttons (this sandbox has no display libraries);
+  Mixamo is signed in (saved Adobe login) but no new rigs were made in this session.
