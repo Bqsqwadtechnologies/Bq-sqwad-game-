@@ -74,6 +74,7 @@ const ACTION_CLIPS := {
     "salute": ["salute", "wave"],
     "wave": ["wave", "salute"],
     "interact": ["interact", "pick_up"],
+    "car_enter": ["car_enter", "interact", "pick_up"],
     "point_command": ["point_command", "drone_command"],
     "idle_variant": ["idle_scan", "idle_confident", "look_around"],
     "control": ["control", "power", "attack"],

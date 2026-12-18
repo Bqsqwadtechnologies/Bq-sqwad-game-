@@ -706,7 +706,7 @@ func get_in_through_door(car: BQCityCar) -> void:
 	t.parallel().tween_property(player, "rotation:y", face, minf(0.3, walk_time))
 	await t.finished
 	if pres != null and pres.has_method("play_action_animation"):
-		pres.play_action_animation("interact")
+		pres.play_action_animation("car_enter")   # motion-capture reach for the door (falls back to interact)
 	await get_tree().create_timer(0.25).timeout
 	var dt := car.swing_door(true)
 	if dt != null:

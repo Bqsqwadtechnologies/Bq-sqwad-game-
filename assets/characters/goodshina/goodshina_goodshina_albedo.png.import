@@ -7,9 +7,6 @@ path="res://.godot/imported/goodshina_goodshina_albedo.png-694df125b01f81e31a176
 metadata={
 "vram_texture": false
 }
-generator_parameters={
-"md5": "81d065aaac9793b2423b1a22be679e9b"
-}
 
 [deps]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

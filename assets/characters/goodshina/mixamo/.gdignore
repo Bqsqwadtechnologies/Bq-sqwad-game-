@@ -1,0 +1,1 @@
+Blender source for tools/character_rigging/goodshina (Mixamo rig + motion capture). Godot skips this folder; the game uses assets/characters/goodshina/goodshina.glb.
