@@ -1,7 +1,7 @@
 extends SceneTree
 # Run: godot --headless -s res://tests/enemy_mixamo_rig_test.gd
 # Checks every Mixamo-rigged enemy model: full skeleton, every clip enemy_prototype.gd plays, weapon marker in the hand.
-const MODELS := ["thug_brawler_01","thug_brawler_02","thug_brawler_03","thug_gunner_01","thug_gunner_02"]
+const MODELS := ["thug_brawler_01","thug_brawler_02","thug_brawler_03","thug_gunner_01","thug_gunner_02","thug_rifle_01"]
 const CLIPS := ["idle","walk","run","idle_armed","aim","fire","walk_armed","run_armed","hurt","down","get_up","fight_idle","jab","cross","kick","slash","slash2","heavy_slash","lunge","spin","taunt","dodge_l","dodge_r","block","throw"]
 var fails := 0
 func ok(c: bool, m: String) -> void:
