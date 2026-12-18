@@ -210,7 +210,10 @@ func start_speed_mode(label: String) -> void:
     speed_mode_timer = speed_mode_duration
     var player := get_player()
     if player != null:
-        _spawn_power_fx(player, Color(1.0, 0.3, 0.7) if _active_id() == "star" else Color(0.2, 0.55, 1.0), 0.9)
+        if _active_id() == "star":
+            BQStarFX.speed_trail(player, speed_mode_duration)
+        else:
+            _spawn_power_fx(player, Color(0.2, 0.55, 1.0), 0.9)
         if player.has_method("burst_forward"):
             player.burst_forward(22.0, 0.25)
     if not was:
@@ -470,10 +473,7 @@ func _hand_energy(player: CharacterBody3D, damage: int) -> void:
         var hit := player.get_world_3d().direct_space_state.intersect_ray(query)
         if not hit.is_empty():
             end_point = hit.position
-    var color := Color(1.0, 0.25, 0.7)
-    for side in [-0.18, 0.18]:
-        var off: Vector3 = player.global_transform.basis.x * float(side)
-        _spawn_tracer(origin + off, end_point, color)
+    BQStarFX.hand_energy(player, end_point)   # both hands flare, twin curving bolts, burst on impact
     # burst on impact
     var space_state := player.get_world_3d().direct_space_state
     var sphere := SphereShape3D.new()
@@ -486,7 +486,6 @@ func _hand_energy(player: CharacterBody3D, damage: int) -> void:
         var c := h.get("collider") as Node
         if c != null and c.has_method("take_damage"):
             _deal(c, damage, "energy")
-    _spawn_fx_at(end_point, color, 1.2)
     ability_used.emit("Energy Burst")
 
 func _spawn_fx_at(point: Vector3, color: Color, scale_amount: float) -> void:
@@ -544,8 +543,7 @@ func use_ultimate() -> void:
             _tech_overdrive(player)
         "star":
             _area_damage(player, 75, 10.0, "energy")
-            _spawn_power_fx(player, Color(1.0, 0.3, 0.75), 2.6)
-            _spawn_power_fx(player, Color(1.0, 0.85, 0.95), 1.5)
+            BQStarFX.star_nova(player, 10.0)
         _:
             _area_damage(player, 55, 8.0, "energy")
             _spawn_power_fx(player, Color(1.0, 0.8, 0.2), 2.0)
@@ -674,7 +672,7 @@ func _electric_strike(player: CharacterBody3D, damage: int) -> void:
 
 func _energy_burst(player: CharacterBody3D, damage: int) -> void:
     _area_damage(player, damage, 8.0, "energy")
-    _spawn_power_fx(player, Color(1.0, 0.25, 0.65), 1.7)
+    BQStarFX.energy_burst(player, 8.0)
     ability_used.emit("Energy Burst")
 
 ## Ella — Tech Construct: a pulse of hard light plus a combat drone that orbits her and shoots nearby
@@ -936,6 +934,8 @@ func _set_flying(value: bool) -> void:
     var player := get_player()
     if flying and player != null:
         player.velocity.y = maxf(player.velocity.y, 6.0)
+    if player != null:
+        BQStarFX.set_flight(player, flying and _active_id() == "star")
     power_state_changed.emit("Flight", flying)
 
 ## Called by the player when Star touches the ground while descending.

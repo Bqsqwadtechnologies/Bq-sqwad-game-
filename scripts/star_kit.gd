@@ -106,6 +106,7 @@ func _on_hero_changed() -> void:
 		store_button.visible = is_active()
 	if not is_active():
 		stop_laser()
+		BQStarFX.clear_all(player)
 		if store != null and store.has_method("close"):
 			store.close()
 	apply_gear()
