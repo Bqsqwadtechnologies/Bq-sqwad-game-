@@ -1,0 +1,207 @@
+{
+ "idle": [
+  "Breathing Idle",
+  "Breathing Idle",
+  false
+ ],
+ "walk": [
+  "Walking",
+  "Walking With A Swagger",
+  false
+ ],
+ "run": [
+  "Running",
+  "Running With Intention",
+  false
+ ],
+ "talk": [
+  "Standing Arguing",
+  "Standing And Arguing With Another Person",
+  false
+ ],
+ "wave": [
+  "Waving",
+  "Waving",
+  false
+ ],
+ "salute": [
+  "Salute",
+  "Formal Military Salute",
+  false
+ ],
+ "guard": [
+  "Standing Idle",
+  "Standing Idle",
+  false
+ ],
+ "radio": [
+  "Talking On A Cell Phone",
+  "Male Standing While Talking On A Cell Phone",
+  false
+ ],
+ "point": [
+  "Pointing Gesture",
+  "Aj Pointing Gesture",
+  false
+ ],
+ "look_around": [
+  "Looking Around",
+  "Idle Stand Looking Around",
+  false
+ ],
+ "clap": [
+  "Clapping",
+  "Clap While Standing",
+  false
+ ],
+ "sit": [
+  "Sitting Idle",
+  "Sitting With Breathing Idle",
+  false
+ ],
+ "idle_armed": [
+  "Pistol Idle",
+  "Ready Alert Two Hand Pistol Grip",
+  false
+ ],
+ "aim": [
+  "Pistol Idle",
+  "Idle With Aimed Pistol",
+  false
+ ],
+ "fire": [
+  "Shooting Gun",
+  "Shooting Handgun",
+  false
+ ],
+ "walk_armed": [
+  "Pistol Walk",
+  "Walking With An Aimed Pistol",
+  false
+ ],
+ "run_armed": [
+  "Pistol Run",
+  "Running With Aimed Pistol",
+  false
+ ],
+ "crouch_aim": [
+  "Pistol Kneeling Idle",
+  "Kneeling Idle With Aimed Pistol",
+  false
+ ],
+ "open_door": [
+  "Opening Door Inwards",
+  "Male Walking And Opening A Door Inwards",
+  false
+ ],
+ "stop": [
+  "Hand Raising",
+  "Raising A Hand",
+  false
+ ],
+ "push": [
+  "Male Action Pose",
+  "Pushing With Both Hands",
+  false
+ ],
+ "escort_run": [
+  "Fast Run",
+  "Running Fast",
+  false
+ ],
+ "cover_ella": [
+  "Left Cover Sneak",
+  "Left Standing Sneak Behind Cover",
+  false
+ ],
+ "hurt": [
+  "Hit Reaction",
+  "Hit Reaction",
+  false
+ ],
+ "down": [
+  "Dying",
+  "Dying With Front Impact To The Head And Fall On One Knee",
+  false
+ ],
+ "get_up": [
+  "Getting Up",
+  "Getting Up From Back",
+  false
+ ],
+ "signal": [
+  "Hands Forward Gesture",
+  "Two Handed Forward Gesture",
+  false
+ ],
+ "fight_idle": [
+  "Fighting Idle",
+  "Male Fight Idle Boxing Stance",
+  false
+ ],
+ "jab": [
+  "Lead Jab",
+  "Mid Body Jab",
+  false
+ ],
+ "cross": [
+  "Cross Punch",
+  "A Cross Punch",
+  false
+ ],
+ "kick": [
+  "Mma Kick",
+  "Mma Roundhouse Kick",
+  false
+ ],
+ "slash": [
+  "Sword And Shield Slash",
+  "Sword And Shield Cross Slash",
+  false
+ ],
+ "slash2": [
+  "Sword And Shield Slash",
+  "Sword And Shield Slash Combo",
+  false
+ ],
+ "heavy_slash": [
+  "Great Sword Slash",
+  "Great Sword Power Slash",
+  false
+ ],
+ "lunge": [
+  "Stabbing",
+  "Male Knife Stab With Lead Hand And Fore Grip",
+  false
+ ],
+ "spin": [
+  "Standing Melee Attack 360 High",
+  "Left To Right Spin Attack With Axe",
+  false
+ ],
+ "taunt": [
+  "Taunt",
+  "Boxing Taunt",
+  false
+ ],
+ "dodge_r": [
+  "Dodging Right",
+  "Dodging To The Right In Place",
+  false
+ ],
+ "block": [
+  "Right Block",
+  "High Right Block",
+  false
+ ],
+ "throw": [
+  "Throw",
+  "Throwing An Object From A Standard Pose",
+  false
+ ],
+ "dodge_l": [
+  "Dodging Right",
+  "Dodging To The Right In Place",
+  true
+ ]
+}
