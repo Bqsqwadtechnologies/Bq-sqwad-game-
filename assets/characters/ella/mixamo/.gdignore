@@ -1,0 +1,1 @@
+Blender source for tools/character_rigging/ella (Mixamo rig + motion capture). Godot skips this folder; the game uses assets/characters/ella/ella.glb.

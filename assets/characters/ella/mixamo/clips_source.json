@@ -1,0 +1,274 @@
+{
+"idle": [
+"Breathing Idle",
+"Breathing Idle"
+],
+"walk": [
+"Female Walk",
+"Female Normal Walk"
+],
+"run": [
+"Running",
+"Running Leaning Back Or Forth"
+],
+"speed_run": [
+"Fast Run",
+"Running Fast"
+],
+"sprint_dash": [
+"Sprint",
+"Standard Sprint"
+],
+"jump": [
+"Jump",
+"Backward Running Jump"
+],
+"hero_landing": [
+"Hard Landing",
+"Mid-Air Falling To A Hard Landing Game Blend"
+],
+"fight_idle": [
+"Fight Idle",
+"Male Fight Idle Empty Stance"
+],
+"punch_combo": [
+"Punch Combo",
+"Four Punch Combo"
+],
+"attack_jab": [
+"Lead Jab",
+"Mid Body Jab"
+],
+"attack_cross": [
+"Cross Punch",
+"A Cross Punch"
+],
+"kick": [
+"Mma Kick",
+"Mma Medium Kick"
+],
+"jump_attack": [
+"Flying Kick",
+"Flying Sidekick From A Run"
+],
+"block": [
+"Center Block",
+"Low Center Block"
+],
+"dodge": [
+"Dodging",
+"Dodging While Holding Rifle"
+],
+"roll": [
+"Sprinting Forward Roll",
+"Sprint To Forward Roll To Sprinting"
+],
+"hurt": [
+"Hit Reaction",
+"Hit Reaction From Rifle Crouched"
+],
+"hurt_big": [
+"Big Hit To Head",
+"Receiving A Big Hit From A Left Punch"
+],
+"defeat": [
+"Dying",
+"Dying With Front Impact To The Head And Fall On One Knee"
+],
+"victory": [
+"Victory",
+"Victory From A Boxing Win"
+],
+"power_pose": [
+"Victory Idle",
+"Big Vegas Victory Idle"
+],
+"rally": [
+"Rallying",
+"Rallying The Crowd To Make Them Cheer"
+],
+"point_command": [
+"Pointing",
+"Pointing While Seated"
+],
+"salute": [
+"Salute",
+"Formal Military Salute"
+],
+"wave": [
+"Waving",
+"Waving"
+],
+"talk": [
+"Talking",
+"Male Talking While Seated"
+],
+"phone_call": [
+"Talking On Phone",
+"Female Standing Talking On Phone"
+],
+"lean": [
+"Leaning",
+"Leaning Square With Shoulders Against A Wall"
+],
+"look_around": [
+"Looking Around",
+"Looking Around With Duel Wielded Pistols"
+],
+"neck_crack": [
+"Neck Stretching",
+"Stretching Neck Rolling Side To Side"
+],
+"sit": [
+"Sitting Idle",
+"Sitting With Breathing Idle"
+],
+"drink": [
+"Drinking",
+"Male Drinking"
+],
+"open_door": [
+"Opening Door Inwards",
+"Male Walking And Opening A Door Inwards"
+],
+"car_enter": [
+"Entering Car",
+"Entering Into The Driverside Of A Car"
+],
+"car_exit": [
+"Exiting Car",
+"Exiting Out Of The Driverside Of A Car"
+],
+"drive": [
+"Driving",
+"Male Driving A Car"
+],
+"climb_ladder": [
+"Climbing Ladder",
+"Climbing Up A Ladder"
+],
+"climb_top": [
+"Climbing To Top",
+"Climbing Up A Ladder To Standing"
+],
+"climb_wall": [
+"Climbing Up Wall",
+"Climbing Up A Wall"
+],
+"hang": [
+"Hanging Idle",
+"Hanging From A Ledge Idle"
+],
+"swim": [
+"Swimming",
+"Swimming Underwater"
+],
+"tread_water": [
+"Treading Water",
+"Floating"
+],
+"rifle_idle": [
+"Rifle Aiming Idle",
+"Rifle Standing Aiming Idle"
+],
+"shoot": [
+"Firing Rifle",
+"Firing A Rifle While Standing"
+],
+"pistol_run": [
+"Pistol Run",
+"Running With Aimed Pistol"
+],
+"arms_crossed": [
+"Female Standing Pose",
+"Legs Crossed, Left Hand On Hip"
+],
+"sit_crossleg": [
+"Sitting",
+"Sitting Cross Legged"
+],
+"tech_construct": [
+"Standing 2H Magic Area Attack 01",
+"Two Handed Casting Spell Towards Ground"
+],
+"ring_teleport": [
+"Standing 2H Cast Spell 01",
+"Two Handed Casting Spell Upward Pull"
+],
+"systems_override": [
+"Standing 1H Magic Attack 01",
+"One Handed Casting Spell Fowards"
+],
+"drone_command": [
+"Pointing Forward",
+"Looking Down Then Pointing Forward"
+],
+"tech_overdrive": [
+"Spell Casting",
+"Casting A Ressurection Or Summon Spell"
+],
+"hack_loop": [
+"Texting While Standing",
+"Texting On A Smart Phone While Standing"
+],
+"throw": [
+"Throw",
+"Throwing An Object From A Standard Pose"
+],
+"pick_up": [
+"Picking Up",
+"Picking Up An Object"
+],
+"crouch_idle": [
+"Crouching Idle",
+"Low Crouching Idle"
+],
+"crouch_walk": [
+"Crouched Walking",
+"Crouched Walk"
+],
+"strafe_left": [
+"Left Strafe Walk",
+"Walking Strafe To The Left"
+],
+"strafe_right": [
+"Walk Strafe Right",
+"Walking Strafe To The Right"
+],
+"walk_back": [
+"Walking Backwards",
+"Walking Backwards"
+],
+"dance": [
+"Hip Hop Dancing",
+"Female Hip Hop 'Kick Step' Dancing"
+],
+"idle_scan": [
+"Nervously Look Around",
+"Nervously Looking Around Left To Right -  Loop"
+],
+"walk_confident": [
+"Walking",
+"Walking With A Swagger"
+],
+"idle_confident": [
+"Happy Idle",
+"Happy Idle Variation 1"
+],
+"aim": [
+"Pistol Idle",
+"Idle With Aimed Pistol"
+],
+"rope_descend": [
+"Climbing Down Wall",
+"Climbing Down A Wall"
+],
+"heli_exit": [
+"Jumping Down",
+"Male Half Frog Style Jump Down"
+],
+"interact": [
+"Button Pushing",
+"Pushing A Button With The Right Hand"
+]
+}
