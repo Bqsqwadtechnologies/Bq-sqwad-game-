@@ -55,21 +55,26 @@ before=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=ORIG); new=set(
 oarm=next(o for o in new if o.type=='ARMATURE')
 wpn=[o for o in new if o.parent==oarm and o.parent_type=='BONE' and o.type=='MESH']
 marks=[o for o in new if o.type=='EMPTY' and o.name.split('.')[0] in ('Muzzle','BladeTip')]
-ob=oarm.data.bones['forearm.R']; OF=oarm.matrix_world@ob.matrix_local; Lo=ob.length
-nb=arm.data.bones['forearm.R']; NF=arm.matrix_world@nb.matrix_local; Ln=nb.length
 hand=arm.data.bones['hand.R']
 arm.data.pose_position='REST'; bpy.context.view_layer.update()
+def side_of(o):
+    pb=o.parent_bone if o.parent_type=='BONE' else ''
+    return 'L' if pb.endswith('.L') else 'R'
 keep=[]
 for o in wpn+marks:
+    sd=side_of(o)
+    ob=oarm.data.bones['forearm.'+sd]; OF=oarm.matrix_world@ob.matrix_local; Lo=ob.length
+    nb=arm.data.bones['forearm.'+sd]; NF=arm.matrix_world@nb.matrix_local; Ln=nb.length
     W=o.matrix_world.copy(); rel=OF.inverted()@W
     t=rel.translation.copy(); t.y=Ln+(t.y-Lo)  # keep the same offset past the wrist
     rel.translation=t
-    o['_mw']=[list(r) for r in (NF@rel)]; keep.append(o)
+    o['_mw']=[list(r) for r in (NF@rel)]; o['_sd']=sd; keep.append(o)
 for o in keep:
-    mw=mathutils.Matrix(o['_mw']); del o['_mw']
-    o.parent=arm; o.parent_type='BONE'; o.parent_bone='hand.R'; bpy.context.view_layer.update()
+    mw=mathutils.Matrix(o['_mw']); sd=o['_sd']; del o['_mw']; del o['_sd']
+    o.parent=arm; o.parent_type='BONE'; o.parent_bone='hand.'+sd; bpy.context.view_layer.update()
     o.matrix_world=mw; bpy.context.view_layer.update()
-    print('WPOS',o.name,tuple(round(x,3) for x in o.matrix_world.translation),'hand',tuple(round(x,3) for x in (arm.matrix_world@hand.head_local)))
+    hb=arm.data.bones['hand.'+sd]
+    print('WPOS',o.name,sd,tuple(round(x,3) for x in o.matrix_world.translation),'hand',tuple(round(x,3) for x in (arm.matrix_world@hb.head_local)))
     o.name=o.name.split('.')[0]
 arm.data.pose_position='POSE'
 for o in new:
