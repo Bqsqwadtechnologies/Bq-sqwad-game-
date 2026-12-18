@@ -29,7 +29,7 @@ print('IMAGES', [(i.name, i.size[:]) for i in bpy.data.images])
 for a in list(bpy.data.actions): bpy.data.actions.remove(a)
 arm.animation_data_create()
 RN = {'attack_jab': 'attack', 'attack_cross': 'attack_combo', 'climb_wall': 'climb', 'rifle_idle': 'gun_check',
-      'power_pose': 'power', 'sword_slash2': 'sword_down', 'car_enter': 'interact'}
+      'sword_slash2': 'sword_down'}
 INPLACE_KEEP = set()  # every clip is locked in place; the game moves the body
 acts = {}
 for f in sorted(glob.glob(ANIMS + '/*.fbx')):
@@ -55,6 +55,7 @@ def dup(src, name):
         a = acts[src].copy(); a.name = name; acts[name] = a
 dup('gun_check', 'war_ready'); dup('gun_check', 'idle_armed'); dup('pistol_run', 'run_armed'); dup('sprint', 'speed_run')
 dup('idle', 'idle_variant'); dup('look_around', 'idle_variant2')
+dup('power_pose', 'power'); dup('car_enter', 'interact')  # keep the real names, add the old ones
 for n, a in sorted(acts.items()):
     a.use_fake_user = True
     tr = arm.animation_data.nla_tracks.new(); tr.name = n; tr.strips.new(n, int(a.frame_range[0]), a); tr.mute = True
