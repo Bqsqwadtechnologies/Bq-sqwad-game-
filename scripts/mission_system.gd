@@ -78,7 +78,12 @@ func start_mission(index: int) -> void:
 	objective_reached = false
 	mission_title = String(mission.get("title", "Mission"))
 	objective = String(mission.get("objective", "Complete the objective."))
-	xp_reward = int(mission.get("xp", 100))
+	var gs_t := get_node_or_null("/root/BQGameState")
+	tier_number = gs_t.mission_tier(mission_index) if gs_t != null and gs_t.has_method("mission_tier") else 1
+	var tier_info := current_tier()
+	xp_reward = int(round(int(mission.get("xp", 100)) * float(tier_info.get("xp", 1.0))))
+	if tier_number > 1:
+		mission_title += "  •  TIER %d %s" % [tier_number, String(tier_info.get("name", "")).to_upper()]
 	mission_changed.emit(mission_title, objective, xp_reward)
 
 	_clear_squad()
@@ -146,6 +151,8 @@ func complete_current_mission() -> void:
 	var state := get_node_or_null("/root/BQGameState")
 	if state != null and state.has_method("mark_mission_complete"):
 		state.mark_mission_complete(mission_index, MISSIONS.size())
+	if state != null and state.has_method("clear_mission_tier"):
+		state.clear_mission_tier(mission_index, tier_number)
 	var progression := get_parent().get_node_or_null("ProgressionSystem")
 	if progression != null and progression.has_method("add_xp"):
 		progression.add_xp(xp_reward)
@@ -181,12 +188,18 @@ func _spawn_squad(mission: Dictionary) -> void:
 	if scene == null:
 		return
 	var center: Vector3 = mission.get("center", Vector3.ZERO)
-	var kinds: Array = mission.get("squad", [])
+	var kinds: Array = mission.get("squad", []).duplicate()
+	# MISSION TIERS: every player plays each mission at their own tier; higher tiers = more, stronger enemies
+	var t := current_tier()
+	for x in int(t.get("extra_enemies", 0)):
+		kinds.append("elite_guard" if x % 2 == 0 else String(kinds[x % maxi(1, kinds.size())]) if not kinds.is_empty() else "city_guard")
 	squad_total = kinds.size()
 	squad_defeated = 0
 	for i in kinds.size():
 		var e := ENEMY_SCENE.instantiate()
 		e.set("enemy_type", String(kinds[i]))
+		e.set_meta("tier_health", float(t.get("enemy_health", 1.0)))
+		e.set_meta("tier_damage", float(t.get("enemy_damage", 1.0)))
 		e.name = "MissionGang%d" % i
 		var ang := TAU * float(i) / float(maxi(1, kinds.size()))
 		e.position = center + Vector3(cos(ang) * 4.5, 0.9, sin(ang) * 4.5)
@@ -249,3 +262,11 @@ func _process(delta: float) -> void:
 	elif _clock_accum >= 1.0:
 		_clock_accum = 0.0
 		_refresh_objective()
+
+
+# ------------------------------------------------------------------ tiers (BQLiveConfig mission_tiers)
+var tier_number := 1
+
+func current_tier() -> Dictionary:
+	var cfg := get_node_or_null("/root/BQLiveConfig")
+	return cfg.tier(tier_number) if cfg != null else {}

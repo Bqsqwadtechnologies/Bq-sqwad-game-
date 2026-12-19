@@ -659,6 +659,8 @@ func _on_inventory_changed() -> void:
 
 # ------------------------------------------------------------------ revive (any hero)
 func _on_defeated() -> void:
+    # LIFE RULES: no paid revive any more — the hidden extra life (BQLifeRules) is the only second chance.
+    return
     var s := _state()
     revive_panel.visible = true
     _revive_left = revive_window

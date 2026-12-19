@@ -740,24 +740,6 @@
     {
       "enabled": true,
       "hero": "ep",
-      "id": "life_refill",
-      "name": "HEALTH REFILL",
-      "price_credits": 40,
-      "price_usd": 0.0,
-      "type": "boost"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "life_revive",
-      "name": "REVIVE",
-      "price_credits": 60,
-      "price_usd": 0.0,
-      "type": "boost"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
       "id": "life_max_boost",
       "name": "TOUGHNESS +25",
       "price_credits": 800,

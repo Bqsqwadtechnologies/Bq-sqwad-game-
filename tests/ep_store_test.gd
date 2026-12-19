@@ -210,22 +210,15 @@ func _run() -> void:
 	await _wait(40)
 	_check(not abil.is_speed_mode(), "releasing SPEED ends super speed")
 
-	# Life
-	player.take_damage(30)
-	var c0: int = gs.credits
-	store.buy("life_refill")
-	_check(player.health == player.max_health and gs.credits == c0 - 40, "HEALTH REFILL heals to full for 40 coins")
+	# Life: no refill or paid revive (owner rule) — only TOUGHNESS boosts are sold
+	_check(not BQEPCatalog.LIFE.any(func(l): return l["id"] in ["life_refill", "life_revive"]), "no HEALTH REFILL / REVIVE for sale")
 	var mh: int = player.max_health
 	gs.add_credits(1000)
 	store.buy("life_max_boost")
 	_check(player.max_health == mh + 25, "TOUGHNESS +25 raises EP's max health")
 	player.take_damage(100000)
 	await process_frame
-	_check(kit.revive_panel.visible, "defeat shows the REVIVE offer")
-	c0 = gs.credits
-	kit.revive_button.pressed.emit()
-	await process_frame
-	_check(not player.defeated_state and player.health == player.max_health and gs.credits == c0 - 60, "REVIVE puts EP back up for 60 coins")
+	_check(not kit.revive_panel.visible, "defeat shows no paid REVIVE offer")
 	# Help
 	kit.help_button.pressed.emit()
 	_check(kit.help_panel.visible and kit.help_label.text.contains("SPEED"), "? HOW TO explains each button")

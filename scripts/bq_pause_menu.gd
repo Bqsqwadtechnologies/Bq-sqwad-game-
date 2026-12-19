@@ -2,7 +2,7 @@ extends CanvasLayer
 class_name BQPauseMenu
 ## In-mission pause menu (Phase 2). A small pause button sits at the top centre of the screen;
 ## pressing it (or ESC / the phone's Back button) freezes the mission and shows:
-## RESUME · RESTART · RELOAD WEAPON · REFILL LIFE · CHANGE WEAPON · BUY WEAPON · SETTINGS · HOW TO PLAY ·
+## RESUME · RESTART · RELOAD WEAPON · CHANGE WEAPON · BUY WEAPON · SETTINGS · HOW TO PLAY ·
 ## HOMEPAGE, and a BACKGROUND SOUND − / + row (owner, 19 Dec: the noise control lives in the pause menu /
 ## Settings, not on the HUD).
 ## CAREER: pause as long as you like. LIVE (online room): the world keeps running for the other players,
@@ -22,7 +22,6 @@ var pause_button: Button
 ## "AREA SOUNDS / AMBIENCE" slider too, so the choice is saved. Music and fight sounds are not touched.
 const NOISE_LEVELS := [1.0, 0.6, 0.3, 0.0]
 const LIVE_PAUSE_SECONDS := 20.0
-const REFILL_LIFE_COST := 50
 var live_left := 0.0
 var sound_minus: Button
 var sound_plus: Button
@@ -108,7 +107,6 @@ func _build_ui() -> void:
 	_add_button(grid, "resume", "▶  RESUME", resume)
 	_add_button(grid, "restart", "↻  RESTART", restart_mission)
 	_add_button(grid, "reload", "⟲  RELOAD WEAPON", reload_weapon)
-	_add_button(grid, "life", "♥  REFILL LIFE", refill_life)
 	_add_button(grid, "change_weapon", "⇄  CHANGE WEAPON", change_weapon)
 	_add_button(grid, "buy_weapon", "＋  BUY WEAPON", buy_weapon)
 	_add_button(grid, "settings", "⚙  SETTINGS", open_settings)
@@ -204,7 +202,6 @@ func open_menu() -> void:
 	live_left = 0.0 if _froze_tree else LIVE_PAUSE_SECONDS
 	_refresh_live_note()
 	note_label.visible = not _froze_tree
-	_refresh_life_button()
 	if _froze_tree:
 		get_tree().paused = true
 	_show_menu(true)
@@ -361,27 +358,6 @@ func reload_weapon() -> void:
 		if ar.has_signal("slots_changed"):
 			ar.slots_changed.emit()
 	_toast("RELOADED", "Weapons reloaded and ready.")
-
-## REFILL LIFE: full health for REFILL_LIFE_COST BQ Credits (free while prices are in TEST_MODE).
-func refill_life() -> void:
-	var p := _player()
-	if p == null or not ("health" in p):
-		return
-	if int(p.health) >= int(p.max_health):
-		_toast("LIFE FULL", "Your life is already full.")
-		return
-	var gs := _game_state()
-	var free := BQArsenalCatalog.TEST_MODE
-	if not free and (gs == null or not gs.spend_credits(REFILL_LIFE_COST)):
-		_toast("NOT ENOUGH CREDITS", "Refill life costs %d BQ Credits." % REFILL_LIFE_COST)
-		return
-	p.reset_health()
-	_toast("LIFE REFILLED", "Back to full life." if free else "Back to full life (−%d BQ Credits)." % REFILL_LIFE_COST)
-
-func _refresh_life_button() -> void:
-	var b := buttons.get("life") as Button
-	if b != null:
-		b.text = "♥  REFILL LIFE" if BQArsenalCatalog.TEST_MODE else "♥  REFILL LIFE  %d" % REFILL_LIFE_COST
 
 ## CHANGE WEAPON: puts the hero's next owned weapon on the W1 button (same as the HUD CHANGE button).
 func change_weapon() -> void:

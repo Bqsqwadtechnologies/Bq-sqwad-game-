@@ -70,6 +70,10 @@ func _ready() -> void:
 		var swim := BQSwimming.new()
 		swim.name = "Swimming"
 		add_child(swim)
+	if get_node_or_null("LifeRules") == null:
+		var lr := BQLifeRules.new()   # one life + one hidden extra life; no refill (bq_life_rules.gd)
+		lr.name = "LifeRules"
+		add_child(lr)
 
 	# Decouple camera rig from character mesh rotation for smooth third-person orbit
 	if camera_rig != null:
@@ -441,7 +445,17 @@ func _respawn_after_delay() -> void:
 			wait = kit.revive_window
 	await get_tree().create_timer(wait).timeout
 	if not is_instance_valid(self) or not defeated_state:
-		return  # revived with coins in the meantime
+		return  # revived in the meantime
+	var lr := get_node_or_null("LifeRules")
+	if lr != null:
+		if not lr.use_extra_life():
+			return   # no extra life: GAME OVER (BQLifeRules shows the screen); the hero stays down
+		velocity = Vector3.ZERO   # extra life: back up on the spot
+		defeated_state = false
+		health = max_health
+		health_changed.emit(health, max_health)
+		respawned.emit()
+		return
 	global_position = spawn_position
 	rotation = spawn_rotation
 	velocity = Vector3.ZERO

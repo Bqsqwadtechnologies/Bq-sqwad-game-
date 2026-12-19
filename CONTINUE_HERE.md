@@ -50,12 +50,25 @@ Legend: ✅ done & pushed · 🟡 partly · ❌ not started
 - [x] ✅ Ziking arrival: draws one hash-steel sword AND his gun, kisses both, puts them back, starts fighting
 - [x] ✅ Bought weapons "join" the hero (sniper for Ziking appears on him); a CHANGE WEAPON button cycles owned weapons
 - [x] ✅ Background-sound control moved into Settings / pause menu (today a NOISE button on the HUD)
-- [x] ✅ Pause menu: career = pause any time; LIVE = 20-second pause with countdown; inside: reload weapon, refill life, buy weapon, change weapon, background sound −/+
+- [x] ✅ Pause menu: career = pause any time; LIVE = 20-second pause with countdown; inside: reload weapon, buy weapon, change weapon, background sound −/+
 - [x] ✅ Auto-pause on phone call / leaving the app (exists in `bq_pause_menu.gd`; live must use the 20 s rule)
 - [ ] ❌ Real bullets/tracers from every gun, slow-motion moments (combat_feel exists)
 - [ ] ❌ Fix game hanging (find long frames: big GLB loads on main thread, per-frame searches)
 - [ ] ❌ Live-server dashboard (prices + mission settings) — owner's unpublished page lives in another Lovable project; find it, don't publish it
 - [ ] ❌ Extra professional features chosen by the AI (list them here as you add them)
+
+## Owner's 19 Dec brief #2 — checklist
+- [x] ✅ NO refill life anywhere. One life + ONE extra life hidden at 3 spots each game; take it from any spot (others vanish); next death = GAME OVER (career: TRY AGAIN / HOME, live: HOME)
+- [x] ✅ Commando ranks: LEVEL 50 Amateur Commando → LEVEL 1 Supreme Commando, from total XP (`data/live_config.json` "ranks")
+- [x] ✅ Career and live stats kept apart: games, wins, missions, kills, boss kills, shots, deaths, damage, extra lives (`BQGameState.stats`)
+- [x] ✅ Mission tiers per player: each mission replays at the next tier (Street → Hardened → Elite → Warzone → Nightmare), more + stronger enemies, more XP
+- [x] 🟡 Game side of the live server: `BQLiveConfig` loads defaults → cache → server RPC `get_live_config` every 5 min (prices, XP, ranks, tiers, lives, missions, tournaments, announcements)
+- [ ] ❌ Owner's live-server admin page + PUBLISH TO GAME button — the project/repo is not visible to the AI yet; owner must share it. Do NOT touch `squad-quest` (main website)
+- [ ] ❌ Stats / rank screen on the home page + rank badge on HUD and leaderboard
+- [ ] ❌ Female bodyguards catwalk (guards 1/3/5 are women)
+- [ ] ❌ More citizens (generated faces/models, rigged), well beyond the current 8
+- [ ] ❌ Ella's own bodyguard helicopter (not rented): hired guards drive in first in separate cars and secure the landing zone; no guards = heli lands straight away; CALL HELI BACK to leave
+- [ ] ❌ Rig the 7 workers in Mixamo
 
 ## Done in this session (19 Dec) — where it lives
 - Entrances (`scripts/hero_aura.gd` ENTRANCE_SECONDS / ENTRANCE_WEAPONS / _plan_*): weapons appear in the hands,
@@ -63,7 +76,7 @@ Legend: ✅ done & pushed · 🟡 partly · ❌ not started
   gun crack = gun_check clip + metal click; Star flies down with `knee_up` pose (new in `bq_pose_modifier.gd`)
   and pink laser eyes; Goodshina / Star / Ella catwalk forward after (stops before walls). Test `tests/hero_aura_test.gd`.
   Real Mixamo "kiss"/"holster" clips would look better than the procedural arm lift — swap them in later.
-- Pause menu (`scripts/bq_pause_menu.gd`): RELOAD WEAPON, REFILL LIFE (50 BQ Credits; free while TEST_MODE),
+- Pause menu (`scripts/bq_pause_menu.gd`): RELOAD WEAPON (REFILL LIFE removed 19 Dec — owner rule),
   CHANGE WEAPON, BUY WEAPON, BACKGROUND SOUND − / NOISE % / +; LIVE pause = 20 s countdown then auto-resume.
   The HUD NOISE button is gone. Tests `tests/pause_menu_test.gd`, `tests/noise_button_test.gd`.
 - CHANGE WEAPON: round CHANGE button above W1/W2 (shows when the hero owns 2+ weapons), key T / 6,
@@ -83,5 +96,14 @@ Legend: ✅ done & pushed · 🟡 partly · ❌ not started
   90 m; `bq_graphics.gd` material-detail queue capped at 2.5 ms per frame. Headless frame time ~23 ms (CPU only) —
   a real-phone GPU profile is still needed (shadows, light count, 14.6k nodes).
 
+- Lives (`scripts/bq_life_rules.gd`, child "LifeRules" of the player; `scripts/bq_game_over_screen.gd`):
+  revive/refill removed from `ep_kit.gd`, `ep_catalog.gd`, `data/price_list.json`, pause menu. Test `tests/life_rules_test.gd`.
+- Live settings (`scripts/bq_live_config.gd` autoload `BQLiveConfig`, defaults `data/live_config.json`):
+  server prices override `BQPriceList` (`set_override`). Server must expose RPC `get_live_config` on the BQCloud
+  backend returning the published JSON (same shape as `data/live_config.json`). Test `tests/live_config_test.gd`.
+- Ranks/stats/tiers (`scripts/game_state.gd` bottom: `add_stat`, `stat`, `rank`, `mission_tier`, `clear_mission_tier`;
+  `scripts/mission_system.gd` `current_tier`; `scripts/enemy_prototype.gd` tier_health / tier_damage meta).
+  Fixed: `progression_total_xp` was never updated from ProgressionSystem.
+
 ## ▶ NEXT STEP
-Anti-hang pass 2 on a real phone build (GPU: shadows, OmniLights, node count 14.6k); then worker rigs (business, paramedic, pilot, police 1–2, soldier 1–2) in Mixamo.
+Stats/rank screen + rank on HUD; then female guards catwalk, Ella's own heli + guard convoy landing, more citizens. Owner still to share the live-server project. Also: anti-hang pass 2 on a real phone build (GPU: shadows, OmniLights, node count 14.6k); then worker rigs (business, paramedic, pilot, police 1–2, soldier 1–2) in Mixamo.

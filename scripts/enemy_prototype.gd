@@ -67,6 +67,10 @@ func _ready() -> void:
         behavior = String(definition.get("behavior", behavior))
         if not behavior.contains("ranged"):
             melee_reach = minf(attack_range, 3.0)
+    if has_meta("tier_health"):   # mission tier (BQLiveConfig): stronger enemies on higher tiers
+        max_health = int(round(max_health * float(get_meta("tier_health"))))
+    if has_meta("tier_damage"):
+        damage = int(round(damage * float(get_meta("tier_damage"))))
     health = max_health
     BQEnemySystem.register_enemy(self)
     add_to_group("enemies")

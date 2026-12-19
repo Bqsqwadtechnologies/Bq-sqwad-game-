@@ -14,6 +14,7 @@ const PATH := "res://data/price_list.json"
 static var _items := {}
 static var _loaded := false
 static var _meta := {}
+static var _overrides := {}
 
 static func _ensure() -> void:
 	if _loaded:
@@ -41,11 +42,24 @@ static func load_from_json(text: String) -> bool:
 
 static func entry(id: String) -> Dictionary:
 	_ensure()
-	return _items.get(id, {})
+	var e: Dictionary = _items.get(id, {})
+	if _overrides.has(id):
+		e = e.duplicate()
+		for k in _overrides[id]:
+			e[k] = _overrides[id][k]
+		e["id"] = id
+	return e
+
+## Live-server price: wins over data/price_list.json (BQLiveConfig "prices").
+static func set_override(id: String, values: Dictionary) -> void:
+	_overrides[id] = values.duplicate()
+
+static func clear_overrides() -> void:
+	_overrides.clear()
 
 static func has_entry(id: String) -> bool:
 	_ensure()
-	return _items.has(id)
+	return _items.has(id) or _overrides.has(id)
 
 static func all_entries() -> Array:
 	_ensure()

@@ -28,7 +28,7 @@ func _run():
 	await process_frame
 	_check(menu.is_open and menu.panel.visible and paused, "pause button freezes the mission and opens the menu")
 	_check(not Input.is_action_pressed("move_forward"), "held controls are released on pause")
-	for k in ["resume", "restart", "reload", "life", "change_weapon", "buy_weapon", "settings", "tutorial", "home"]:
+	for k in ["resume", "restart", "reload", "change_weapon", "buy_weapon", "settings", "tutorial", "home"]:
 		_check(menu.buttons.has(k), "menu has %s" % k.to_upper())
 	var player := current_scene.get_node("Player") as Node3D
 	var p0 := player.global_position
@@ -55,16 +55,14 @@ func _run():
 	menu.buttons["home"].pressed.emit()
 	for i in 10: await process_frame
 	_check(not paused and current_scene != null and current_scene.scene_file_path.ends_with("home_page.tscn"), "HOMEPAGE leaves the mission unpaused")
-	# REFILL LIFE, CHANGE WEAPON and the LIVE 20-second rule
+	# no refill, CHANGE WEAPON and the LIVE 20-second rule
 	change_scene_to_file("res://scenes/main.tscn")
 	for i in 40: await process_frame
 	menu = get_first_node_in_group("bq_pause_menu") as BQPauseMenu
 	var pl := current_scene.get_node("Player")
-	pl.health = 10
 	menu.open_menu()
-	menu.buttons["life"].pressed.emit()
 	await process_frame
-	_check(pl.health == pl.max_health, "REFILL LIFE fills the hero's life")
+	_check(not menu.buttons.has("life"), "no REFILL LIFE in the pause menu (one life + hidden extra life only)")
 	var gs := root.get_node("BQGameState")
 	var ar := pl.get_node("HeroArsenal")
 	var hero: String = ar.hero_id()

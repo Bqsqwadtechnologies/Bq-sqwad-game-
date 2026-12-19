@@ -25,6 +25,7 @@ func _run() -> void:
 		_check(ResourceLoader.exists(BQMissionCatalog.image(i)), "mission %d has a picture" % (i + 1))
 
 	var state := root.get_node("BQGameState")
+	state.mission_tiers = {}   # tier 1 (fresh player) for these checks
 	state.set_active_character("ziking")
 	state.set("selected_mission_index", 6)
 	change_scene_to_file("res://scenes/main.tscn")

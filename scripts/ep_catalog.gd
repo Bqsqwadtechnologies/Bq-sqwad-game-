@@ -74,10 +74,8 @@ const DRONES := [
         "plans": [{"minutes": 1, "cost": 160}, {"minutes": 5, "cost": 650}, {"minutes": 15, "cost": 1600}]},
 ]
 
-## Life: heal now, revive after defeat, permanent max-health boost.
+## Life: permanent max-health boost only. No refill / revive (owner rule: one life + one hidden extra life per game).
 const LIFE := [
-    {"id": "life_refill", "name": "HEALTH REFILL", "cost": 40, "blurb": "Instantly restores EP to full health."},
-    {"id": "life_revive", "name": "REVIVE", "cost": 60, "blurb": "When EP is defeated, pay to get straight back up where he fell (offered on the defeat screen)."},
     {"id": "life_max_boost", "name": "TOUGHNESS +25", "cost": 800, "blurb": "Permanently adds 25 to EP's maximum health. Can be bought up to 4 times."},
 ]
 const REVIVE_COST := 60

@@ -75,6 +75,15 @@ var gs_levels := {}
 var ar_owned: Array[String] = []
 var ar_equipped := {}
 
+## COMMANDO RANK + STATS (BQLiveConfig ranks: level 50 lowest → level 1 highest, from total XP)
+signal rank_changed(level: int, rank_name: String)
+const STAT_KEYS := ["games", "wins", "missions", "kills", "boss_kills", "shots", "deaths", "damage", "extra_lives"]
+var stats := {"career": {}, "live": {}}
+var session := {}
+## mission index (String) → highest tier cleared. A mission is next played at that tier + 1.
+var mission_tiers := {}
+var _last_rank_level := 0
+
 func _ready() -> void:
     load_profile()
     call_deferred("_connect_runtime_systems")
@@ -176,6 +185,11 @@ func _on_mission_completed(xp_reward: int) -> void: register_mission_completion(
 func _on_progression_changed(level: int, current_xp: int, _xp_to_next: int) -> void:
     progression_level = level
     progression_xp = current_xp
+    var scene := get_tree().current_scene
+    var prog := scene.get_node_or_null("ProgressionSystem") if scene != null else null
+    if prog != null and "total_xp" in prog:
+        progression_total_xp = int(prog.total_xp)
+    _check_rank_up()
     _dirty = true
     profile_changed.emit()
 
@@ -338,7 +352,10 @@ func add_enemy_defeat(reward: int, enemy_type: String) -> void:
     add_coins(max(1, reward / 2))
     var scene := get_tree().current_scene
     var progression := scene.get_node_or_null("ProgressionSystem") if scene else null
-    if progression != null and progression.has_method("add_xp"): progression.add_xp(max(25,reward*2))
+    var boss := enemy_type == "boss"
+    if progression != null and progression.has_method("add_xp"): progression.add_xp(_cfg_xp("boss_kill" if boss else "enemy_kill", max(25,reward*2)))
+    add_stat("boss_kills" if boss else "kills", 1)
+    if boss: add_stat("kills", 1)
     notification_requested.emit("ENEMY DEFEATED", "+%d credits  •  %s" % [reward,enemy_type.to_upper()])
     _dirty = true
     profile_changed.emit()
@@ -346,10 +363,13 @@ func add_enemy_defeat(reward: int, enemy_type: String) -> void:
 func register_damage(amount: int) -> void:
     if amount <= 0: return
     damage_dealt += amount
+    add_stat("damage", amount)
     _dirty = true
 
 func register_mission_completion(xp_reward: int) -> void:
     missions_completed += 1
+    add_stat("missions", 1)
+    add_stat("wins", 1)
     add_credits(max(10,xp_reward/5))
     add_coins(max(25,xp_reward/4))
     # (the mission system already gives the XP; adding it here too paid it out twice)
@@ -395,7 +415,7 @@ func unlock_feature(feature_id: String) -> void:
     profile_changed.emit()
 
 func save_profile() -> void:
-    var data := {"save_version":SAVE_VERSION,"credits":credits,"bq_coins":bq_coins,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"completed_missions":completed_missions,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards,"bodyguard_count":bodyguard_count,"bodyguard_seconds_left":bodyguard_seconds_left,"rentals":rentals,"owned_items":owned_items,"ep":{"blades":ep_blades,"blade_pass_until":ep_blade_pass_until,"owned":ep_owned,"ammo":ep_ammo,"drones":ep_drones,"health_boosts":ep_health_boosts},"zk":{"owned":zk_owned,"equipped":zk_equipped},"st":{"owned":st_owned,"equipped":st_equipped},"ar":{"owned":ar_owned,"equipped":ar_equipped},"gs":{"levels":gs_levels}}
+    var data := {"save_version":SAVE_VERSION,"credits":credits,"bq_coins":bq_coins,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"completed_missions":completed_missions,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards,"bodyguard_count":bodyguard_count,"bodyguard_seconds_left":bodyguard_seconds_left,"rentals":rentals,"owned_items":owned_items,"ep":{"blades":ep_blades,"blade_pass_until":ep_blade_pass_until,"owned":ep_owned,"ammo":ep_ammo,"drones":ep_drones,"health_boosts":ep_health_boosts},"zk":{"owned":zk_owned,"equipped":zk_equipped},"st":{"owned":st_owned,"equipped":st_equipped},"ar":{"owned":ar_owned,"equipped":ar_equipped},"gs":{"levels":gs_levels},"stats":stats,"mission_tiers":mission_tiers}
     var file := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
     if file == null: return
     file.store_string(JSON.stringify(data)); file.close()
@@ -460,6 +480,18 @@ func load_profile() -> void:
         if aeq is Dictionary:
             for k in aeq: ar_equipped[String(k)] = Array(aeq[k]).map(func(x): return String(x))
     _ar_ensure_starter()
+    stats = {"career": {}, "live": {}}
+    var st_saved = parsed.get("stats", {})
+    if st_saved is Dictionary:
+        for mode in ["career", "live"]:
+            var m = st_saved.get(mode, {})
+            if m is Dictionary:
+                for k in m: stats[mode][String(k)] = int(m[k])
+    mission_tiers = {}
+    var mt = parsed.get("mission_tiers", {})
+    if mt is Dictionary:
+        for k in mt: mission_tiers[String(k)] = int(mt[k])
+    _last_rank_level = int(rank().get("level", 50))
     credits_changed.emit(credits); coins_changed.emit(bq_coins); profile_changed.emit()
 
 func get_profile() -> Dictionary:
@@ -890,3 +922,68 @@ func ar_unequip(hero_id: String, slot: int) -> void:
     _dirty = true
     save_profile()
     ar_inventory_changed.emit()
+
+
+# ------------------------------------------------------------------ COMMANDO RANK, STATS, MISSION TIERS
+func _cfg() -> Node:
+    return get_node_or_null("/root/BQLiveConfig")
+
+func _cfg_xp(action: String, fallback: int) -> int:
+    var c := _cfg()
+    return c.xp_for(action, fallback) if c != null else fallback
+
+func _is_live() -> bool:
+    var o := get_node_or_null("/root/BQOnline")
+    return o != null and bool(o.get("in_room"))
+
+## Adds to a lifetime stat (career or live) and to this game's session count.
+func add_stat(stat_key: String, amount: int = 1, live = null) -> void:
+    if amount == 0: return
+    var is_live: bool = bool(live) if live != null else _is_live()
+    var mode := "live" if is_live else "career"
+    stats[mode][stat_key] = int(stats[mode].get(stat_key, 0)) + amount
+    session[stat_key] = int(session.get(stat_key, 0)) + amount
+    _dirty = true
+
+func stat(stat_name: String, mode := "all") -> int:
+    if mode == "all":
+        return int(stats["career"].get(stat_name, 0)) + int(stats["live"].get(stat_name, 0))
+    return int(stats.get(mode, {}).get(stat_name, 0))
+
+func start_session() -> void:
+    session = {}
+    add_stat("games", 1)
+
+func session_summary() -> String:
+    var r := rank()
+    return "This game:  %d kills  •  %d shots  •  %d damage\nRank: LEVEL %d — %s  (%d XP)" % [
+        int(session.get("kills", 0)), int(session.get("shots", 0)), int(session.get("damage", 0)),
+        int(r.get("level", 50)), String(r.get("name", "")), progression_total_xp]
+
+## Commando rank from total XP (level 50 = lowest, level 1 = highest).
+func rank() -> Dictionary:
+    var c := _cfg()
+    if c == null:
+        return {"level": 50, "name": "Amateur Commando I", "xp": 0, "next_xp": 0, "progress": 0.0}
+    return c.rank_for_xp(progression_total_xp)
+
+func _check_rank_up() -> void:
+    var r := rank()
+    var lvl := int(r.get("level", 50))
+    if _last_rank_level == 0:
+        _last_rank_level = lvl
+    elif lvl < _last_rank_level:
+        _last_rank_level = lvl
+        rank_changed.emit(lvl, String(r.get("name", "")))
+        notification_requested.emit("RANK UP!", "LEVEL %d — %s" % [lvl, String(r.get("name", ""))])
+
+## The tier a mission is played at next (1 = Street … 5 = Nightmare). Each player has their own.
+func mission_tier(index: int) -> int:
+    var c := _cfg()
+    var top: int = c.max_tier() if c != null else 1
+    return clampi(int(mission_tiers.get(str(index), 0)) + 1, 1, top)
+
+func clear_mission_tier(index: int, tier: int) -> void:
+    if tier > int(mission_tiers.get(str(index), 0)):
+        mission_tiers[str(index)] = tier
+        _dirty = true
