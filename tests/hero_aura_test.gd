@@ -30,9 +30,14 @@ func _run() -> void:
 			await process_frame
 		check(stages.has("ready"), "%s: reaches the ready moment (%s)" % [id, ",".join(stages.keys())])
 		check(not aura.arriving, "%s: entrance ends by itself" % id)
+		if id in ["ziking", "ep", "star"]:
+			check(stages.has("kiss"), "%s: kisses the weapon(s) in the entrance" % id)
+		if id in ["goodshina", "star"]:
+			check(stages.has("catwalk"), "%s: catwalks after landing" % id)
 		check(player.is_physics_processing(), "%s: control handed back" % id)
 		check(root.get_viewport().get_camera_3d() == cam0, "%s: game camera back" % id)
-		check(player.global_position.distance_to(p0) < 0.2, "%s: hero ends where they started" % id)
+		# entrances now walk / run / catwalk a few metres forward (never through a wall)
+		check(player.global_position.distance_to(p0) < 7.5, "%s: hero ends close to the start (%.1f m)" % [id, player.global_position.distance_to(p0)])
 		var m = player.get_node("CharacterPresentation")
 		check(m.visual_root == null or m.visual_root.visible, "%s: hero visible after" % id)
 	# skipping

@@ -858,6 +858,30 @@ func ar_equip(item_id: String, slot: int) -> bool:
     ar_inventory_changed.emit()
     return true
 
+## CHANGE WEAPON: puts the next weapon this hero owns on button W1 (the one that was on W1 moves to
+## W2 when W2 was empty or held the new one). Returns the id now on W1.
+func ar_cycle(hero_id: String) -> String:
+    var mine: Array = []
+    for id in ar_owned:
+        var it := BQArsenalCatalog.find(id)
+        if not it.is_empty() and String(it["hero"]) == hero_id:
+            mine.append(id)
+    var slots := ar_slots(hero_id)
+    var cur := String(slots[0]) if not slots.is_empty() else ""
+    if mine.size() < 2:
+        return cur
+    var nxt := String(mine[(mine.find(cur) + 1) % mine.size()])
+    if nxt == String(slots[1]) and mine.size() > 2:
+        nxt = String(mine[(mine.find(nxt) + 1) % mine.size()])
+    if String(slots[1]) == "" or nxt == String(slots[1]):
+        slots[1] = cur
+    slots[0] = nxt
+    ar_equipped[hero_id] = slots
+    _dirty = true
+    save_profile()
+    ar_inventory_changed.emit()
+    return nxt
+
 func ar_unequip(hero_id: String, slot: int) -> void:
     var slots := ar_slots(hero_id)
     if slot >= 0 and slot < slots.size():

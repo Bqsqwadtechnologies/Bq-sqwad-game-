@@ -2,9 +2,12 @@ extends CanvasLayer
 class_name BQPauseMenu
 ## In-mission pause menu (Phase 2). A small pause button sits at the top centre of the screen;
 ## pressing it (or ESC / the phone's Back button) freezes the mission and shows:
-## RESUME · RESTART MISSION · SETTINGS · HOW TO PLAY · HOMEPAGE.
-## In an online room the world keeps running for the other players, so the menu opens without
-## freezing the game. Leaving the app (home button, phone call) pauses automatically.
+## RESUME · RESTART · RELOAD WEAPON · REFILL LIFE · CHANGE WEAPON · BUY WEAPON · SETTINGS · HOW TO PLAY ·
+## HOMEPAGE, and a BACKGROUND SOUND − / + row (owner, 19 Dec: the noise control lives in the pause menu /
+## Settings, not on the HUD).
+## CAREER: pause as long as you like. LIVE (online room): the world keeps running for the other players,
+## so a pause lasts LIVE_PAUSE_SECONDS with a countdown, then the game resumes by itself.
+## Leaving the app (home button, phone call) pauses automatically in both modes.
 
 signal pause_changed(paused: bool)
 
@@ -18,6 +21,11 @@ var pause_button: Button
 ## (traffic, crowds, birds, club / TV / place sounds) 100% > 60% > 30% > OFF; it moves the Settings
 ## "AREA SOUNDS / AMBIENCE" slider too, so the choice is saved. Music and fight sounds are not touched.
 const NOISE_LEVELS := [1.0, 0.6, 0.3, 0.0]
+const LIVE_PAUSE_SECONDS := 20.0
+const REFILL_LIFE_COST := 50
+var live_left := 0.0
+var sound_minus: Button
+var sound_plus: Button
 var noise_button: Button
 var backdrop: ColorRect
 var panel: PanelContainer
@@ -51,21 +59,6 @@ func _build_ui() -> void:
 	pause_button.add_theme_stylebox_override("pressed", _box(Color(0.2, 0.15, 0.04, 0.95), GOLD, 2))
 	pause_button.pressed.connect(open_menu)
 	add_child(pause_button)
-
-	noise_button = Button.new()
-	noise_button.name = "NoiseButton"
-	noise_button.tooltip_text = "Background noise (tap to lower)"
-	noise_button.focus_mode = Control.FOCUS_NONE
-	noise_button.custom_minimum_size = Vector2(112, 46)
-	noise_button.size = Vector2(112, 46)
-	noise_button.add_theme_font_size_override("font_size", 15)
-	noise_button.add_theme_color_override("font_color", GOLD)
-	noise_button.add_theme_stylebox_override("normal", _box(Color(0.02, 0.05, 0.11, 0.72), GOLD, 2))
-	noise_button.add_theme_stylebox_override("hover", _box(Color(0.06, 0.1, 0.2, 0.9), GOLD, 2))
-	noise_button.add_theme_stylebox_override("pressed", _box(Color(0.2, 0.15, 0.04, 0.95), GOLD, 2))
-	noise_button.pressed.connect(cycle_noise)
-	add_child(noise_button)
-	_refresh_noise_label.call_deferred()
 
 	backdrop = ColorRect.new()
 	backdrop.name = "PauseBackdrop"
@@ -107,19 +100,49 @@ func _build_ui() -> void:
 	note_label.add_theme_color_override("font_color", Color(0.55, 0.85, 1.0))
 	column.add_child(note_label)
 
-	_add_button(column, "resume", "▶  RESUME", resume)
-	_add_button(column, "restart", "↻  RESTART MISSION", restart_mission)
-	_add_button(column, "settings", "⚙  SETTINGS", open_settings)
-	_add_button(column, "tutorial", "?  HOW TO PLAY", open_tutorial)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	column.add_child(grid)
+	_add_button(grid, "resume", "▶  RESUME", resume)
+	_add_button(grid, "restart", "↻  RESTART", restart_mission)
+	_add_button(grid, "reload", "⟲  RELOAD WEAPON", reload_weapon)
+	_add_button(grid, "life", "♥  REFILL LIFE", refill_life)
+	_add_button(grid, "change_weapon", "⇄  CHANGE WEAPON", change_weapon)
+	_add_button(grid, "buy_weapon", "＋  BUY WEAPON", buy_weapon)
+	_add_button(grid, "settings", "⚙  SETTINGS", open_settings)
+	_add_button(grid, "tutorial", "?  HOW TO PLAY", open_tutorial)
 	_add_button(column, "home", "⌂  HOMEPAGE", go_home)
+	# BACKGROUND SOUND  [−]  [NOISE 100%]  [+]
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	column.add_child(row)
+	var cap := Label.new()
+	cap.text = "BACKGROUND SOUND"
+	cap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cap.add_theme_font_size_override("font_size", 14)
+	cap.add_theme_color_override("font_color", Color(0.8, 0.86, 0.95))
+	row.add_child(cap)
+	sound_minus = _small_button("−", func(): step_noise(-0.1))
+	row.add_child(sound_minus)
+	noise_button = _small_button("", cycle_noise)
+	noise_button.name = "NoiseButton"
+	noise_button.tooltip_text = "Background noise (tap to step down)"
+	noise_button.custom_minimum_size = Vector2(118, 42)
+	row.add_child(noise_button)
+	sound_plus = _small_button("+", func(): step_noise(0.1))
+	row.add_child(sound_plus)
+	_refresh_noise_label.call_deferred()
 
 func _add_button(parent: Control, key: String, caption: String, callback: Callable) -> void:
 	var b := Button.new()
 	b.name = key.capitalize().replace(" ", "") + "Button"
 	b.text = caption
-	b.custom_minimum_size = Vector2(0, 50)
+	b.custom_minimum_size = Vector2(0, 46)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.focus_mode = Control.FOCUS_ALL
-	b.add_theme_font_size_override("font_size", 19)
+	b.add_theme_font_size_override("font_size", 16)
 	b.add_theme_color_override("font_color", Color.WHITE)
 	b.add_theme_color_override("font_hover_color", GOLD)
 	b.add_theme_stylebox_override("normal", _box(Color(0.07, 0.12, 0.22, 0.95), Color(0.3, 0.42, 0.62), 1, 10))
@@ -129,6 +152,19 @@ func _add_button(parent: Control, key: String, caption: String, callback: Callab
 	b.pressed.connect(callback)
 	parent.add_child(b)
 	buttons[key] = b
+
+func _small_button(caption: String, callback: Callable) -> Button:
+	var b := Button.new()
+	b.text = caption
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(46, 42)
+	b.add_theme_font_size_override("font_size", 18)
+	b.add_theme_color_override("font_color", GOLD)
+	b.add_theme_stylebox_override("normal", _box(Color(0.07, 0.12, 0.22, 0.95), GOLD, 2, 21))
+	b.add_theme_stylebox_override("hover", _box(Color(0.1, 0.17, 0.3, 1.0), GOLD, 2, 21))
+	b.add_theme_stylebox_override("pressed", _box(Color(0.25, 0.18, 0.05, 1.0), GOLD, 2, 21))
+	b.pressed.connect(callback)
+	return b
 
 func _box(bg: Color, border: Color, width := 1, radius := 12) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -144,9 +180,8 @@ func _layout() -> void:
 	var vp := get_viewport().get_visible_rect().size
 	# beside (not on top of) the centred route banner "TURN LEFT IN 6 m"
 	pause_button.position = Vector2(vp.x * 0.5 + 172.0, 10)
-	noise_button.position = pause_button.position + Vector2(66.0, 0.0)
-	var w: float = min(420.0, vp.x - 32.0)
-	var h: float = min(520.0, vp.y - 32.0)
+	var w: float = min(560.0, vp.x - 32.0)
+	var h: float = min(470.0, vp.y - 24.0)
 	panel.size = Vector2(w, h)
 	panel.position = (vp - panel.size) * 0.5
 
@@ -154,7 +189,6 @@ func _show_menu(show: bool) -> void:
 	backdrop.visible = show
 	panel.visible = show
 	pause_button.visible = not show
-	noise_button.visible = not show
 
 ## True while an online room is active: the world must keep running for the other players.
 func _online() -> bool:
@@ -167,8 +201,10 @@ func open_menu() -> void:
 	is_open = true
 	_release_held_input()
 	_froze_tree = not _online()
-	note_label.text = "" if _froze_tree else "ONLINE ROOM — the city keeps moving for your friends."
+	live_left = 0.0 if _froze_tree else LIVE_PAUSE_SECONDS
+	_refresh_live_note()
 	note_label.visible = not _froze_tree
+	_refresh_life_button()
 	if _froze_tree:
 		get_tree().paused = true
 	_show_menu(true)
@@ -187,6 +223,7 @@ func resume() -> void:
 	if _froze_tree:
 		get_tree().paused = false
 	_froze_tree = false
+	live_left = 0.0
 	pause_changed.emit(false)
 
 func restart_mission() -> void:
@@ -280,3 +317,101 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if not is_open and is_inside_tree() and not OS.has_feature("editor") and DisplayServer.get_name() != "headless":
 			open_menu()
+
+## LIVE rule: a pause in an online room lasts LIVE_PAUSE_SECONDS, then the game comes back by itself.
+func _process(delta: float) -> void:
+	if not is_open or _froze_tree or live_left <= 0.0:
+		return
+	live_left = maxf(0.0, live_left - delta)
+	_refresh_live_note()
+	if live_left <= 0.0:
+		var settings := _settings()
+		if settings != null and settings.settings_open:
+			settings.close_settings()
+		resume()
+
+func _refresh_live_note() -> void:
+	if note_label == null:
+		return
+	note_label.text = "" if _froze_tree else "LIVE — the match keeps going. Back in %d s" % int(ceil(live_left))
+
+func is_live_pause() -> bool:
+	return is_open and not _froze_tree
+
+func _player() -> Node:
+	var scene := get_tree().current_scene
+	return scene.get_node_or_null("Player") if scene != null else null
+
+func _game_state() -> Node:
+	return get_node_or_null("/root/BQGameState")
+
+func _toast(title: String, msg: String) -> void:
+	var gs := _game_state()
+	if gs != null and gs.has_signal("notification_requested"):
+		gs.notification_requested.emit(title, msg)
+	note_label.text = msg
+	note_label.visible = true
+
+## RELOAD WEAPON: both weapon buttons (W1/W2) are ready to use again straight away.
+func reload_weapon() -> void:
+	var p := _player()
+	var ar := p.get_node_or_null("HeroArsenal") if p != null else null
+	if ar != null:
+		ar.set("_ready_at", [0, 0])
+		if ar.has_signal("slots_changed"):
+			ar.slots_changed.emit()
+	_toast("RELOADED", "Weapons reloaded and ready.")
+
+## REFILL LIFE: full health for REFILL_LIFE_COST BQ Credits (free while prices are in TEST_MODE).
+func refill_life() -> void:
+	var p := _player()
+	if p == null or not ("health" in p):
+		return
+	if int(p.health) >= int(p.max_health):
+		_toast("LIFE FULL", "Your life is already full.")
+		return
+	var gs := _game_state()
+	var free := BQArsenalCatalog.TEST_MODE
+	if not free and (gs == null or not gs.spend_credits(REFILL_LIFE_COST)):
+		_toast("NOT ENOUGH CREDITS", "Refill life costs %d BQ Credits." % REFILL_LIFE_COST)
+		return
+	p.reset_health()
+	_toast("LIFE REFILLED", "Back to full life." if free else "Back to full life (−%d BQ Credits)." % REFILL_LIFE_COST)
+
+func _refresh_life_button() -> void:
+	var b := buttons.get("life") as Button
+	if b != null:
+		b.text = "♥  REFILL LIFE" if BQArsenalCatalog.TEST_MODE else "♥  REFILL LIFE  %d" % REFILL_LIFE_COST
+
+## CHANGE WEAPON: puts the hero's next owned weapon on the W1 button (same as the HUD CHANGE button).
+func change_weapon() -> void:
+	var p := _player()
+	var ar := p.get_node_or_null("HeroArsenal") if p != null else null
+	if ar == null or not ar.has_method("swap_weapon"):
+		return
+	var was := String(ar.slot_item(0).get("id", ""))
+	var id := String(ar.swap_weapon(true))
+	var item := BQArsenalCatalog.find(id)
+	_toast("WEAPON", ("Now holding " + String(item.get("name", ""))) if id != was and not item.is_empty() else "Buy another weapon to switch.")
+
+## BUY WEAPON: closes the pause and opens the current hero's weapon store.
+func buy_weapon() -> void:
+	var p := _player()
+	var ar := p.get_node_or_null("HeroArsenal") if p != null else null
+	if ar == null:
+		return
+	resume()
+	ar.open_store()
+
+## − / + on the BACKGROUND SOUND row: 10% steps (saved through the Settings slider).
+func step_noise(amount: float) -> void:
+	_set_noise(clampf(snappedf(noise_level() + amount, 0.1), 0.0, 1.0))
+
+func _set_noise(v: float) -> void:
+	var st := _settings()
+	if st != null and st.area_sound_slider != null:
+		st.area_sound_slider.value = v
+	var audio := get_node_or_null("/root/BQGameAudio")
+	if audio != null and audio.has_method("set_area_sound_volume"):
+		audio.set_area_sound_volume(v)
+	_refresh_noise_label()

@@ -10,7 +10,7 @@ func _run() -> void:
 	for i in 60: await process_frame
 	var pm: BQPauseMenu = null
 	for n in get_nodes_in_group("bq_pause_menu"): pm = n
-	check(pm != null and pm.noise_button != null and pm.noise_button.visible, "NOISE button is on screen in the game")
+	check(pm != null and pm.noise_button != null and pm.panel.is_ancestor_of(pm.noise_button), "NOISE control lives in the pause menu (not on the HUD)")
 	var env := AudioServer.get_bus_index("Environment")
 	check(env >= 0, "Environment (background noise) bus exists")
 	var on_env := 0
@@ -36,5 +36,9 @@ func _run() -> void:
 	print("saved ", cfg.get_value("audio", "area_sound_volume", -1))
 	pm.cycle_noise(); await process_frame
 	check(pm.noise_level() > 0.9 and AudioServer.get_bus_volume_db(env) > -1.0, "tapping again brings it back to 100%")
+	pm.step_noise(-0.1); await process_frame
+	check(pm.noise_level() < 0.95, "pause-menu − lowers background sound (%.2f)" % pm.noise_level())
+	pm.step_noise(0.1); await process_frame
+	check(pm.noise_level() > 0.95, "pause-menu + raises it back")
 	print("RESULT failures=%d" % failures)
 	quit(1 if failures > 0 else 0)

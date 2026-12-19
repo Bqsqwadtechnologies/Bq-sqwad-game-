@@ -12,6 +12,8 @@ var pose := ""
 var amount := 1.0
 ## 0..1: right arm lifts a glass to the face, on top of any pose (standing, sitting).
 var drink := 0.0
+## 0..1: LEFT arm lifts to the face (second weapon kissed, both blades to the lips).
+var drink_l := 0.0
 ## 0..1: one arm points straight along `aim_dir` (world space) — a gun held out of a car window.
 var aim := 0.0
 var aim_dir := Vector3.FORWARD
@@ -152,9 +154,13 @@ func _angle(role: String) -> float:
 			return {"thigh": 88.0, "shin": 92.0}.get(base, 0.0)
 		"drive":
 			return {"thigh": 80.0, "shin": 85.0, "upper_arm": 55.0, "forearm": 35.0}.get(base, 0.0)
+		"knee_up":
+			# hero flight / landing: right knee up, left leg straight down (Star's arrival)
+			return {"thigh_r": 85.0, "shin_r": 100.0}.get(role, 0.0)
 	return 0.0
 
 const _DRINK := {"upper_arm_r": 45.0, "forearm_r": 115.0}
+const _DRINK_L := {"upper_arm_l": 45.0, "forearm_l": 115.0}
 
 const _TEST_ANGLE := {"thigh": 90.0, "shin": 90.0, "upper_arm": 55.0, "forearm": 100.0}
 
@@ -183,7 +189,7 @@ func _role_of(i: int) -> String:
 
 func _process_modification() -> void:
 	var sk := get_skeleton()
-	if sk == null or ((pose.is_empty() or amount <= 0.001) and drink <= 0.001 and aim <= 0.001):
+	if sk == null or ((pose.is_empty() or amount <= 0.001) and drink <= 0.001 and drink_l <= 0.001 and aim <= 0.001):
 		_hand_world = Vector3.INF
 		return
 	_prepare()
@@ -195,6 +201,11 @@ func _process_modification() -> void:
 			if not pose.is_empty() and _angle(role) != 0.0:
 				base_q = base_q.slerp(rq * Quaternion(Vector3.RIGHT, deg_to_rad(_angle(role)) * _signs[role]), amount)
 			sk.set_bone_pose_rotation(bi, base_q.slerp(rq * Quaternion(Vector3.RIGHT, deg_to_rad(_DRINK[role]) * _signs[role]), drink))
+	for role in _DRINK_L:
+		if drink_l > 0.001 and _bones.has(role) and _signs.has(role):
+			var bl: int = _bones[role]
+			var rql := sk.get_bone_rest(bl).basis.get_rotation_quaternion()
+			sk.set_bone_pose_rotation(bl, sk.get_bone_pose_rotation(bl).slerp(rql * Quaternion(Vector3.RIGHT, deg_to_rad(_DRINK_L[role]) * _signs[role]), drink_l))
 	if not pose.is_empty() and amount > 0.001:
 		_apply_pose_bones(sk)
 	_apply_aim(sk)
@@ -245,6 +256,8 @@ func hand_global() -> Vector3:
 func _apply_pose_bones(sk: Skeleton3D) -> void:
 	for role in _bones:
 		if drink > 0.001 and _DRINK.has(role):
+			continue
+		if drink_l > 0.001 and _DRINK_L.has(role):
 			continue
 		var ang := _angle(role)
 		if ang == 0.0 or not _signs.has(role):

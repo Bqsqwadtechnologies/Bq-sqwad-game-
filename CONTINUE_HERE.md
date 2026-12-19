@@ -44,18 +44,31 @@ Legend: ✅ done & pushed · 🟡 partly · ❌ not started
 - [ ] ❌ Ella's bodyguards arrival: step out of heli/car, draw guns (AK-47 + others), crack/check them, "ready for war", escort her
 - [ ] ❌ Bodyguards with ballistic shields block bullets aimed at Ella; others shoot back (shooting exists in `ella_entourage.gd`)
 - [ ] ❌ Ella fights angry: bursts out of bushes/vegetation and sprays bullets
-- [ ] ❌ Star arrival: flies down, pink laser eyes, one leg up one down, draws two pink swords, kisses them, sheathes, lands, catwalks
-- [ ] ❌ EP arrival: guns only (no sword) — draws two guns while running fast, slow-motion kiss on them, shoots, holsters, walks
-- [ ] ❌ Goodshina arrival: lands with yellow/golden electric sword glowing, looks at it, turns, swings twice, sheathes; draws yellow gun, cracks it, holsters; catwalks
-- [ ] ❌ Ziking arrival: draws one hash-steel sword AND his gun, kisses both, puts them back, starts fighting
-- [ ] ❌ Bought weapons "join" the hero (sniper for Ziking appears on him); a CHANGE WEAPON button cycles owned weapons
-- [ ] ❌ Background-sound control moved into Settings / pause menu (today a NOISE button on the HUD)
-- [ ] ❌ Pause menu: career = pause any time; LIVE = 20-second pause with countdown; inside: reload weapon, refill life, buy weapon, change weapon, background sound −/+
-- [ ] 🟡 Auto-pause on phone call / leaving the app (exists in `bq_pause_menu.gd`; live must use the 20 s rule)
+- [x] ✅ Star arrival: flies down, pink laser eyes, one leg up one down, draws two pink swords, kisses them, sheathes, lands, catwalks
+- [x] ✅ EP arrival: guns only (no sword) — draws two guns while running fast, slow-motion kiss on them, shoots, holsters, walks
+- [x] ✅ Goodshina arrival: lands with yellow/golden electric sword glowing, looks at it, turns, swings twice, sheathes; draws yellow gun, cracks it, holsters; catwalks
+- [x] ✅ Ziking arrival: draws one hash-steel sword AND his gun, kisses both, puts them back, starts fighting
+- [x] ✅ Bought weapons "join" the hero (sniper for Ziking appears on him); a CHANGE WEAPON button cycles owned weapons
+- [x] ✅ Background-sound control moved into Settings / pause menu (today a NOISE button on the HUD)
+- [x] ✅ Pause menu: career = pause any time; LIVE = 20-second pause with countdown; inside: reload weapon, refill life, buy weapon, change weapon, background sound −/+
+- [x] ✅ Auto-pause on phone call / leaving the app (exists in `bq_pause_menu.gd`; live must use the 20 s rule)
 - [ ] ❌ Real bullets/tracers from every gun, slow-motion moments (combat_feel exists)
 - [ ] ❌ Fix game hanging (find long frames: big GLB loads on main thread, per-frame searches)
 - [ ] ❌ Live-server dashboard (prices + mission settings) — owner's unpublished page lives in another Lovable project; find it, don't publish it
 - [ ] ❌ Extra professional features chosen by the AI (list them here as you add them)
 
+## Done in this session (19 Dec) — where it lives
+- Entrances (`scripts/hero_aura.gd` ENTRANCE_SECONDS / ENTRANCE_WEAPONS / _plan_*): weapons appear in the hands,
+  "kiss" = both arms lift the weapons to the lips (`BQPoseModifier.drink` / new `drink_l`) in slow motion,
+  gun crack = gun_check clip + metal click; Star flies down with `knee_up` pose (new in `bq_pose_modifier.gd`)
+  and pink laser eyes; Goodshina / Star / Ella catwalk forward after (stops before walls). Test `tests/hero_aura_test.gd`.
+  Real Mixamo "kiss"/"holster" clips would look better than the procedural arm lift — swap them in later.
+- Pause menu (`scripts/bq_pause_menu.gd`): RELOAD WEAPON, REFILL LIFE (50 BQ Credits; free while TEST_MODE),
+  CHANGE WEAPON, BUY WEAPON, BACKGROUND SOUND − / NOISE % / +; LIVE pause = 20 s countdown then auto-resume.
+  The HUD NOISE button is gone. Tests `tests/pause_menu_test.gd`, `tests/noise_button_test.gd`.
+- CHANGE WEAPON: round CHANGE button above W1/W2 (shows when the hero owns 2+ weapons), key T / 6,
+  `BQGameState.ar_cycle()`, `BQHeroArsenal.swap_weapon()`. The W2 weapon is carried on the hero's back
+  (`BQHeroArsenal._refresh_holster`).
+
 ## ▶ NEXT STEP
-Start with: pause menu upgrade (career/live rules + new buttons), then CHANGE WEAPON, then the hero arrivals.
+Bodyguards: gun-crack when they step out + escort + ballistic shields (`scripts/ella_entourage.gd`, `scripts/ella_guard.gd`). Then female NPC catwalk (`scripts/landly_human_npc.gd`), then hangs, then worker rigs.

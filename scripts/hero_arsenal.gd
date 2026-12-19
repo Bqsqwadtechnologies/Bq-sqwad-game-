@@ -35,6 +35,7 @@ func _ready() -> void:
 	abilities = player.get_node_or_null("AbilitySystem") if player != null else null
 	_ensure_input("arsenal_a", [KEY_4, KEY_KP_4], JOY_BUTTON_DPAD_LEFT)
 	_ensure_input("arsenal_b", [KEY_5, KEY_KP_5], JOY_BUTTON_DPAD_RIGHT)
+	_ensure_input("arsenal_swap", [KEY_T, KEY_6])
 	call_deferred("_setup")
 
 static func _ensure_input(action: String, keys: Array, joy := -1) -> void:
@@ -62,6 +63,7 @@ func _setup() -> void:
 	if cs != null and cs.has_signal("character_changed"):
 		cs.character_changed.connect(func(_c): _on_hero_changed())
 	_build_goodshina_store_button()
+	slots_changed.connect(func(): _refresh_holster.call_deferred())
 	_on_hero_changed()
 
 func _state() -> Node:
@@ -79,6 +81,68 @@ func _on_hero_changed() -> void:
 	if _goodshina_store_btn != null:
 		_goodshina_store_btn.visible = hero_id() == "goodshina"
 	slots_changed.emit()
+
+## How many of the 100 weapons the current hero owns (CHANGE WEAPON shows from 2).
+func owned_count() -> int:
+	var s := _state()
+	if s == null:
+		return 1
+	var n := 0
+	for id in s.ar_owned:
+		var it := BQArsenalCatalog.find(String(id))
+		if not it.is_empty() and String(it["hero"]) == hero_id():
+			n += 1
+	return n
+
+## CHANGE WEAPON (HUD CHANGE button, T key, pause menu): the next owned weapon goes on W1 and
+## the hero pulls it out.
+func swap_weapon(from_menu := false) -> String:
+	var s := _state()
+	if s == null or not s.has_method("ar_cycle") or (not from_menu and _busy()):
+		return ""
+	var id := String(s.ar_cycle(hero_id()))
+	var item := BQArsenalCatalog.find(id)
+	if not item.is_empty():
+		_show_in_hand(item, 0)
+		if not from_menu and s.has_signal("notification_requested"):
+			s.notification_requested.emit("WEAPON", String(item["name"]))
+	return id
+
+## Bought weapons "join" the hero (owner, 19 Dec): the weapon on W2 is carried across the hero's back,
+## so a sniper bought for Ziking is visible on him. It is hidden while that weapon is in the hand.
+const HOLSTER_NODE := "BQHolsteredWeapon"
+func _refresh_holster() -> void:
+	var sk := _skeleton()
+	if sk == null:
+		return
+	var old := sk.get_node_or_null(HOLSTER_NODE)
+	if old != null:
+		old.free()
+	var item := slot_item(1)
+	if item.is_empty():
+		return
+	var idx := -1
+	for n in ["spine.003", "spine.002", "mixamorig:Spine2", "Spine2", "chest", "Chest", "spine_03"]:
+		idx = sk.find_bone(n)
+		if idx >= 0:
+			break
+	if idx < 0:
+		return
+	var att := BoneAttachment3D.new()
+	att.name = HOLSTER_NODE
+	att.bone_name = sk.get_bone_name(idx)
+	sk.add_child(att)
+	var model := BQArsenalModels.build(item)
+	att.add_child(model)
+	var rest := sk.get_bone_global_rest(idx)
+	# diagonal across the back, just behind the shoulder blades
+	var t := Transform3D(Basis(Vector3.FORWARD, 0.7) * Basis(Vector3.RIGHT, 0.15), rest.origin + Vector3(0.0, 0.02, -0.17))
+	model.transform = rest.affine_inverse() * t
+	att.visible = hand_model(1) == null
+
+func holster_model() -> Node:
+	var sk := _skeleton()
+	return sk.get_node_or_null(HOLSTER_NODE) if sk != null else null
 
 ## The weapon on button `slot` (0 = W1, 1 = W2), or {} when the button is empty.
 func slot_item(slot: int) -> Dictionary:
@@ -136,6 +200,8 @@ func _process(_delta: float) -> void:
 			_hide_hand(i)
 		if Input.is_action_just_pressed(ACTIONS[i]):
 			use_slot(i)
+	if InputMap.has_action("arsenal_swap") and Input.is_action_just_pressed("arsenal_swap"):
+		swap_weapon()
 
 func _busy() -> bool:
 	if player == null:
@@ -587,6 +653,9 @@ func _show_in_hand(item: Dictionary, slot: int) -> void:
 			if own != null:
 				own.visible = false
 	_hide_hand_at[slot] = Time.get_ticks_msec() + 3500
+	var hol := sk.get_node_or_null(HOLSTER_NODE) as Node3D
+	if hol != null and slot == 1:
+		hol.visible = false
 
 func _hide_hand(slot: int) -> void:
 	_hide_hand_at[slot] = 0
@@ -596,6 +665,9 @@ func _hide_hand(slot: int) -> void:
 	var old := sk.get_node_or_null(HAND_NODE[slot])
 	if old != null:
 		old.queue_free()
+	var hol := sk.get_node_or_null(HOLSTER_NODE) as Node3D
+	if hol != null and slot == 1:
+		hol.visible = true
 	if slot == 0:
 		var pres := player.get_node_or_null("CharacterPresentation")
 		if pres != null and pres.has_method("_apply_sword_visibility"):

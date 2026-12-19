@@ -119,7 +119,10 @@ func play_arrival() -> void:
 	_cam.make_current()
 	_hide_hud(true)
 	_build_ui()
+	_dur = float(ENTRANCE_SECONDS.get(hero_id, ARRIVAL_SECONDS))
+	_hand_props.clear()
 	if _drop_at != Vector3.INF:
+		_dur = ARRIVAL_SECONDS
 		_plan_drop()
 	else:
 		match hero_id:
@@ -132,7 +135,187 @@ func play_arrival() -> void:
 	_events.sort_custom(func(a, b): return a[0] < b[0])
 	_place_cam(0.0)
 
+## Owner's 19 Dec brief (docs/source_prompts/owner_brief_2026-12-19_behaviours_bodyguards_pause.txt):
+## every hero arrives with their own "ready for war" ritual. Times are real seconds (slow motion safe).
+const ENTRANCE_SECONDS := {"ziking": 6.6, "ep": 6.2, "goodshina": 7.0, "star": 7.0, "ella": 5.0}
+## Weapons the heroes carry in their entrance (ids from scripts/hero_arsenal_catalog.gd).
+const ENTRANCE_WEAPONS := {
+	"ziking": ["ar_ziking_01", "ar_ziking_07"],        # hash/ash-steel sword + BQ Blaster
+	"ep": ["ar_ep_04", "ar_ep_19"],                    # two pistols — EP never uses a sword
+	"goodshina": ["ar_goodshina_05", "ar_goodshina_19"], # yellow lightning sword + yellow gun
+	"star": ["ar_star_16", "ar_star_15"],              # two pink swords
+	"ella": ["ar_ella_04"],                            # rifle for her gun check
+}
+const PINK := Color(1.0, 0.3, 0.72)
+const VOLT := Color(1.0, 0.86, 0.2)
+var _dur := ARRIVAL_SECONDS
+var _hand_props := {}            # "r"/"l" -> BoneAttachment3D
+var _eye_beams: Array[Node3D] = []
+var kisses_played := 0           # tests: the weapon-kiss moment happened
+
+func _posemod() -> BQPoseModifier:
+	var m := _model()
+	return BQPoseModifier.find_for(m) if m != null else null
+
+func _pose_tween(prop: String, to: float, secs: float) -> void:
+	var pm := _posemod()
+	if pm == null:
+		return
+	var tw := pm.create_tween()
+	tw.tween_property(pm, prop, to, secs).set_trans(Tween.TRANS_SINE)
+
+func _skel() -> Skeleton3D:
+	var p := _pres()
+	var m = p.get("imported_model") if p != null else null
+	if not (m is Node3D and is_instance_valid(m)):
+		return null
+	var list := (m as Node3D).find_children("*", "Skeleton3D", true, false)
+	return list[0] as Skeleton3D if not list.is_empty() else null
+
+## Puts a weapon from the catalogue in the hero's right ("r") or left ("l") hand, optionally glowing.
+func _hand_weapon(item_id: String, side: String, glow := Color(0, 0, 0, 0)) -> void:
+	_drop_hand(side)
+	var sk := _skel()
+	var item := BQArsenalCatalog.find(item_id)
+	if sk == null or item.is_empty():
+		return
+	var idx := BQHeroArsenal._hand_bone(sk, side == "r")
+	if idx < 0:
+		return
+	var att := BoneAttachment3D.new()
+	att.name = "EntranceWeapon_" + side
+	att.bone_name = sk.get_bone_name(idx)
+	sk.add_child(att)
+	var model := BQArsenalModels.build(item)
+	att.add_child(model)
+	var rest := sk.get_bone_global_rest(idx)
+	var t := Transform3D(Basis(Vector3.RIGHT, PI / 2.0 - 0.25), rest.origin)
+	t = t.translated_local(BQArsenalModels.hold_offset(item))
+	model.transform = rest.affine_inverse() * t
+	if glow.a > 0.0:
+		var l := OmniLight3D.new()
+		l.light_color = glow
+		l.light_energy = 2.6
+		l.omni_range = 2.4
+		att.add_child(l)
+		var lt := l.create_tween().set_loops(8)
+		lt.tween_property(l, "light_energy", 4.2, 0.12)
+		lt.tween_property(l, "light_energy", 2.0, 0.18)
+	_hand_props[side] = att
+	_props.append(att)
+
+func _drop_hand(side: String) -> void:
+	var old = _hand_props.get(side)
+	if old != null and is_instance_valid(old):
+		old.queue_free()
+	_hand_props.erase(side)
+
+func _sheathe_all() -> void:
+	_drop_hand("r")
+	_drop_hand("l")
+	_sfx("door")
+
+## The kiss: hand(s) lift the weapon to the lips in slow motion (offline), a small sparkle.
+func _kiss(both: bool, col: Color) -> void:
+	kisses_played += 1
+	stage = "kiss"
+	_pose_tween("drink", 1.0, 0.35)
+	if both:
+		_pose_tween("drink_l", 1.0, 0.35)
+	var feel := get_node_or_null("/root/BQCombatFeel")
+	if feel != null and feel.has_method("slow_motion"):
+		feel.slow_motion(0.35, 0.9, "entrance_kiss")
+	_events.append([_t + 0.95, func():
+		_pose_tween("drink", 0.0, 0.3)
+		_pose_tween("drink_l", 0.0, 0.3)
+		_flash(col)])
+	_events.sort_custom(func(a, b): return a[0] < b[0])
+
+## Gun crack: rack the slide — a sharp metal click, the gun-check clip and a small shake.
+func _crack(side := "r") -> void:
+	stage = "gun_crack"
+	_anim("gun_check")
+	_sfx("gun_crack")
+	_shake(0.08)
+
+## How far the hero can walk straight ahead from `from` before a wall (buildings are layer 1).
+func _clear_dist(from: Vector3, dist: float) -> float:
+	var space := player.get_world_3d().direct_space_state if player != null and player.is_inside_tree() else null
+	if space == null:
+		return dist
+	var q := PhysicsRayQueryParameters3D.create(from + Vector3.UP, from + Vector3.UP + _fwd * (dist + 0.8), 1)
+	q.exclude = [player.get_rid()]
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return dist
+	return maxf(0.0, from.distance_to(Vector3(hit.position.x, from.y, hit.position.z)) - 0.8)
+
+func _catwalk(secs: float, dist: float) -> void:
+	stage = "catwalk"
+	dist = _clear_dist(_ground, dist)
+	var p := _pres()
+	if p != null and not p.play_action_animation("catwalk", secs):
+		p.play_action_animation("walk", secs)
+	var to := _ground + _fwd * dist
+	var tw := player.create_tween()
+	_move_tw = tw
+	tw.tween_property(player, "global_position", to, secs)
+	_ground = to
+
+## Star's pink laser eyes while she flies down.
+func _laser_eyes(on: bool) -> void:
+	for b in _eye_beams:
+		if is_instance_valid(b):
+			b.queue_free()
+	_eye_beams.clear()
+	if not on:
+		return
+	var sk := _skel()
+	var head := sk.find_bone("head") if sk != null else -1
+	if head < 0 and sk != null:
+		for i in sk.get_bone_count():
+			if sk.get_bone_name(i).to_lower().contains("head"):
+				head = i; break
+	var att: Node3D
+	if head >= 0:
+		var ba := BoneAttachment3D.new()
+		ba.bone_name = sk.get_bone_name(head)
+		sk.add_child(ba)
+		att = ba
+	else:
+		att = Node3D.new()
+		player.add_child(att)
+		att.position = Vector3.UP * 1.65
+	_eye_beams.append(att)
+	_props.append(att)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = PINK
+	mat.emission_enabled = true
+	mat.emission = PINK
+	mat.emission_energy_multiplier = 6.0
+	for x in [-0.035, 0.035]:
+		var beam := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.012
+		cyl.bottom_radius = 0.03
+		cyl.height = 3.5
+		cyl.material = mat
+		beam.mesh = cyl
+		# out of the eyes, forward and down toward the ground she is landing on
+		beam.position = Vector3(x, 0.08, 0.1) + Vector3(0, -0.55, 1.65)
+		beam.rotation = Vector3(deg_to_rad(70.0), 0, 0)
+		att.add_child(beam)
+	var glow := OmniLight3D.new()
+	glow.light_color = PINK
+	glow.light_energy = 2.0
+	glow.omni_range = 3.0
+	glow.position = Vector3(0, 0.08, 0.15)
+	att.add_child(glow)
+
 func _plan_ziking() -> void:
+	# black sedan rolls in, he steps out, drags out ONE hash-steel sword and his gun, kisses both,
+	# puts them back, then he is ready to fight
 	stage = "car_arriving"
 	_set_hero_visible(false)
 	_car = _make_car()
@@ -144,22 +327,39 @@ func _plan_ziking() -> void:
 	var stop := _ground + side * 1.8 + _fwd * 0.6
 	var tw := _car.create_tween()
 	tw.tween_property(_car, "global_position", stop, 1.4).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	var w: Array = ENTRANCE_WEAPONS["ziking"]
 	_events.append([1.45, func():
 		stage = "steps_out"
 		_set_hero_visible(true)
 		_sfx("door")])
 	_events.append([1.75, func():
 		stage = "ready"
-		_anim("sword_draw")])
-	_events.append([3.0, func(): _anim("command_wave")])
+		_anim("sword_draw")
+		_hand_weapon(w[0], "r", Color(0.6, 0.75, 1.0))
+		_sfx("blade")])
+	_events.append([2.45, func():
+		stage = "gun_drawn"
+		_hand_weapon(w[1], "l")
+		_crack("l")])
+	_events.append([3.3, func(): _kiss(true, Color(0.7, 0.8, 1.0))])
+	_events.append([4.7, func():
+		stage = "sheathe"
+		_anim("sword_sheathe")
+		_sheathe_all()])
+	_events.append([5.4, func():
+		stage = "ready_to_fight"
+		_anim("war_ready")])
 
 func _plan_ep() -> void:
+	# drops in, then runs at full speed, pulls out his two guns, kisses them in slow motion,
+	# fires a shot, holsters them and walks on
 	stage = "dropping"
 	player.global_position = _ground + Vector3.UP * 16.0
 	_anim("jump", 1.0)
 	var tw := player.create_tween()
 	_move_tw = tw
 	tw.tween_property(player, "global_position", _ground, 0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	var w: Array = ENTRANCE_WEAPONS["ep"]
 	_events.append([0.78, func():
 		stage = "landed"
 		_impact_ring(Color(0.4, 0.8, 1.0))
@@ -167,52 +367,157 @@ func _plan_ep() -> void:
 		_sfx("land")])
 	_events.append([1.0, func():
 		stage = "ready"
-		_anim("electric_surge")])
-	_events.append([2.9, func(): _anim("neck_crack")])
+		var p := _pres()
+		if p != null and not p.play_action_animation("speed_run", 1.6):
+			p.play_action_animation("run", 1.6)
+		var to := _ground + _fwd * _clear_dist(_ground, 5.0)
+		var rt := player.create_tween()
+		_move_tw = rt
+		rt.tween_property(player, "global_position", to, 1.6)
+		_ground = to])
+	_events.append([1.5, func():
+		stage = "guns_out"
+		_hand_weapon(w[0], "r", Color(0.4, 0.8, 1.0))
+		_hand_weapon(w[1], "l", Color(0.4, 0.8, 1.0))
+		_sfx("gun_crack")])
+	_events.append([2.0, func(): _kiss(true, Color(0.5, 0.85, 1.0))])
+	_events.append([3.3, func():
+		stage = "shoot"
+		_anim("fire")
+		_sfx("shot")
+		var from := player.global_position + Vector3.UP * 1.35 + _fwd * 0.5
+		_tracer(from, from + _fwd * 30.0, Color(0.5, 0.85, 1.0))])
+	_events.append([4.2, func():
+		stage = "holster"
+		_sheathe_all()])
+	_events.append([4.5, func():
+		var p := _pres()
+		if p != null:
+			p.play_action_animation("walk", 1.5)
+		var to := _ground + _fwd * _clear_dist(_ground, 1.5)
+		var wt := player.create_tween()
+		_move_tw = wt
+		wt.tween_property(player, "global_position", to, 1.5)
+		_ground = to])
 
 func _plan_goodshina() -> void:
+	# lightning strike, she lands with her yellow electric sword glowing: looks at it, turns it, two
+	# swings, fixes it back; then her yellow gun — crack, back in the holster; then she catwalks
 	stage = "storm_gathers"
 	_set_hero_visible(false)
+	var w: Array = ENTRANCE_WEAPONS["goodshina"]
 	_events.append([0.7, func():
 		stage = "lightning"
 		_lightning(_ground)
 		_flash(Color(0.75, 0.85, 1.0))
 		_set_hero_visible(true)
-		_anim("teleport")
+		_anim("hero_landing")
 		_shake(0.3)
 		_sfx("thunder")])
-	_events.append([1.9, func():
+	_events.append([1.4, func():
 		stage = "ready"
-		_anim("electric_strike")])
-	_events.append([3.3, func(): _anim("power_pose", 1.4)])
+		_anim("sword_draw")
+		_hand_weapon(w[0], "r", VOLT)
+		_sfx("blade")])
+	_events.append([2.0, func():
+		stage = "admire"
+		_anim("look_around")])
+	_events.append([2.6, func():
+		stage = "swing"
+		_anim("sword_attack")
+		_sfx("swish")])
+	_events.append([3.15, func():
+		_anim("sword_attack")
+		_sfx("swish")])
+	_events.append([3.8, func():
+		stage = "sheathe"
+		_anim("sword_sheathe")
+		_drop_hand("r")])
+	_events.append([4.3, func():
+		_hand_weapon(w[1], "r", VOLT)
+		_crack()])
+	_events.append([5.2, func():
+		_drop_hand("r")
+		_sfx("door")])
+	_events.append([5.4, func(): _catwalk(1.5, 2.2)])
 
 func _plan_star() -> void:
+	# flies down from the sky with pink laser eyes, one leg up one leg down, draws her two pink
+	# swords, kisses them, puts them back, lands — then catwalks to the player
 	stage = "flying_in"
 	var side := _fwd.cross(Vector3.UP).normalized()
-	var from := _ground - _fwd * 26.0 + side * 10.0 + Vector3.UP * 11.0
+	var from := _ground - _fwd * 18.0 + side * 6.0 + Vector3.UP * 14.0
 	player.global_position = from
-	player.look_at(Vector3(_ground.x, from.y, _ground.z), Vector3.UP)
-	_anim("fly_forward", 1.7)
+	player.rotation.y = atan2(-_fwd.x, -_fwd.z)
+	_anim("fly_forward", 3.7)
+	var w: Array = ENTRANCE_WEAPONS["star"]
 	var tw := player.create_tween()
 	_move_tw = tw
-	tw.tween_property(player, "global_position", _ground, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_events.append([1.65, func():
-		stage = "landed"
-		player.rotation.y = atan2(-_fwd.x, -_fwd.z)
-		_impact_ring(Color(1.0, 0.85, 0.35))
+	tw.tween_property(player, "global_position", _ground + Vector3.UP * 2.5, 3.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(player, "global_position", _ground, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_events.append([0.05, func():
+		var pm := _posemod()
+		if pm != null:
+			pm.pose = "knee_up"
+			pm.amount = 1.0
+		_laser_eyes(true)])
+	_events.append([1.1, func():
+		stage = "swords_out"
+		_hand_weapon(w[0], "r", PINK)
+		_hand_weapon(w[1], "l", PINK)
+		_sfx("blade")])
+	_events.append([1.8, func(): _kiss(true, PINK)])
+	_events.append([3.0, func():
+		stage = "sheathe"
+		_sheathe_all()])
+	_events.append([3.72, func():
+		stage = "ready"
+		var pm := _posemod()
+		if pm != null and pm.pose == "knee_up":
+			pm.pose = ""
+		_laser_eyes(false)
+		_anim("hero_landing")
+		_impact_ring(PINK)
 		_shake(0.2)
 		_sfx("land")])
-	_events.append([1.8, func():
-		stage = "ready"
-		_anim("energy_burst")])
-	_events.append([3.2, func(): _anim("power_pose", 1.5)])
+	_events.append([4.5, func(): _catwalk(2.3, 3.0)])
 
 func _plan_ella() -> void:
-	# Ella's helicopter + rope arrival is ella_entourage.gd; here she owns the moment once she's down.
+	# Ella's helicopter + rope arrival is ella_entourage.gd (bodyguards come out first, guns ready);
+	# here she owns the moment once she's down: confident stance, rifle check — crack — ready for war.
 	stage = "ready"
-	_anim("idle_confident", 2.0)
-	_events.append([2.2, func(): _anim("salute")])
-	_events.append([3.4, func(): _anim("gun_check")])
+	_anim("idle_confident", 1.4)
+	_events.append([1.4, func():
+		_hand_weapon(String(ENTRANCE_WEAPONS["ella"][0]), "r")
+		_crack()])
+	_events.append([2.8, func():
+		_drop_hand("r")
+		_anim("war_ready")])
+	_events.append([3.8, func(): _catwalk(1.1, 1.5)])
+
+## A visible bullet: bright streak from the muzzle that fades out.
+func _tracer(a: Vector3, b: Vector3, col: Color) -> void:
+	var m := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.02
+	cyl.bottom_radius = 0.02
+	cyl.height = a.distance_to(b)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = col
+	mat.emission_enabled = true
+	mat.emission = col
+	mat.emission_energy_multiplier = 5.0
+	cyl.material = mat
+	m.mesh = cyl
+	get_tree().current_scene.add_child(m)
+	_props.append(m)
+	m.global_position = (a + b) * 0.5
+	var dir := (b - a).normalized()
+	m.global_transform.basis = Basis(Quaternion(Vector3.UP, dir)) if absf(dir.dot(Vector3.UP)) < 0.999 else Basis.IDENTITY
+	var tw := m.create_tween()
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.25)
 
 # ------------------------------------------------------------------ mission drop
 ## Every new mission: a BQ helicopter carries the hero to the mission area and they drop in —
@@ -330,13 +635,13 @@ func _process(delta: float) -> void:
 			(ev[1] as Callable).call()
 		_place_cam(_t)
 		var bar_h := clampf(_t / 0.4, 0.0, 1.0) * 70.0
-		if _t > ARRIVAL_SECONDS - 0.4:
-			bar_h = clampf((ARRIVAL_SECONDS - _t) / 0.4, 0.0, 1.0) * 70.0
+		if _t > _dur - 0.4:
+			bar_h = clampf((_dur - _t) / 0.4, 0.0, 1.0) * 70.0
 		if _bars.size() == 2:
 			_bars[0].size.y = bar_h
 			_bars[1].size.y = bar_h
 			_bars[1].position.y = _bars[1].get_viewport_rect().size.y - bar_h
-		if _t >= ARRIVAL_SECONDS:
+		if _t >= _dur:
 			finish_arrival()
 		return
 	# signature moment after standing still
@@ -365,8 +670,8 @@ func _place_cam(t: float) -> void:
 	if hero_id == "ziking" and t < 1.45 and is_instance_valid(_car):
 		focus = _car.global_position + Vector3.UP * 0.8
 	# low hero angle in front, slow orbit + push in
-	var a := lerpf(-0.55, 0.45, clampf(t / ARRIVAL_SECONDS, 0.0, 1.0))
-	var dist := lerpf(6.0, 3.3, clampf(t / ARRIVAL_SECONDS, 0.0, 1.0))
+	var a := lerpf(-0.55, 0.45, clampf(t / _dur, 0.0, 1.0))
+	var dist := lerpf(6.0, 3.3, clampf(t / _dur, 0.0, 1.0))
 	var dir := (-_fwd * cos(a) + side * sin(a)).normalized()   # models face +Z: this is their front
 	_cam.global_position = _ground + dir * dist + Vector3.UP * 0.7
 	if _cam.global_position.distance_to(focus) > 0.1:
@@ -392,6 +697,14 @@ func finish_arrival() -> void:
 		player.velocity = Vector3.ZERO   # no leftover fall/run speed carries the hero off the landing spot
 	_drop_at = Vector3.INF
 	_arrival_done_ms = Time.get_ticks_msec()
+	var pm := _posemod()
+	if pm != null:
+		if pm.pose == "knee_up":
+			pm.pose = ""
+		pm.drink = 0.0
+		pm.drink_l = 0.0
+	_eye_beams.clear()
+	_hand_props.clear()
 	_set_hero_visible(true)
 	player.set_physics_process(true)
 	player.set_process_unhandled_input(true)
@@ -622,7 +935,9 @@ func _sfx(kind: String) -> void:
 	var sfx := get_node_or_null("/root/BQSfx")
 	if sfx == null:
 		return
-	var tries := {"door": ["car_door", "door", "interact"], "land": ["land", "hero_landing", "impact"], "thunder": ["thunder", "electric_strike", "impact"]}
+	var tries := {"door": ["car_door", "door", "interact"], "land": ["land", "hero_landing", "impact"], "thunder": ["thunder", "electric_strike", "impact"],
+		"gun_crack": ["hit_metal", "cloth"], "blade": ["sword_draw", "whoosh"], "swish": ["sword_slice", "whoosh"],
+		"shot": ["gun_pistol", "laser"]}
 	for e in tries.get(kind, [kind]):
 		if sfx.call("play", e, _ground) != null:
 			return

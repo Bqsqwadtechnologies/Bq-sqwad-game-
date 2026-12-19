@@ -99,6 +99,11 @@ func _build_controls() -> void:
 			ic.visible = false
 		wb.visible = false
 		buttons_dict["w%d" % (i + 1)] = wb
+	# CHANGE WEAPON: round button between W1 and W2, shown once the hero owns 2+ weapons
+	if not InputMap.has_action("arsenal_swap"):
+		InputMap.add_action("arsenal_swap")
+	buttons_dict["swap"] = _create_action_button("CHANGE", "arsenal_swap", Color(1.0, 0.85, 0.35))
+	buttons_dict["swap"].visible = false
 	# Hero switching lives on the HUD's CHARACTER button (no duplicate button over the minimap).
 
 ## Settings > CONTROLS: BUTTON SIZE (70%-130%) and BUTTON OPACITY (35%-100%), saved in the settings file.
@@ -166,6 +171,7 @@ func _on_viewport_resized() -> void:
 	_place_round(buttons_dict.get("face"), Vector2(safe_left + 150.0 * sf, vp.y - safe_bottom - 262.0 * sf), 0.0, 0.0, 64.0 * sf)
 	_place_round(buttons_dict.get("w1"), Vector2(safe_left + 298.0 * sf, vp.y - safe_bottom - 58.0 * sf), 0.0, 0.0, 88.0 * sf)
 	_place_round(buttons_dict.get("w2"), Vector2(safe_left + 398.0 * sf, vp.y - safe_bottom - 58.0 * sf), 0.0, 0.0, 88.0 * sf)
+	_place_round(buttons_dict.get("swap"), Vector2(safe_left + 348.0 * sf, vp.y - safe_bottom - 138.0 * sf), 0.0, 0.0, 58.0 * sf)
 	# CONTEXT button: pops out bottom-centre only when something can be done right here (SIT, DRINK,
 	# TALK, DRIVE, ENTER, LEAN ...). In a car / helicopter it goes back into the button arc as EXIT / LAND.
 	if _driving or _flying_heli:
@@ -224,6 +230,11 @@ func _refresh_arsenal() -> void:
 			var f: float = ar.cooldown_fraction(i)
 			shade.offset_top = -b.size.y * f
 			shade.offset_bottom = 0
+	var sw: Button = buttons_dict.get("swap")
+	if sw != null:
+		var want: bool = ar != null and not _driving and not _flying_heli and ar.has_method("owned_count") and ar.owned_count() >= 2
+		if sw.visible != want:
+			sw.visible = want
 
 func _key_for_action_extra(action: String) -> String:
 	return {"arsenal_a": "w1", "arsenal_b": "w2"}.get(action, "")
@@ -256,7 +267,7 @@ func _refresh_driving() -> void:
 			# flying a helicopter: stick + UP / DOWN / full speed + ACTION (LAND / EXIT)
 			b.visible = key in ["jump", "descend", "sprint"]
 			continue
-		b.visible = not driving and not (key in ["face", "descend", "laser", "skill", "scope", "climb", "w1", "w2"])
+		b.visible = not driving and not (key in ["face", "descend", "laser", "skill", "scope", "climb", "w1", "w2", "swap"])
 	if heli:
 		_set_label("jump", "UP")
 		_set_label("descend", "DOWN")
@@ -501,7 +512,7 @@ func _create_action_button(caption: String, action: String, accent_color: Color,
 func _key_for_action(action: String) -> String:
 	const A := {"jump": "jump", "dash": "dash", "interact": "action", "attack": "attack", "ability_primary": "pwr",
 		"ability_secondary": "spec", "fire": "fire", "ability_ultimate": "ultimate", "sprint": "sprint",
-		"weapon_next": "weapon", "descend": "descend", "face_zoom": "face", "hero_advanced": "adv"}
+		"weapon_next": "weapon", "descend": "descend", "face_zoom": "face", "hero_advanced": "adv", "arsenal_swap": "weapon"}
 	return String(A.get(action, "action"))
 
 func _button_at(pos: Vector2) -> Button:
