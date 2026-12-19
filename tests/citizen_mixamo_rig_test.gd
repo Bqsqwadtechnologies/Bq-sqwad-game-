@@ -1,7 +1,7 @@
 extends SceneTree
 # Run: godot --headless -s res://tests/citizen_mixamo_rig_test.gd
 # Checks every Mixamo-rigged citizen: real skinned skeleton, every clip landly_human_npc.gd plays, legs that really walk, human height.
-const MODELS := ["citizen_01","citizen_02","citizen_03","citizen_04","citizen_05","citizen_06"]
+const MODELS := ["citizen_01","citizen_02","citizen_03","citizen_04","citizen_05","citizen_06","citizen_07"]
 const CLIPS := ["clap","guard","idle","look_around","point","radio","run","salute","sit","talk","walk","wave"]
 var fails := 0
 func ok(c: bool, m: String) -> void:
