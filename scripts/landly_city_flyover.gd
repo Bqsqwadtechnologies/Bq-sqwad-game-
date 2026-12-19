@@ -7,7 +7,7 @@ class_name BQCityFlyover
 
 signal finished
 
-const DURATION := 24.0
+const DURATION := 8.0   # was 24 s: on phones the long flight over the whole city felt like a hang
 static var shown_this_session := false
 
 var cam: Camera3D
@@ -24,10 +24,6 @@ const SHOTS := [
 	[Vector3(0, 9, -112), Vector3(0, 9, -60)],
 	[Vector3(-30, 16, -20), Vector3(-40, 9, 0)],
 	[Vector3(20, 12, 4), Vector3(40, 3, 13)],
-	[Vector3(-40, 40, -70), Vector3(-112, 15, -112)],
-	[Vector3(-95, 30, -150), Vector3(-112, 8, -112)],
-	[Vector3(-60, 22, -60), Vector3(-96, 6, -40)],
-	[Vector3(-70, 28, 40), Vector3(-101, 0, 80)],
 ]
 
 static func should_play() -> bool:
@@ -68,7 +64,7 @@ func start(p_player: Node3D) -> void:
 	layer.layer = 60
 	add_child(layer)
 	title = Label.new()
-	title.text = "WELCOME HOME TO LANDLY CITY\\n(tap to skip)"
+	title.text = "WELCOME HOME TO LANDLY CITY\n(tap to skip)"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	title.position = Vector2(-300, -120)
@@ -98,7 +94,8 @@ func _process(delta: float) -> void:
 	if k >= 1.0:
 		finish()
 
-func _unhandled_input(event: InputEvent) -> void:
+## _input (not _unhandled_input): on phones the on-screen controls swallow taps, so the skip never fired.
+func _input(event: InputEvent) -> void:
 	if running and ((event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed) or (event is InputEventKey and event.pressed)):
 		get_viewport().set_input_as_handled()
 		finish()

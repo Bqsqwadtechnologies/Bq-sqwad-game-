@@ -289,6 +289,8 @@ func gait_for_speed(ground_speed: float) -> String:
         return "walk"
     if ground_speed <= run_top:
         return "run"
+    if ground_speed >= 14.0:
+        return "speed_run"   # real super speed (EP / Star speed powers) — the arms-back blur run
     return "sprint"
 
 func _sync_feet(gait: String, ground_speed: float) -> void:
@@ -319,7 +321,7 @@ func _measure_clip_speeds() -> void:
         return
     var keep := animation_player.current_animation
     for gait in clip_speed.keys():
-        var cands := ["walk"] if gait == "walk" else (["run"] if gait == "run" else ["speed_run", "sprint", "run"])
+        var cands := ["walk"] if gait == "walk" else (["run"] if gait == "run" else ["sprint", "run"])
         var clip := _find_clip(cands)
         if clip.is_empty():
             continue
@@ -374,6 +376,11 @@ func _on_character_changed(character: Dictionary) -> void:
                     BQCatwalk.build(animation_player)
                 _play_best_animation("idle")
                 (func(): _measure_clip_speeds(); _last_animation = ""; _play_best_animation("idle")).call_deferred()
+                # hands no longer meet in front of the body while idling / walking / running (owner, 19 Dec 2026)
+                for sk in imported_model.find_children("*", "Skeleton3D", true, false):
+                    if (sk as Skeleton3D).get_bone_count() > 8:
+                        preload("res://scripts/bq_arm_spread.gd").attach(sk as Skeleton3D, animation_player)
+                        break
                 return
 
     # Keep the existing procedural visual as a safe fallback until a real GLB is supplied.
@@ -432,8 +439,12 @@ func _play_best_animation(intent: String) -> void:
             candidates = ["catwalk", "walk", "walking", "move"]
         "run":
             candidates = ["run", "running", "sprint"]
-        "sprint":
+        "speed_run":
             candidates = ["speed_run", "sprint", "run", "running"]
+        "sprint":
+            # OWNER FIX (19 Dec 2026): "speed_run" is the super-speed burst clip (arms swept back / crossed);
+            # used for normal sprinting it made every hero run "with hands tied". Only the SPEED power plays it.
+            candidates = ["sprint", "run", "running"]
         "jump":
             candidates = ["jump", "fall", "air"]
         "fly":

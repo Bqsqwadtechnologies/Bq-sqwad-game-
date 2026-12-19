@@ -358,6 +358,7 @@ func _build_music() -> void:
 func set_music(on: bool) -> void:
 	if music == null:
 		return
+	on = false   # owner rule (19 Dec 2026): no background music in the club
 	if on and not music.playing:
 		music.play()
 		_playback = music.get_stream_playback() as AudioStreamGeneratorPlayback

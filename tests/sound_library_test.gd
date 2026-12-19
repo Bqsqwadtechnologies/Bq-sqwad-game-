@@ -29,21 +29,12 @@ func _run() -> void:
 	if sfx == null:
 		quit(1)
 		return
-	_check(sfx.sound_count() >= 260, "library has %d sounds (want 260+)" % sfx.sound_count())
-	for fam in ["gun_pistol", "gun_smg", "gun_rifle", "gun_shotgun", "gun_sniper", "gun_heavy", "energy_blast", "laser", "whoosh", "sword_slice", "punch_hit", "hit_body", "explosion", "thunder", "teleport", "speed_rush", "thruster", "force_field", "electric_zap", "step_concrete", "step_grass", "step_carpet", "ui_click", "door_open", "casino_chips", "casino_cards", "casino_dice", "announcer_you_win"]:
+	_check(sfx.sound_count() >= 200, "library has %d sounds (want 200+)" % sfx.sound_count())
+	for fam in ["gun_pistol", "gun_smg", "gun_rifle", "gun_shotgun", "gun_sniper", "gun_heavy", "energy_blast", "laser", "whoosh", "sword_slice", "punch_hit", "hit_body", "explosion", "thunder", "teleport", "speed_rush", "thruster", "force_field", "electric_zap", "step_concrete", "step_grass", "step_carpet", "ui_click", "door_open", "casino_chips", "casino_cards", "casino_dice"]:
 		_check(sfx.has_sound(fam), "sound: " + fam)
-	for hero in ["ziking", "ella", "ep", "star", "goodshina"]:
-		for kind in ["attack", "power", "ultimate", "select"]:
-			_check(sfx.has_sound("hero_%s_%s" % [hero, kind]), "voice: %s %s" % [hero, kind])
-	for line in sfx.NPC_LINES:
-		_check(sfx.has_sound(line), "street talk: " + line)
-	for id in sfx.PLACE_LINES:
-		for line in sfx.PLACE_LINES[id]:
-			var l := String(line).trim_prefix("@")
-			_check(sfx.has_sound(l), "%s: %s" % [id, l])
-	for id in sfx.PLACE_LOOPS:
-		for bed in sfx.PLACE_LOOPS[id]:
-			_check(ResourceLoader.exists("res://assets/audio/places/%s.ogg" % bed), "%s bed: %s" % [id, bed])
+	# owner rule (19 Dec 2026): no voices, people talking, announcers or place noise; only the home music
+	_check(not sfx.BACKGROUND_AUDIO, "background voices and noise are switched off")
+	_check(not sfx.has_sound("hero_ziking_attack") and not sfx.has_sound("announcer_you_win"), "no voice lines left in the library")
 	for w in sfx.WEAPON_SOUND:
 		_check(sfx.has_sound(sfx.WEAPON_SOUND[w]), "weapon %s has a sound" % w)
 
@@ -53,7 +44,11 @@ func _run() -> void:
 	var player := scene.get_node("Player") as CharacterBody3D
 	var ability := player.get_node("AbilitySystem")
 	var beds := scene.get_node_or_null("BQPlaceSoundBeds")
-	_check(beds != null and beds.get_child_count() >= 12, "place music / murmur beds built in the city (%d)" % (beds.get_child_count() if beds else 0))
+	await _frames(30)
+	beds = scene.get_node_or_null("BQPlaceSoundBeds")
+	_check(beds == null, "no place music / murmur beds in the city")
+	var ga := root.get_node_or_null("BQGameAudio")
+	_check(ga == null or not (ga.music_player.playing or ga.area_player.playing), "no city music playing")
 	_check(sfx._hooked_buttons > 0, "buttons click (%d hooked)" % sfx._hooked_buttons)
 	var before := _count_3d(scene)
 	ability.fire_ready = true

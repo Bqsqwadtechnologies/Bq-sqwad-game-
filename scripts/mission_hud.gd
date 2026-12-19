@@ -185,7 +185,7 @@ func _on_mission_completed(xp_reward: int) -> void:
 	_show_completion_banner("OBJECTIVE ACCOMPLISHED!", "+%d XP EARNED • BQ SQWAD REPUTATION +" % xp_reward)
 
 func _on_all_missions_completed() -> void:
-	_show_completion_banner("ALL SECTOR MISSIONS COMPLETED!", "LANDLY CITY PATROL CLEARED • EXCELLENT WORK SQWAD")
+	_show_completion_banner("ALL SECTOR MISSIONS COMPLETED!", "LANDLY CITY PATROL CLEARED • EXCELLENT WORK SQUAD")
 
 func _show_completion_banner(headline: String, subline: String) -> void:
 	if completion_banner == null:

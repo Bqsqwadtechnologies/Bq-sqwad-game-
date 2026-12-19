@@ -150,19 +150,8 @@ func _sound_checks(level: Node) -> void:
 	check(snd != null, "Landly City location sounds are set up")
 	if snd == null:
 		return
-	for n in ["Traffic", "CafeChatter", "Waterfront", "LandlyAutoNeon", "VillaBirds", "CollegeMurmur",
-			"TransitTraffic", "DailyMartCrowd", "AvenueShoppers", "FinancialTraffic", "CasinoNeon", "PoliceRadio",
-			"HospitalSiren", "LibraryFountain", "AirportJets", "PortGulls", "PortHorn", "BeachWaves", "BoardwalkCrowd", "CliffSea"]:
-		check(snd.players.has(n), "sound at %s" % n)
-	check(snd.players.has("MonorailHum") and (snd.players["MonorailHum"] as Node).get_parent().name.begins_with("Monorail"), "monorail hum rides on the train")
-	var dn := level.get_node("DayNight") as BQDayNight
-	dn.set_forced_hour(23.0)
-	snd._process(0.0)
-	var night_vol := snd.crickets.volume_db
-	dn.set_forced_hour(10.0)
-	snd._process(0.0)
-	check(night_vol > snd.crickets.volume_db + 20.0, "crickets at night, quiet in the day")
-	check(snd.birds[0].volume_db > -20.0, "birds sing at the villas in the day")
+	# owner rule (19 Dec 2026): no background noise in the city (traffic, chatter, birds, crickets...)
+	check(snd.players.is_empty() and snd.crickets == null, "the city has no background noise")
 
 ## Moving camera (city flyover)
 func _flyover_checks(level: Node) -> void:

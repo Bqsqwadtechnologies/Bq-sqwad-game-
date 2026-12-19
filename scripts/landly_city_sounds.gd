@@ -19,6 +19,9 @@ var birds: Array[AudioStreamPlayer3D] = []
 func build(p_day_night: Node, train: Node3D, flyers: Array = []) -> void:
 	name = "LandlyCitySounds"
 	day_night = p_day_night
+	# OWNER RULE (19 Dec 2026): no background noise (traffic, chatter, birds, crickets...) in the city.
+	set_process(false)
+	return
 	var traffic := _make(_traffic())
 	var chatter := _make(_chatter(11))
 	var water := _make(_water())
@@ -104,6 +107,7 @@ func _build_expansion_sounds(traffic: AudioStream, chatter: AudioStream, water: 
 ## Dec 2026 photo batch 3 (scripts/landly_batch3.gd): stadium roar, Neon Strip music hum,
 ## harbour water/gulls/ship horn, rail yard rumble, park birds and kids, airport jets.
 func build_batch3(airliner: Node3D = null, fire_engine: Node3D = null) -> void:
+	return   # OWNER RULE (19 Dec 2026): no background noise in the city
 	var traffic := _make(_traffic())
 	var crowd := _make(_chatter(53))
 	var water := _make(_water())

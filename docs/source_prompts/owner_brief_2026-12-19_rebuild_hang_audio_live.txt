@@ -1,0 +1,12 @@
+Owner brief, 19 Dec 2026 (#4, summarised faithfully; full text in the Lovable chat 5b25494b-08f5-4a9d-92c8-1c3794122de1)
+1. Game hangs when the Landly City intro plays; it stops playing.
+2. Starting any game/mission: loading takes too long and the % is not accurate.
+3. Remove ALL background sound (people talking, noise) except the home-page music.
+4. PLAY LIVE does not join: "COULD NOT REACH THE BQ SERVER".
+5. Every character runs with hands folded/tied together; guns are not shown in hand; shots/strikes do not touch enemies.
+6. One enemy strike kills Ziking (any hero). About 20 strikes should be needed.
+7. Settings button on the home page does not respond.
+8. Spell the team word SQUAD everywhere (brand "BQ SQWAD" stays). Remove leftover "AI-generated" stuff from the home page.
+9. Design is not eye-catching; buildings, trees, roads, houses look fake/edited; houses cannot be entered. Wants a brand-new,
+   original, professional-looking city and UI ("like professional games"). May rebuild from scratch, starting with one character.
+10. Camera sometimes blocks the face. Delete anything unnecessary. Keep the MD small. Push every finished piece.

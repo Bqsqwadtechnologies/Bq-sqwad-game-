@@ -289,6 +289,14 @@ func _speed_factor() -> float:
 func _hit_damage(amount: int) -> int:
     return maxi(1, int(round(amount * (0.5 if suppressed_time > 0.0 else 1.0))))
 
+## OWNER RULE (19 Dec 2026): one enemy strike never takes more than 1/20 of a hero's health, so a hero
+## survives at least 20 hits from any enemy or boss. Enemies/guards are not limited (only heroes).
+const HERO_HIT_SHARE := 0.05
+static func hero_hit(victim: Node, amount: int) -> int:
+    if victim != null and victim.is_in_group("player") and "max_health" in victim:
+        return mini(amount, maxi(1, int(ceil(float(victim.max_health) * HERO_HIT_SHARE))))
+    return amount
+
 func _report_hit() -> void:
     if is_instance_valid(target) and target.is_in_group("player"):
         last_hit_principal_ms = Time.get_ticks_msec()
@@ -441,7 +449,7 @@ func _queue_hit(delay: float, amount: int, reach: float, aoe: bool) -> void:
     if model == null:
         # No model (fallback capsule): hit at once, like before
         if is_instance_valid(target) and target.has_method("take_damage"):
-            target.take_damage(_hit_damage(amount))
+            target.take_damage(hero_hit(target, _hit_damage(amount)))
             _report_hit()
         return
     pending_hit_time = delay
@@ -465,7 +473,7 @@ func _tick_actions(delta: float) -> void:
     var in_front := pending_hit_aoe or to.length() < 0.6 or global_transform.basis.z.dot(to.normalized()) > 0.25
     var sfx := get_node_or_null("/root/BQSfx")
     if to.length() <= pending_hit_reach and in_front:
-        target.take_damage(_hit_damage(pending_hit_damage))
+        target.take_damage(hero_hit(target, _hit_damage(pending_hit_damage)))
         _report_hit()
         if sfx != null:
             if model_id.begins_with("thug_brawler_01") or model_id == "thug_boss_01":
@@ -494,7 +502,7 @@ func _fire_shot(amount: int) -> void:
     var victim := BQTeams.bullet(self, from, to, attack_range + 4.0)
     _spawn_tracer(from, (victim as Node3D).global_position + Vector3.UP * 1.0 if victim is Node3D else to)
     if victim != null:
-        BQTeams.hurt(victim, _hit_damage(amount))
+        BQTeams.hurt(victim, hero_hit(victim, _hit_damage(amount)))
         if victim == target:
             _report_hit()
 

@@ -519,11 +519,11 @@ func _modal_button(parent: Control, text: String, color: Color, cb: Callable) ->
 	return b
 
 func _build_live_modal() -> void:
-	var r := _make_modal("LiveModal", "PLAY LIVE  •  YOUR SQWAD", Vector2(640, 0))
+	var r := _make_modal("LiveModal", "PLAY LIVE  •  YOUR SQUAD", Vector2(640, 0))
 	live_modal = r[0]
 	var vb: VBoxContainer = r[1]
 	var info := Label.new()
-	info.text = "PLAY LIVE puts you in a SQWAD of up to 4 heroes automatically: your own sqwad if it has a free seat, else a sqwad that isn't full, else a new one. Any member can invite friends with the sqwad code. Nobody can remove anybody — you only drop out if your network does, and the game puts you back when it returns."
+	info.text = "PLAY LIVE puts you in a SQUAD of up to 4 heroes automatically: your own squad if it has a free seat, else a squad that isn't full, else a new one. Any member can invite friends with the squad code. Nobody can remove anybody — you only drop out if your network does, and the game puts you back when it returns."
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_theme_color_override("font_color", Color(0.8, 0.88, 1.0))
 	vb.add_child(info)
@@ -546,13 +546,13 @@ func _build_live_modal() -> void:
 	live_squad_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	live_squad_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	vb.add_child(live_squad_label)
-	_modal_button(vb, "⚡  PLAY LIVE  (JOIN MY SQWAD)", Color(0.1, 0.5, 1.0), _on_quick_match_pressed)
-	_modal_button(vb, "✉  INVITE FRIENDS TO MY SQWAD", Color(0.95, 0.6, 0.1), _on_invite_pressed)
+	_modal_button(vb, "⚡  PLAY LIVE  (JOIN MY SQUAD)", Color(0.1, 0.5, 1.0), _on_quick_match_pressed)
+	_modal_button(vb, "✉  INVITE FRIENDS TO MY SQUAD", Color(0.95, 0.6, 0.1), _on_invite_pressed)
 	var jh := HBoxContainer.new()
 	jh.add_theme_constant_override("separation", 10)
 	vb.add_child(jh)
 	join_address = LineEdit.new()
-	join_address.placeholder_text = "Friend's sqwad invite code (5 letters)"
+	join_address.placeholder_text = "Friend's squad invite code (5 letters)"
 	join_address.max_length = 5
 	join_address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	join_address.custom_minimum_size = Vector2(0, 56)
@@ -577,7 +577,7 @@ func _refresh_squad_label() -> void:
 		return
 	var online := get_node_or_null("/root/BQOnline")
 	var code := String(online.get_squad_code()) if online != null and online.has_method("get_squad_code") else ""
-	live_squad_label.text = "YOUR SQWAD: %s" % code if not code.is_empty() else "NO SQWAD YET — PLAY LIVE TO GET ONE"
+	live_squad_label.text = "YOUR SQUAD: %s" % code if not code.is_empty() else "NO SQUAD YET — PLAY LIVE TO GET ONE"
 
 func _on_invite_pressed() -> void:
 	var online := _online()
@@ -616,7 +616,7 @@ func _on_host_pressed() -> void:
 func _on_join_pressed() -> void:
 	var code := join_address.text.strip_edges().to_upper()
 	if code.length() != 5:
-		_show_notice("TYPE YOUR FRIEND'S 5-LETTER SQWAD CODE")
+		_show_notice("TYPE YOUR FRIEND'S 5-LETTER SQUAD CODE")
 		return
 	var online := _online()
 	if online != null:
@@ -626,7 +626,7 @@ func _on_online_joined(code: String) -> void:
 	if not is_inside_tree() or not live_modal.visible:
 		return
 	_refresh_squad_label()
-	_show_notice("YOU'RE IN SQWAD %s — TAP INVITE TO BRING FRIENDS" % code)
+	_show_notice("YOU'RE IN SQUAD %s — TAP INVITE TO BRING FRIENDS" % code)
 	_on_practice_pressed()
 
 func _on_online_failed(reason: String) -> void:
@@ -1665,11 +1665,14 @@ func _start_game() -> void:
 	if pre != null and pre.has_method("warm_mission"):
 		pre.warm_mission()
 		var waited := 0.0
-		while not pre.is_mission_ready() and waited < 45.0:
-			ring.set_progress(pre.mission_progress() * 0.9)
+		# wait for the scene AND the city models (see BQPreloader.is_all_ready) so the city is built
+		# from memory instead of re-loading on the main thread; the % is the real weighted progress
+		while not (pre.is_all_ready() if pre.has_method("is_all_ready") else pre.is_mission_ready()) and waited < 60.0:
+			ring.set_progress(pre.mission_progress() * 0.95)
 			await get_tree().process_frame
 			waited += get_process_delta_time()
-		ring.set_progress(0.92)
+		ring.set_progress(0.97)
+		await get_tree().process_frame
 		await get_tree().process_frame
 		packed = pre.get_mission_scene() as PackedScene
 	if packed != null:
@@ -1717,10 +1720,14 @@ func _open_store_modal() -> void:
 
 func _open_settings() -> void:
 	_play_ui_sound(500.0)
-	var scene := get_tree().current_scene
-	if scene != null:
-		var settings_layer := GAME_SETTINGS.new()
-		scene.add_child(settings_layer)
+	# BUG FIX (19 Dec 2026, "settings button is not even tapping"): the settings layer hides its own
+	# panel in _ready(), so just adding it showed nothing. Reuse one layer and actually open it.
+	var settings_layer := get_node_or_null("HomeSettings")
+	if settings_layer == null:
+		settings_layer = GAME_SETTINGS.new()
+		settings_layer.name = "HomeSettings"
+		add_child(settings_layer)
+	settings_layer.call_deferred("toggle_settings")
 
 func _on_refill_energy_pressed() -> void:
 	_play_ui_sound(1040.0)

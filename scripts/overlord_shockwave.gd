@@ -84,7 +84,9 @@ func _check_collision() -> void:
 			
 		has_hit_player = true
 		if player.has_method("take_damage"):
-			player.take_damage(damage)
+			# owner rule: one hit never takes more than 1/20 of a hero's health (20 hits to fall)
+			var cap := maxi(1, int(ceil(float(player.get("max_health") if "max_health" in player else 100) * 0.05)))
+			player.take_damage(mini(damage, cap))
 			
 		# Apply kinetic impulse
 		var push_dir := (player.global_position - global_position)

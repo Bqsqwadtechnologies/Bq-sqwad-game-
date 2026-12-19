@@ -115,7 +115,9 @@ func _apply_splash_damage() -> void:
 			return
 			
 		if player.has_method("take_damage"):
-			player.take_damage(damage)
+			# owner rule: one hit never takes more than 1/20 of a hero's health (20 hits to fall)
+			var cap := maxi(1, int(ceil(float(player.get("max_health") if "max_health" in player else 100) * 0.05)))
+			player.take_damage(mini(damage, cap))
 			
 		var push := (player.global_position - global_position).normalized()
 		player.velocity += push * 8.0 + Vector3.UP * 3.0

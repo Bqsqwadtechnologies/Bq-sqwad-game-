@@ -45,12 +45,10 @@ func _ready() -> void:
     add_child(area_player)
     area_player.finished.connect(_on_music_finished.bind(area_player))
 
-    _discover_music()
-    _discover_ambient_audio()
-    _create_city_ambient_emitters()
     set_music_volume(music_volume)
     set_area_sound_volume(area_sound_volume)
-    _play_opening_music()
+    # OWNER RULE (19 Dec 2026): no city music, area music or ambience. Only the HOME music plays.
+    set_process(false)
 
 func _process(delta: float) -> void:
     if player == null:

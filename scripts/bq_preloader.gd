@@ -71,19 +71,36 @@ func _notification(what: int) -> void:
 func is_mission_ready() -> bool:
 	return _cache.has(MISSION_SCENE)
 
-## 0..1 progress of the background mission warm-up.
+## True once the scene AND every city model are in memory. DEPLOY waits for this: switching scene
+## earlier made scripts/main.gd load the 45 MB of models again on the main thread, so the ring sat
+## frozen at 92% (owner report, 19 Dec 2026: "taking too long, not counting accurately").
+func is_all_ready() -> bool:
+	return _queue.is_empty() and _pending.is_empty() and _started
+
+## Rough share of the loading time per file (by file size), so the percentage moves evenly.
+const WEIGHTS := {
+	"res://scenes/main.tscn": 4.0,
+	"res://assets/world/landly_city/models/landly_city.glb": 14.0,
+	"res://assets/world/landly_city/models/landly_expansion.glb": 20.0,
+	"res://assets/world/landly_city/models/landly_expansion_east.glb": 11.0,
+}
+
+## 0..1 progress of the background mission warm-up (weighted by file size).
 func mission_progress() -> float:
 	if MISSION_RESOURCES.is_empty():
 		return 1.0
 	var total := 0.0
+	var all := 0.0
 	for path in MISSION_RESOURCES:
+		var w: float = WEIGHTS.get(path, 5.0)
+		all += w
 		if _cache.has(path) or not ResourceLoader.exists(path):
-			total += 1.0
+			total += w
 		elif path in _pending:
 			var p: Array = []
 			ResourceLoader.load_threaded_get_status(path, p)
-			total += float(p[0]) if not p.is_empty() else 0.0
-	return total / float(MISSION_RESOURCES.size())
+			total += w * (float(p[0]) if not p.is_empty() else 0.0)
+	return total / all
 
 ## Returns the mission scene, waiting for the background load if it is still running.
 func get_mission_scene() -> PackedScene:

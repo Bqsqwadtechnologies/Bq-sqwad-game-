@@ -163,8 +163,12 @@ func hero_power(hero_id: String, slot: int, pos: Vector3) -> void:
 	elif randf() < 0.35:
 		hero_line(hero_id, "power" if slot == 1 else "attack")
 
-func hero_line(hero_id: String, kind: String) -> void:
-	play("hero_%s_%s" % [hero_id, kind], null, 0.0, 0.0)
+## OWNER RULE (19 Dec 2026): no voices or background noise in the game — only the HOME music
+## (BQHomeMusic) plays. Hero quips, announcers, people talking and place sound beds are all off.
+const BACKGROUND_AUDIO := false
+
+func hero_line(_hero_id: String, _kind: String) -> void:
+	pass   # no voice quips (owner rule above)
 
 func hero_selected(hero_id: String) -> void:
 	if hero_id == _last_hero:
@@ -187,18 +191,15 @@ func _on_node_added(n: Node) -> void:
 			_hooked_buttons += 1
 
 func _on_mission_done(_xp: int) -> void:
-	play("announcer_you_win", null, -2.0, 0.0)
 	play("ui_confirm", null, -4.0, 0.0)
 
 func _on_boss_phase(phase: int, _name: String) -> void:
 	if phase <= 1:
 		play("vortex_taunt", null, 0.0, 0.0)
-	elif phase >= 3:
-		play("announcer_final_round", null, -2.0, 0.0)
 	play("sci_explosion", null, -4.0)
 
 func _on_boss_defeated() -> void:
-	play("announcer_winner", null, 0.0, 0.0)
+	play("ui_confirm", null, -2.0, 0.0)
 
 func _on_button() -> void:
 	play("ui_click", null, -6.0, 0.05)
@@ -211,9 +212,11 @@ func _process(delta: float) -> void:
 		_player = get_tree().get_first_node_in_group("player") as CharacterBody3D
 		if _player == null:
 			return
+	_footsteps(delta)
+	if not BACKGROUND_AUDIO:
+		return
 	if not _loops_built and get_tree().current_scene != null:
 		_build_place_loops()
-	_footsteps(delta)
 	_chatter_t -= delta
 	if _chatter_t <= 0.0:
 		_chatter_t = randf_range(5.0, 11.0)

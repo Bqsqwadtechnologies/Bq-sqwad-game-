@@ -57,6 +57,10 @@ var _join_kind := ""                  # "auto", "invite", "rejoin", "create"
 var _skip_codes: Dictionary = {}      # full sqwads to skip while auto-placing
 var _auto_tries := 0
 var _lobby_listed := false
+var _connecting := false               # a socket connect is in flight (not open yet)
+var _connect_tries := 0                # failed connects in a row (phones drop the first TLS handshake often)
+var _connect_retry := 0.0
+const CONNECT_RETRIES := 6
 const LOBBY_WAIT := 2.0
 
 func _ready() -> void:
@@ -87,7 +91,7 @@ func create_room() -> void:
 func join_room(code: String) -> void:
     code = code.strip_edges().to_upper()
     if code.length() != 5:
-        room_failed.emit("SQWAD CODES HAVE 5 LETTERS")
+        room_failed.emit("SQUAD CODES HAVE 5 LETTERS")
         return
     _quick_match = false
     if in_room and code == room_code:
@@ -125,7 +129,7 @@ func auto_join() -> void:
     _auto_tries = 0
     _ensure_socket()
     _join_lobby()
-    status_changed.emit("FINDING YOUR SQWAD...")
+    status_changed.emit("FINDING YOUR SQUAD...")
     await _wait_lobby_list()
     _auto_place()
 
@@ -175,17 +179,17 @@ func invite_text() -> String:
     var code := get_squad_code()
     if code.is_empty():
         return ""
-    return "Join my BQ SQWAD in Landly City! Open BQ SQWAD 27, tap PLAY LIVE, then JOIN WITH CODE: %s" % code
+    return "Join my SQUAD in Landly City! Open BQ SQWAD 27, tap PLAY LIVE, then JOIN WITH CODE: %s" % code
 
 ## INVITE FRIENDS: any member can invite while the sqwad has a free seat. Returns what to show the player.
 func invite_friends() -> String:
     var code := get_squad_code()
     if code.is_empty():
-        return "PLAY LIVE FIRST — YOU GET A SQWAD AUTOMATICALLY"
+        return "PLAY LIVE FIRST — YOU GET A SQUAD AUTOMATICALLY"
     if in_room and free_seats() <= 0:
-        return "YOUR SQWAD IS FULL (4/4) — NO SEAT TO INVITE INTO"
+        return "YOUR SQUAD IS FULL (4/4) — NO SEAT TO INVITE INTO"
     DisplayServer.clipboard_set(invite_text())
-    return "SQWAD CODE %s COPIED — SEND IT TO YOUR FRIENDS" % code
+    return "SQUAD CODE %s COPIED — SEND IT TO YOUR FRIENDS" % code
 
 ## There is no way to remove a member (owner rule). Always refused.
 func remove_member(_member_id: String) -> bool:
@@ -255,9 +259,9 @@ func _enter_room(code: String, host: bool) -> void:
     room_code = code
     is_host = host
     room_players.clear()
-    status_changed.emit("CONNECTING TO SQWAD %s..." % code)
+    status_changed.emit("CONNECTING TO SQUAD %s..." % code)
     _room_join_ref = _push("realtime:bq-room:" + code, "phx_join", {"config": {"broadcast": {"self": false, "ack": false}, "presence": {"key": player_id, "enabled": true}}})
-    _join_deadline = Time.get_ticks_msec() / 1000.0 + 10.0
+    _join_deadline = Time.get_ticks_msec() / 1000.0 + 20.0   # phones on mobile data need longer than wifi
 
 func _on_room_joined() -> void:
     in_room = true
@@ -268,7 +272,7 @@ func _on_room_joined() -> void:
     var code := room_code
     if is_host or kind == "rejoin" or code == squad_code:
         _remember_squad(code)
-    status_changed.emit("SQWAD %s" % code)
+    status_changed.emit("SQUAD %s" % code)
     room_joined.emit(code)
     _update_hud()
     if is_host:
@@ -281,9 +285,9 @@ func _on_room_joined() -> void:
         # the last one in gives the seat back (nobody already inside is ever pushed out)
         leave_room()
         if kind == "invite":
-            room_failed.emit("THAT SQWAD IS FULL (4/4)")
+            room_failed.emit("THAT SQUAD IS FULL (4/4)")
         else:
-            status_changed.emit("SQWAD %s IS FULL — FINDING ANOTHER..." % code)
+            status_changed.emit("SQUAD %s IS FULL — FINDING ANOTHER..." % code)
             _skip_codes[code] = true
             _quick_match = true
             _ensure_socket()
@@ -293,7 +297,7 @@ func _on_room_joined() -> void:
         return
     if kind == "invite" and room_players.size() <= 1:
         leave_room()
-        room_failed.emit("NOBODY IS IN SQWAD %s RIGHT NOW — CHECK THE CODE" % code)
+        room_failed.emit("NOBODY IS IN SQUAD %s RIGHT NOW — CHECK THE CODE" % code)
         return
     _remember_squad(code)
 
@@ -325,9 +329,14 @@ func _ensure_socket() -> void:
     socket.inbound_buffer_size = 1 << 20
     socket.outbound_buffer_size = 1 << 20
     var err := socket.connect_to_url("%s?apikey=%s&vsn=1.0.0" % [REALTIME_URL, PUBLISHABLE_KEY])
-    if err != OK:
-        room_failed.emit("NO INTERNET CONNECTION")
     socket_open = false
+    _connecting = err == OK
+    if err != OK:
+        _connect_tries += 1
+        if _connect_tries <= CONNECT_RETRIES:
+            _connect_retry = 1.0
+        else:
+            room_failed.emit("NO INTERNET CONNECTION")
     _lobby_joined = false
     _lobby_listed = false
 
@@ -351,6 +360,8 @@ func _process(delta: float) -> void:
     if st == WebSocketPeer.STATE_OPEN:
         if not socket_open:
             socket_open = true
+            _connecting = false
+            _connect_tries = 0
             for m in _pending:
                 socket.send_text(m)
             _pending.clear()
@@ -360,6 +371,22 @@ func _process(delta: float) -> void:
         if _heartbeat >= HEARTBEAT_INTERVAL:
             _heartbeat = 0.0
             _push("phoenix", "heartbeat", {})
+    elif st == WebSocketPeer.STATE_CLOSED and _connecting and not socket_open:
+        # the connect itself failed (weak signal, network switch, slow TLS on phones): try again, the
+        # queued joins stay in _pending and go out as soon as a socket opens
+        _connecting = false
+        _connect_tries += 1
+        if _connect_tries <= CONNECT_RETRIES:
+            _connect_retry = minf(0.6 * _connect_tries, 3.0)
+            status_changed.emit("CONNECTING TO THE BQ SERVER... (TRY %d)" % (_connect_tries + 1))
+            if _join_deadline > 0.0:
+                _join_deadline += _connect_retry + 2.0
+        else:
+            _join_deadline = 0.0
+            _pending.clear()
+            var c := room_code
+            room_code = ""
+            room_failed.emit("NO CONNECTION TO THE BQ SERVER — CHECK YOUR INTERNET AND TAP PLAY LIVE AGAIN" if c.is_empty() else "NO CONNECTION TO THE BQ SERVER (SQUAD %s) — CHECK YOUR INTERNET" % c)
     elif st == WebSocketPeer.STATE_CLOSED and socket_open:
         socket_open = false
         _lobby_joined = false
@@ -368,6 +395,10 @@ func _process(delta: float) -> void:
             # connection dropped: reconnect and rejoin the same room
             status_changed.emit("RECONNECTING...")
             _reconnect_wait = 2.0
+    if _connect_retry > 0.0:
+        _connect_retry -= delta
+        if _connect_retry <= 0.0:
+            _ensure_socket()
     if _reconnect_wait > 0.0:
         _reconnect_wait -= delta
         if _reconnect_wait <= 0.0 and in_room:
@@ -379,7 +410,7 @@ func _process(delta: float) -> void:
         _join_deadline = 0.0
         var code := room_code
         room_code = ""
-        room_failed.emit("COULD NOT REACH THE BQ SERVER (SQWAD %s)" % code)
+        room_failed.emit("COULD NOT REACH THE BQ SERVER (SQUAD %s)" % code)
     if in_room:
         _send_timer += delta
         if _send_timer >= SEND_INTERVAL:
@@ -406,7 +437,7 @@ func _on_message(text: String) -> void:
                 var code := room_code
                 room_code = ""
                 _join_deadline = 0.0
-                room_failed.emit("COULD NOT JOIN SQWAD %s" % code)
+                room_failed.emit("COULD NOT JOIN SQUAD %s" % code)
         return
     if topic == "realtime:bq-lobby":
         if event == "presence_state":
@@ -583,4 +614,4 @@ func _update_hud() -> void:
         return
     _hud_label.visible = in_room
     if in_room:
-        _hud_label.text = "● LIVE  SQWAD %s  •  %d/%d HEROES" % [room_code, player_count(), MAX_PLAYERS]
+        _hud_label.text = "● LIVE  SQUAD %s  •  %d/%d HEROES" % [room_code, player_count(), MAX_PLAYERS]

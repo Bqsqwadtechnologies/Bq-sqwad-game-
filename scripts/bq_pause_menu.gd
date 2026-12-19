@@ -111,7 +111,7 @@ func _build_ui() -> void:
 	_add_button(grid, "buy_weapon", "＋  BUY WEAPON", buy_weapon)
 	_add_button(grid, "settings", "⚙  SETTINGS", open_settings)
 	_add_button(grid, "tutorial", "?  HOW TO PLAY", open_tutorial)
-	_add_button(grid, "invite", "✉  INVITE TO SQWAD", invite_to_squad)
+	_add_button(grid, "invite", "✉  INVITE TO SQUAD", invite_to_squad)
 	_add_button(column, "home", "⌂  HOMEPAGE", go_home)
 	# BACKGROUND SOUND  [−]  [NOISE 100%]  [+]
 	var row := HBoxContainer.new()
@@ -356,7 +356,7 @@ func _toast(title: String, msg: String) -> void:
 func invite_to_squad() -> void:
 	var online := get_node_or_null("/root/BQOnline")
 	if online != null and online.has_method("invite_friends"):
-		_toast("SQWAD", String(online.invite_friends()))
+		_toast("SQUAD", String(online.invite_friends()))
 
 ## RELOAD WEAPON: both weapon buttons (W1/W2) are ready to use again straight away.
 func reload_weapon() -> void:

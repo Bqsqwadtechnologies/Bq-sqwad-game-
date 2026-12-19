@@ -105,14 +105,7 @@ func set_channel(c: int) -> void:
 	elif video != null:
 		video.stop()
 	if crowd != null:
-		if channel == 1 and ResourceLoader.exists(CROWD):
-			var st = load(CROWD)
-			if st is AudioStreamOggVorbis:
-				(st as AudioStreamOggVorbis).loop = true
-			crowd.stream = st
-			crowd.play()
-		else:
-			crowd.stop()
+		crowd.stop()   # owner rule (19 Dec 2026): no crowd noise from TVs
 
 func _process(_d: float) -> void:
 	if _glow != null:

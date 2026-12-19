@@ -19,7 +19,8 @@ func _run() -> void:
 		if p.autoplay or p.playing:
 			total += 1
 			if p.bus == "Environment": on_env += 1
-	check(on_env > 0, "looping city sounds go through the noise control (%d of %d playing)" % [on_env, total])
+	# owner rule (19 Dec 2026): no background noise at all in the city
+	check(on_env == 0, "no looping city noise plays (%d of %d)" % [on_env, total])
 	var levels := []
 	for i in 4:
 		pm.cycle_noise()

@@ -211,13 +211,7 @@ func open_room(id: String) -> Vector3:
 	var gfx := get_node_or_null("/root/BQGraphics")
 	if gfx != null:
 		gfx.tune_interior(room, r["size"])   # reflections + shadowed lights (scripts/bq_graphics.gd)
-	var path := PLACE_DIR + String(r["sound"]) + ".ogg"
-	if ResourceLoader.exists(path):
-		var st = load(path)
-		if st is AudioStreamOggVorbis:
-			(st as AudioStreamOggVorbis).loop = true
-		_music.stream = st
-		_music.play()
+	# owner rule (19 Dec 2026): no background music/noise inside buildings
 	return inside_spawn(id)
 
 func close_room() -> void:
