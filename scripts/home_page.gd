@@ -132,6 +132,13 @@ func _build_ui() -> void:
 	bg.texture = _load_texture(HOME_BACKGROUND)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
+	# Christmas cap / New Year party hat on the glass BQ logo in the background picture.
+	var seasonal_cap: Control = load("res://scripts/bq_seasonal_cap.gd").new()
+	seasonal_cap.set("art_size", Vector2(1280, 720))
+	seasonal_cap.set("anchor", Vector2(505, 75))
+	seasonal_cap.set("hat_size", 140.0)
+	seasonal_cap.set("cover", true)
+	bg.add_child(seasonal_cap)
 	var shade := TextureRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE

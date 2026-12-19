@@ -1,0 +1,4 @@
+{
+  "version_name": "1.0.0",
+  "note": "After a new version is live on Google Play, change version_name here to the same version you typed in the Build Play Store Release workflow. Players on an older version then see 'A new update is out'."
+}

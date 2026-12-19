@@ -26,6 +26,13 @@ func _ready() -> void:
 	add_child(base)
 	_bg = _layer(BG_TEX, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 	_fg = _layer(FG_TEX, TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+	# Christmas cap / New Year party hat on the "BQ SQWAD 27" title in the splash picture.
+	var seasonal_cap: Control = load("res://scripts/bq_seasonal_cap.gd").new()
+	seasonal_cap.set("art_size", ART_SIZE)
+	seasonal_cap.set("anchor", Vector2(575, 70))
+	seasonal_cap.set("hat_size", 150.0)
+	seasonal_cap.set("cover", false)
+	_fg.add_child(seasonal_cap)
 	_bar = Control.new()
 	_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE

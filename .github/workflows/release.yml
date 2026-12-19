@@ -17,6 +17,10 @@ on:
         description: 'Version shown to players (e.g. 1.0.0)'
         required: true
         default: '1.0.0'
+      version_code:
+        description: 'Version code (whole number, higher than the last Play upload). Leave blank to use 100 + run number'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -130,9 +134,12 @@ jobs:
       - name: Set release version and Gradle build
         env:
           VERSION_NAME: ${{ github.event.inputs.version_name }}
+          VERSION_CODE_INPUT: ${{ github.event.inputs.version_code }}
         run: |
           set -euo pipefail
-          CODE=$((100 + GITHUB_RUN_NUMBER))
+          CODE="$(printf '%s' "${VERSION_CODE_INPUT:-}" | tr -d '[:space:]')"
+          if [ -z "$CODE" ]; then CODE=$((100 + GITHUB_RUN_NUMBER)); fi
+          case "$CODE" in (*[!0-9]*) echo "::error::version_code must be a whole number"; exit 1;; esac
           echo "VERSION_CODE=$CODE" >> "$GITHUB_ENV"
           sed -i "s/^gradle_build\/use_gradle_build=.*/gradle_build\/use_gradle_build=true/" export_presets.cfg
           sed -i "s/^version\/code=.*/version\/code=$CODE/" export_presets.cfg
