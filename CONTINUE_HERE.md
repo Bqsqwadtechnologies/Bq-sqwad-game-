@@ -77,6 +77,7 @@ Legend: ✅ done & pushed · 🟡 partly · ❌ not started
 - [x] ✅ NOBODY can remove anybody: no kick exists (`remove_member` always refuses). Only a network drop takes you out; on reconnect you rejoin the same sqwad, or get auto-placed elsewhere if your seat was taken
 - [x] ✅ Every online member lists the sqwad in the lobby (it stays findable when the creator drops); the lobby list now arrives before anything is tracked (`presence.enabled`)
 - [x] ✅ "ROOM" → "SQWAD" in the live UI. Test `tests/squad_assign_test.gd`; verified live with two players on the real server (second player auto-joined the first one's sqwad)
+- [x] ✅ Test build green again: respawn checks (EP/Star/Ziking) now hold the extra life (no-refill rule); scope check waits for Ella's heli landing and measures from the hero's head
 - [ ] ❌ Sqwad seats are held only while members are online (realtime presence). Seats held for offline members need a server table — do it with the live-server project
 
 ## Done in this session (19 Dec) — where it lives

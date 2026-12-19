@@ -254,6 +254,10 @@ func _run() -> void:
 	player.respawn_delay = 0.5
 	if player.get_node_or_null("EPKit") != null:
 		player.get_node("EPKit").revive_window = 0.5
+	# owner rule (19 Dec): no refill — the hero only gets back up with the extra life, so this check holds one
+	var lr := player.get_node_or_null("LifeRules")
+	if lr != null:
+		lr.extra_lives = 1
 	player.take_damage(9999)
 	await _frames(2)
 	_check(_clip() == "defeat", "defeat plays when health hits 0 (got %s)" % _clip())

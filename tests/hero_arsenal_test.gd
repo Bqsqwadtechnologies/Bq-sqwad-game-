@@ -42,6 +42,12 @@ func _run() -> void:
 	# scope
 	system.select_character("ziking")
 	await _frames(3)
+	# Ella's helicopter arrival (started when she was picked above) hides the hero and stops the camera
+	# until it lands: wait for it so the scope check sees the normal camera
+	for i in 900:
+		var ent := player.find_child("*Entourage*", true, false)
+		if player.visible and player.is_physics_processing() and (ent == null or not bool(ent.get("_arriving"))): break
+		await _frames(1)
 	var scope := player.get_node("SniperScope") as BQSniperScope
 	_check(scope != null, "sniper scope exists")
 	scope.set_scoped(true)
@@ -55,7 +61,9 @@ func _run() -> void:
 	var cam := player.get_node("CameraRig/Camera3D") as Camera3D
 	_check(scope.scoped and cam.fov < 25.0, "SCOPE zooms in (fov %.0f)" % cam.fov)
 	_check(scope.overlay.visible, "scope ring and crosshair cover the screen")
-	_check(cam.global_position.distance_to(player.global_position) < 2.2, "camera sits at the hero's eye")
+	# the eye is the hero's head bone (Ziking stands ~2.0-2.3 m depending on his pose), not a fixed height
+	var eye: Vector3 = player.global_position + Vector3.UP * float(player._head_height())
+	_check(cam.global_position.distance_to(eye) < 0.4 and cam.global_position.distance_to(player.global_position) < 2.8, "camera sits at the hero's eye (%.2f m from the head)" % cam.global_position.distance_to(eye))
 	# enemy straight down the crosshair, far away
 	var enemy: Node3D = null
 	for e in get_nodes_in_group("enemies"):

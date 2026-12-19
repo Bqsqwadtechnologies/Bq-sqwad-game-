@@ -148,6 +148,10 @@ func _run() -> void:
 	await process_frame
 	_check(String(ap.current_animation).to_lower().contains("hurt"), "hurt plays when hit (got %s)" % ap.current_animation)
 	await create_timer(1.6).timeout
+	# owner rule (19 Dec): no refill — the hero only gets back up with the extra life, so this check holds one
+	var lr := player.get_node_or_null("LifeRules")
+	if lr != null:
+		lr.extra_lives = 1
 	player.take_damage(100000)
 	await process_frame
 	await process_frame
