@@ -26,7 +26,9 @@ var gun: Node3D
 var shield: Node3D
 var shield_up := false
 var shield_blocks := 0          # bullets the shield stopped (tests / HUD)
-var ready_for_war := false      # finished the "crack the gun" ritual after arriving
+var ready_for_war := false
+var catwalks := false           # female guards (bodyguard_04/05/06) catwalk when there is no threat
+const FEMALE_GUARD_MODELS := ["bodyguard_04", "bodyguard_05", "bodyguard_06"]      # finished the "crack the gun" ritual after arriving
 
 func setup(packed: PackedScene, i: int) -> void:
 	index = i
@@ -38,6 +40,10 @@ func setup(packed: PackedScene, i: int) -> void:
 		for a in anim.get_animation_list():
 			if a in LOOPS:
 				anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	if packed.resource_path.get_file().get_basename() in FEMALE_GUARD_MODELS:
+		catwalks = BQCatwalk.build(anim)
+		if catwalks:
+			anim.get_animation("catwalk").loop_mode = Animation.LOOP_LINEAR
 	muzzle = model.find_child("Muzzle", true, false) as Node3D
 	loadout = BQGuardLoadout.for_index(i)
 	_arm(model)

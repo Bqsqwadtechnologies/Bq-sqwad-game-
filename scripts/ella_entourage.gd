@@ -443,7 +443,8 @@ func _physics_process(delta: float) -> void:
         elif speed > 4.0:
             g.play("escort_run" if evacuating else "run_armed")
         elif speed > 0.0:
-            g.play("walk_armed")
+            # women on the detail catwalk while escorting (owner brief); in a fight they go back to walk_armed
+            g.play("catwalk" if g is BQEllaGuard and g.catwalks else "walk_armed")
         else:
             g.play("idle_armed" if i % 2 == 0 else ("signal" if int(Time.get_ticks_msec() / 7000) % 4 == 0 and i == 1 else "idle_armed"))
 

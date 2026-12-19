@@ -65,7 +65,7 @@ Legend: ✅ done & pushed · 🟡 partly · ❌ not started
 - [x] 🟡 Game side of the live server: `BQLiveConfig` loads defaults → cache → server RPC `get_live_config` every 5 min (prices, XP, ranks, tiers, lives, missions, tournaments, announcements)
 - [ ] ❌ Owner's live-server admin page + PUBLISH TO GAME button — the project/repo is not visible to the AI yet; owner must share it. Do NOT touch `squad-quest` (main website)
 - [ ] ❌ Stats / rank screen on the home page + rank badge on HUD and leaderboard
-- [ ] ❌ Female bodyguards catwalk (guards 1/3/5 are women)
+- [x] ✅ Female bodyguards catwalk while escorting (bodyguard_04/05/06 → `BQEllaGuard.catwalks`); in a fight they switch to walk_armed
 - [ ] ❌ More citizens (generated faces/models, rigged), well beyond the current 8
 - [ ] ❌ Ella's own bodyguard helicopter (not rented): hired guards drive in first in separate cars and secure the landing zone; no guards = heli lands straight away; CALL HELI BACK to leave
 - [ ] ❌ Rig the 7 workers in Mixamo

@@ -27,6 +27,8 @@ func _run() -> void:
 	check(kinds.has("ak47") and kinds.size() >= 3, "different guns across the detail (%s)" % ",".join(kinds.keys()))
 	check(guards[1].shield != null and guards[3].shield != null, "guards 2 and 4 carry riot shields")
 	check(guards[0].shield == null, "rifle guard has no shield")
+	check(guards[1].catwalks and guards[3].catwalks, "the women on the detail (guards 2 and 4) have a catwalk")
+	check(not guards[0].catwalks and not guards[2].catwalks, "the men keep the armed walk")
 	# crack the gun
 	for g in guards:
 		g.crack_gun()
