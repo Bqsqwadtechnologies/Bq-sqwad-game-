@@ -75,5 +75,8 @@ Legend: ✅ done & pushed · 🟡 partly · ❌ not started
   raised and form a wall between Ella and the attacker; enemy bullets stop on them (sparks + clang), friendly shots
   pass. Every guard "cracks" the gun after landing from the rope / on hire. Test `tests/bodyguard_loadout_test.gd`.
 
+- Female NPC catwalk (`scripts/landly_human_npc.gd` FEMALE_MODELS → `BQCatwalk.build`): citizens 02/04/06/08
+  catwalk on the pavements; men keep the normal walk. Test `tests/npc_catwalk_test.gd`.
+
 ## ▶ NEXT STEP
-Female NPC catwalk (`scripts/landly_human_npc.gd`), then hangs, then worker rigs.
+Hangs / stutter: profile `scenes/main.tscn` (city_life pools, lights, shadows) and fix the worst; then worker rigs (business, paramedic, pilot, police 1–2, soldier 1–2) in Mixamo.

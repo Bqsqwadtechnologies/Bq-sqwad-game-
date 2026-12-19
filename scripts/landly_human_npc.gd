@@ -23,6 +23,10 @@ var hold_mode := ""
 var hold_target: Node3D
 var hold_clip := "talk"
 var reached_target := false
+## Women in Landly City catwalk (owner, 19 Dec: "all the female characters, even NPC, they used to
+## catwalk"). Models from tools/city_builder/people_pro.py with female=True.
+const FEMALE_MODELS := ["citizen_02", "citizen_04", "citizen_06", "citizen_08", "bodyguard_04", "bodyguard_05", "bodyguard_06"]
+var catwalks := false
 
 func hold(mode_name: String, target: Node3D, clip := "talk") -> void:
 	hold_mode = mode_name
@@ -75,6 +79,8 @@ func _ready() -> void:
 		if anim != null:
 			for a in anim.get_animation_list():
 				anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+			if packed.resource_path.get_file().get_basename() in FEMALE_MODELS:
+				catwalks = BQCatwalk.build(anim)
 			# don't march in lock-step: start each person's loop at a different point
 			if anim.has_animation("idle"):
 				anim.play("idle")
@@ -96,11 +102,13 @@ func _ready() -> void:
 		global_position = a.lerp(b, rng.randf_range(0.0, 0.8))
 
 func _play(name: String) -> void:
+	if name == "walk" and catwalks:
+		name = "catwalk"
 	if anim == null or current_anim == name or not anim.has_animation(name):
 		return
 	current_anim = name
 	anim.play(name, 0.25)
-	anim.speed_scale = (speed / 1.3) if name == "walk" else 1.0
+	anim.speed_scale = (speed / 1.3) if name in ["walk", "catwalk"] else 1.0
 
 func _physics_process(delta: float) -> void:
 	if hold_mode != "":
