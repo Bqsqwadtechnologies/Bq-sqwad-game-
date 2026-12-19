@@ -258,7 +258,8 @@ func _process(_d: float) -> void:
 	if _detail_queue.is_empty():
 		return
 	var n := 0
-	while not _detail_queue.is_empty() and n < DETAIL_PER_FRAME:
+	var t_end := Time.get_ticks_usec() + 2500   # anti-hang: at most 2.5 ms per frame
+	while not _detail_queue.is_empty() and n < DETAIL_PER_FRAME and Time.get_ticks_usec() < t_end:
 		var mi = _detail_queue.pop_back()
 		n += 1
 		if is_instance_valid(mi):

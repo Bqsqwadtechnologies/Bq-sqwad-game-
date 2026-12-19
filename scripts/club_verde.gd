@@ -395,8 +395,22 @@ func _fill_music() -> void:
 		_sample += 1
 
 # ------------------------------------------------------------------ animate
+var _far_check := 0.0
+var _far := false
+## Anti-hang (19 Dec): the club's lights / lasers / tiles only animate while the hero is near.
+func _club_far(delta: float) -> bool:
+	_far_check -= delta
+	if _far_check <= 0.0:
+		_far_check = 0.5
+		var p := get_tree().get_first_node_in_group("player") as Node3D
+		var me: Node3D = ball if ball != null and is_instance_valid(ball) else (movers[0] if not movers.is_empty() else self)
+		_far = p != null and p.global_position.distance_to(me.global_position) > 90.0
+	return _far
+
 func _process(delta: float) -> void:
 	_t += delta
+	if _club_far(delta):
+		return
 	var beat := int(_t * BPM / 60.0)
 	var beat_f := fmod(_t * BPM / 60.0, 1.0)
 	if beat != _beat:

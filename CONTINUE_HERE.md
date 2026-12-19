@@ -78,5 +78,10 @@ Legend: ✅ done & pushed · 🟡 partly · ❌ not started
 - Female NPC catwalk (`scripts/landly_human_npc.gd` FEMALE_MODELS → `BQCatwalk.build`): citizens 02/04/06/08
   catwalk on the pavements; men keep the normal walk. Test `tests/npc_catwalk_test.gd`.
 
+- Anti-hang pass 1: `pro_city_asset_injector.gd` loads the industrial district on a background thread and stops
+  ticking (it used to load it in one frame + check every frame); `club_verde.gd` lights/lasers only animate within
+  90 m; `bq_graphics.gd` material-detail queue capped at 2.5 ms per frame. Headless frame time ~23 ms (CPU only) —
+  a real-phone GPU profile is still needed (shadows, light count, 14.6k nodes).
+
 ## ▶ NEXT STEP
-Hangs / stutter: profile `scenes/main.tscn` (city_life pools, lights, shadows) and fix the worst; then worker rigs (business, paramedic, pilot, police 1–2, soldier 1–2) in Mixamo.
+Anti-hang pass 2 on a real phone build (GPU: shadows, OmniLights, node count 14.6k); then worker rigs (business, paramedic, pilot, police 1–2, soldier 1–2) in Mixamo.
