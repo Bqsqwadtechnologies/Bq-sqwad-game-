@@ -175,6 +175,8 @@ func start_arrival() -> void:
         var tg := create_tween()
         tg.tween_interval(0.35 + 0.3 * i)
         tg.tween_property(g, "global_position", land, 1.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+        if g is BQEllaGuard:
+            tg.tween_callback((g as BQEllaGuard).crack_gun)
     await t1.finished
     if not _alive():
         return
@@ -269,6 +271,8 @@ func _spawn_guards(count: int = 2) -> void:
         scene.add_child(g)
         g.global_position = _guard_goal(i)
         guards.append(g)
+        if not _arriving:
+            g.crack_gun.call_deferred()
 
 func _exit_tree() -> void:
     if is_instance_valid(player) and not player.is_physics_processing():
@@ -391,6 +395,14 @@ func _physics_process(delta: float) -> void:
             goal = player.global_position + away.normalized() * 3.0 + player.global_transform.basis.x * (1.2 if i % 2 == 0 else -1.2)
         if g.role == "block" and is_instance_valid(g.order_node):
             goal = g.order_node.global_position.lerp(g.order_point, 0.35)
+        var shielding: bool = g.shield != null and threat != null and is_instance_valid(threat) and g.role == "follow"
+        g.raise_shield(shielding)
+        if shielding:
+            # shield wall: 1.3 m in front of Ella on the line to the attacker (a little apart from each other)
+            var line := threat.global_position - player.global_position
+            line.y = 0.0
+            var side_off := player.global_transform.basis.x * (0.55 if i % 4 == 1 else -0.55)
+            goal = player.global_position + line.normalized() * 1.3 + side_off
         var to := goal - g.global_position
         to.y = 0.0
         var dist := to.length()
@@ -422,7 +434,8 @@ func _physics_process(delta: float) -> void:
             else:
                 g.play("aim")
             if g.shot_timer <= 0.0 and speed < 6.0:
-                g.shot_timer = (0.55 if evacuating else 0.8) + 0.12 * i
+                var rate: float = float(g.loadout.get("rate", 0.8)) if g is BQEllaGuard else 0.8
+                g.shot_timer = (rate * 0.7 if evacuating else rate) + 0.12 * i
                 if g is BQEllaGuard and g.global_position.distance_to(threat.global_position) < MELEE_RANGE:
                     _guard_strike(g, threat)   # enemy at arm's length: punch / kick instead of shooting
                 else:
@@ -452,7 +465,7 @@ func _guard_shoot(g: Node3D, target: Node3D) -> void:
     var to := target.global_position + Vector3.UP * 1.0
     var abilities := player.get_node_or_null("AbilitySystem")
     if abilities != null and abilities.has_method("_spawn_tracer"):
-        abilities._spawn_tracer(from, to, Color(1.0, 0.8, 0.35))
+        abilities._spawn_tracer(from, to, (g as BQEllaGuard).loadout.get("tracer", Color(1.0, 0.8, 0.35)) if g is BQEllaGuard else Color(1.0, 0.8, 0.35))
     _muzzle_flash(from)
     if g is BQEllaGuard:
         var gg := g as BQEllaGuard
@@ -463,7 +476,7 @@ func _guard_shoot(g: Node3D, target: Node3D) -> void:
     if victim == null:
         return
     target = victim as Node3D
-    BQTeams.hurt(target, GUARD_DAMAGE)
+    BQTeams.hurt(target, int((g as BQEllaGuard).loadout.get("damage", GUARD_DAMAGE)) if g is BQEllaGuard else GUARD_DAMAGE)
     if is_instance_valid(target) and target.has_method("apply_suppression"):
         var state := _state()
         var t := SUPPRESS_TIME * (2.0 if state != null and state.has_method("has_tech") and state.has_tech("hack_glove") else 1.0)

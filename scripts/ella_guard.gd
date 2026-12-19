@@ -21,6 +21,12 @@ var order_point := Vector3.ZERO
 var order_node: Node3D
 var muzzle: Node3D
 var index := 0
+var loadout := {}
+var gun: Node3D
+var shield: Node3D
+var shield_up := false
+var shield_blocks := 0          # bullets the shield stopped (tests / HUD)
+var ready_for_war := false      # finished the "crack the gun" ritual after arriving
 
 func setup(packed: PackedScene, i: int) -> void:
 	index = i
@@ -33,6 +39,8 @@ func setup(packed: PackedScene, i: int) -> void:
 			if a in LOOPS:
 				anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	muzzle = model.find_child("Muzzle", true, false) as Node3D
+	loadout = BQGuardLoadout.for_index(i)
+	_arm(model)
 	add_to_group("bodyguards")
 	add_to_group("ella_guards")
 
@@ -86,3 +94,88 @@ func take_damage_typed(amount: int, _type: String) -> void:
 
 func is_active() -> bool:
 	return visible and not defeated_state and role != "ride"
+
+## Real gun in the right hand (replaces the built-in forearm gear), riot shield on the left arm for the
+## shield bearers.
+func _arm(model: Node) -> void:
+	var sks := model.find_children("*", "Skeleton3D", true, false)
+	if sks.is_empty():
+		return
+	var sk := sks[0] as Skeleton3D
+	var r := BQHeroArsenal._hand_bone(sk, true)
+	if r >= 0:
+		for n in model.find_children("*gear_forearm*", "", true, false):
+			(n as Node3D).visible = false
+		var att := BoneAttachment3D.new()
+		att.name = "GuardGunHand"
+		att.bone_name = sk.get_bone_name(r)
+		sk.add_child(att)
+		gun = BQGuardLoadout.build_gun(String(loadout.get("gun", "pistol")))
+		att.add_child(gun)
+		var rest := sk.get_bone_global_rest(r)
+		var t := Transform3D(Basis(Vector3.RIGHT, PI / 2.0 - 0.25), rest.origin)
+		gun.transform = rest.affine_inverse() * t
+		muzzle = gun.get_node("Muzzle") as Node3D
+	if loadout.get("shield", false):
+		# held by the guard's body (not a bone) so the shield wall stays steady whatever clip plays
+		shield = BQGuardLoadout.build_shield(self)
+		add_child(shield)
+		_place_shield(false)
+
+## Shield carried at the side while walking; raised in front of the chest when a fight starts.
+func _place_shield(up: bool) -> void:
+	if shield == null:
+		return
+	shield_up = up
+	# up: square in front of the chest; down: carried at the left side, edge forward
+	shield.transform = Transform3D(Basis.IDENTITY, Vector3(0.05, 1.05, 0.5)) if up \
+		else Transform3D(Basis(Vector3.UP, -1.35), Vector3(0.42, 0.78, 0.1))
+
+func raise_shield(up: bool) -> void:
+	if shield != null and up != shield_up:
+		_place_shield(up)
+
+## Enemy bullet hit the shield: sparks + metal clang.
+func on_shield_hit(at: Vector3) -> void:
+	shield_blocks += 1
+	var sfx := get_node_or_null("/root/BQSfx")
+	if sfx != null:
+		sfx.call("play", "hit_metal", at)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.8, 0.4)
+	l.light_energy = 3.0
+	l.omni_range = 1.5
+	get_tree().current_scene.add_child(l)
+	l.global_position = at
+	var tw := l.create_tween()
+	tw.tween_property(l, "light_energy", 0.0, 0.15)
+	tw.tween_callback(l.queue_free)
+
+## Arrival ritual (owner: "they'll be cracking it, arranging it, ready for war"): the gun is checked
+## (raised to the eye), the action is racked with a metal click, then the guard settles into the
+## armed stance. Each guard does it a little differently.
+func crack_gun() -> void:
+	if gun == null:
+		ready_for_war = true
+		return
+	act("aim")
+	lock_time = 1.5
+	var g0 := gun.transform
+	var tw := gun.create_tween()
+	tw.tween_interval(0.25 + 0.1 * (index % 3))
+	# rack: pull back + tilt, snap forward
+	tw.tween_property(gun, "transform", g0.rotated_local(Vector3.FORWARD, 0.5).translated_local(Vector3(0, -0.06, 0)), 0.12)
+	tw.tween_callback(func():
+		var sfx := get_node_or_null("/root/BQSfx")
+		if sfx != null:
+			sfx.call("play", "hit_metal", global_position + Vector3.UP * 1.3, -6.0))
+	tw.tween_property(gun, "transform", g0, 0.08)
+	tw.tween_interval(0.35)
+	if index % 2 == 1:
+		# second check: tilt the gun to look at the side, then back
+		tw.tween_property(gun, "transform", g0.rotated_local(Vector3.UP, 0.9), 0.2)
+		tw.tween_property(gun, "transform", g0, 0.2)
+	tw.tween_callback(func():
+		ready_for_war = true
+		lock_time = 0.0
+		play("idle_armed"))

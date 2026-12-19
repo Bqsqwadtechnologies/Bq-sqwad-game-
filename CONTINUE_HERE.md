@@ -70,5 +70,10 @@ Legend: ✅ done & pushed · 🟡 partly · ❌ not started
   `BQGameState.ar_cycle()`, `BQHeroArsenal.swap_weapon()`. The W2 weapon is carried on the hero's back
   (`BQHeroArsenal._refresh_holster`).
 
+- Bodyguards (`scripts/bq_guard_loadout.gd`, `scripts/ella_guard.gd`, `scripts/ella_entourage.gd`, `scripts/bq_teams.gd`):
+  each guard has a real gun (AK-47, pistol, M4 carbine, SMG, shotgun), guards 2 and 4 carry riot shields that are
+  raised and form a wall between Ella and the attacker; enemy bullets stop on them (sparks + clang), friendly shots
+  pass. Every guard "cracks" the gun after landing from the rope / on hire. Test `tests/bodyguard_loadout_test.gd`.
+
 ## ▶ NEXT STEP
-Bodyguards: gun-crack when they step out + escort + ballistic shields (`scripts/ella_entourage.gd`, `scripts/ella_guard.gd`). Then female NPC catwalk (`scripts/landly_human_npc.gd`), then hangs, then worker rigs.
+Female NPC catwalk (`scripts/landly_human_npc.gd`), then hangs, then worker rigs.

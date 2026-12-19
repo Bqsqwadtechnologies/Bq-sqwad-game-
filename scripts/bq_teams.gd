@@ -71,6 +71,15 @@ static func bullet(shooter: Node3D, from: Vector3, to: Vector3, max_range := 200
 		if hit.is_empty():
 			break
 		var col := hit["collider"] as Node
+		if col != null and col.is_in_group("bq_shield"):
+			var owner_guard = col.get_meta("guard", null)
+			if owner_guard != null and is_instance_valid(owner_guard) and not can_hurt(shooter, owner_guard):
+				exclude.append((col as CollisionObject3D).get_rid())   # friendly shots pass through
+				continue
+			wall_t = from.distance_to(hit["position"])
+			if owner_guard != null and is_instance_valid(owner_guard) and owner_guard.has_method("on_shield_hit"):
+				owner_guard.on_shield_hit(hit["position"])
+			break
 		if damageable(col) == null and not (col is CharacterBody3D):
 			wall_t = from.distance_to(hit["position"])
 			break
