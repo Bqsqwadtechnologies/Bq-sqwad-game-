@@ -559,7 +559,7 @@ func _seat(local: Vector3, yaw: float, h := 0.5) -> void:
 func _seat_on(piece: Node3D, local_pts: Array, h := 0.5) -> void:
 	for lp in local_pts:
 		var g := piece.to_global(lp)
-		seats.append({"pos": Vector3(g.x, home.global_position.y + h, g.z), "yaw": piece.rotation.y, "taken": false, "h": h})
+		seats.append({"pos": Vector3(g.x, g.y + h, g.z), "yaw": piece.rotation.y, "taken": false, "h": h})
 
 func _light(pos: Vector3, col: Color, energy: float, rng: float, shadow := false) -> OmniLight3D:
 	var l := OmniLight3D.new()
@@ -699,6 +699,7 @@ func _house(i: int) -> void:
 	_shell(W, D, H, BQHomeKit.mat(fk, Color(0.92, 0.92, 0.92) if fk == "marble_tile" else Color(1, 1, 1), 0.9 if fk == "marble_tile" else -1.0), wall, hole)
 	if stairs:
 		_stairs(W, D, H, wall)
+		_upstairs(W, D, H, wall, sofa_fab, view)
 	# ---- entrance (south wall, +z)
 	var front := _put("door", Vector3(1.2, 0, D * 0.5 - 0.02), PI)
 	home.set_meta("exit_point", Vector3(1.2, 0, D * 0.5 - 0.9))
@@ -921,7 +922,8 @@ func is_multi_storey(i: int) -> bool:
 ## a landing at the top, a lit stair hall above the ceiling and a door marked ROOF.
 func _stairs(W: float, D: float, H: float, wall_mat: Material) -> void:
 	var n := 16
-	var rise := H / n
+	var S := H + 0.2                  # top of the ceiling slab = upstairs floor level
+	var rise := S / n
 	var run := 0.28
 	var zc := -D * 0.5 + 0.6          # centre line of the 1.2 m wide flight
 	var xb := -W * 0.5 + 6.4          # bottom step (stairs climb toward the west wall)
@@ -935,20 +937,20 @@ func _stairs(W: float, D: float, H: float, wall_mat: Material) -> void:
 	var x_top := xb - n * run
 	# walkable slope under the steps (smooth climb, no snagging on each step)
 	var dx := xb - x_top
-	var L := sqrt(dx * dx + H * H)
-	var ang := atan2(H, dx)
+	var L := sqrt(dx * dx + S * S)
+	var ang := atan2(S, dx)
 	var ramp := StaticBody3D.new()
 	var rc := CollisionShape3D.new()
 	var rs := BoxShape3D.new()
 	rs.size = Vector3(L, 0.1, 1.2)
 	rc.shape = rs
 	ramp.add_child(rc)
-	ramp.position = Vector3((xb + x_top) * 0.5, H * 0.5 - 0.05, zc)
+	ramp.position = Vector3((xb + x_top) * 0.5, S * 0.5 - 0.05, zc)
 	ramp.rotation.z = -ang
 	home.add_child(ramp)
 	# landing
 	var lw := x_top - (-W * 0.5)
-	_solid(Vector3(lw, 0.2, 1.3), Vector3(-W * 0.5 + lw * 0.5, H - 0.1, zc + 0.05), tread)
+	_solid(Vector3(lw, 0.2, 1.3), Vector3(-W * 0.5 + lw * 0.5, S - 0.1, zc + 0.05), tread)
 	# glass balustrade on the open side + steel handrail
 	var glass := BQHomeKit.plain(Color(0.8, 0.9, 1.0), 0.05, 0.2)
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -960,7 +962,7 @@ func _stairs(W: float, D: float, H: float, wall_mat: Material) -> void:
 	gm.size = Vector3(L, 0.9, 0.02)
 	gp.mesh = gm
 	gp.material_override = glass
-	gp.position = Vector3((xb + x_top) * 0.5, H * 0.5 + 0.45, rail_z)
+	gp.position = Vector3((xb + x_top) * 0.5, S * 0.5 + 0.45, rail_z)
 	gp.rotation.z = -ang
 	home.add_child(gp)
 	var hr := MeshInstance3D.new()
@@ -968,7 +970,7 @@ func _stairs(W: float, D: float, H: float, wall_mat: Material) -> void:
 	hm.size = Vector3(L, 0.05, 0.06)
 	hr.mesh = hm
 	hr.material_override = steel
-	hr.position = Vector3((xb + x_top) * 0.5, H * 0.5 + 0.92, rail_z)
+	hr.position = Vector3((xb + x_top) * 0.5, S * 0.5 + 0.92, rail_z)
 	hr.rotation.z = -ang
 	home.add_child(hr)
 	# invisible side guard where the flight is high enough to fall from
@@ -978,32 +980,130 @@ func _stairs(W: float, D: float, H: float, wall_mat: Material) -> void:
 	gs.size = Vector3(dx * 0.7, 2.4, 0.08)
 	gc.shape = gs
 	guard.add_child(gc)
-	guard.position = Vector3(x_top + dx * 0.35, H * 0.5 + 0.9, rail_z + 0.03)
+	guard.position = Vector3(x_top + dx * 0.35, S * 0.5 + 0.9, rail_z + 0.03)
 	home.add_child(guard)
 	# stair hall above the ceiling: walls, ceiling, light
 	var top_h := 2.9
 	var hx0 := -W * 0.5
 	var hx1 := -W * 0.5 + 6.6
 	var hz1 := -D * 0.5 + 1.35
-	_solid(Vector3(6.8, top_h, 0.12), Vector3((hx0 + hx1) * 0.5, H + top_h * 0.5, hz1 + 0.06), wall_mat)
-	_solid(Vector3(6.8, top_h, 0.12), Vector3((hx0 + hx1) * 0.5, H + top_h * 0.5, -D * 0.5 - 0.06), wall_mat)
-	_solid(Vector3(0.12, top_h, 1.6), Vector3(hx0 - 0.06, H + top_h * 0.5, -D * 0.5 + 0.67), wall_mat)
-	_solid(Vector3(0.12, top_h, 1.6), Vector3(hx1 + 0.06, H + top_h * 0.5, -D * 0.5 + 0.67), wall_mat)
-	_solid(Vector3(6.8, 0.15, 1.6), Vector3((hx0 + hx1) * 0.5, H + top_h + 0.07, -D * 0.5 + 0.67), BQHomeKit.mat("plaster", Color(0.95, 0.95, 0.94)))
-	_light(Vector3(-W * 0.5 + 3.3, H + top_h - 0.4, zc), Color(1.0, 0.92, 0.8), 0.9, 6.0)
+	# south wall of the hall with a doorway (x -8.7..-7.5, right off the landing) onto the upstairs floor
+	var dw0 := -W * 0.5 + 0.3
+	var dw1 := dw0 + 1.2
+	_solid(Vector3(dw0 - hx0 + 0.1, top_h, 0.12), Vector3((hx0 - 0.1 + dw0) * 0.5, S + top_h * 0.5, hz1 + 0.06), wall_mat)
+	_solid(Vector3(hx1 + 0.1 - dw1, top_h, 0.12), Vector3((dw1 + hx1 + 0.1) * 0.5, S + top_h * 0.5, hz1 + 0.06), wall_mat)
+	_solid(Vector3(1.2, top_h - 2.2, 0.12), Vector3((dw0 + dw1) * 0.5, S + 2.2 + (top_h - 2.2) * 0.5, hz1 + 0.06), wall_mat)
+	home.set_meta("upstairs_door", Vector3((dw0 + dw1) * 0.5, S, hz1 + 0.06))
+	_solid(Vector3(6.8, top_h, 0.12), Vector3((hx0 + hx1) * 0.5, S + top_h * 0.5, -D * 0.5 - 0.06), wall_mat)
+	_solid(Vector3(0.12, top_h, 1.6), Vector3(hx0 - 0.06, S + top_h * 0.5, -D * 0.5 + 0.67), wall_mat)
+	_solid(Vector3(0.12, top_h, 1.6), Vector3(hx1 + 0.06, S + top_h * 0.5, -D * 0.5 + 0.67), wall_mat)
+	_light(Vector3(-W * 0.5 + 3.3, S + top_h - 0.4, zc), Color(1.0, 0.92, 0.8), 0.9, 6.0)
 	# roof door on the landing (north wall, facing into the house)
 	var dxp := -W * 0.5 + lw * 0.5
-	_put("door", Vector3(dxp, H, -D * 0.5 + 0.02), 0.0)
+	_put("door", Vector3(dxp, S, -D * 0.5 + 0.02), 0.0)
 	var sign := Label3D.new()
 	sign.text = "▲ ROOF"
 	sign.font_size = 46
 	sign.modulate = Color(1.0, 0.85, 0.5)
 	sign.shaded = false
-	sign.position = Vector3(dxp, H + 2.55, -D * 0.5 + 0.1)
+	sign.position = Vector3(dxp, S + 2.55, -D * 0.5 + 0.1)
 	home.add_child(sign)
-	home.set_meta("roof_point", Vector3(dxp, H, -D * 0.5 + 0.9))
+	home.set_meta("roof_point", Vector3(dxp, S, -D * 0.5 + 0.9))
 	home.set_meta("roof_label", "GO UP TO THE ROOF")
 	home.set_meta("stair_bottom", Vector3(xb + 0.6, 0, zc))
+
+## The upper storey of a 2-storey house: walls, ceiling and a real floor you walk around on -
+## a family lounge with a balcony window (west) and the master bedroom with its en-suite (east).
+func _upstairs(W: float, D: float, H: float, wall_mat: Material, fab: String, view: String) -> void:
+	var y0 := H + 0.2                 # floor level upstairs (top of the ground-floor ceiling)
+	var UH := 2.9
+	var hz1 := -D * 0.5 + 1.35        # south wall of the stair hall
+	var hx1 := -W * 0.5 + 6.6         # east wall of the stair hall
+	var flo := BQHomeKit.mat("walnut_floor")
+	_vis(Vector3(W, 0.02, D * 0.5 - hz1), Vector3(0, y0 + 0.01, (hz1 + D * 0.5) * 0.5), flo)
+	_vis(Vector3(W * 0.5 - hx1, 0.02, hz1 + D * 0.5), Vector3((hx1 + W * 0.5) * 0.5, y0 + 0.01, (hz1 - D * 0.5) * 0.5), flo)
+	# outer walls and one ceiling over the whole storey (the stair hall included)
+	_solid(Vector3(W, UH, 0.2), Vector3(0, y0 + UH * 0.5, D * 0.5 + 0.1), wall_mat)
+	_solid(Vector3(W * 0.5 - hx1, UH, 0.2), Vector3((hx1 + W * 0.5) * 0.5, y0 + UH * 0.5, -D * 0.5 - 0.1), wall_mat)
+	_solid(Vector3(0.2, UH, D), Vector3(-W * 0.5 - 0.1, y0 + UH * 0.5, 0), wall_mat)
+	_solid(Vector3(0.2, UH, D), Vector3(W * 0.5 + 0.1, y0 + UH * 0.5, 0), wall_mat)
+	_solid(Vector3(W + 0.4, 0.2, D + 0.4), Vector3(0, y0 + UH + 0.1, 0), BQHomeKit.mat("plaster", Color(0.95, 0.95, 0.94)))
+	var trim := BQHomeKit.plain(Color(0.95, 0.95, 0.93), 0.35)
+	_vis(Vector3(W, 0.11, 0.025), Vector3(0, y0 + 0.055, D * 0.5 - 0.01), trim)
+	var sign := Label3D.new()
+	sign.text = "UPSTAIRS"
+	sign.font_size = 40
+	sign.modulate = Color(1.0, 0.85, 0.5)
+	sign.shaded = false
+	sign.position = Vector3(-W * 0.5 + 0.9, y0 + 2.5, hz1 + 0.14)
+	home.add_child(sign)
+	# ---- family lounge (west): sofa, armchair, TV, bookshelf, balcony window
+	_put("rug", Vector3(-5.0, y0, 2.0), 0.0)
+	var sofa := _put("sofa", Vector3(-5.0, y0, 4.9), PI, {"M_fabric_grey": fab}, Vector3(2.3, 0.8, 0.98))
+	if sofa != null:
+		_seat_on(sofa, [Vector3(-0.63, 0, 0.12), Vector3(0, 0, 0.12), Vector3(0.63, 0, 0.12)], 0.52)
+	_put("coffee_table", Vector3(-5.0, y0, 3.2), 0.0, {}, Vector3(1.2, 0.42, 0.62))
+	var tv := BQTv.new().setup(_rng.randi() % 4, 1.0)
+	tv.position = Vector3(-5.0, y0 + 1.3, hz1 + 0.18)
+	home.add_child(tv)
+	_appliance(tv, "tv", Vector3(-5.0, y0, -3.0))
+	var ac := _put("armchair", Vector3(-8.2, y0, 2.4), PI * 0.5, {}, Vector3(0.86, 0.8, 0.86))
+	if ac != null: _seat_on(ac, [Vector3(0, 0, 0.08)], 0.5)
+	_put("bookshelf", Vector3(-8.81, y0, -1.6), PI * 0.5, {}, Vector3(1.2, 2.0, 0.36))
+	var lamp := _put("floor_lamp", Vector3(-8.4, y0, 4.9), 0.0)
+	var ll := _light(Vector3(-8.4, y0 + 1.5, 4.9), Color(1.0, 0.8, 0.55), 0.7, 4.5)
+	if lamp != null:
+		lamp.set_meta("light", ll)
+		_appliance(lamp, "lamp", Vector3(-7.8, y0, 5.4))
+	_put("plant", Vector3(-1.6, y0, 5.8), 0.0, {}, Vector3(0.5, 1.5, 0.5))
+	_put("plant", Vector3(-3.0, y0, -4.4), 0.0, {}, Vector3(0.5, 1.5, 0.5))
+	_window(Vector3(-5.0, y0 + 1.45, D * 0.5 - 0.005), 4.2, 2.3, PI, view)
+	_put("curtains", Vector3(-5.0, y0, D * 0.5 - 0.14), PI)
+	_light(Vector3(-4.5, y0 + UH - 0.4, 1.0), Color(1.0, 0.93, 0.84), 0.95, 9.0)
+	# ---- partition with a doorway into the master bedroom (east)
+	var pw := BQHomeKit.mat("plaster", Color(0.88, 0.86, 0.82))
+	_solid(Vector3(0.12, UH, 4.6), Vector3(1.5, y0 + UH * 0.5, -D * 0.5 + 2.3), pw)
+	_solid(Vector3(0.12, UH, D - 6.0), Vector3(1.5, y0 + UH * 0.5, D * 0.5 - (D - 6.0) * 0.5), pw)
+	_solid(Vector3(0.12, UH - 2.2, 1.4), Vector3(1.5, y0 + 2.2 + (UH - 2.2) * 0.5, -D * 0.5 + 5.3), pw)
+	var bed := _put("bed", Vector3(7.85, y0, 2.4), -PI * 0.5, {"M_fabric_navy": fab if fab != "M_fabric_grey" else "M_fabric_navy"}, Vector3(1.8, 0.65, 2.2))
+	_appliance(bed, "bed", Vector3(6.3, y0, 2.4))
+	_put("nightstand", Vector3(8.7, y0, 1.15), -PI * 0.5, {}, Vector3(0.5, 0.56, 0.4))
+	_put("nightstand", Vector3(8.7, y0, 3.65), -PI * 0.5, {}, Vector3(0.5, 0.56, 0.4))
+	_put("rug", Vector3(6.0, y0, 2.4), 0.0)
+	var wr := _put("wardrobe", Vector3(3.0, y0, -D * 0.5 + 0.37), 0.0, {}, Vector3(1.8, 2.3, 0.6))
+	_appliance(wr, "wardrobe", Vector3(3.0, y0, -D * 0.5 + 1.35))
+	# en-suite corner: vanity basin you can drink from
+	var van := _put("bath_vanity", Vector3(7.2, y0, -D * 0.5 + 0.3), 0.0, {}, Vector3(1.2, 0.9, 0.55))
+	_appliance(van, "sink", Vector3(7.2, y0, -D * 0.5 + 1.3))
+	_vis(Vector3(3.0, 1.4, 0.02), Vector3(7.2, y0 + 1.4, -D * 0.5 + 0.01), BQHomeKit.mat("subway_tile", Color(1, 1, 1), 1.8))
+	_put("plant", Vector3(2.2, y0, 5.8), 0.0, {}, Vector3(0.5, 1.5, 0.5))
+	_window(Vector3(5.6, y0 + 1.45, D * 0.5 - 0.005), 3.0, 2.0, PI, VIEWS[(VIEWS.find(view) + 1) % VIEWS.size()])
+	_put("curtains", Vector3(5.6, y0, D * 0.5 - 0.14), PI)
+	_light(Vector3(5.5, y0 + UH - 0.4, 1.5), Color(1.0, 0.88, 0.72), 0.85, 7.0)
+	# study corner in the lounge and a TV facing the bed
+	_put("dining_table", Vector3(-1.6, y0, -3.7), 0.0, {}, Vector3(1.9, 0.78, 0.95))
+	var oc := _put("office_chair", Vector3(-1.6, y0, -2.85), PI)
+	if oc != null: _seat_on(oc, [Vector3(0, 0, 0)], 0.5)
+	_put("bookshelf", Vector3(1.25, y0, -3.7), -PI * 0.5, {}, Vector3(1.2, 2.0, 0.36))
+	_put("floor_lamp", Vector3(-3.0, y0, -4.4), 0.0)
+	_light(Vector3(-1.6, y0 + 1.9, -3.7), Color(1.0, 0.9, 0.75), 0.6, 4.0)
+	var a2 := _put("armchair", Vector3(-2.2, y0, 2.4), -PI * 0.5, {}, Vector3(0.86, 0.8, 0.86))
+	if a2 != null: _seat_on(a2, [Vector3(0, 0, 0.08)], 0.5)
+	_put("plant", Vector3(1.0, y0, 0.8), 0.0, {}, Vector3(0.5, 1.5, 0.5))
+	var tvb := BQTv.new().setup((_rng.randi() % 4) + 1, 0.8)
+	tvb.position = Vector3(1.6, y0 + 1.2, 2.4)
+	tvb.rotation.y = PI * 0.5
+	home.add_child(tvb)
+	_appliance(tvb, "tv", Vector3(2.6, y0, 2.4))
+	_put("armchair", Vector3(4.2, y0, 5.6), PI * 0.75, {}, Vector3(0.86, 0.8, 0.86))
+	home.set_meta("upstairs_y", y0)
+	home.set_meta("upstairs_bed", Vector3(6.3, y0, 2.4))
+	# someone may be relaxing upstairs too
+	if _rng.randf() < 0.5 and sofa != null:
+		_resident(RESIDENTS[_rng.randi() % RESIDENTS.size()], Vector3(-5.0, y0, 4.77), "sit", Vector3(-5.0, y0, -3.0))
+		for st in seats:
+			if (st["pos"] as Vector3).distance_to(home.to_global(Vector3(-5.0, y0 + 0.52, 4.78))) < 0.5:
+				st["taken"] = true
 
 ## Point on top of building i (raycast so parapets, roof gardens and slopes are respected).
 func roof_top(i: int) -> Vector3:

@@ -53,6 +53,25 @@ func _run() -> void:
 		if player.global_position.y - start_y > 2.8: break
 	print("climbed from %.2f to %.2f" % [start_y, top_y])
 	check(top_y - start_y > 2.6, "the hero can walk up the stairs (%.2f m)" % (top_y - start_y))
+	# upstairs: off the landing through the hall door onto the upper floor, rooms you can use
+	var uy: float = homes.home.get_meta("upstairs_y", -1.0)
+	check(uy > 3.0, "the house has a real upper floor (y %.1f)" % uy)
+	var ud: Vector3 = homes.home.get_meta("upstairs_door", Vector3.ZERO)
+	player.global_position = homes.home.to_global(Vector3(ud.x, uy + 0.05, ud.z - 0.8)) + Vector3(0, ci._player_feet_offset(), 0)
+	player.velocity = Vector3.ZERO
+	await _wait(15)
+	for f in 90:
+		player.velocity.x = 0.0
+		player.velocity.z = 3.0
+		await physics_frame
+	var lp: Vector3 = homes.home.to_local(player.global_position)
+	print("upstairs at local %s" % lp)
+	check(lp.z > ud.z + 1.5 and absf(lp.y - uy) < 1.3, "the hero walks off the landing onto the upstairs floor (z %.1f, y %.2f)" % [lp.z, lp.y])
+	check(homes.is_inside(player.global_position), "...still inside the house")
+	player.global_position = homes.home.to_global(homes.home.get_meta("upstairs_bed") + Vector3(0, 1.0, 0))
+	await _wait(10)
+	ci._refresh_context()
+	check(ci._context == "SLEEP", "the upstairs bedroom bed says SLEEP (%s)" % ci._context)
 	var rp: Vector3 = homes.home.to_global(homes.home.get_meta("roof_point"))
 	player.global_position = rp + Vector3(0, 1.0, 0)
 	await _wait(8)
