@@ -70,6 +70,15 @@ Legend: ✅ done & pushed · 🟡 partly · ❌ not started
 - [ ] ❌ Ella's own bodyguard helicopter (not rented): hired guards drive in first in separate cars and secure the landing zone; no guards = heli lands straight away; CALL HELI BACK to leave
 - [ ] ❌ Rig the 7 workers in Mixamo
 
+## Owner's 19 Dec brief #3 — SQWADS (auto teams)
+- [x] ✅ PLAY LIVE places you in a SQWAD automatically: your saved sqwad if it has a seat → else the fullest sqwad that is not full → else a new sqwad (`BQOnline.auto_join`, `pick_squad`)
+- [x] ✅ Your sqwad is saved on the phone (`user://online.cfg` [squad] code) and you go back to it next time
+- [x] ✅ Any member can INVITE friends (home PLAY LIVE screen + live pause menu): copies the 5-letter sqwad code; refused when the sqwad is 4/4
+- [x] ✅ NOBODY can remove anybody: no kick exists (`remove_member` always refuses). Only a network drop takes you out; on reconnect you rejoin the same sqwad, or get auto-placed elsewhere if your seat was taken
+- [x] ✅ Every online member lists the sqwad in the lobby (it stays findable when the creator drops); the lobby list now arrives before anything is tracked (`presence.enabled`)
+- [x] ✅ "ROOM" → "SQWAD" in the live UI. Test `tests/squad_assign_test.gd`; verified live with two players on the real server (second player auto-joined the first one's sqwad)
+- [ ] ❌ Sqwad seats are held only while members are online (realtime presence). Seats held for offline members need a server table — do it with the live-server project
+
 ## Done in this session (19 Dec) — where it lives
 - Entrances (`scripts/hero_aura.gd` ENTRANCE_SECONDS / ENTRANCE_WEAPONS / _plan_*): weapons appear in the hands,
   "kiss" = both arms lift the weapons to the lips (`BQPoseModifier.drink` / new `drink_l`) in slow motion,

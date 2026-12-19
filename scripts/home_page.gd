@@ -70,6 +70,7 @@ var logo_spacer: Control
 var live_modal: PanelContainer
 var live_name: LineEdit
 var live_status: Label
+var live_squad_label: Label
 var leaderboard_modal: PanelContainer
 var leaderboard_label: Label
 var join_address: LineEdit
@@ -518,11 +519,11 @@ func _modal_button(parent: Control, text: String, color: Color, cb: Callable) ->
 	return b
 
 func _build_live_modal() -> void:
-	var r := _make_modal("LiveModal", "PLAY LIVE  •  SQUAD UP", Vector2(640, 0))
+	var r := _make_modal("LiveModal", "PLAY LIVE  •  YOUR SQWAD", Vector2(640, 0))
 	live_modal = r[0]
 	var vb: VBoxContainer = r[1]
 	var info := Label.new()
-	info.text = "Play online with friends anywhere over the internet. Up to 4 heroes per room — no sign-in needed."
+	info.text = "PLAY LIVE puts you in a SQWAD of up to 4 heroes automatically: your own sqwad if it has a free seat, else a sqwad that isn't full, else a new one. Any member can invite friends with the sqwad code. Nobody can remove anybody — you only drop out if your network does, and the game puts you back when it returns."
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_theme_color_override("font_color", Color(0.8, 0.88, 1.0))
 	vb.add_child(info)
@@ -540,13 +541,18 @@ func _build_live_modal() -> void:
 	live_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	live_name.custom_minimum_size = Vector2(0, 48)
 	nh.add_child(live_name)
-	_modal_button(vb, "⚡  QUICK MATCH (ONLINE)", Color(0.1, 0.5, 1.0), _on_quick_match_pressed)
-	_modal_button(vb, "CREATE A SQUAD ROOM", Color(0.95, 0.6, 0.1), _on_host_pressed)
+	live_squad_label = Label.new()
+	live_squad_label.name = "SquadLabel"
+	live_squad_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	live_squad_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+	vb.add_child(live_squad_label)
+	_modal_button(vb, "⚡  PLAY LIVE  (JOIN MY SQWAD)", Color(0.1, 0.5, 1.0), _on_quick_match_pressed)
+	_modal_button(vb, "✉  INVITE FRIENDS TO MY SQWAD", Color(0.95, 0.6, 0.1), _on_invite_pressed)
 	var jh := HBoxContainer.new()
 	jh.add_theme_constant_override("separation", 10)
 	vb.add_child(jh)
 	join_address = LineEdit.new()
-	join_address.placeholder_text = "Friend's room code (5 letters)"
+	join_address.placeholder_text = "Friend's sqwad invite code (5 letters)"
 	join_address.max_length = 5
 	join_address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	join_address.custom_minimum_size = Vector2(0, 56)
@@ -563,6 +569,23 @@ func _build_live_modal() -> void:
 		online.status_changed.connect(_on_online_status)
 		online.room_failed.connect(_on_online_failed)
 		online.room_joined.connect(_on_online_joined)
+		online.squad_changed.connect(func(_c): _refresh_squad_label())
+	_refresh_squad_label()
+
+func _refresh_squad_label() -> void:
+	if live_squad_label == null:
+		return
+	var online := get_node_or_null("/root/BQOnline")
+	var code := String(online.get_squad_code()) if online != null and online.has_method("get_squad_code") else ""
+	live_squad_label.text = "YOUR SQWAD: %s" % code if not code.is_empty() else "NO SQWAD YET — PLAY LIVE TO GET ONE"
+
+func _on_invite_pressed() -> void:
+	var online := _online()
+	if online != null and online.has_method("invite_friends"):
+		var msg := String(online.invite_friends())
+		if live_status != null:
+			live_status.text = msg
+		_show_notice(msg)
 
 func _on_online_status(t: String) -> void:
 	if live_status != null:
@@ -571,6 +594,7 @@ func _on_online_status(t: String) -> void:
 func _open_live_modal() -> void:
 	_play_ui_sound(560.0)
 	live_status.text = ""
+	_refresh_squad_label()
 	live_modal.visible = true
 
 func _online() -> Node:
@@ -582,7 +606,7 @@ func _online() -> Node:
 func _on_quick_match_pressed() -> void:
 	var online := _online()
 	if online != null:
-		online.quick_match()
+		online.auto_join()
 
 func _on_host_pressed() -> void:
 	var online := _online()
@@ -592,7 +616,7 @@ func _on_host_pressed() -> void:
 func _on_join_pressed() -> void:
 	var code := join_address.text.strip_edges().to_upper()
 	if code.length() != 5:
-		_show_notice("TYPE YOUR FRIEND'S 5-LETTER ROOM CODE")
+		_show_notice("TYPE YOUR FRIEND'S 5-LETTER SQWAD CODE")
 		return
 	var online := _online()
 	if online != null:
@@ -601,7 +625,8 @@ func _on_join_pressed() -> void:
 func _on_online_joined(code: String) -> void:
 	if not is_inside_tree() or not live_modal.visible:
 		return
-	_show_notice("ROOM %s — SHARE THIS CODE WITH YOUR SQUAD" % code)
+	_refresh_squad_label()
+	_show_notice("YOU'RE IN SQWAD %s — TAP INVITE TO BRING FRIENDS" % code)
 	_on_practice_pressed()
 
 func _on_online_failed(reason: String) -> void:

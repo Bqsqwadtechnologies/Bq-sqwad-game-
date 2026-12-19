@@ -4,11 +4,21 @@ extends Node
 ##  - room channel  "bq-room:<CODE>"  carries every hero's position, animation and powers (8 times a second)
 ##  - lobby channel "bq-lobby"         lists open rooms so QUICK MATCH can find one with space
 ## Up to 4 heroes per room. Remote heroes appear in Landly City as their real 3D models.
+##
+## SQWAD RULES (owner rule, 19 Dec 2026):
+##  - PLAY LIVE puts you in a SQWAD automatically: your own sqwad when it still has a free seat, else an
+##    existing sqwad that is not full (the fullest first), else a brand-new sqwad.
+##  - Your sqwad is saved on the phone, so next time you PLAY LIVE you go back to the same sqwad.
+##  - Any member can INVITE friends with the 5-letter sqwad code.
+##  - NOBODY can remove anybody: there is no kick and no "remove member". The only way out of a sqwad is
+##    falling out because of the network. When the connection comes back the game rejoins the same sqwad;
+##    if its seat was taken meanwhile you are placed in another sqwad automatically.
 
 signal status_changed(text: String)
 signal room_joined(code: String)
 signal room_failed(reason: String)
 signal players_changed(count: int)
+signal squad_changed(code: String)
 
 const REALTIME_URL := "wss://c--fd07a7b0-2889-4054-9a25-a3b607e59e9f-prod.lovable.cloud/realtime/v1/websocket"
 ## Publishable (public) key: safe to ship in the game, it only allows anonymous realtime rooms.
@@ -41,6 +51,13 @@ var _remote_root: Node3D
 var _hud_label: Label
 var _last_state: Dictionary = {}
 var _reconnect_wait := 0.0
+var squad_code := ""                  # your sqwad, saved on the phone (user://online.cfg [squad] code)
+var lobby_members: Dictionary = {}    # lobby presence key -> {code, players}
+var _join_kind := ""                  # "auto", "invite", "rejoin", "create"
+var _skip_codes: Dictionary = {}      # full sqwads to skip while auto-placing
+var _auto_tries := 0
+var _lobby_listed := false
+const LOBBY_WAIT := 2.0
 
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
@@ -56,44 +73,130 @@ func _ready() -> void:
         cfg.set_value("player", "id", player_id)
         cfg.set_value("player", "name", player_name)
         cfg.save("user://online.cfg")
+    squad_code = String(cfg.get_value("squad", "code", ""))
     _build_hud()
 
 # ------------------------------------------------------------------ public API
+## Opens a brand-new sqwad (used by the auto placement when every sqwad is full, and by the online test).
 func create_room() -> void:
     _quick_match = false
+    _join_kind = "create"
     _enter_room(_new_code(), true)
 
+## Joins a friend's sqwad from their INVITE code.
 func join_room(code: String) -> void:
     code = code.strip_edges().to_upper()
     if code.length() != 5:
-        room_failed.emit("ROOM CODES HAVE 5 LETTERS")
+        room_failed.emit("SQWAD CODES HAVE 5 LETTERS")
         return
     _quick_match = false
+    if in_room and code == room_code:
+        room_joined.emit(room_code)
+        return
+    _join_kind = "invite"
     _enter_room(code, false)
 
-## Joins an open room that still has space, or opens a new one when none does.
-func quick_match() -> void:
+## Which sqwad should a player go to? `rooms` = code -> {players}. Your own saved sqwad first while it has a
+## free seat, else the fullest open sqwad that still has a seat, else "" (= open a new sqwad).
+static func pick_squad(rooms: Dictionary, saved: String, max_players := MAX_PLAYERS, skip := {}) -> String:
+    if not saved.is_empty() and not skip.has(saved):
+        if not rooms.has(saved) or int(rooms[saved].get("players", 0)) < max_players:
+            return saved
+    var best := ""
+    var best_n := -1
+    for code in rooms:
+        if skip.has(code):
+            continue
+        var n := int(rooms[code].get("players", 1))
+        if n >= max_players or n < 1:
+            continue
+        if n > best_n or (n == best_n and String(code) < best):
+            best = String(code)
+            best_n = n
+    return best
+
+## PLAY LIVE: puts you in a sqwad automatically (see SQWAD RULES at the top).
+func auto_join() -> void:
+    if in_room:
+        room_joined.emit(room_code)
+        return
     _quick_match = true
+    _skip_codes.clear()
+    _auto_tries = 0
     _ensure_socket()
     _join_lobby()
-    status_changed.emit("FINDING A SQUAD...")
-    await get_tree().create_timer(2.0).timeout
-    if not _quick_match:
+    status_changed.emit("FINDING YOUR SQWAD...")
+    await _wait_lobby_list()
+    _auto_place()
+
+## Waits until the server has sent the lobby list (at most 4 s), then a moment more for late entries.
+func _wait_lobby_list() -> void:
+    var t := 0.0
+    while not _lobby_listed and t < 4.0:
+        await get_tree().create_timer(0.1).timeout
+        t += 0.1
+    await get_tree().create_timer(0.5).timeout
+
+## Old name kept for older callers.
+func quick_match() -> void:
+    auto_join()
+
+func _auto_place() -> void:
+    if not _quick_match or in_room:
         return
-    var best := ""
-    for code in open_rooms:
-        var n := int(open_rooms[code].get("players", 1))
-        if n < MAX_PLAYERS and (best.is_empty() or n > int(open_rooms[best].get("players", 1))):
-            best = code
-    if best.is_empty():
+    _auto_tries += 1
+    var code := pick_squad(open_rooms, squad_code, MAX_PLAYERS, _skip_codes)
+    if code.is_empty() or _auto_tries > 6:
+        _join_kind = "auto"
         _enter_room(_new_code(), true)
     else:
-        _enter_room(best, false)
+        _join_kind = "auto"
+        # back to your own sqwad while nobody else in it is online: you hold it open for the others
+        _enter_room(code, code == squad_code and not open_rooms.has(code))
 
+func _remember_squad(code: String) -> void:
+    if code.is_empty() or code == squad_code:
+        return
+    squad_code = code
+    var cfg := ConfigFile.new()
+    cfg.load("user://online.cfg")
+    cfg.set_value("squad", "code", code)
+    cfg.save("user://online.cfg")
+    squad_changed.emit(code)
+
+func get_squad_code() -> String:
+    return room_code if in_room else squad_code
+
+func free_seats() -> int:
+    return maxi(0, MAX_PLAYERS - player_count()) if in_room else 0
+
+## The message a member sends to invite friends (it is also copied to the clipboard).
+func invite_text() -> String:
+    var code := get_squad_code()
+    if code.is_empty():
+        return ""
+    return "Join my BQ SQWAD in Landly City! Open BQ SQWAD 27, tap PLAY LIVE, then JOIN WITH CODE: %s" % code
+
+## INVITE FRIENDS: any member can invite while the sqwad has a free seat. Returns what to show the player.
+func invite_friends() -> String:
+    var code := get_squad_code()
+    if code.is_empty():
+        return "PLAY LIVE FIRST — YOU GET A SQWAD AUTOMATICALLY"
+    if in_room and free_seats() <= 0:
+        return "YOUR SQWAD IS FULL (4/4) — NO SEAT TO INVITE INTO"
+    DisplayServer.clipboard_set(invite_text())
+    return "SQWAD CODE %s COPIED — SEND IT TO YOUR FRIENDS" % code
+
+## There is no way to remove a member (owner rule). Always refused.
+func remove_member(_member_id: String) -> bool:
+    return false
+
+## Goes offline (back to the home page). Your sqwad membership stays saved: next PLAY LIVE brings you back.
 func leave_room() -> void:
+    _quick_match = false
     if not room_code.is_empty():
         _push("realtime:bq-room:" + room_code, "phx_leave", {})
-        if is_host:
+        if _lobby_joined:
             _push("realtime:bq-lobby", "presence", {"type": "presence", "event": "untrack"})
     room_code = ""
     in_room = false
@@ -152,38 +255,65 @@ func _enter_room(code: String, host: bool) -> void:
     room_code = code
     is_host = host
     room_players.clear()
-    status_changed.emit("CONNECTING TO ROOM %s..." % code)
-    _room_join_ref = _push("realtime:bq-room:" + code, "phx_join", {"config": {"broadcast": {"self": false, "ack": false}, "presence": {"key": player_id}}})
+    status_changed.emit("CONNECTING TO SQWAD %s..." % code)
+    _room_join_ref = _push("realtime:bq-room:" + code, "phx_join", {"config": {"broadcast": {"self": false, "ack": false}, "presence": {"key": player_id, "enabled": true}}})
     _join_deadline = Time.get_ticks_msec() / 1000.0 + 10.0
 
 func _on_room_joined() -> void:
     in_room = true
     _join_deadline = 0.0
-    _push("realtime:bq-room:" + room_code, "presence", {"type": "presence", "event": "track", "payload": {"name": player_name, "hero": _hero_id(), "host": is_host}})
-    if is_host:
-        _join_lobby()
-    status_changed.emit("ROOM %s" % room_code)
-    room_joined.emit(room_code)
+    _push("realtime:bq-room:" + room_code, "presence", {"type": "presence", "event": "track", "payload": {"name": player_name, "hero": _hero_id(), "host": is_host, "t": Time.get_unix_time_from_system()}})
+    _join_lobby()   # every member lists the sqwad in the lobby, so it stays findable when anyone drops
+    var kind := _join_kind
+    var code := room_code
+    if is_host or kind == "rejoin" or code == squad_code:
+        _remember_squad(code)
+    status_changed.emit("SQWAD %s" % code)
+    room_joined.emit(code)
     _update_hud()
-    # a guest checks that somebody is actually in the room
-    if not is_host:
-        await get_tree().create_timer(4.0).timeout
-        if in_room and room_players.size() <= 1 and not is_host:
-            var code := room_code
-            leave_room()
-            room_failed.emit("ROOM %s IS EMPTY OR CLOSED" % code)
-        elif in_room and room_players.size() > MAX_PLAYERS:
-            leave_room()
-            room_failed.emit("THAT ROOM IS FULL (4 HEROES)")
+    if is_host:
+        return
+    # check the seats once the server has listed everyone
+    await get_tree().create_timer(4.0).timeout
+    if not in_room or room_code != code:
+        return
+    if room_players.size() > MAX_PLAYERS and _joined_last():
+        # the last one in gives the seat back (nobody already inside is ever pushed out)
+        leave_room()
+        if kind == "invite":
+            room_failed.emit("THAT SQWAD IS FULL (4/4)")
+        else:
+            status_changed.emit("SQWAD %s IS FULL — FINDING ANOTHER..." % code)
+            _skip_codes[code] = true
+            _quick_match = true
+            _ensure_socket()
+            _join_lobby()
+            await _wait_lobby_list()
+            _auto_place()
+        return
+    if kind == "invite" and room_players.size() <= 1:
+        leave_room()
+        room_failed.emit("NOBODY IS IN SQWAD %s RIGHT NOW — CHECK THE CODE" % code)
+        return
+    _remember_squad(code)
+
+## True when this player has the newest seat in an over-full sqwad (presence join order by online_at).
+func _joined_last() -> bool:
+    var mine := float(room_players.get(player_id, {}).get("t", 0.0))
+    for k in room_players:
+        if k != player_id and float(room_players[k].get("t", 0.0)) > mine:
+            return false
+    return true
 
 func _join_lobby() -> void:
     if _lobby_joined:
         _announce_room()
         return
-    _push("realtime:bq-lobby", "phx_join", {"config": {"broadcast": {"self": false}, "presence": {"key": player_id}}})
+    # presence "enabled" makes the server send the lobby list to a player who has not tracked anything yet
+    _push("realtime:bq-lobby", "phx_join", {"config": {"broadcast": {"self": false}, "presence": {"key": player_id, "enabled": true}}})
 
 func _announce_room() -> void:
-    if is_host and in_room:
+    if in_room and _lobby_joined:
         _push("realtime:bq-lobby", "presence", {"type": "presence", "event": "track", "payload": {"code": room_code, "host": player_name, "players": player_count(), "hero": _hero_id()}})
 
 # ------------------------------------------------------------------ socket
@@ -199,6 +329,7 @@ func _ensure_socket() -> void:
         room_failed.emit("NO INTERNET CONNECTION")
     socket_open = false
     _lobby_joined = false
+    _lobby_listed = false
 
 func _push(topic: String, event: String, payload: Dictionary) -> String:
     _ref += 1
@@ -232,6 +363,7 @@ func _process(delta: float) -> void:
     elif st == WebSocketPeer.STATE_CLOSED and socket_open:
         socket_open = false
         _lobby_joined = false
+        _lobby_listed = false
         if in_room:
             # connection dropped: reconnect and rejoin the same room
             status_changed.emit("RECONNECTING...")
@@ -240,14 +372,14 @@ func _process(delta: float) -> void:
         _reconnect_wait -= delta
         if _reconnect_wait <= 0.0 and in_room:
             var code := room_code
-            var host := is_host
             in_room = false
-            _enter_room(code, host)
+            _join_kind = "rejoin"
+            _enter_room(code, false)
     if _join_deadline > 0.0 and Time.get_ticks_msec() / 1000.0 > _join_deadline:
         _join_deadline = 0.0
         var code := room_code
         room_code = ""
-        room_failed.emit("COULD NOT REACH THE BQ SERVER (ROOM %s)" % code)
+        room_failed.emit("COULD NOT REACH THE BQ SERVER (SQWAD %s)" % code)
     if in_room:
         _send_timer += delta
         if _send_timer >= SEND_INTERVAL:
@@ -274,11 +406,12 @@ func _on_message(text: String) -> void:
                 var code := room_code
                 room_code = ""
                 _join_deadline = 0.0
-                room_failed.emit("COULD NOT JOIN ROOM %s" % code)
+                room_failed.emit("COULD NOT JOIN SQWAD %s" % code)
         return
     if topic == "realtime:bq-lobby":
         if event == "presence_state":
-            open_rooms.clear()
+            _lobby_listed = true
+            lobby_members.clear()
             _apply_lobby(payload, true)
         elif event == "presence_diff":
             _apply_lobby(payload.get("leaves", {}), false)
@@ -308,19 +441,30 @@ func _on_message(text: String) -> void:
             elif kind == "act" and _remotes.has(pid):
                 _remotes[pid].play_action(String(inner.get("a", "")))
 
+## Lobby: every online member lists {code, players}. open_rooms = code -> {players: most members seen}.
 func _apply_lobby(map, add: bool) -> void:
     if typeof(map) != TYPE_DICTIONARY:
         return
     for key in map:
         var metas: Array = map[key].get("metas", [])
-        for m in metas:
-            var code := String(m.get("code", ""))
-            if code.is_empty():
-                continue
-            if add:
-                open_rooms[code] = m
-            else:
-                open_rooms.erase(code)
+        if add and not metas.is_empty() and not String(metas[metas.size() - 1].get("code", "")).is_empty():
+            lobby_members[key] = metas[metas.size() - 1]
+        elif not add:
+            lobby_members.erase(key)
+    open_rooms = lobby_rooms(lobby_members)
+
+static func lobby_rooms(members: Dictionary) -> Dictionary:
+    var rooms := {}
+    for key in members:
+        var m: Dictionary = members[key]
+        var code := String(m.get("code", ""))
+        if code.is_empty():
+            continue
+        var r: Dictionary = rooms.get(code, {"players": 0, "members": 0, "host": m.get("host", "")})
+        r["members"] = int(r["members"]) + 1
+        r["players"] = maxi(int(r["players"]), maxi(int(r["members"]), int(m.get("players", 1))))
+        rooms[code] = r
+    return rooms
 
 func _apply_room_presence(map, add: bool) -> void:
     if typeof(map) != TYPE_DICTIONARY:
@@ -439,4 +583,4 @@ func _update_hud() -> void:
         return
     _hud_label.visible = in_room
     if in_room:
-        _hud_label.text = "● LIVE  ROOM %s  •  %d/%d HEROES" % [room_code, player_count(), MAX_PLAYERS]
+        _hud_label.text = "● LIVE  SQWAD %s  •  %d/%d HEROES" % [room_code, player_count(), MAX_PLAYERS]
