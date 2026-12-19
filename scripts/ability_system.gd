@@ -394,6 +394,9 @@ func use_fire() -> void:
             _deal(assist, damage, "ballistic")
             hit_enemy = true
     _sfx("weapon_fired", [weapon, origin])
+    var arsenal := get_parent().get_node_or_null("HeroArsenal")
+    if arsenal != null and arsenal.has_method("show_basic_gun"):
+        arsenal.show_basic_gun()   # the gun is really in the hand when the hero shoots
     _spawn_tracer(origin, end_point, color)
     ability_used.emit("Fire" if hit_enemy else "Fire — miss")
     _start_cooldown("fire", float(stats["cooldown"]))

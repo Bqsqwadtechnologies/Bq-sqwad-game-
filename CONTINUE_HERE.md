@@ -36,7 +36,7 @@ Owner chats: https://lovable.dev/chats/5b25494b-08f5-4a9d-92c8-1c3794122de1 (lat
 | 2 | Loading slow, % wrong | `home_page._start_game()` switched scene as soon as `main.tscn` was loaded, while the 45 MB city GLBs were still loading on a thread → `main.gd` `load()`ed them again on the main thread → ring frozen at 92 %. % was an unweighted average of 4 files. |
 | 3 | Background talking/noise | `BQSfx` hero quips, announcers, NPC chatter, place loops; `BQGameAudio` city/area music; `BQCitySounds` traffic/cafe/birds; interiors, Club Verde music, TV crowd. |
 | 4 | Live "could not reach server" | Socket to Lovable Realtime opens fine from CI/sandbox (`phx_reply` ok). Phone case = first connect attempt closing before open on mobile data / 12 s join deadline too short. |
-| 5 | Hands folded, no gun in hand | TODO — check the heroes' Mixamo rigs/clips + `HeroArsenal` weapon attach (`scripts/hero_arsenal.gd`) in a rendered capture. |
+| 5 | Hands folded, no gun in hand | Measured: EP/Ella/Goodshina idle+walk clips have the hands 3-5 cm apart (retarget onto narrow shoulders); normal sprint used the super-speed "speed_run" clip (arms back). Basic FIRE never showed a gun model. |
 | 6 | One strike kills | Enemy hits up to 30×tier; no per-hit cap. |
 | 7 | Settings button does nothing | `home_page._open_settings()` added a new `game_settings.gd` layer, whose `_ready()` hides its own panel → nothing appeared. |
 | 8 | SQUAD spelling | Team word was "SQWAD" in live menu / pause / HUD. |
@@ -50,9 +50,9 @@ Owner chats: https://lovable.dev/chats/5b25494b-08f5-4a9d-92c8-1c3794122de1 (lat
 - [x] 2 Loading waits for scene + models (`BQPreloader.is_all_ready`), % weighted by file size.
 - [x] 4 Live: 6 connect retries, 20 s join deadline, clearer messages (`scripts/online_session.gd`).
 - [x] 8 SQUAD wording in live menu / pause / HUD.
-- [ ] 5 Hands/guns: render a capture of each hero running + firing; fix arm pose / weapon socket; make hits register.
+- [x] 5 `scripts/bq_arm_spread.gd` keeps hands out to the sides in idle/walk/run; sprint uses `sprint`, `speed_run` only ≥14 m/s; FIRE shows a pistol in the right hand (`HeroArsenal.show_basic_gun`). Still to do: re-retarget the clips properly in Blender (tools/character_rigging).
 - [ ] 9 Redesign: new clean home UI; replace photo-billboard districts with real modelled blocks, enterable houses, better roads/trees.
 - [ ] 10 Delete unused docs/assets; camera collision so walls never cover the face.
 
 ## ▶ NEXT STEP
-Step 5 (hands folded / no gun in hand). Then 9 and 10.
+Step 9 (redesign: home UI first, then city blocks / enterable houses), then 10. Note: no GPU/X11 libs in the sandbox, so measure poses with bone positions (see tests_tmp idea in step 5) instead of screenshots.

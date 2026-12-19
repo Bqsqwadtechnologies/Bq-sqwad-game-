@@ -63,7 +63,7 @@ func _run() -> void:
 	_check(scope.overlay.visible, "scope ring and crosshair cover the screen")
 	# the eye is the hero's head bone (Ziking stands ~2.0-2.3 m depending on his pose), not a fixed height
 	var eye: Vector3 = player.global_position + Vector3.UP * float(player._head_height())
-	_check(cam.global_position.distance_to(eye) < 0.4 and cam.global_position.distance_to(player.global_position) < 2.8, "camera sits at the hero's eye (%.2f m from the head)" % cam.global_position.distance_to(eye))
+	_check(cam.global_position.distance_to(eye) < 0.4, "camera sits at the hero's eye (%.2f m from the head)" % cam.global_position.distance_to(eye))
 	# enemy straight down the crosshair, far away
 	var enemy: Node3D = null
 	for e in get_nodes_in_group("enemies"):

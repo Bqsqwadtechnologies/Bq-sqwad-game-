@@ -628,6 +628,24 @@ static func _hand_bone(sk: Skeleton3D, right: bool) -> int:
 			return i
 	return -1
 
+## OWNER FIX (19 Dec 2026): "his gun doesn't even show he's holding a gun" — the basic FIRE button now
+## puts a real pistol in the hero's right hand (their own catalogue pistol, else Ella's Laser Pistol look).
+func show_basic_gun() -> void:
+	var pick: Dictionary = {}
+	for it in BQArsenalCatalog.for_hero(hero_id()):
+		if String(it.get("model", "")).begins_with("pistol"):
+			pick = it
+			break
+	if pick.is_empty():
+		pick = BQArsenalCatalog.find("ar_ella_10")
+	if pick.is_empty():
+		return
+	var sk := _skeleton()
+	if sk != null and sk.get_node_or_null(HAND_NODE[0]) != null:
+		_hide_hand_at[0] = Time.get_ticks_msec() + 3500   # already holding one: keep it out longer
+		return
+	_show_in_hand(pick, 0)
+
 func _show_in_hand(item: Dictionary, slot: int) -> void:
 	_hide_hand(slot)
 	var sk := _skeleton()
