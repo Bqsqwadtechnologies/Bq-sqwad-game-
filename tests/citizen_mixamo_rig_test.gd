@@ -1,7 +1,7 @@
 extends SceneTree
 # Run: godot --headless -s res://tests/citizen_mixamo_rig_test.gd
 # Checks every Mixamo-rigged citizen: real skinned skeleton, every clip landly_human_npc.gd plays, legs that really walk, human height.
-const MODELS := ["citizen_01","citizen_02","citizen_03","citizen_04","citizen_05","citizen_06","citizen_07"]
+const MODELS := ["citizen_01","citizen_02","citizen_03","citizen_04","citizen_05","citizen_06","citizen_07","citizen_08"]
 const CLIPS := ["clap","guard","idle","look_around","point","radio","run","salute","sit","talk","walk","wave"]
 var fails := 0
 func ok(c: bool, m: String) -> void:
@@ -31,9 +31,11 @@ func _run() -> void:
 			ok(s.find_bone(b) >= 0, n + " has bone " + b)
 		ap.play("walk"); ap.seek(0.0, true); await process_frame
 		var a := s.get_bone_global_pose(s.find_bone("foot.L")).origin
-		ap.seek(ap.current_animation_length * 0.5, true); await process_frame
-		var b2 := s.get_bone_global_pose(s.find_bone("foot.L")).origin
-		ok(a.distance_to(b2) > 0.12, n + " legs really walk (%.2f m)" % a.distance_to(b2))
+		var stride := 0.0
+		for k in range(1, 9):  # sample the whole cycle: clips start at different points of the stride
+			ap.seek(ap.current_animation_length * k / 8.0, true); await process_frame
+			stride = maxf(stride, a.distance_to(s.get_bone_global_pose(s.find_bone("foot.L")).origin))
+		ok(stride > 0.12, n + " legs really walk (%.2f m)" % stride)
 		ap.play("wave"); ap.seek(ap.current_animation_length * 0.5, true); await process_frame
 		var hand_up := maxf(s.get_bone_global_pose(s.find_bone("hand.L")).origin.y, s.get_bone_global_pose(s.find_bone("hand.R")).origin.y)
 		var head_y := s.get_bone_global_pose(s.find_bone("head")).origin.y
