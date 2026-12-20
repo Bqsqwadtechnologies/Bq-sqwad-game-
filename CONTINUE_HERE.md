@@ -64,8 +64,14 @@ Owner chats: https://lovable.dev/chats/5b25494b-08f5-4a9d-92c8-1c3794122de1 (lat
     Check: `tests/megakit_city_test.gd`. Rebuild city: `python3 tools/city_builder/make_textures.py /tmp/citytex` then
     `blender -b --python tools/city_builder/build_city.py`. Preview without GPU: render in Blender (hide `-colonly`).
     Pre-existing failures NOT caused by this: `interiors_test` (casino null at line 35), `landly_live_city_test` (2: atrium floor, LEAVE COLLEGE).
-  - 9b-2 NEXT: expansion districts (`landly_expansion*.glb`, `tools/city_builder/expansion_districts.py`) still old boxes → same plot export + kit.
-    Then Poly Haven CC0 textures for roads/pavement, roof props, shop signs.
+  - **9b-2 DONE (20 Dec, chat 72acedf9)**: the outer districts' 36 blocks, 5 Financial/Casino towers and 16 Landly
+    Avenue boutiques (57 plots) are on the MegaKit too. `build_expansion.py` writes `data/landly_expansion_plots.json`
+    (boutiques keep their brand sign + gold board in the GLB, `door_face` = shop side); `landly_megakit_city.gd` reads
+    both plot files. Expansion GLBs shrank 31 MB -> 16 MB. Whole city: 97 plots, ~30k pieces, 379 draw nodes, ~0.45 s.
+    GPU-free preview: `tools/city_builder/preview/dump_kit_instances.gd` + `render_kit_city.py` (Blender Cycles).
+    Not on the kit yet (bespoke landmark bodies): casino podium, college library, airport terminal, villas.
+  - 9b-3 NEXT: Poly Haven CC0 textures for roads/pavement, roof props (water tanks, solar, vents), shop signs.
+    Beach houses lost their pastel colours on the kit (all "trim" cream) — add per-plot tint (MultiMesh colours).
   - 9b Buildings (original plan): modular CC0 kits (Kenney City Kit Commercial/Suburban, Quaternius Buildings) — one style, one palette, no edited photos. 6-8 block types.
   - 9c Enterable houses: 4-6 buildings with real door → interior (lobby, apartment, shop, BQ HQ), loaded on entry.
   - 9d Nature + props: CC0 trees/bushes (Quaternius Ultimate Nature), benches, bins, cars.
@@ -73,5 +79,5 @@ Owner chats: https://lovable.dev/chats/5b25494b-08f5-4a9d-92c8-1c3794122de1 (lat
   - 9f Camera: spring-arm collision so walls never cover the face; then home UI redesign.
 - [ ] 10 Delete unused docs/assets.
 ## ▶ NEXT STEP
-9b-2: move the expansion districts' boxes onto the MegaKit (see 9b-1 notes). Owner's latest brief says KEEP the
-Landly layout — do not do the compact-grid 9a. No GPU in the sandbox: preview the city with Blender Cycles renders.
+9b-3: road/pavement textures, roof props and shop signs (see 9b-2 notes). Owner's latest brief says KEEP the
+Landly layout — do not do the compact-grid 9a. No GPU in the sandbox: preview with tools/city_builder/preview/.

@@ -1,14 +1,16 @@
 class_name LandlyMegakitCity
 extends Node3D
 ## Landly City buildings rebuilt from the Quaternius Downtown City MegaKit (CC0, https://quaternius.com/packs/downtowncitymegakit.html).
-## The plots (same layout as before) come from data/landly_city_plots.json, written by tools/city_builder/build_city.py.
-## Collision for every plot is still inside landly_city.glb. Phone budget:
+## The plots (same layout as before) come from data/landly_city_plots.json (core, tools/city_builder/build_city.py)
+## and data/landly_expansion_plots.json (outer districts + Landly Avenue boutiques, build_expansion.py).
+## Collision for every plot is still inside landly_city.glb / landly_expansion*.glb. Phone budget:
 ##  - every kit piece is drawn with one MultiMesh per 96 m chunk (a few dozen draw calls for the whole core),
 ##  - detail pieces are only drawn within DETAIL_RANGE; further away each block is one simple box (LOD),
 ##  - only the cheap box casts shadows.
 
 const KIT_PATH := "res://assets/world/landly_city/megakit/landly_megakit.glb"
 const PLOTS_PATH := "res://data/landly_city_plots.json"
+const EXPANSION_PLOTS_PATH := "res://data/landly_expansion_plots.json"
 const CHUNK := 96.0
 const DETAIL_RANGE := 175.0
 const BASE_Y := 0.08
@@ -30,6 +32,7 @@ var _batches := {}          # Vector2i chunk -> {piece -> Array[Transform3D]}
 var _lod := {}              # Vector2i chunk -> SurfaceTool data: Array of [Vector3 centre, Vector3 size, Color]
 var _roofs := {}            # Vector2i chunk -> Array of [centre, size]
 var plots: Array = []
+var core_plot_count := 0
 var instance_count := 0
 var _rng := RandomNumberGenerator.new()
 
@@ -43,8 +46,9 @@ func build() -> bool:
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		meshes[String(mi.name)] = (mi as MeshInstance3D).mesh
 	root.free()
-	var data = JSON.parse_string(FileAccess.get_file_as_string(PLOTS_PATH))
-	plots = data.get("plots", []) if data is Dictionary else []
+	plots = _read_plots(PLOTS_PATH)
+	core_plot_count = plots.size()
+	plots.append_array(_read_plots(EXPANSION_PLOTS_PATH))
 	_rng.seed = 2026
 	for i in plots.size():
 		var p: Dictionary = plots[i]
@@ -56,9 +60,15 @@ func build() -> bool:
 	return true
 
 # ---------------------------------------------------------------- plots
+static func _read_plots(path: String) -> Array:
+	if not FileAccess.file_exists(path):
+		return []
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return data.get("plots", []) if data is Dictionary else []
+
 func _style_for(p: Dictionary, i: int) -> String:
 	match String(p.get("facade", "")):
-		"facade_sand", "facade_terracotta":
+		"facade_sand", "facade_terracotta", "facade_brick":
 			return "brick"
 		"facade_cream":
 			return "brick" if i % 3 == 0 else "trim"
@@ -71,7 +81,7 @@ func _apartment(p: Dictionary, i: int) -> void:
 	var r := Rect2(Vector2(p.x0, p.z0), Vector2(p.x1 - p.x0, p.z1 - p.z0))
 	var shops: Array = p.get("shops", [])
 	var win := String(STYLES[st]["windows"][i % STYLES[st]["windows"].size()])
-	_box_block(r, BASE_Y, floors, fh, st, win, shops, true)
+	_box_block(r, BASE_Y, floors, fh, st, win, shops, true, false, String(p.get("door_face", "front")))
 
 func _tower(p: Dictionary) -> void:
 	var fh := float(p.get("floor_h", 3.6))
@@ -86,7 +96,7 @@ func _tower(p: Dictionary) -> void:
 	_box_block(r, BASE_Y + 6.0, bands, h_shaft / bands, "glass", "Metal_FullWindow", [], true, true)
 
 ## One rectangular block: facade pieces on all four faces, corner columns, cornice, roof plate, far LOD box.
-func _box_block(r: Rect2, y0: float, rows: int, fh: float, st: String, win: String, shops: Array, door: bool, no_ground := false) -> void:
+func _box_block(r: Rect2, y0: float, rows: int, fh: float, st: String, win: String, shops: Array, door: bool, no_ground := false, door_face := "front") -> void:
 	var S: Dictionary = STYLES[st]
 	var x0 := r.position.x; var z0 := r.position.y; var x1 := r.end.x; var z1 := r.end.y
 	var faces := {
@@ -104,7 +114,7 @@ func _box_block(r: Rect2, y0: float, rows: int, fh: float, st: String, win: Stri
 		var p0: Vector3 = f[0]; var u: Vector3 = f[1]; var n: Vector3 = f[2]; var L: float = f[3]
 		var cells := maxi(1, int(round(L / 2.0)))
 		var sx := L / (2.0 * cells)
-		var door_cell := cells / 2 if (door and fname == "front") else -1
+		var door_cell := cells / 2 if (door and fname == door_face) else -1
 		for row in rows:
 			for c in cells:
 				var piece := win

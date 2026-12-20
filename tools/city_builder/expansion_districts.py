@@ -209,9 +209,19 @@ def boutique(x0, x1, zn, zs, floors, facade, brand, face):
     w, d = x1 - x0, z1 - z0
     cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
     H = 5.2 + (floors - 1) * 3.4
-    B.box((cx, SW_H + H / 2, cz), (w, H, d), {"side": M[facade], "top": M["roof"]}, v_base=SW_H)
     B.col_box((cx, SW_H + H / 2, cz), (w, H, d))
     zf = z1 if face == "front" else z0; sg = 1 if face == "front" else -1
+    if KIT_BUILDINGS:
+        # 20 Dec 2026: body, shopfront, pilasters and balconies come from the MegaKit at runtime
+        # (scripts/landly_megakit_city.gd); the brand sign + gold board stay in the GLB.
+        PLOTS.append({"kind": "boutique", "x0": x0, "z0": z0, "x1": x1, "z1": z1, "floors": floors,
+                      "floor_h": H / floors, "facade": facade, "shops": [face], "door_face": face,
+                      "district": "landly_avenue"})
+        sign_facing(M[brand], (cx, SW_H + 5.6 if floors > 1 else SW_H + 4.6, zf + sg * 0.62), min(6, w - 2), 1.5, (0, sg))
+        B.box((cx, SW_H + 5.6, zf + sg * 0.58), (min(6, w - 2) + 0.3, 1.7, 0.04), M["gold"])
+        take(x0 - 1, z0 - 1, x1 + 1, z1 + 1)
+        return
+    B.box((cx, SW_H + H / 2, cz), (w, H, d), {"side": M[facade], "top": M["roof"]}, v_base=SW_H)
     B.box((cx, SW_H + 2.6, zf + sg * 0.06), (w - 1.2, 4.6, 0.1), M["shopfront"], faces=(face,))
     B.box((cx, SW_H + 5.0, zf + sg * 0.2), (w + 0.2, 0.5, 0.4), M["cornice"])
     for px in (x0 + 0.3, x1 - 0.3):

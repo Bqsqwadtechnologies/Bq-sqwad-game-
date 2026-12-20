@@ -292,3 +292,9 @@ OUT_EAST = OUT.replace(".glb", "_east.glb")
 export_glb(OUT, west)
 export_glb(OUT_EAST, east)
 print("exported", OUT, os.path.getsize(OUT), OUT_EAST, os.path.getsize(OUT_EAST))
+# 20 Dec 2026: with LANDLY_KIT_BUILDINGS=1 (default) the district apartment blocks, towers and Landly Avenue
+# boutiques are not modelled in the GLB; the game builds them from the MegaKit (scripts/landly_megakit_city.gd).
+import json
+_pp = os.path.join(HERE, "..", "..", "data", "landly_expansion_plots.json")
+json.dump({"source": "tools/city_builder/build_expansion.py", "plots": PLOTS}, open(_pp, "w"), indent=1)
+print("plots", len(PLOTS), "->", _pp)

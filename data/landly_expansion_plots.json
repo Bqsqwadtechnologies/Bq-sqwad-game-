@@ -1,0 +1,884 @@
+{
+ "source": "tools/city_builder/build_expansion.py",
+ "plots": [
+  {
+   "kind": "apartment",
+   "x0": 12,
+   "z0": -196,
+   "x1": 44,
+   "z1": -168,
+   "floors": 7,
+   "floor_h": 3.2,
+   "facade": "facade_cream",
+   "shops": [
+    "left",
+    "back"
+   ],
+   "balconies": [
+    "front",
+    "right"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -44,
+   "z0": -196,
+   "x1": -12,
+   "z1": -168,
+   "floors": 8,
+   "floor_h": 3.2,
+   "facade": "facade_sand",
+   "shops": [
+    "right",
+    "back"
+   ],
+   "balconies": [
+    "front",
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": 12,
+   "z0": -240,
+   "x1": 40,
+   "z1": -214,
+   "floors": 6,
+   "floor_h": 3.2,
+   "facade": "facade_white",
+   "shops": [
+    "left",
+    "front"
+   ],
+   "balconies": [
+    "back",
+    "right"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -40,
+   "z0": -240,
+   "x1": -12,
+   "z1": -214,
+   "floors": 9,
+   "floor_h": 3.2,
+   "facade": "facade_terracotta",
+   "shops": [
+    "right",
+    "front"
+   ],
+   "balconies": [
+    "back",
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": 14,
+   "z0": -266,
+   "x1": 44,
+   "z1": -248,
+   "floors": 5,
+   "floor_h": 3.2,
+   "facade": "facade_mint",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "front",
+    "back"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -44,
+   "z0": -266,
+   "x1": -14,
+   "z1": -248,
+   "floors": 6,
+   "floor_h": 3.2,
+   "facade": "facade_cream",
+   "shops": [
+    "right"
+   ],
+   "balconies": [
+    "front",
+    "back"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": 48,
+   "z0": -196,
+   "x1": 56,
+   "z1": -168,
+   "floors": 5,
+   "floor_h": 3.2,
+   "facade": "facade_yellow",
+   "shops": [
+    "back"
+   ],
+   "balconies": [
+    "right"
+   ]
+  },
+  {
+   "kind": "boutique",
+   "x0": 62.0,
+   "z0": -195.5,
+   "x1": 78.0,
+   "z1": -171,
+   "floors": 4,
+   "floor_h": 3.8499999999999996,
+   "facade": "facade_cream",
+   "shops": [
+    "back"
+   ],
+   "door_face": "back",
+   "district": "landly_avenue"
+  },
+  {
+   "kind": "boutique",
+   "x0": 62.0,
+   "z0": -239,
+   "x1": 78.0,
+   "z1": -214.5,
+   "floors": 3,
+   "floor_h": 4.0,
+   "facade": "facade_white",
+   "shops": [
+    "front"
+   ],
+   "door_face": "front",
+   "district": "landly_avenue"
+  },
+  {
+   "kind": "boutique",
+   "x0": 80.0,
+   "z0": -195.5,
+   "x1": 94.0,
+   "z1": -171,
+   "floors": 4,
+   "floor_h": 3.8499999999999996,
+   "facade": "facade_sand",
+   "shops": [
+    "back"
+   ],
+   "door_face": "back",
+   "district": "landly_avenue"
+  },
+  {
+   "kind": "boutique",
+   "x0": 80.0,
+   "z0": -239,
+   "x1": 94.0,
+   "z1": -214.5,
+   "floors": 5,
+   "floor_h": 3.7600000000000002,
+   "facade": "facade_cream",
+   "shops": [
+    "front"
+   ],
+   "door_face": "front",
+   "district": "landly_avenue"
+  },
+  {
+   "kind": "boutique",
+   "x0": 96.0,
+   "z0": -195.5,
+   "x1": 114.0,
+   "z1": -171,
+   "floors": 5,
+   "floor_h": 3.7600000000000002,
+   "facade": "facade_white",
+   "shops": [
+    "back"
+   ],
+   "door_face": "back",
+   "district": "landly_avenue"
+  },
+  {
+   "kind": "boutique",
+   "x0": 96.0,
+   "z0": -239,
+   "x1": 114.0,
+   "z1": -214.5,
+   "floors": 5,
+   "floor_h": 3.7600000000000002,
+   "facade": "facade_terracotta",
+   "shops": [
+    "front"
+   ],
+   "door_face": "front",
+   "district": "landly_avenue"
+  },
+  {
+   "kind": "boutique",
+   "x0": 116.0,
+   "z0": -195.5,
+   "x1": 130.0,
+   "z1": -171,
+   "floors": 3,
+   "floor_h": 4.0,
+   "facade": "facade_cream",
+   "shops": [
+    "back"
+   ],
+   "door_face": "back",
+   "district": "landly_avenue"
+  },
+  {
+   "kind": "boutique",
+   "x0": 116.0,
+   "z0": -239,
+   "x1": 130.0,
+   "z1": -214.5,
+   "floors": 3,
+   "floor_h": 4.0,
+   "facade": "facade_cream",
+   "shops": [
+    "front"
+   ],
+   "door_face": "front",
+   "district": "landly_avenue"
+  },
+  {
+   "kind": "boutique",
+   "x0": 132.0,
+   "z0": -195.5,
+   "x1": 148.0,
+   "z1": -171,
+   "floors": 4,
+   "floor_h": 3.8499999999999996,
+   "facade": "facade_terracotta",
+   "shops": [
+    "back"
+   ],
+   "door_face": "back",
+   "district": "landly_avenue"
+  },
+  {
+   "kind": "boutique",
+   "x0": 132.0,
+   "z0": -239,
+   "x1": 148.0,
+   "z1": -214.5,
+   "floors": 4,
+   "floor_h": 3.8499999999999996,
+   "facade": "facade_sand",
+   "shops": [
+    "front"
+   ],
+   "door_face": "front",
+   "district": "landly_avenue"
+  },
+  {
+   "kind": "boutique",
+   "x0": 150.0,
+   "z0": -195.5,
+   "x1": 166.0,
+   "z1": -171,
+   "floors": 4,
+   "floor_h": 3.8499999999999996,
+   "facade": "facade_cream",
+   "shops": [
+    "back"
+   ],
+   "door_face": "back",
+   "district": "landly_avenue"
+  },
+  {
+   "kind": "boutique",
+   "x0": 150.0,
+   "z0": -239,
+   "x1": 166.0,
+   "z1": -214.5,
+   "floors": 4,
+   "floor_h": 3.8499999999999996,
+   "facade": "facade_white",
+   "shops": [
+    "front"
+   ],
+   "door_face": "front",
+   "district": "landly_avenue"
+  },
+  {
+   "kind": "boutique",
+   "x0": 168.0,
+   "z0": -195.5,
+   "x1": 182.0,
+   "z1": -171,
+   "floors": 5,
+   "floor_h": 3.7600000000000002,
+   "facade": "facade_sand",
+   "shops": [
+    "back"
+   ],
+   "door_face": "back",
+   "district": "landly_avenue"
+  },
+  {
+   "kind": "boutique",
+   "x0": 168.0,
+   "z0": -239,
+   "x1": 182.0,
+   "z1": -214.5,
+   "floors": 4,
+   "floor_h": 3.8499999999999996,
+   "facade": "facade_cream",
+   "shops": [
+    "front"
+   ],
+   "door_face": "front",
+   "district": "landly_avenue"
+  },
+  {
+   "kind": "boutique",
+   "x0": 184.0,
+   "z0": -195.5,
+   "x1": 198.0,
+   "z1": -171,
+   "floors": 4,
+   "floor_h": 3.8499999999999996,
+   "facade": "facade_white",
+   "shops": [
+    "back"
+   ],
+   "door_face": "back",
+   "district": "landly_avenue"
+  },
+  {
+   "kind": "boutique",
+   "x0": 184.0,
+   "z0": -239,
+   "x1": 198.0,
+   "z1": -214.5,
+   "floors": 5,
+   "floor_h": 3.7600000000000002,
+   "facade": "facade_terracotta",
+   "shops": [
+    "front"
+   ],
+   "door_face": "front",
+   "district": "landly_avenue"
+  },
+  {
+   "kind": "tower",
+   "x0": 177.0,
+   "z0": 27.0,
+   "x1": 195.0,
+   "z1": 45.0,
+   "floors": 30,
+   "floor_h": 3.6,
+   "glass": "glass_blue",
+   "podium": 2.0
+  },
+  {
+   "kind": "tower",
+   "x0": 233.0,
+   "z0": 32.0,
+   "x1": 255.0,
+   "z1": 52.0,
+   "floors": 38,
+   "floor_h": 3.6,
+   "glass": "glass_teal",
+   "podium": 2.0
+  },
+  {
+   "kind": "tower",
+   "x0": 177.0,
+   "z0": -45.0,
+   "x1": 195.0,
+   "z1": -27.0,
+   "floors": 26,
+   "floor_h": 3.6,
+   "glass": "glass_gold",
+   "podium": 2.0
+  },
+  {
+   "kind": "tower",
+   "x0": 177.0,
+   "z0": 107.0,
+   "x1": 197.0,
+   "z1": 125.0,
+   "floors": 30,
+   "floor_h": 3.6,
+   "glass": "glass_gold",
+   "podium": 2.0
+  },
+  {
+   "kind": "tower",
+   "x0": 235.0,
+   "z0": 98.0,
+   "x1": 255.0,
+   "z1": 118.0,
+   "floors": 34,
+   "floor_h": 3.6,
+   "glass": "glass_blue",
+   "podium": 2.0
+  },
+  {
+   "kind": "apartment",
+   "x0": 230.0,
+   "z0": -134.0,
+   "x1": 266.0,
+   "z1": -92.0,
+   "floors": 4,
+   "floor_h": 3.2,
+   "facade": "facade_brick",
+   "shops": [],
+   "balconies": []
+  },
+  {
+   "kind": "apartment",
+   "x0": 168,
+   "z0": -142,
+   "x1": 204,
+   "z1": -104,
+   "floors": 8,
+   "floor_h": 3.2,
+   "facade": "facade_white",
+   "shops": [],
+   "balconies": [
+    "back"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": 168,
+   "z0": -100,
+   "x1": 190,
+   "z1": -70,
+   "floors": 5,
+   "floor_h": 3.2,
+   "facade": "facade_grey",
+   "shops": [],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -138,
+   "z0": 170,
+   "x1": -116,
+   "z1": 230,
+   "floors": 5,
+   "floor_h": 3.2,
+   "facade": "facade_terracotta",
+   "shops": [
+    "right"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -138,
+   "z0": 236,
+   "x1": -112,
+   "z1": 262,
+   "floors": 6,
+   "floor_h": 3.2,
+   "facade": "facade_sand",
+   "shops": [
+    "right"
+   ],
+   "balconies": [
+    "front",
+    "back"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -30,
+   "z0": 236,
+   "x1": -12,
+   "z1": 262,
+   "floors": 5,
+   "floor_h": 3.2,
+   "facade": "facade_cream",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "front",
+    "back"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -214,
+   "z0": -158.0,
+   "x1": -196,
+   "z1": -150.0,
+   "floors": 4,
+   "floor_h": 3.2,
+   "facade": "facade_pink",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -214,
+   "z0": -149.4,
+   "x1": -196,
+   "z1": -141.4,
+   "floors": 4,
+   "floor_h": 3.2,
+   "facade": "facade_yellow",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -214,
+   "z0": -140.8,
+   "x1": -196,
+   "z1": -130.8,
+   "floors": 3,
+   "floor_h": 3.2,
+   "facade": "facade_blue",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -214,
+   "z0": -130.20000000000002,
+   "x1": -196,
+   "z1": -121.20000000000002,
+   "floors": 3,
+   "floor_h": 3.2,
+   "facade": "facade_mint",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -214,
+   "z0": -120.60000000000002,
+   "x1": -196,
+   "z1": -112.60000000000002,
+   "floors": 3,
+   "floor_h": 3.2,
+   "facade": "facade_coral",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -214,
+   "z0": -112.00000000000003,
+   "x1": -196,
+   "z1": -103.00000000000003,
+   "floors": 3,
+   "floor_h": 3.2,
+   "facade": "facade_white",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -214,
+   "z0": -102.40000000000003,
+   "x1": -196,
+   "z1": -92.40000000000003,
+   "floors": 3,
+   "floor_h": 3.2,
+   "facade": "facade_pink",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -214,
+   "z0": -91.80000000000004,
+   "x1": -196,
+   "z1": -82.80000000000004,
+   "floors": 3,
+   "floor_h": 3.2,
+   "facade": "facade_yellow",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -214,
+   "z0": -82.20000000000005,
+   "x1": -196,
+   "z1": -72.20000000000005,
+   "floors": 4,
+   "floor_h": 3.2,
+   "facade": "facade_blue",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -214,
+   "z0": -71.60000000000005,
+   "x1": -196,
+   "z1": -61.60000000000005,
+   "floors": 3,
+   "floor_h": 3.2,
+   "facade": "facade_mint",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -214,
+   "z0": -61.00000000000005,
+   "x1": -196,
+   "z1": -53.00000000000005,
+   "floors": 4,
+   "floor_h": 3.2,
+   "facade": "facade_coral",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -214,
+   "z0": -52.40000000000005,
+   "x1": -196,
+   "z1": -44.40000000000005,
+   "floors": 4,
+   "floor_h": 3.2,
+   "facade": "facade_white",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -214,
+   "z0": -43.80000000000005,
+   "x1": -196,
+   "z1": -34.80000000000005,
+   "floors": 3,
+   "floor_h": 3.2,
+   "facade": "facade_pink",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -214,
+   "z0": -34.200000000000045,
+   "x1": -196,
+   "z1": -24.200000000000045,
+   "floors": 3,
+   "floor_h": 3.2,
+   "facade": "facade_yellow",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -214,
+   "z0": -23.600000000000044,
+   "x1": -196,
+   "z1": -13.600000000000044,
+   "floors": 3,
+   "floor_h": 3.2,
+   "facade": "facade_blue",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -214,
+   "z0": 14.0,
+   "x1": -196,
+   "z1": 22.0,
+   "floors": 4,
+   "floor_h": 3.2,
+   "facade": "facade_mint",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -214,
+   "z0": 22.6,
+   "x1": -196,
+   "z1": 30.6,
+   "floors": 4,
+   "floor_h": 3.2,
+   "facade": "facade_coral",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -214,
+   "z0": 31.200000000000003,
+   "x1": -196,
+   "z1": 39.2,
+   "floors": 4,
+   "floor_h": 3.2,
+   "facade": "facade_white",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -214,
+   "z0": 39.800000000000004,
+   "x1": -196,
+   "z1": 48.800000000000004,
+   "floors": 4,
+   "floor_h": 3.2,
+   "facade": "facade_pink",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -190,
+   "z0": -150,
+   "x1": -170,
+   "z1": -110,
+   "floors": 6,
+   "floor_h": 3.2,
+   "facade": "facade_coral",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -190,
+   "z0": -104,
+   "x1": -170,
+   "z1": -60,
+   "floors": 5,
+   "floor_h": 3.2,
+   "facade": "facade_blue",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -190,
+   "z0": -54,
+   "x1": -170,
+   "z1": -16,
+   "floors": 6,
+   "floor_h": 3.2,
+   "facade": "facade_yellow",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "kind": "apartment",
+   "x0": -190,
+   "z0": 16,
+   "x1": -170,
+   "z1": 50,
+   "floors": 5,
+   "floor_h": 3.2,
+   "facade": "facade_mint",
+   "shops": [
+    "left"
+   ],
+   "balconies": [
+    "left",
+    "right"
+   ]
+  }
+ ]
+}
