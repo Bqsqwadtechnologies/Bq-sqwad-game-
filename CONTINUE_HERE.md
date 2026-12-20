@@ -72,7 +72,11 @@ Owner chats: https://lovable.dev/chats/5b25494b-08f5-4a9d-92c8-1c3794122de1 (lat
     both plot files. Expansion GLBs shrank 31 MB -> 16 MB. Whole city: 97 plots, ~30k pieces, 379 draw nodes, ~0.45 s.
     GPU-free preview: `tools/city_builder/preview/dump_kit_instances.gd` + `render_kit_city.py` (Blender Cycles).
     Not on the kit yet (bespoke landmark bodies): casino podium, college library, airport terminal, villas.
-  - 9b-3 NEXT: Poly Haven CC0 textures for roads/pavement, roof props (water tanks, solar, vents), shop signs.
+  - **9b-3 DONE (20 Dec, chat 75fbf98f)**: `scripts/landly_ground_materials.gd` swaps the generated road /
+    sidewalk / plaza colours (22 surfaces) for Poly Haven CC0 asphalt_02, concrete_pavers_02, patterned_paving
+    (`assets/world/landly_city/polyhaven/`, 1k colour + 512 normal/rough). `scripts/landly_roof_props.gd`: water
+    tanks, solar panels, vents (645) + 128 lit shop signs (text drawn only within 70 m), batched in the kit MultiMeshes.
+    Check: `tests/megakit_city_test.gd` (19). Still not seen on a real GPU.
     Beach-house pastels DONE: per-plot colour wash on the plaster `Trim_*` pieces only (MultiMesh instance colours;
     brick/metal pieces carry baked vertex colours and are left alone). Not yet seen on a real GPU.
   - 9b Buildings (original plan): modular CC0 kits (Kenney City Kit Commercial/Suburban, Quaternius Buildings) — one style, one palette, no edited photos. 6-8 block types.
@@ -81,11 +85,19 @@ Owner chats: https://lovable.dev/chats/5b25494b-08f5-4a9d-92c8-1c3794122de1 (lat
   - 9e Look: one sky/sun setup, baked-style lighting, mobile LODs; check frame rate on a low phone profile.
   - 9f Camera: spring-arm collision so walls never cover the face; then home UI redesign.
 - [ ] 10 Delete unused docs/assets.
+## Star eye lasers, life bars, palm grips (20 Dec, chat 75fbf98f) — DONE
+- `star_kit.gd`: one straight beam from each eye, burn keeps hurting 2.5 s after the beam, one light per pair.
+- `BQOverheadHealth` autoload (`scripts/bq_overhead_health.gd`, `shaders/overhead_health.gdshader`): life bar over
+  every hero / teammate / bodyguard / enemy / boss, hidden past 45 m. Enemy label now shows the name only.
+- `scripts/bq_grip.gd`: every hand weapon (arsenal, blades, Star kit, Ella guards, aura props) sits in the palm.
+- Checks: `tests/eye_laser_life_bar_test.gd` (16), `tests/weapon_grip_test.gd` (16).
+- Ziking Mixamo re-rig attempt (124 clips) was ABANDONED by the owner (phone hangs) — never pushed; do not redo.
 ## Hero power effects (20 Dec, hero chat)
 - Done: `scripts/hero_fx.gd` (BQHeroFX) = one palette + beam/lightning/burst/power/shield for all heroes. The old
   sphere/cylinder helpers in ability_system now call it. No white in the effects, brightness is capped in the shaders,
   and effect lights are limited to 6. Ziking = violet + gold. Test: `tests/hero_fx_test.gd`.
 - Next (hero chat): Goodshina Mixamo re-rig + motion-capture moves, then her power effects (BQHeroFX yellow).
 ## ▶ NEXT STEP
-9b-3: road/pavement textures, roof props and shop signs (see 9b-2 notes). Owner's latest brief says KEEP the
-Landly layout — do not do the compact-grid 9a. No GPU in the sandbox: preview with tools/city_builder/preview/.
+Goodshina power effects on BQHeroFX (yellow) — keep it light (no new heavy rigs; owner: "everything must be fast").
+Then step 10 (delete unused docs/assets, only when nothing references them). Then 9c-9f. Owner's latest brief says
+KEEP the Landly layout — do not do the compact-grid 9a. No GPU in the sandbox: preview with tools/city_builder/preview/.
