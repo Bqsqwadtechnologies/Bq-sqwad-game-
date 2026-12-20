@@ -369,6 +369,10 @@ func _on_character_changed(character: Dictionary) -> void:
                 if head != null:
                     head.visible = false
                 animation_player = _find_animation_player(imported_model)
+                # natural arms: the CC0 library clips replace the hand-clasping ones (BQAnimFix, 20 Dec 2026)
+                var anim_fix := get_tree().root.get_node_or_null("BQAnimFix") if is_inside_tree() else null
+                if anim_fix != null and animation_player != null:
+                    anim_fix.fix(animation_player)
                 sword_drawn = _sword_selected()
                 _apply_sword_visibility()
                 _configure_loops()
@@ -376,11 +380,6 @@ func _on_character_changed(character: Dictionary) -> void:
                     BQCatwalk.build(animation_player)
                 _play_best_animation("idle")
                 (func(): _measure_clip_speeds(); _last_animation = ""; _play_best_animation("idle")).call_deferred()
-                # hands no longer meet in front of the body while idling / walking / running (owner, 19 Dec 2026)
-                for sk in imported_model.find_children("*", "Skeleton3D", true, false):
-                    if (sk as Skeleton3D).get_bone_count() > 8:
-                        preload("res://scripts/bq_arm_spread.gd").attach(sk as Skeleton3D, animation_player)
-                        break
                 return
 
     # Keep the existing procedural visual as a safe fallback until a real GLB is supplied.

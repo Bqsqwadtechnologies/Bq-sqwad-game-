@@ -50,9 +50,14 @@ Owner chats: https://lovable.dev/chats/5b25494b-08f5-4a9d-92c8-1c3794122de1 (lat
 - [x] 2 Loading waits for scene + models (`BQPreloader.is_all_ready`), % weighted by file size.
 - [x] 4 Live: 6 connect retries, 20 s join deadline, clearer messages (`scripts/online_session.gd`).
 - [x] 8 SQUAD wording in live menu / pause / HUD.
-- [x] 5 `scripts/bq_arm_spread.gd` keeps hands out to the sides in idle/walk/run; sprint uses `sprint`, `speed_run` only ≥14 m/s; FIRE shows a pistol in the right hand (`HeroArsenal.show_basic_gun`). Still to do: re-retarget the clips properly in Blender (tools/character_rigging).
-- [ ] 9 Redesign: new clean home UI; replace photo-billboard districts with real modelled blocks, enterable houses, better roads/trees.
-- [ ] 10 Delete unused docs/assets; camera collision so walls never cover the face.
-
+- [x] 5 Folded arms FIXED AT THE SOURCE (20 Dec): every rig (heroes, citizens, bodyguards, thugs) shares one 22-bone layout; their Mixamo clips were made for another rest pose. Now `BQAnimFix` (autoload, `scripts/bq_anim_fix.gd`) swaps idle/walk/run/sprint/talk/pistol idle-aim-shoot/punches/sit/drive/swim for **Quaternius Universal Animation Library (CC0)** `assets/animations/ual/ual_standard.glb`, baked per body by `tools/anim_retarget/bake_ual.gd` → `assets/animations/retarget/<model>.res` (direction-matched, so A/T-pose differences don't matter). Measured: hands 0.45-0.88 m apart in locomotion on all 27 rigs (was 0.01-0.2). Re-run the baker after adding/changing a character GLB. No Blender/Mixamo needed. Sprint uses `sprint`; `speed_run` only ≥14 m/s; FIRE shows a pistol (`HeroArsenal.show_basic_gun`).
+- [ ] 9 NEW CITY (owner: "delete this rubbish, brand-new city"), phases, push + test after each:
+  - 9a Layout: one compact downtown (~600 m square) on a grid — 4-lane avenue loop, 2-lane streets, sidewalks with kerbs, crossings, street lights. Replace photo-billboard districts; drop far districts (also cuts load time).
+  - 9b Buildings: modular CC0 kits (Kenney City Kit Commercial/Suburban, Quaternius Buildings) — one style, one palette, no edited photos. 6-8 block types.
+  - 9c Enterable houses: 4-6 buildings with real door → interior (lobby, apartment, shop, BQ HQ), loaded on entry.
+  - 9d Nature + props: CC0 trees/bushes (Quaternius Ultimate Nature), benches, bins, cars.
+  - 9e Look: one sky/sun setup, baked-style lighting, mobile LODs; check frame rate on a low phone profile.
+  - 9f Camera: spring-arm collision so walls never cover the face; then home UI redesign.
+- [ ] 10 Delete unused docs/assets.
 ## ▶ NEXT STEP
-Step 9 (redesign: home UI first, then city blocks / enterable houses), then 10. Note: no GPU/X11 libs in the sandbox, so measure poses with bone positions (see tests_tmp idea in step 5) instead of screenshots.
+9a (new city layout). No GPU in the sandbox: check poses with bone positions, not screenshots.
