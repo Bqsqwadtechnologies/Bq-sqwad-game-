@@ -189,7 +189,7 @@ func _hand_weapon(item_id: String, side: String, glow := Color(0, 0, 0, 0)) -> v
 	var model := BQArsenalModels.build(item)
 	att.add_child(model)
 	var rest := sk.get_bone_global_rest(idx)
-	var t := Transform3D(Basis(Vector3.RIGHT, PI / 2.0 - 0.25), rest.origin)
+	var t: Transform3D = BQGrip.hand_grip(sk, idx)   # in the palm, not on the wrist
 	t = t.translated_local(BQArsenalModels.hold_offset(item))
 	model.transform = rest.affine_inverse() * t
 	if glow.a > 0.0:

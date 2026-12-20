@@ -3,7 +3,8 @@ class_name BQStarKit
 ## Star's kit in Landly City:
 ##   AURA   — always on: pulsing rings at her feet, a glowing outline, rising sparkles, orbiting stars
 ##            and a light that beats like club lights. The look comes from the equipped STAR STORE aura.
-##   LASER  — LASER button / L key: Star points and a beam locks onto the closest opponent(s).
+##   LASER  — LASER button / L key: two straight beams shoot from Star's left and right eyes and lock onto the
+##            closest opponent(s). Hit opponents catch fire and keep burning for a moment after.
 ##            While she dives down from the sky (flying + DOWN) the laser fires by itself at whoever is
 ##            below or ahead, and she lands with a STARFALL burst.
 ##   SWORD  — swords bought in STAR STORE join her weapon wheel. FIRE swings (cut, cut, star spin),
@@ -22,6 +23,11 @@ const AURA_NODE := "StarAura"
 const SWORD_NODE := "StarSwordGear"
 const DIVE_SPEED := -1.5          # vertical speed that counts as diving down
 const TICK := 0.1                 # laser damage every 0.1 s
+const EYE_UP := 0.075             # eyes sit this far above the head bone
+const EYE_FWD := 0.10             # ... and this far in front of it
+const EYE_SPREAD := 0.032         # half the distance between her eyes
+const BURN_SECONDS := 2.5         # a burnt opponent keeps burning this long after the beam leaves
+const BURN_SHARE := 0.35          # afterburn damage per second, as a share of the laser's dps
 const LANDING_DAMAGE := 55
 const LANDING_RADIUS := 5.5
 
@@ -169,6 +175,79 @@ func open_store(tab := "", item_id := "") -> void:
 	if store != null:
 		store.open(tab, item_id)
 
+# ------------------------------------------------------------------ burning
+## Opponents the eye laser has set alight: id -> {node, until, fire, acc}
+var _burning: Dictionary = {}
+
+func is_burning(t: Node) -> bool:
+	return is_instance_valid(t) and _burning.has(t.get_instance_id())
+
+func _ignite(t: Node3D) -> void:
+	var id := t.get_instance_id()
+	var until := Time.get_ticks_msec() + int(BURN_SECONDS * 1000.0)
+	if _burning.has(id):
+		_burning[id]["until"] = until
+		return
+	var fire := _make_fire(equipped_laser()["color"])
+	t.add_child(fire)
+	fire.position = Vector3.UP * 1.0
+	_burning[id] = {"node": t, "until": until, "fire": fire, "acc": 0.0}
+
+func _make_fire(color: Color) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.name = "StarBurn"
+	p.amount = 14
+	p.lifetime = 0.55
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(0.22, 0.55, 0.22)
+	p.direction = Vector3.UP
+	p.spread = 18.0
+	p.gravity = Vector3(0, 2.2, 0)
+	p.initial_velocity_min = 0.6
+	p.initial_velocity_max = 1.4
+	p.scale_amount_min = 0.12
+	p.scale_amount_max = 0.22
+	var g := Gradient.new()
+	g.set_color(0, Color(1.0, 0.72, 0.25, 0.95))
+	g.set_color(1, Color(color.r, color.g * 0.4, color.b * 0.5, 0.0))
+	p.color_ramp = g
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	q.material = m
+	p.mesh = q
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
+
+func _update_burning(delta: float) -> void:
+	if _burning.is_empty():
+		return
+	var now := Time.get_ticks_msec()
+	var dps := float(equipped_laser()["dps"]) * BURN_SHARE * laser_damage_multiplier()
+	for id in _burning.keys():
+		var b: Dictionary = _burning[id]
+		var t = b["node"]
+		var gone: bool = not is_instance_valid(t) or not (t as Node).is_inside_tree() or _is_down(t)
+		if gone or now > int(b["until"]):
+			if is_instance_valid(b["fire"]):
+				(b["fire"] as Node).queue_free()
+			_burning.erase(id)
+			continue
+		b["acc"] = float(b["acc"]) + delta
+		if float(b["acc"]) >= 0.5:
+			b["acc"] = float(b["acc"]) - 0.5
+			var dmg := maxi(1, int(round(dps * 0.5 * BQHeroPower.ratio("star"))))
+			if t.has_method("take_damage_typed"):
+				t.take_damage_typed(dmg, "fire")
+			elif t.has_method("take_damage"):
+				t.take_damage(dmg)
+
 # ------------------------------------------------------------------ input + per-frame
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_active() or event.is_echo():
@@ -188,6 +267,7 @@ func _physics_process(delta: float) -> void:
 		_dive_laser()
 	if laser_active:
 		_update_laser(delta)
+	_update_burning(delta)
 	_update_aura(delta)
 	laser_cooldown_changed.emit(laser_seconds_left(), _laser_cooldown)
 	skill_cooldown_changed.emit(skill_seconds_left(), _skill_duration)
@@ -271,7 +351,7 @@ func _start_laser(targets: Array, duration: float, from_dive: bool) -> void:
 	_sound_t = 0.0
 	_aura_boost = 1.0
 	_face(targets)
-	_sfx_play("laser", _hand_pos())
+	_sfx_play("laser", _eye_positions()[0])
 	_sfx_play("hero_star_attack", null)
 	_announce("Star Laser" if not targets.is_empty() else "Star Laser — miss")
 	laser_changed.emit(true)
@@ -305,6 +385,19 @@ func _hand_pos() -> Vector3:
 			return sk.global_transform * sk.get_bone_global_pose(idx).origin
 	return player.global_position + Vector3.UP * 1.35 + player.global_transform.basis.z * 0.45
 
+## Star's two eyes (left, right) in world space: the laser comes out of both, straight.
+func _eye_positions() -> Array:
+	var fwd := player.global_transform.basis.z.normalized()
+	var right := player.global_transform.basis.x.normalized()
+	var head := player.global_position + Vector3.UP * 1.62
+	var sk := _skeleton()
+	if sk != null:
+		var idx := sk.find_bone("head")
+		if idx >= 0:
+			head = sk.global_transform * sk.get_bone_global_pose(idx).origin
+	var c := head + Vector3.UP * EYE_UP + fwd * EYE_FWD
+	return [c + right * EYE_SPREAD, c - right * EYE_SPREAD]
+
 func _update_laser(delta: float) -> void:
 	_laser_left -= delta
 	laser_targets = laser_targets.filter(func(t): return is_instance_valid(t) and t.is_inside_tree() and not _is_down(t))
@@ -313,26 +406,33 @@ func _update_laser(delta: float) -> void:
 		return
 	var l := equipped_laser()
 	_face(laser_targets)
-	var from := _hand_pos()
+	var eyes := _eye_positions()
+	var from: Vector3 = (eyes[0] + eyes[1]) * 0.5
 	var color: Color = l["color"]
 	var core: Color = l["core"]
-	var width := float(l["width"]) * (1.0 + 0.15 * sin(Time.get_ticks_msec() * 0.03))
-	# beam end points: a chain for split lasers (Constellation hops target to target), fan for Prism
+	var width := float(l["width"]) * 0.55 * (1.0 + 0.12 * sin(Time.get_ticks_msec() * 0.03))
+	# two straight beams, one from each eye. Constellation still hops target to target after the first.
 	var segments: Array = []
 	if laser_targets.is_empty():
-		var fwd := player.global_transform.basis.z
-		segments.append([from, from + fwd.normalized() * float(l["range"]) * 0.6])
-	elif String(l["id"]) == "star_laser_constellation":
-		var a := from
-		for t in laser_targets:
-			var b: Vector3 = (t as Node3D).global_position + Vector3.UP * 1.1
-			segments.append([a, b])
-			a = b
+		var fwd := player.global_transform.basis.z.normalized()
+		for e in eyes:
+			segments.append([e, e + fwd * float(l["range"]) * 0.6])
 	else:
+		var first := true
+		var prev: Vector3 = from
 		for t in laser_targets:
-			segments.append([from, (t as Node3D).global_position + Vector3.UP * 1.1])
+			var b: Vector3 = (t as Node3D).global_position + Vector3.UP * 1.25
+			if first or String(l["id"]) != "star_laser_constellation":
+				for e in eyes:
+					segments.append([e, b + (e - from) * 0.6])
+			else:
+				segments.append([prev, b])
+			prev = b
+			first = false
 	while _beams.size() < segments.size():
 		_beams.append(_make_beam(color, core))
+		if _beams.size() % 2 == 0:   # one light per pair of eye beams keeps phones smooth
+			(_beams[-1]["light"] as Light3D).visible = false
 	while _beams.size() > segments.size():
 		var b: Dictionary = _beams.pop_back()
 		for k in b:
@@ -363,6 +463,8 @@ func _burn(t: Node, dmg: int, with_sound: bool) -> void:
 	var s := _state()
 	if s != null and s.has_method("register_damage"):
 		s.register_damage(dmg)
+	if t is Node3D and laser_active:
+		_ignite(t as Node3D)
 	if with_sound and t is Node3D:
 		_sfx_play("hit_metal", (t as Node3D).global_position + Vector3.UP)
 
@@ -426,6 +528,7 @@ func _place_beam(b: Dictionary, from: Vector3, to: Vector3, width: float) -> voi
 	(b["glow"] as Node3D).scale = Vector3.ONE * pulse
 	(b["light"] as Node3D).global_position = to + Vector3.UP * 0.3
 	(b["hand"] as Node3D).global_position = from
+	(b["hand"] as Node3D).scale = Vector3.ONE * 0.12
 
 ## STARFALL: Star lands from a dive and a ring of starlight hits everyone close by.
 func starfall_landing() -> Array:
@@ -505,8 +608,7 @@ func _build_sword() -> void:
 	var sword := _sword_model(equipped_sword())
 	att.add_child(sword)
 	# built pointing forward (+Z) at the hand's rest position, then moved into the bone's space
-	var rest := sk.get_bone_global_rest(idx)
-	sword.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.RIGHT, PI / 2.0 - 0.25), rest.origin)
+	sword.transform = BQGrip.local_grip(sk, idx)   # in the palm, not on the wrist
 	_update_sword_visibility()
 
 func _update_sword_visibility() -> void:

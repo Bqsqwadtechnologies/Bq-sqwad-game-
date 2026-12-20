@@ -118,9 +118,7 @@ func _arm(model: Node) -> void:
 		sk.add_child(att)
 		gun = BQGuardLoadout.build_gun(String(loadout.get("gun", "pistol")))
 		att.add_child(gun)
-		var rest := sk.get_bone_global_rest(r)
-		var t := Transform3D(Basis(Vector3.RIGHT, PI / 2.0 - 0.25), rest.origin)
-		gun.transform = rest.affine_inverse() * t
+		gun.transform = BQGrip.local_grip(sk, r)   # in the palm, not on the wrist
 		muzzle = gun.get_node("Muzzle") as Node3D
 	if loadout.get("shield", false):
 		# held by the guard's body (not a bone) so the shield wall stays steady whatever clip plays

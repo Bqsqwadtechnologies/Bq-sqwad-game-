@@ -62,8 +62,7 @@ func _physics_process(_delta: float) -> void:
 	sk.add_child(att)
 	var blade := build_blade(LOOKS[want], want == "Volt Katana")
 	att.add_child(blade)
-	var rest := sk.get_bone_global_rest(idx)
-	blade.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.RIGHT, PI / 2.0 - 0.25), rest.origin)
+	blade.transform = BQGrip.local_grip(sk, idx)   # in the palm, not on the wrist
 	_built_for = want
 
 func blade_visible() -> bool:

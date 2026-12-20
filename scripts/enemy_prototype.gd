@@ -539,4 +539,4 @@ func _update_status_label() -> void:
         return
     var definition := BQEnemySystem.get_enemy_definition(enemy_type)
     var title := String(definition.get("display_name", enemy_type)).to_upper()
-    status.text = "%s  %d/%d" % [title, health, max_health]
+    status.text = title   # life is shown by the bar above the head (BQOverheadHealth)

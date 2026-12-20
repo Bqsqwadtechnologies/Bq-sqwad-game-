@@ -661,7 +661,7 @@ func _show_in_hand(item: Dictionary, slot: int) -> void:
 	var model := BQArsenalModels.build(item)
 	att.add_child(model)
 	var rest := sk.get_bone_global_rest(idx)
-	var t := Transform3D(Basis(Vector3.RIGHT, PI / 2.0 - 0.25), rest.origin)
+	var t: Transform3D = BQGrip.hand_grip(sk, idx)   # in the palm, not on the wrist
 	t = t.translated_local(BQArsenalModels.hold_offset(item))
 	model.transform = rest.affine_inverse() * t
 	# hide the hero's own sword while an arsenal weapon is in that hand
