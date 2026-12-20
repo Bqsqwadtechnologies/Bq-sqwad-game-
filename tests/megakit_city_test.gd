@@ -28,5 +28,18 @@ func _initialize() -> void:
 		if c.get_node_or_null("FarLOD") == null or c.get_node_or_null("Roofs") == null: far_ok = false
 	ok(far_ok, "every chunk has roofs and a far LOD")
 	ok(draws < 700, "%d draw nodes for the whole city" % draws)
+	var tinted := 0
+	for ck in k._tints:
+		for piece in k._tints[ck]:
+			for c: Color in k._tints[ck][piece]:
+				if c != Color.WHITE: tinted += 1
+	ok(tinted > 500, "beach-house pastel washes applied (%d pieces)" % tinted)
+	var mat_ok := true
+	for pn in k.meshes:
+		var sm := (k.meshes[pn] as Mesh).surface_get_material(0) as BaseMaterial3D
+		if sm == null: continue
+		var want := String(pn).begins_with("Trim_") or String(pn) == "DoorFrame_Trim"
+		if sm.vertex_color_use_as_albedo != want: mat_ok = false
+	ok(mat_ok, "only plaster Trim pieces take the colour wash")
 	print("MEGAKIT: %d failure(s)" % fails)
 	quit(fails)

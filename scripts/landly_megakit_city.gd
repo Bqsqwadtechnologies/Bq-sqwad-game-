@@ -29,6 +29,12 @@ const STYLES := {
 
 var meshes := {}            # piece name -> Mesh
 var _batches := {}          # Vector2i chunk -> {piece -> Array[Transform3D]}
+var _tints := {}            # Vector2i chunk -> {piece -> Array[Color]} (same order as _batches)
+var _tint := Color.WHITE    # colour wash of the plot being built (beach-house pastels)
+
+## Pastel washes for the colourful plots (multiplied over the kit's cream plaster).
+const TINTS := {"facade_pink": Color(1.0, 0.80, 0.83), "facade_yellow": Color(1.0, 0.93, 0.66),
+	"facade_blue": Color(0.76, 0.87, 1.0), "facade_mint": Color(0.76, 0.98, 0.85), "facade_coral": Color(1.0, 0.76, 0.68)}
 var _lod := {}              # Vector2i chunk -> SurfaceTool data: Array of [Vector3 centre, Vector3 size, Color]
 var _roofs := {}            # Vector2i chunk -> Array of [centre, size]
 var plots: Array = []
@@ -44,7 +50,17 @@ func build() -> bool:
 		return false
 	var root := kit.instantiate()
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
-		meshes[String(mi.name)] = (mi as MeshInstance3D).mesh
+		var m: Mesh = (mi as MeshInstance3D).mesh
+		# only the plaster "Trim" pieces take a wash (their kit vertex colours are plain white; some
+		# brick/metal pieces carry baked vertex colours that must not reach albedo)
+		var tintable := String(mi.name).begins_with("Trim_") or String(mi.name) == "DoorFrame_Trim"
+		for si in (m.get_surface_count() if tintable else 0):
+			var sm := m.surface_get_material(si) as BaseMaterial3D
+			if sm != null:
+				sm = sm.duplicate() as BaseMaterial3D
+				sm.vertex_color_use_as_albedo = true      # lets each instance carry a colour wash
+				m.surface_set_material(si, sm)
+		meshes[String(mi.name)] = m
 	root.free()
 	plots = _read_plots(PLOTS_PATH)
 	core_plot_count = plots.size()
@@ -52,6 +68,7 @@ func build() -> bool:
 	_rng.seed = 2026
 	for i in plots.size():
 		var p: Dictionary = plots[i]
+		_tint = TINTS.get(String(p.get("facade", "")), Color.WHITE)
 		if String(p.get("kind", "")) == "tower":
 			_tower(p)
 		else:
@@ -141,13 +158,15 @@ func _box_block(r: Rect2, y0: float, rows: int, fh: float, st: String, win: Stri
 	for k in acs:
 		var ap := Vector3(_rng.randf_range(x0 + 1.5, x1 - 1.5), y0 + H + 0.1, _rng.randf_range(z0 + 1.5, z1 - 1.5))
 		_add(ck, "Prop_ACUnit", Transform3D(Basis(Vector3.UP, _rng.randf_range(0, TAU)) * 1.6, ap))
-	_lod.get_or_add(ck, []).append([Vector3(centre.x, y0 + H * 0.5, centre.z), Vector3(x1 - x0, H, z1 - z0), S["lod"]])
+	_lod.get_or_add(ck, []).append([Vector3(centre.x, y0 + H * 0.5, centre.z), Vector3(x1 - x0, H, z1 - z0), (S["lod"] as Color) * _tint])
 
 func _add(ck: Vector2i, piece: String, t: Transform3D) -> void:
 	if not meshes.has(piece):
 		return
 	var b: Dictionary = _batches.get_or_add(ck, {})
 	b.get_or_add(piece, []).append(t)
+	var tint := _tint if (piece.begins_with("Trim_") or piece == "DoorFrame_Trim") else Color.WHITE
+	(_tints.get_or_add(ck, {}) as Dictionary).get_or_add(piece, []).append(tint)
 	instance_count += 1
 
 # ---------------------------------------------------------------- nodes
@@ -164,10 +183,13 @@ func _flush() -> void:
 			var arr: Array = b[piece]
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
 			mm.mesh = meshes[piece]
 			mm.instance_count = arr.size()
+			var cols: Array = _tints[ck][piece]
 			for k in arr.size():
 				mm.set_instance_transform(k, arr[k])
+				mm.set_instance_color(k, cols[k])
 			var mmi := MultiMeshInstance3D.new()
 			mmi.name = String(piece)
 			mmi.multimesh = mm

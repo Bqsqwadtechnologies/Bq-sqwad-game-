@@ -10,14 +10,13 @@ func _initialize() -> void:
 	root.add_child(k)
 	k.build()
 	var items := []
-	for chunk in k.get_children():
-		for n in chunk.get_children():
-			if n is MultiMeshInstance3D:
-				var mm: MultiMesh = n.multimesh
-				for i in mm.instance_count:
-					var t: Transform3D = mm.get_instance_transform(i)
-					items.append([String(n.name), [t.basis.x.x, t.basis.x.y, t.basis.x.z, t.basis.y.x, t.basis.y.y, t.basis.y.z,
-						t.basis.z.x, t.basis.z.y, t.basis.z.z, t.origin.x, t.origin.y, t.origin.z]])
+	# read the raw transforms (the headless renderer does not keep MultiMesh data)
+	for ck in k._batches:
+		var b: Dictionary = k._batches[ck]
+		for piece in b:
+			for t: Transform3D in b[piece]:
+				items.append([String(piece), [t.basis.x.x, t.basis.x.y, t.basis.x.z, t.basis.y.x, t.basis.y.y, t.basis.y.z,
+					t.basis.z.x, t.basis.z.y, t.basis.z.z, t.origin.x, t.origin.y, t.origin.z]])
 	var roofs := []
 	for ck in k._roofs:
 		for r in k._roofs[ck]:

@@ -63,7 +63,7 @@ Owner chats: https://lovable.dev/chats/5b25494b-08f5-4a9d-92c8-1c3794122de1 (lat
     pieces, ~0.6 s build), detail to 175 m, box LOD beyond, box-only shadows. Wired in `main.gd _build_landly_city()`.
     Check: `tests/megakit_city_test.gd`. Rebuild city: `python3 tools/city_builder/make_textures.py /tmp/citytex` then
     `blender -b --python tools/city_builder/build_city.py`. Preview without GPU: render in Blender (hide `-colonly`).
-    Pre-existing failures NOT caused by this: `interiors_test` (casino null at line 35), `landly_live_city_test` (2: atrium floor, LEAVE COLLEGE).
+    `interiors_test` (casino) and `landly_live_city_test` (atrium) were failing before; both PASS again after 9b-2 (20 Dec).
   - **9b-2 DONE (20 Dec, chat 72acedf9)**: the outer districts' 36 blocks, 5 Financial/Casino towers and 16 Landly
     Avenue boutiques (57 plots) are on the MegaKit too. `build_expansion.py` writes `data/landly_expansion_plots.json`
     (boutiques keep their brand sign + gold board in the GLB, `door_face` = shop side); `landly_megakit_city.gd` reads
@@ -71,7 +71,8 @@ Owner chats: https://lovable.dev/chats/5b25494b-08f5-4a9d-92c8-1c3794122de1 (lat
     GPU-free preview: `tools/city_builder/preview/dump_kit_instances.gd` + `render_kit_city.py` (Blender Cycles).
     Not on the kit yet (bespoke landmark bodies): casino podium, college library, airport terminal, villas.
   - 9b-3 NEXT: Poly Haven CC0 textures for roads/pavement, roof props (water tanks, solar, vents), shop signs.
-    Beach houses lost their pastel colours on the kit (all "trim" cream) — add per-plot tint (MultiMesh colours).
+    Beach-house pastels DONE: per-plot colour wash on the plaster `Trim_*` pieces only (MultiMesh instance colours;
+    brick/metal pieces carry baked vertex colours and are left alone). Not yet seen on a real GPU.
   - 9b Buildings (original plan): modular CC0 kits (Kenney City Kit Commercial/Suburban, Quaternius Buildings) — one style, one palette, no edited photos. 6-8 block types.
   - 9c Enterable houses: 4-6 buildings with real door → interior (lobby, apartment, shop, BQ HQ), loaded on entry.
   - 9d Nature + props: CC0 trees/bushes (Quaternius Ultimate Nature), benches, bins, cars.

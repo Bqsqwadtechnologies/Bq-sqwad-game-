@@ -23,12 +23,40 @@ for o in kit.values():
 C = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))   # Godot -> Blender axes
 Ci = C.inverted()
 data = json.load(open(INST))
+import numpy as np
 coll = bpy.data.collections.new("Kit"); sc.collection.children.link(coll)
+by_piece = {}
 for name, t in data["instances"]:
-    src = kit.get(name)
-    if src is None: continue
-    T = Matrix(((t[0], t[3], t[6], t[9]), (t[1], t[4], t[7], t[10]), (t[2], t[5], t[8], t[11]), (0, 0, 0, 1)))
-    o = bpy.data.objects.new(name, src.data); o.matrix_world = C @ T @ Ci; coll.objects.link(o)
+    if name in kit:
+        T = Matrix(((t[0], t[3], t[6], t[9]), (t[1], t[4], t[7], t[10]), (t[2], t[5], t[8], t[11]), (0, 0, 0, 1)))
+        by_piece.setdefault(name, []).append(np.array(C @ T @ Ci))
+# one merged mesh per kit piece (30k separate objects make Blender crawl)
+for name, mats in by_piece.items():
+    src = kit[name].data
+    nv, nl, npo = len(src.vertices), len(src.loops), len(src.polygons)
+    co = np.empty(nv * 3, np.float32); src.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+    lv = np.empty(nl, np.int32); src.loops.foreach_get("vertex_index", lv)
+    ls = np.empty(npo, np.int32); src.polygons.foreach_get("loop_start", ls)
+    lt = np.empty(npo, np.int32); src.polygons.foreach_get("loop_total", lt)
+    mi = np.empty(npo, np.int32); src.polygons.foreach_get("material_index", mi)
+    uvs = []
+    for uvl in src.uv_layers:
+        u = np.empty(nl * 2, np.float32); uvl.data.foreach_get("uv", u); uvs.append(u)
+    k = len(mats); A = np.stack(mats)                       # (k,4,4)
+    hom = np.c_[co, np.ones(nv)]                             # (nv,4)
+    allco = np.einsum("kij,nj->kni", A, hom)[:, :, :3].reshape(-1, 3)
+    me = bpy.data.meshes.new(name + "_all")
+    me.vertices.add(nv * k); me.vertices.foreach_set("co", allco.astype(np.float32).ravel())
+    me.loops.add(nl * k); me.loops.foreach_set("vertex_index", (lv[None, :] + (np.arange(k) * nv)[:, None]).ravel().astype(np.int32))
+    me.polygons.add(npo * k)
+    me.polygons.foreach_set("loop_start", (ls[None, :] + (np.arange(k) * nl)[:, None]).ravel().astype(np.int32))
+    me.polygons.foreach_set("material_index", np.tile(mi, k))
+    for j, u in enumerate(uvs):
+        layer = me.uv_layers.new(name=src.uv_layers[j].name); layer.data.foreach_set("uv", np.tile(u, k))
+    for m in src.materials: me.materials.append(m)
+    me.update(); me.validate()
+    o = bpy.data.objects.new(name + "_all", me); coll.objects.link(o)
+    print("merged", name, k)
 roof = bpy.data.materials.new("roof"); roof.diffuse_color = (0.42, 0.42, 0.41, 1)
 roof.use_nodes = True; roof.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.15, 0.15, 0.145, 1)
 for r in data.get("roofs", []):
@@ -39,9 +67,9 @@ sky = w.node_tree.nodes.new("ShaderNodeTexSky")
 try: sky.sky_type = "NISHITA"
 except Exception: pass
 w.node_tree.links.new(sky.outputs[0], w.node_tree.nodes["Background"].inputs[0])
-w.node_tree.nodes["Background"].inputs[1].default_value = 0.35
+w.node_tree.nodes["Background"].inputs[1].default_value = 1.0
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sc.collection.objects.link(sun)
-sun.data.energy = 4.0; sun.rotation_euler = (math.radians(50), 0, math.radians(35))
+sun.data.energy = 3.5; sun.rotation_euler = (math.radians(50), 0, math.radians(35))
 sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 48; sc.cycles.use_denoising = True
 sc.render.resolution_x, sc.render.resolution_y = 1280, 720
 sc.view_settings.view_transform = "AgX" if "AgX" in [i.identifier for i in sc.view_settings.bl_rna.properties["view_transform"].enum_items] else "Filmic"
