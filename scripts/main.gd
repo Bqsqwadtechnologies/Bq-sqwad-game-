@@ -133,6 +133,8 @@ func _build_landly_city() -> void:
 				var exp_model := exp_scene.instantiate()
 				exp_model.name = "LandlyExpansionModel" if not ep.ends_with("_east.glb") else "LandlyExpansionEast"
 				city.add_child(exp_model)
+		# 9b-3: real CC0 road / pavement / plaza materials (Poly Haven) over the generated flat colours
+		LandlyGroundMaterials.apply(city)
 	else:
 		push_error("Landly City model missing: " + CITY_MODEL_PATH)
 		# Fallback so the level stays playable: the old procedural district

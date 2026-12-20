@@ -40,6 +40,9 @@ var _roofs := {}            # Vector2i chunk -> Array of [centre, size]
 var plots: Array = []
 var core_plot_count := 0
 var instance_count := 0
+var roof_prop_count := 0
+var shop_sign_count := 0
+var _signs: Array = []       # [pos, normal, text, colour, chunk]
 var _rng := RandomNumberGenerator.new()
 
 func build() -> bool:
@@ -62,6 +65,7 @@ func build() -> bool:
 				m.surface_set_material(si, sm)
 		meshes[String(mi.name)] = m
 	root.free()
+	meshes.merge(LandlyRoofProps.build_all())   # 9b-3 roof tanks, solar panels, vents, sign boards
 	plots = _read_plots(PLOTS_PATH)
 	core_plot_count = plots.size()
 	plots.append_array(_read_plots(EXPANSION_PLOTS_PATH))
@@ -158,7 +162,50 @@ func _box_block(r: Rect2, y0: float, rows: int, fh: float, st: String, win: Stri
 	for k in acs:
 		var ap := Vector3(_rng.randf_range(x0 + 1.5, x1 - 1.5), y0 + H + 0.1, _rng.randf_range(z0 + 1.5, z1 - 1.5))
 		_add(ck, "Prop_ACUnit", Transform3D(Basis(Vector3.UP, _rng.randf_range(0, TAU)) * 1.6, ap))
+	_roof_props(ck, x0, z0, x1, z1, y0 + H + 0.1, st == "glass")
+	if not no_ground:
+		_shop_signs(ck, faces, shops, y0 + fh * 0.92)
 	_lod.get_or_add(ck, []).append([Vector3(centre.x, y0 + H * 0.5, centre.z), Vector3(x1 - x0, H, z1 - z0), (S["lod"] as Color) * _tint])
+
+## 9b-3: water tanks, solar panels and vents on the roofs (glass towers get vents only).
+func _roof_props(ck: Vector2i, x0: float, z0: float, x1: float, z1: float, y: float, glass: bool) -> void:
+	var w := x1 - x0; var d := z1 - z0
+	if w < 6.0 or d < 6.0:
+		return
+	if not glass and _rng.randf() < 0.6:
+		var tp := Vector3(_rng.randf_range(x0 + 2.0, x1 - 2.0), y, _rng.randf_range(z0 + 2.0, z1 - 2.0))
+		_add(ck, "Prop_WaterTank", Transform3D(Basis.IDENTITY, tp))
+		roof_prop_count += 1
+	if not glass and _rng.randf() < 0.55:
+		var rows := clampi(int(d / 4.0), 1, 3)
+		var cols := clampi(int(w / 3.0), 1, 4)
+		var sx := x0 + 1.6; var sz := z0 + 1.6
+		for r in rows:
+			for c in cols:
+				var pp := Vector3(sx + c * 2.3, y, sz + r * 1.8)
+				if pp.x < x1 - 1.2 and pp.z < z1 - 1.0:
+					_add(ck, "Prop_Solar", Transform3D(Basis.IDENTITY, pp))
+					roof_prop_count += 1
+	for k in _rng.randi_range(1, 3):
+		var vp := Vector3(_rng.randf_range(x0 + 1.0, x1 - 1.0), y, _rng.randf_range(z0 + 1.0, z1 - 1.0))
+		_add(ck, "Prop_Vent", Transform3D(Basis.IDENTITY, vp))
+		roof_prop_count += 1
+
+## 9b-3: a lit shop sign over each shop front (one board piece + one text label, hidden when far).
+func _shop_signs(ck: Vector2i, faces: Dictionary, shops: Array, y: float) -> void:
+	for fname in shops:
+		if not faces.has(fname):
+			continue
+		var f: Array = faces[fname]
+		var p0: Vector3 = f[0]; var u: Vector3 = f[1]; var n: Vector3 = f[2]; var L: float = f[3]
+		if L < 5.0:
+			continue
+		var pos := p0 + u * (L * 0.5) + n * 0.05 + Vector3(0, y + 0.55, 0)
+		_add(ck, "Prop_SignBoard", Transform3D(Basis(u, Vector3.UP, n), pos))
+		var i := shop_sign_count % LandlyRoofProps.SHOP_NAMES.size()
+		_signs.append([pos + n * 0.14, n, LandlyRoofProps.SHOP_NAMES[i],
+			LandlyRoofProps.SHOP_COLORS[shop_sign_count % LandlyRoofProps.SHOP_COLORS.size()], ck])
+		shop_sign_count += 1
 
 func _add(ck: Vector2i, piece: String, t: Transform3D) -> void:
 	if not meshes.has(piece):
@@ -198,6 +245,23 @@ func _flush() -> void:
 			mmi.visibility_range_end_margin = 12.0
 			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 			chunk.add_child(mmi)
+		# shop sign lettering (one Label3D per sign, only drawn close by)
+		for sg in _signs:
+			if sg[4] != ck:
+				continue
+			var l := Label3D.new()
+			l.text = String(sg[2])
+			l.font_size = 64
+			l.pixel_size = 0.0045
+			l.modulate = sg[3]
+			l.outline_size = 0
+			l.shaded = false
+			l.double_sided = false
+			l.no_depth_test = false
+			l.visibility_range_end = 70.0
+			var nn: Vector3 = sg[1]
+			l.transform = Transform3D(Basis(Vector3.UP.cross(nn).normalized(), Vector3.UP, nn), sg[0])
+			chunk.add_child(l)
 		# roof plates (always drawn, cheap)
 		var roofs := MeshInstance3D.new()
 		roofs.name = "Roofs"

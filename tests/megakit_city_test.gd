@@ -37,9 +37,26 @@ func _initialize() -> void:
 	var mat_ok := true
 	for pn in k.meshes:
 		var sm := (k.meshes[pn] as Mesh).surface_get_material(0) as BaseMaterial3D
-		if sm == null: continue
+		if sm == null or String(pn) in ["Prop_WaterTank", "Prop_Solar", "Prop_Vent", "Prop_SignBoard"]: continue
 		var want := String(pn).begins_with("Trim_") or String(pn) == "DoorFrame_Trim"
 		if sm.vertex_color_use_as_albedo != want: mat_ok = false
 	ok(mat_ok, "only plaster Trim pieces take the colour wash")
+	# 9b-3 rooftop props and shop signs
+	ok(k.roof_prop_count > 150, "rooftop tanks, solar panels and vents placed (%d)" % k.roof_prop_count)
+	ok(k.shop_sign_count > 40, "lit shop signs over shop fronts (%d)" % k.shop_sign_count)
+	var labels := k.find_children("*", "Label3D", true, false)
+	ok(labels.size() == k.shop_sign_count, "one sign label each (%d)" % labels.size())
+	var far_ok2 := labels.all(func(l): return (l as Label3D).visibility_range_end > 0.0 and (l as Label3D).visibility_range_end <= 80.0)
+	ok(far_ok2, "sign labels only drawn close by")
+	draws = 0
+	for c in k.get_children(): draws += c.get_child_count()
+	ok(draws - labels.size() < 760, "%d mesh draw nodes with roof props" % (draws - labels.size()))
+	# 9b-3 real road / pavement materials over the Blender city
+	var city := (load("res://assets/world/landly_city/models/landly_city.glb") as PackedScene).instantiate()
+	root.add_child(city)
+	var swapped := LandlyGroundMaterials.apply(city)
+	ok(swapped >= 2, "road / pavement surfaces switched to Poly Haven materials (%d)" % swapped)
+	var road := LandlyGroundMaterials.material_for("asphalt_albedo")
+	ok(road.albedo_texture != null and road.normal_texture != null and road.roughness_texture != null, "road material has colour, normal and roughness maps")
 	print("MEGAKIT: %d failure(s)" % fails)
 	quit(fails)
