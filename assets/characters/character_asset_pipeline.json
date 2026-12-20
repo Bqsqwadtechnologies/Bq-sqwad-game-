@@ -46,7 +46,6 @@
       "previous_reference": "res://assets/characters/ella/grok_1789576830599.jpg",
       "power": "Ring Teleportation / Technology Constructs",
       "model": "res://assets/characters/ella/ella.glb",
-      "static_model": "res://assets/characters/ella/ella_static.glb",
       "rig_source": "tools/character_rigging/ella/",
       "animations": [
         "aim",
