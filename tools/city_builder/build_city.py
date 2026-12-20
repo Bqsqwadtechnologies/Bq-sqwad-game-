@@ -459,12 +459,26 @@ def facade_trim(x0, z0, x1, z1, y0, H, floors, plain_faces, shop_faces=()):
             else:
                 B.box((x0 - 0.05, y, cz), (0.1, 0.14, d), M["cornice"])
 
+# 20 Dec 2026 city rebuild: with LANDLY_KIT_BUILDINGS=1 (default) the box apartment blocks and glass towers
+# are NOT modelled here any more. Their plots go to data/landly_city_plots.json and the game builds them at
+# runtime from the Quaternius Downtown City MegaKit (CC0) — scripts/landly_megakit_city.gd. Collision stays here.
+KIT_BUILDINGS = os.environ.get("LANDLY_KIT_BUILDINGS", "1") != "0"
+PLOTS = []
+
 def apartment(x0, z0, x1, z1, floors, facade=None, balconies=("front", "back"), shops_on=None, roof_garden=True):
     """Axis aligned mid-rise apartment block: facade texture, balcony slabs with glass rails, roof parapet,
     penthouse and roof greenery. shops_on = list of faces ('front' = +z, 'back' = -z, 'left', 'right')."""
     assert clear_ok(x0, z0, x1, z1), ("blocked gameplay point", x0, z0, x1, z1)
     facade = facade or R.choice(["facade_cream", "facade_white", "facade_sand", "facade_cream", "facade_white", "facade_terracotta"])
     y0 = SW_H; H = floors * 3.2
+    if KIT_BUILDINGS:
+        for face in (shops_on or ()):
+            R.choice(["awning_red", "awning_teal", "awning_cream"])   # keep the layout random stream identical
+        cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+        B.col_box((cx, y0 + H / 2, cz), (x1 - x0, H, z1 - z0))
+        PLOTS.append({"kind": "apartment", "x0": x0, "z0": z0, "x1": x1, "z1": z1, "floors": floors, "floor_h": 3.2,
+                      "facade": facade, "shops": list(shops_on or ()), "balconies": list(balconies)})
+        return
     cx, cz = (x0 + x1) / 2, (z0 + z1) / 2; w, d = x1 - x0, z1 - z0
     B.box((cx, y0 + H / 2, cz), (w, H, d), {"side": M[facade], "top": M["roof"], "bottom": None}, v_base=y0)
     B.col_box((cx, y0 + H / 2, cz), (w, H, d))
@@ -516,6 +530,12 @@ def tower(cx, cz, w, d, floors, glass=None, crown=True):
     assert clear_ok(cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2)
     glass = glass or R.choice(["glass_blue", "glass_gold", "glass_teal", "glass_blue"])
     y0 = SW_H; H = floors * 3.6
+    if KIT_BUILDINGS:
+        B.col_box((cx, y0 + 3, cz), (w + 4, 6, d + 4))
+        B.col_box((cx, y0 + H / 2, cz), (w, H, d))
+        PLOTS.append({"kind": "tower", "x0": cx - w / 2, "z0": cz - d / 2, "x1": cx + w / 2, "z1": cz + d / 2,
+                      "floors": floors, "floor_h": 3.6, "glass": glass, "podium": 2.0})
+        return
     # podium
     B.box((cx, y0 + 3, cz), (w + 4, 6, d + 4), {"side": M["stone"], "top": M["roof"]})
     B.col_box((cx, y0 + 3, cz), (w + 4, 6, d + 4))
@@ -952,5 +972,10 @@ objs = B.emit("City", col)
 parked = build_parked(col)
 print("objects", len(objs), "triangles", B.tris, "parked cars", len(parked))
 os.makedirs(os.path.dirname(OUT) or ".", exist_ok=True)
+if KIT_BUILDINGS:
+    import json
+    _pp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "landly_city_plots.json")
+    json.dump({"source": "tools/city_builder/build_city.py", "plots": PLOTS}, open(_pp, "w"), indent=1)
+    print("plots", len(PLOTS), "->", _pp)
 export_glb(OUT)
 print("exported", OUT, os.path.getsize(OUT))

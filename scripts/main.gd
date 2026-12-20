@@ -119,6 +119,11 @@ func _build_landly_city() -> void:
 		var model := city_scene.instantiate()
 		model.name = "LandlyCityModel"
 		city.add_child(model)
+		# 20 Dec 2026: the apartment blocks and glass towers are built from the Quaternius Downtown City
+		# MegaKit (CC0) on the same plots — see scripts/landly_megakit_city.gd / data/landly_city_plots.json.
+		var kit_city := LandlyMegakitCity.new()
+		city.add_child(kit_city)
+		kit_city.build()
 		# Batch 2 (Dec 2026): the city grew to +-270 m: new ground, roads, sea, harbour and photo districts
 		# (tools/city_builder/build_expansion.py). The outer walls live in this file.
 		# Dec 2026 expansion (photo batch 2): west half (+ parked cars) and east half, see build_expansion.py

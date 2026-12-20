@@ -53,11 +53,25 @@ Owner chats: https://lovable.dev/chats/5b25494b-08f5-4a9d-92c8-1c3794122de1 (lat
 - [x] 5 Folded arms FIXED AT THE SOURCE (20 Dec): every rig (heroes, citizens, bodyguards, thugs) shares one 22-bone layout; their Mixamo clips were made for another rest pose. Now `BQAnimFix` (autoload, `scripts/bq_anim_fix.gd`) swaps idle/walk/run/sprint/talk/pistol idle-aim-shoot/punches/sit/drive/swim for **Quaternius Universal Animation Library (CC0)** `assets/animations/ual/ual_standard.glb`, baked per body by `tools/anim_retarget/bake_ual.gd` → `assets/animations/retarget/<model>.res` (direction-matched, so A/T-pose differences don't matter). Measured: hands 0.45-0.88 m apart in locomotion on all 27 rigs (was 0.01-0.2). Re-run the baker after adding/changing a character GLB. No Blender/Mixamo needed. Sprint uses `sprint`; `speed_run` only ≥14 m/s; FIRE shows a pistol (`HeroArsenal.show_basic_gun`).
 - [ ] 9 NEW CITY (owner: "delete this rubbish, brand-new city"), phases, push + test after each:
   - 9a Layout: one compact downtown (~600 m square) on a grid — 4-lane avenue loop, 2-lane streets, sidewalks with kerbs, crossings, street lights. Replace photo-billboard districts; drop far districts (also cuts load time).
-  - 9b Buildings: modular CC0 kits (Kenney City Kit Commercial/Suburban, Quaternius Buildings) — one style, one palette, no edited photos. 6-8 block types.
+  - **9b-1 DONE (20 Dec, chat b3af5288)**: the 40 core apartment blocks + glass towers are now built from the
+    **Quaternius Downtown City MegaKit (CC0)** on the SAME plots (owner's later brief: keep the Landly layout).
+    How: `tools/city_builder/build_city.py` (env `LANDLY_KIT_BUILDINGS=1`, default) no longer models those boxes,
+    keeps their collision in `landly_city.glb`, writes plots to `data/landly_city_plots.json`.
+    `scripts/landly_megakit_city.gd` builds them at runtime from `assets/world/landly_city/megakit/landly_megakit.glb`
+    (40 kit pieces, textures ≤1024, made by `tools/city_builder/pack_megakit.py` from the kit download
+    https://quaternius.itch.io/downtown-city-megakit). One MultiMesh per piece per 96 m chunk (181 draw nodes, 12k
+    pieces, ~0.6 s build), detail to 175 m, box LOD beyond, box-only shadows. Wired in `main.gd _build_landly_city()`.
+    Check: `tests/megakit_city_test.gd`. Rebuild city: `python3 tools/city_builder/make_textures.py /tmp/citytex` then
+    `blender -b --python tools/city_builder/build_city.py`. Preview without GPU: render in Blender (hide `-colonly`).
+    Pre-existing failures NOT caused by this: `interiors_test` (casino null at line 35), `landly_live_city_test` (2: atrium floor, LEAVE COLLEGE).
+  - 9b-2 NEXT: expansion districts (`landly_expansion*.glb`, `tools/city_builder/expansion_districts.py`) still old boxes → same plot export + kit.
+    Then Poly Haven CC0 textures for roads/pavement, roof props, shop signs.
+  - 9b Buildings (original plan): modular CC0 kits (Kenney City Kit Commercial/Suburban, Quaternius Buildings) — one style, one palette, no edited photos. 6-8 block types.
   - 9c Enterable houses: 4-6 buildings with real door → interior (lobby, apartment, shop, BQ HQ), loaded on entry.
   - 9d Nature + props: CC0 trees/bushes (Quaternius Ultimate Nature), benches, bins, cars.
   - 9e Look: one sky/sun setup, baked-style lighting, mobile LODs; check frame rate on a low phone profile.
   - 9f Camera: spring-arm collision so walls never cover the face; then home UI redesign.
 - [ ] 10 Delete unused docs/assets.
 ## ▶ NEXT STEP
-9a (new city layout). No GPU in the sandbox: check poses with bone positions, not screenshots.
+9b-2: move the expansion districts' boxes onto the MegaKit (see 9b-1 notes). Owner's latest brief says KEEP the
+Landly layout — do not do the compact-grid 9a. No GPU in the sandbox: preview the city with Blender Cycles renders.
