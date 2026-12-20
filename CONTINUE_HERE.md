@@ -1,6 +1,8 @@
 # CONTINUE HERE — BQ SQWAD handover (read this first)
 
-Any AI picking this repo up: read this file top to bottom, then continue from **"▶ NEXT STEP"**.
+Any AI picking this repo up: read this file top to bottom, then continue from **"Hero powers audited 20 Dec: all 20 powers reachable (Star Energy Burst was unwired, now fires from Primary when 3+ enemies within 8 m). Listing: docs/HERO_POWERS.md.
+
+▶ NEXT STEP"**.
 Owner chats: https://lovable.dev/chats/5b25494b-08f5-4a9d-92c8-1c3794122de1 (latest), b3af5288-c997-4edb-908e-b3842532b406 (owner: Isaac Oshiomole)
 
 ## Owner rules (always)

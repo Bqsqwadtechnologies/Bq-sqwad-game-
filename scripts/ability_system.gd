@@ -273,7 +273,12 @@ func use_primary() -> void:
     match id:
         "ziking": _control_target(player, 5.5)
         "goodshina": _yellow_electric_strike(player, BQGoodshinaCatalog.strike_damage(gs_level("gs_up_volt")))
-        "star": _hand_energy(player, 48)
+        "star":
+            # crowded (3+ enemies within 8 m): Energy Burst hits them all; otherwise an aimed Hand Energy shot
+            if _targets_in_radius(player, 8.0).size() >= 3:
+                _energy_burst(player, 40)
+            else:
+                _hand_energy(player, 48)
         "ella": _tech_construct(player, 42)
         "ep":
             var kit := ep_kit()
