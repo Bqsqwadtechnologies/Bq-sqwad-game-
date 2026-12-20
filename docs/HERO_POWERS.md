@@ -55,3 +55,17 @@ The deadliness ladder applies to every hit: Ziking ×1, Goodshina ×1.5, EP ×3,
 | Ultimate | Thunder Storm | Calls lightning down across the area. |
 | Advanced | Chain Lightning | A bolt that jumps across up to 6 enemies and stuns them. |
 | Weapon | Electric sword and yellow gun | |
+
+## Effect colours (20 Dec)
+
+Every power effect uses its hero's own colour from `scripts/hero_fx.gd` (`BQHeroFX.PALETTE`). The bright centre of each flash, beam and bolt is a lighter shade of that colour, never white.
+
+| Hero | Main | Accent |
+|---|---|---|
+| Ziking | Royal violet | Gold (Royal Leap) |
+| EP | Electric blue | Cyan |
+| Goodshina | Yellow | Amber |
+| Star | Pink | Gold |
+| Ella | Green | Cyan |
+
+Weapon tracers keep their weapon colour, and swords keep their grade glow.

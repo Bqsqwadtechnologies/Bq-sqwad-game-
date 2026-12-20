@@ -328,7 +328,7 @@ func _rail(from: Vector3, dir: Vector3, reach: float, damage: int, color: Color)
             abilities._deal(c, damage, "energy")
             abilities._spawn_fx_at(c.global_position + Vector3.UP, color, 0.6)
     for i in 2:
-        abilities._spawn_tracer(from, from + dir * reach, color if i == 0 else Color(1, 1, 1))
+        abilities._spawn_tracer(from, from + dir * reach, color if i == 0 else BQHeroFX.hot(color))
 
 func _chain_from(first: Node, damage: int, jumps: int) -> void:
     var hit_list: Array = [first]
@@ -377,7 +377,7 @@ func _lob_grenade(from: Vector3, target: Node3D, fwd: Vector3, damage: int, colo
             if c.global_position.distance_to(p) < 5.0:
                 abilities._deal(c, damage, "explosive")
         abilities._spawn_fx_at(p, color, 3.0)
-        abilities._spawn_fx_at(p, Color(1, 1, 1), 1.4))
+        abilities._spawn_fx_at(p, BQHeroFX.pal("ep", "hot"), 1.4))
 
 func _out_of(item: String) -> void:
     var s := _state()

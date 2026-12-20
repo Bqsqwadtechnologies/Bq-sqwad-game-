@@ -81,6 +81,11 @@ Owner chats: https://lovable.dev/chats/5b25494b-08f5-4a9d-92c8-1c3794122de1 (lat
   - 9e Look: one sky/sun setup, baked-style lighting, mobile LODs; check frame rate on a low phone profile.
   - 9f Camera: spring-arm collision so walls never cover the face; then home UI redesign.
 - [ ] 10 Delete unused docs/assets.
+## Hero power effects (20 Dec, hero chat)
+- Done: `scripts/hero_fx.gd` (BQHeroFX) = one palette + beam/lightning/burst/power/shield for all heroes. The old
+  sphere/cylinder helpers in ability_system now call it. No white in the effects, brightness is capped in the shaders,
+  and effect lights are limited to 6. Ziking = violet + gold. Test: `tests/hero_fx_test.gd`.
+- Next (hero chat): Goodshina Mixamo re-rig + motion-capture moves, then her power effects (BQHeroFX yellow).
 ## ▶ NEXT STEP
 9b-3: road/pavement textures, roof props and shop signs (see 9b-2 notes). Owner's latest brief says KEEP the
 Landly layout — do not do the compact-grid 9a. No GPU in the sandbox: preview with tools/city_builder/preview/.

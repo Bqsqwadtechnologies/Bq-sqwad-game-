@@ -748,7 +748,7 @@ func _update_aura(delta: float) -> void:
 			_storm_t = randf_range(0.4, 1.1)
 			var a := randf() * TAU
 			var p := player.global_position + Vector3(0, 1.0, 0)
-			abilities._spawn_lightning(p + Vector3(cos(a), 0.9, sin(a)) * 0.8, p + Vector3(cos(a + 1.2), -0.9, sin(a + 1.2)) * 0.8, Color(0.8, 0.92, 1.0), 4)
+			abilities._spawn_lightning(p + Vector3(cos(a), 0.9, sin(a)) * 0.8, p + Vector3(cos(a + 1.2), -0.9, sin(a + 1.2)) * 0.8, BQHeroFX.pal("star", "hot"), 4)
 
 func _on_ability_used(ability: String) -> void:
 	if not is_active():

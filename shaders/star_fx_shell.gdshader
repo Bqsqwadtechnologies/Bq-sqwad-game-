@@ -8,6 +8,9 @@ void fragment() {
 	float fres = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.6);
 	float bands = 0.5 + 0.5 * sin(UV.y * 40.0 - TIME * 14.0 + sin(UV.x * 31.4) * 2.0);
 	vec3 c = mix(color.rgb, accent.rgb, bands * 0.5);
-	ALBEDO = c * (fres * 1.8 + bands * 0.15) * life;
+	vec3 o = c * (fres * 1.8 + bands * 0.15) * life;
+	float m = max(max(o.r, o.g), o.b);
+	if (m > 1.0) { o /= m; }
+	ALBEDO = o;
 	ALPHA = 1.0;
 }

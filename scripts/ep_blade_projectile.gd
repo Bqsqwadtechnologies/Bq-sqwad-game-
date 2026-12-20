@@ -4,9 +4,9 @@ class_name BQEPBladeProjectile
 ## and on impact shocks the enemy (electric damage, a short stun and a lightning burst).
 ## Hits are found with a ray from last frame's position to this frame's, so fast blades never pass through.
 
-const SPEED := 34.0
+const SPEED := 52.0
 const TURN_RATE := 9.0
-const LIFETIME := 1.8
+const LIFETIME := 1.3
 const SPIN := 34.0
 
 var velocity := Vector3.ZERO
@@ -18,9 +18,7 @@ var abilities: Node
 var color := Color(0.2, 0.6, 1.0)
 var life := LIFETIME
 var _spinner: Node3D
-var _arc_timer := 0.0
 var _trail: Array = []
-var _light: OmniLight3D
 
 func setup(from: Vector3, direction: Vector3, aim: Node3D, dmg: int, owner_body: Node3D, ability_system: Node) -> void:
     velocity = direction.normalized() * SPEED
@@ -34,11 +32,6 @@ func _ready() -> void:
     var model := BQEPGearModels.build_blade(1.15)
     add_child(model)
     _spinner = model.get_node("Spinner")
-    _light = OmniLight3D.new()
-    _light.light_color = color
-    _light.light_energy = 1.6
-    _light.omni_range = 3.0
-    add_child(_light)
     BQEPFX.blade_trail(self)
 
 func _physics_process(delta: float) -> void:
@@ -78,31 +71,6 @@ func _physics_process(delta: float) -> void:
         _spinner.rotation.z = 0.25
     if velocity.length() > 0.1:
         look_at(global_position + velocity, Vector3.UP)
-    _arc_timer -= delta
-    if _arc_timer <= 0.0:
-        _arc_timer = 0.035
-        _drop_trail()
-
-func _drop_trail() -> void:
-    var host := get_parent()
-    if host == null:
-        return
-    var spark := MeshInstance3D.new()
-    var m := SphereMesh.new()
-    m.radius = 0.09
-    m.height = 0.18
-    m.radial_segments = 6
-    m.rings = 3
-    spark.mesh = m
-    spark.material_override = BQEPGearModels.glow(color, 3.0, 0.6)
-    spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    host.add_child(spark)
-    spark.global_position = global_position + Vector3(randf_range(-0.05, 0.05), randf_range(-0.05, 0.05), randf_range(-0.05, 0.05))
-    var tw := spark.create_tween()
-    tw.set_parallel(true)
-    tw.tween_property(spark, "scale", Vector3.ONE * 0.1, 0.22)
-    tw.tween_property(spark, "transparency", 1.0, 0.22)
-    tw.chain().tween_callback(spark.queue_free)
 
 func _strike(c: Node) -> void:
     if abilities != null and abilities.has_method("_deal"):
@@ -111,13 +79,11 @@ func _strike(c: Node) -> void:
         c.take_damage(damage)
     if c.has_method("apply_control"):
         c.apply_control(stun)
-    if abilities != null and abilities.has_method("_spawn_lightning") and c is Node3D:
+    if c is Node3D:
         var p: Vector3 = (c as Node3D).global_position
         for i in 3:
             var a := randf() * TAU
-            abilities._spawn_lightning(p + Vector3(cos(a) * 0.9, 2.2, sin(a) * 0.9), p + Vector3(0, 0.6, 0), Color(0.55, 0.85, 1.0), 5)
-    if abilities != null and abilities.has_method("_spawn_fx_at"):
-        abilities._spawn_fx_at(global_position, color, 0.9)
+            BQEPFX.arc(self, p + Vector3(cos(a) * 0.9, 2.2, sin(a) * 0.9), p + Vector3(0, 0.6, 0), 0.16, 0.3, 0.04)
     BQEPFX.zap(self, global_position, 0.9)
     var audio := get_node_or_null("/root/BQGameAudio")
     if audio != null and audio.has_method("play_sfx"):
@@ -125,6 +91,5 @@ func _strike(c: Node) -> void:
     queue_free()
 
 func _fizzle() -> void:
-    if abilities != null and abilities.has_method("_spawn_fx_at"):
-        abilities._spawn_fx_at(global_position, color, 0.35)
+    BQHeroFX.burst(self, global_position, BQEPFX.BLUE, 0.4)
     queue_free()

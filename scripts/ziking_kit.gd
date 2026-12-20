@@ -185,7 +185,6 @@ func use_power() -> Array:
 		return []
 	if power_seconds_left() > 0.0:
 		return []
-	var color := Color(0.2, 0.6, 1.0)
 	var hit: Array = []
 	match String(p["kind"]):
 		"mind_lock":
@@ -193,18 +192,19 @@ func use_power() -> Array:
 			ts.sort_custom(func(a, b): return a.global_position.distance_to(player.global_position) < b.global_position.distance_to(player.global_position))
 			for t in ts.slice(0, 4):
 				_stun(t, float(p["stun"]))
-				_beam(player.global_position + Vector3.UP * 1.7, t.global_position + Vector3.UP * 1.6, Color(0.6, 0.4, 1.0))
+				_beam(player.global_position + Vector3.UP * 1.7, t.global_position + Vector3.UP * 1.6, BQHeroFX.pal("ziking"))
+				BQStarFX.ring(t, t.global_position, BQHeroFX.pal("ziking"), 1.2, 0.3)   # mind-lock halo on each locked enemy
 				hit.append(t)
-			_fx(Color(0.6, 0.4, 1.0), 1.0)
+			_fx(BQHeroFX.pal("ziking"), 1.0)
 		"gravity":
-			hit = run_effect("pull", int(p["damage"]), float(p["radius"]), float(p["stun"]), Color(0.45, 0.2, 0.9))
+			hit = run_effect("pull", int(p["damage"]), float(p["radius"]), float(p["stun"]), BQHeroFX.pal("ziking", "deep"))
 		"leap":
 			hit = await _royal_leap(p)
 		"freeze":
 			for t in _targets(float(p["radius"])):
 				_stun(t, float(p["stun"]))
 				hit.append(t)
-			_fx(Color(0.6, 0.9, 1.0), 3.5)
+			_fx(BQHeroFX.pal("ziking", "hot"), 3.5)
 		_:
 			pass
 	_power_duration = float(p.get("cooldown", 5.0))
@@ -215,7 +215,7 @@ func use_power() -> Array:
 
 func _royal_leap(p: Dictionary) -> Array:
 	player.velocity.y = 15.0
-	_fx(Color(1.0, 0.82, 0.3), 0.8)
+	_fx(BQHeroFX.pal("ziking", "accent"), 0.8)
 	var t := 0.0
 	await get_tree().create_timer(0.25).timeout
 	while is_instance_valid(player) and not player.is_on_floor() and t < 2.0:
@@ -223,7 +223,7 @@ func _royal_leap(p: Dictionary) -> Array:
 		t += get_process_delta_time()
 	if not is_instance_valid(player):
 		return []
-	return run_effect("ring", int(p["damage"]), float(p["radius"]), float(p["stun"]), Color(1.0, 0.82, 0.3))
+	return run_effect("ring", int(p["damage"]), float(p["radius"]), float(p["stun"]), BQHeroFX.pal("ziking", "accent"))
 
 ## Shared effect engine for sword skills and powers.
 func run_effect(kind: String, dmg: int, radius: float, stun: float, color: Color) -> Array:
@@ -324,11 +324,14 @@ func _rain_hit(ts: Array, dmg: int, stun: float, delay: float) -> void:
 			_deal(t, dmg); _stun(t, stun)
 
 # ------------------------------------------------------------------ visuals
-func _mat(color: Color, energy := 4.0) -> StandardMaterial3D:
+## Additive glow with capped energy: keeps the colour instead of blowing out to white.
+func _mat(color: Color, energy := 1.3) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = color
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(color.r, color.g, color.b, 0.75)
 	m.emission_enabled = true
 	m.emission = color
 	m.emission_energy_multiplier = energy
@@ -347,8 +350,7 @@ func _slash() -> void:
 
 func _beam(a: Vector3, b: Vector3, color: Color) -> void:
 	if abilities != null and abilities.has_method("_spawn_tracer"):
-		abilities._spawn_tracer(a, b, color)
-		abilities._spawn_tracer(a + Vector3(0, 0.15, 0), b, color.lightened(0.5))
+		BQHeroFX.beam(abilities, a, b, color, 0.16, 0.14)
 
 func _spawn_temp(mesh: Mesh, color: Color, at: Transform3D, life: float, grow := Vector3.ONE) -> MeshInstance3D:
 	var sc := _scene()
@@ -357,6 +359,7 @@ func _spawn_temp(mesh: Mesh, color: Color, at: Transform3D, life: float, grow :=
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = _mat(color)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sc.add_child(mi)
 	mi.global_transform = at
 	var tw := mi.create_tween()
@@ -370,10 +373,11 @@ func _wave(from: Vector3, fwd: Vector3, length: float, color: Color, width: floa
 	var box := BoxMesh.new()
 	box.size = Vector3(width, 1.2, 0.3)
 	var basis := Basis.looking_at(-fwd, Vector3.UP)
-	var mi := _spawn_temp(box, color, Transform3D(basis, from + Vector3.UP * 0.8 + fwd), 0.45, Vector3(2.0, 1.0, 1.0))
+	var mi := _spawn_temp(box, color, Transform3D(basis, from + Vector3.UP * 0.8 + fwd), 0.3, Vector3(2.0, 1.0, 1.0))
 	if mi != null:
 		var tw := mi.create_tween()
-		tw.tween_property(mi, "global_position", from + Vector3.UP * 0.8 + fwd * length, 0.45)
+		tw.tween_property(mi, "global_position", from + Vector3.UP * 0.8 + fwd * length, 0.3)
+	BQStarFX.sparks(abilities, from + Vector3.UP * 0.8 + fwd, color, 30, 14.0, 0.3, 0.09, -3.0, 25.0, fwd)
 
 func _spikes(from: Vector3, fwd: Vector3, length: float, color: Color) -> void:
 	var n := int(length / 1.5)
@@ -383,7 +387,9 @@ func _spikes(from: Vector3, fwd: Vector3, length: float, color: Color) -> void:
 		cone.bottom_radius = 0.45
 		cone.height = 1.4
 		var p := from + fwd * (1.5 + i * 1.5) + Vector3.UP * 0.4
-		_spawn_temp(cone, color, Transform3D(Basis.IDENTITY, p), 0.5 + i * 0.03, Vector3(1.0, 1.6, 1.0))
+		_spawn_temp(cone, color, Transform3D(Basis.IDENTITY, p), 0.34 + i * 0.02, Vector3(1.0, 1.6, 1.0))
+		if i % 2 == 0:
+			BQHeroFX.burst(abilities, p, color, 0.5)
 
 func _trail(from: Vector3, fwd: Vector3, length: float, color: Color) -> void:
 	if length < 0.5:

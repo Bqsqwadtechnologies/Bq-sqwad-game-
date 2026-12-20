@@ -425,7 +425,7 @@ func _sword_swing(player: CharacterBody3D, forward: Vector3, damage: int, reach:
             _deal(t, heavy, "blade")
             hits += 1
         _spawn_power_fx(player, color, 1.6)
-        _spawn_power_fx(player, Color(0.15, 0.55, 1.0), 0.9)
+        _spawn_power_fx(player, BQHeroFX.pal("ziking"), 0.9)
         _start_cooldown("fire", 0.7)
         ability_used.emit("Sword Heavy" if hits > 0 else "Sword Heavy — miss")
         return
@@ -501,28 +501,7 @@ func _hand_energy(player: CharacterBody3D, damage: int) -> void:
     ability_used.emit("Energy Burst")
 
 func _spawn_fx_at(point: Vector3, color: Color, scale_amount: float) -> void:
-    var scene := get_tree().current_scene
-    if scene == null:
-        return
-    var fx := MeshInstance3D.new()
-    var mesh := SphereMesh.new()
-    mesh.radius = 0.35
-    mesh.height = 0.7
-    fx.mesh = mesh
-    var material := StandardMaterial3D.new()
-    material.albedo_color = color
-    material.emission_enabled = true
-    material.emission = color
-    material.emission_energy_multiplier = 4.0
-    fx.material_override = material
-    scene.add_child(fx)
-    fx.global_position = point
-    fx.scale = Vector3.ONE * scale_amount
-    var tween := fx.create_tween()
-    tween.set_parallel(true)
-    tween.tween_property(fx, "scale", Vector3.ONE * scale_amount * 2.8, 0.25)
-    tween.tween_property(fx, "transparency", 1.0, 0.3)
-    tween.chain().tween_callback(fx.queue_free)
+    BQHeroFX.burst(self, point, color, scale_amount)
 
 ## ULTIMATE: hero signature move. EP = Electric Surge.
 func use_ultimate() -> void:
@@ -541,15 +520,16 @@ func use_ultimate() -> void:
             _area_damage(player, 70, 9.0, "electric")
             if kit != null:
                 kit.surge_extra()
-            _spawn_power_fx(player, Color(0.25, 0.75, 1.0), 2.4)
-            _spawn_power_fx(player, Color(0.85, 0.95, 1.0), 1.4)
         "ziking":
             _area_damage(player, 60, 8.0, "kinetic")
             for t in _targets_in_radius(player, 8.0):
                 if t.has_method("apply_control"):
                     t.apply_control(2.5)
-            _spawn_power_fx(player, Color(0.55, 0.6, 0.66), 2.2)
-            _spawn_power_fx(player, Color(0.15, 0.55, 1.0), 1.2)
+                # royal command: a violet bolt pins every enemy in range
+                var tp: Vector3 = (t as Node3D).global_position
+                _spawn_lightning(tp + Vector3(randf_range(-1, 1), 12.0, randf_range(-1, 1)), tp + Vector3.UP * 0.4, BQHeroFX.pal("ziking"), 7)
+            _spawn_power_fx(player, BQHeroFX.pal("ziking"), 2.2)
+            _spawn_power_fx(player, BQHeroFX.pal("ziking", "accent"), 1.2)
         "goodshina":
             _thunder_storm(player)
         "ella":
@@ -625,43 +605,15 @@ func _auto_aim_target(player: CharacterBody3D, forward: Vector3) -> Node3D:
     return best
 
 func _spawn_tracer(from: Vector3, to: Vector3, color: Color) -> void:
-    var scene := get_tree().current_scene
-    if scene == null:
-        return
-    var length := from.distance_to(to)
-    if length < 0.05:
-        return
-    var tracer := MeshInstance3D.new()
-    var mesh := CylinderMesh.new()
-    mesh.top_radius = 0.03
-    mesh.bottom_radius = 0.03
-    mesh.height = length
-    tracer.mesh = mesh
-    var mat := StandardMaterial3D.new()
-    mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-    mat.albedo_color = color
-    mat.emission_enabled = true
-    mat.emission = color
-    mat.emission_energy_multiplier = 5.0
-    tracer.material_override = mat
-    scene.add_child(tracer)
-    var mid := (from + to) * 0.5
-    var dir := (to - from).normalized()
-    var up := Vector3.UP if absf(dir.dot(Vector3.UP)) < 0.99 else Vector3.FORWARD
-    var b := Basis()
-    b.y = dir
-    b.x = up.cross(dir).normalized()
-    b.z = b.x.cross(dir).normalized()
-    tracer.global_transform = Transform3D(b, mid)
-    var tw := tracer.create_tween()
-    tw.tween_property(tracer, "transparency", 1.0, 0.12)
-    tw.tween_callback(tracer.queue_free)
+    BQHeroFX.beam(self, from, to, color, 0.1, 0.09)
 
 func _control_target(player: CharacterBody3D, distance: float) -> void:
     var target := _find_target(player, distance)
     if target != null and target.has_method("apply_control"):
         target.apply_control(3.0)
-        _spawn_power_fx(player, Color(0.15, 0.55, 1.0), 1.3)
+        _spawn_tracer(player.global_position + Vector3.UP * 1.6, (target as Node3D).global_position + Vector3.UP * 1.2, BQHeroFX.pal("ziking"))
+        BQStarFX.ring(target, (target as Node3D).global_position, BQHeroFX.pal("ziking"), 1.4, 0.3)
+        _spawn_power_fx(player, BQHeroFX.pal("ziking"), 1.3)
         ability_used.emit("Control")
     else:
         ability_used.emit("Control — no target")
@@ -672,7 +624,8 @@ func _control_guard() -> void:
     ability_used.emit("Control Guard")   # announce at the start so the guard animation plays while the shield is up
     var player := get_player()
     if player != null:
-        _spawn_power_fx(player, Color(0.15, 0.55, 1.0), 1.1)
+        _spawn_power_fx(player, BQHeroFX.pal("ziking"), 1.1)
+        BQHeroFX.shield(player, BQHeroFX.pal("ziking"), 3.0)   # visible guard bubble for the whole 3 s
     await get_tree().create_timer(3.0).timeout
     if is_instance_valid(self):
         invulnerable = false
@@ -904,39 +857,18 @@ func _thunder_storm(player: CharacterBody3D) -> void:
             point = player.global_position + Vector3(rng.randf_range(-10, 10), 0.0, rng.randf_range(-10, 10))
         _spawn_lightning(point + Vector3(rng.randf_range(-2, 2), 26.0, rng.randf_range(-2, 2)), point, GOODSHINA_YELLOW, 10)
         _spawn_fx_at(point + Vector3.UP * 0.3, GOODSHINA_YELLOW, 1.3)
-        await get_tree().create_timer(0.25).timeout
+        BQStarFX.ring(player, point, GOODSHINA_YELLOW, 3.0, 0.25)
+        await get_tree().create_timer(0.12).timeout
     if is_instance_valid(player):
         _area_damage(player, 40, 9.0, "electric")
         _spawn_power_fx(player, GOODSHINA_YELLOW, 2.4)
-        _spawn_power_fx(player, Color(1.0, 0.97, 0.75), 1.3)
+        _spawn_power_fx(player, BQHeroFX.pal("goodshina", "hot"), 1.3)
 
 ## A jagged lightning bolt made of short glowing segments, with a flash of light.
 func _spawn_lightning(from: Vector3, to: Vector3, color: Color, segments: int = 7) -> void:
-    var scene := get_tree().current_scene
-    if scene == null:
-        return
-    var rng := RandomNumberGenerator.new()
-    rng.randomize()
-    var length := from.distance_to(to)
-    var jitter := clampf(length * 0.06, 0.12, 1.2)
-    var prev := from
-    for i in range(1, segments + 1):
-        var t := float(i) / float(segments)
-        var p := from.lerp(to, t)
-        if i < segments:
-            p += Vector3(rng.randf_range(-jitter, jitter), rng.randf_range(-jitter, jitter), rng.randf_range(-jitter, jitter))
-        _spawn_tracer(prev, p, color)
-        _spawn_tracer(prev, p, Color(1.0, 1.0, 0.85))
-        prev = p
-    var flash := OmniLight3D.new()
-    flash.light_color = color
-    flash.light_energy = 6.0
-    flash.omni_range = 9.0
-    scene.add_child(flash)
-    flash.global_position = to + Vector3.UP * 0.5
-    var tw := flash.create_tween()
-    tw.tween_property(flash, "light_energy", 0.0, 0.25)
-    tw.tween_callback(flash.queue_free)
+    BQHeroFX.lightning(self, from, to, color, segments, 0.18, 0.2)
+    if segments >= 6:   # small crackles (auras) skip the light so busy scenes stay smooth
+        BQStarFX.light_flash(self, to + Vector3.UP * 0.5, color, 5.0, 8.0, 0.18)
 
 func _toggle_flight() -> void:
     _set_flying(not flying)
@@ -1309,51 +1241,7 @@ func _area_damage(player: CharacterBody3D, damage: int, radius: float, damage_ty
                 state.register_damage(damage)
 
 func _spawn_power_fx(player: CharacterBody3D, color: Color, scale_amount: float) -> void:
-    var scene := get_tree().current_scene
-    if scene == null:
-        return
-
-    # Energy orb burst
-    var fx := MeshInstance3D.new()
-    var mesh := SphereMesh.new()
-    mesh.radius = 0.35
-    mesh.height = 0.7
-    fx.mesh = mesh
-    var material := StandardMaterial3D.new()
-    material.albedo_color = color
-    material.emission_enabled = true
-    material.emission = color
-    material.emission_energy_multiplier = 3.5
-    fx.material_override = material
-    fx.scale = Vector3.ONE * scale_amount
-    scene.add_child(fx)  # must be in the tree before setting global_position, or the effect appears at the world origin
-    fx.global_position = player.global_position + Vector3.UP * 1.2
-    var tween := fx.create_tween()
-    tween.set_parallel(true)
-    tween.tween_property(fx, "scale", Vector3.ONE * (scale_amount * 2.6), 0.28)
-    tween.tween_property(fx, "transparency", 1.0, 0.32)
-    tween.chain().tween_callback(fx.queue_free)
-
-    # Expanding tactical shockwave ring along the ground
-    var ring := MeshInstance3D.new()
-    var ring_mesh := CylinderMesh.new()
-    ring_mesh.top_radius = 0.55
-    ring_mesh.bottom_radius = 0.55
-    ring_mesh.height = 0.04
-    ring.mesh = ring_mesh
-    var ring_mat := StandardMaterial3D.new()
-    ring_mat.albedo_color = color
-    ring_mat.emission_enabled = true
-    ring_mat.emission = color
-    ring_mat.emission_energy_multiplier = 4.0
-    ring.material_override = ring_mat
-    scene.add_child(ring)
-    ring.global_position = player.global_position + Vector3(0, 0.08, 0)
-    var ring_tween := ring.create_tween()
-    ring_tween.set_parallel(true)
-    ring_tween.tween_property(ring, "scale", Vector3(scale_amount * 3.6, 1.0, scale_amount * 3.6), 0.36)
-    ring_tween.tween_property(ring, "transparency", 1.0, 0.36)
-    ring_tween.chain().tween_callback(ring.queue_free)
+    BQHeroFX.power(player, color, scale_amount)
 
 func _start_cooldown(kind: String, duration: float) -> void:
     _set_ready(kind, false)

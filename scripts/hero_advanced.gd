@@ -114,7 +114,7 @@ func use_advanced() -> bool:
 # ------------------------------------------------------------------ Ziking
 func _gravity_command() -> void:
 	var a := abilities()
-	a._spawn_power_fx(player, Color(0.45, 0.55, 1.0), 2.6)
+	a._spawn_power_fx(player, BQHeroFX.pal("ziking"), 2.6)
 	if a.has_method("_spawn_ring_wave"):
 		a._spawn_ring_wave(player.global_position, 14.0)
 	for t in _targets(14.0, 8):
@@ -133,7 +133,7 @@ func _gravity_command() -> void:
 			if is_instance_valid(n):
 				n.set_physics_process(had_physics)
 				if is_instance_valid(self) and abilities() != null:
-					abilities()._spawn_fx_at(n.global_position, Color(0.5, 0.6, 1.0), 1.4)
+					abilities()._spawn_fx_at(n.global_position, BQHeroFX.pal("ziking", "hot"), 1.4)
 					_hit(n, 50, "kinetic"))
 
 # ------------------------------------------------------------------ Goodshina
@@ -150,7 +150,7 @@ func _chain_lightning() -> void:
 				best = t
 		left.erase(best)
 		var to := best.global_position + Vector3.UP * 1.1
-		a._spawn_lightning(from, to, Color(1.0, 0.85, 0.2), 8)
+		a._spawn_lightning(from, to, BQHeroFX.pal("goodshina"), 8)
 		_hit(best, 40 + i * 4, "electric")
 		if best.has_method("apply_suppression"):
 			best.apply_suppression(2.0, player)
@@ -158,7 +158,7 @@ func _chain_lightning() -> void:
 			best.apply_control(1.2)
 		from = to
 		i += 1
-	a._spawn_power_fx(player, Color(1.0, 0.85, 0.2), 1.6)
+	a._spawn_power_fx(player, BQHeroFX.pal("goodshina"), 1.6)
 
 # ------------------------------------------------------------------ EP
 func _afterimage_rush() -> void:
@@ -177,8 +177,8 @@ func _afterimage_rush() -> void:
 		get_tree().create_timer(when).timeout.connect(func():
 			if not is_instance_valid(self) or not is_instance_valid(player):
 				return
-			a._spawn_tracer(p0, hit_at, Color(0.3, 0.8, 1.0))
-			a._spawn_fx_at(hit_at, Color(0.3, 0.8, 1.0), 0.9)
+			a._spawn_tracer(p0, hit_at, BQHeroFX.pal("ep"))
+			a._spawn_fx_at(hit_at, BQHeroFX.pal("ep"), 0.9)
 			if not seated:
 				# EP really runs: he appears beside each enemy in turn
 				var dir := (hit_at - p0)
@@ -191,10 +191,10 @@ func _afterimage_rush() -> void:
 		var p_last := prev
 		get_tree().create_timer(back_at).timeout.connect(func():
 			if is_instance_valid(player):
-				a._spawn_tracer(p_last, start + Vector3.UP * 1.1, Color(0.3, 0.8, 1.0))
+				a._spawn_tracer(p_last, start + Vector3.UP * 1.1, BQHeroFX.pal("ep"))
 				player.global_position = start
 				player.velocity = Vector3.ZERO)
-	a._spawn_power_fx(player, Color(0.3, 0.8, 1.0), 1.4)
+	a._spawn_power_fx(player, BQHeroFX.pal("ep"), 1.4)
 
 # ------------------------------------------------------------------ Star
 func _starfall() -> void:
@@ -202,21 +202,20 @@ func _starfall() -> void:
 	var tgts := _targets(30.0, 5)
 	for t in tgts:
 		var n := t as Node3D
-		a._spawn_fx_at(n.global_position + Vector3.UP * 0.1, Color(1.0, 0.3, 0.75), 0.8)
+		a._spawn_fx_at(n.global_position + Vector3.UP * 0.1, BQHeroFX.pal("star"), 0.8)
 		if not last_hits.has(n):
 			last_hits.append(n)
 		get_tree().create_timer(0.5).timeout.connect(func():
 			if not is_instance_valid(self) or not is_instance_valid(n) or not n.is_inside_tree():
 				return
 			var ground := n.global_position
-			a._spawn_tracer(ground + Vector3.UP * 26.0, ground, Color(1.0, 0.35, 0.8))
-			a._spawn_tracer(ground + Vector3.UP * 26.0 + Vector3(0.15, 0, 0), ground, Color(1.0, 0.9, 0.97))
-			a._spawn_fx_at(ground + Vector3.UP * 0.3, Color(1.0, 0.3, 0.75), 1.6)
+			a._spawn_tracer(ground + Vector3.UP * 26.0, ground, BQHeroFX.pal("star"))
+			a._spawn_fx_at(ground + Vector3.UP * 0.3, BQHeroFX.pal("star"), 1.6)
 			a._deal(n, 70, "energy")
 			for o in get_tree().get_nodes_in_group("enemies"):
 				if o != n and o is Node3D and _alive(o) and (o as Node3D).global_position.distance_to(ground) < 2.5:
 					a._deal(o, 35, "energy"))
-	a._spawn_power_fx(player, Color(1.0, 0.3, 0.75), 1.8)
+	a._spawn_power_fx(player, BQHeroFX.pal("star"), 1.8)
 
 # ------------------------------------------------------------------ Ella
 func _nano_dome() -> void:

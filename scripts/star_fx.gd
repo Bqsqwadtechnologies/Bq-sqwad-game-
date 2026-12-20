@@ -7,7 +7,7 @@ extends RefCounted
 const PINK := Color(1.0, 0.28, 0.72)
 const ROSE := Color(1.0, 0.55, 0.85)
 const GOLD := Color(1.0, 0.82, 0.38)
-const WHITE := Color(1.0, 0.96, 0.99)
+const HOT := Color(1.0, 0.6, 0.86)   # bright core: a lighter pink, never white
 const FLARE_SHADER := preload("res://shaders/star_fx_flare.gdshader")
 const RING_SHADER := preload("res://shaders/star_fx_ring.gdshader")
 const SHELL_SHADER := preload("res://shaders/star_fx_shell.gdshader")
@@ -69,6 +69,7 @@ static func flare(where: Node, pos: Vector3, color: Color, size: float, life: fl
 	var mat := ShaderMaterial.new()
 	mat.shader = FLARE_SHADER
 	mat.set_shader_parameter("color", color)
+	mat.set_shader_parameter("core_color", BQHeroFX.hot(color))
 	mat.set_shader_parameter("spikes", spikes)
 	mat.set_shader_parameter("intensity", 1.6)
 	mi.material_override = mat
@@ -115,7 +116,7 @@ static func sparks(where: Node, pos: Vector3, color: Color, amount: int, speed: 
 	curve.add_point(Vector2(0, 1))
 	curve.add_point(Vector2(1, 0))
 	p.scale_amount_curve = curve
-	p.color_ramp = _ramp(Color(1, 1, 1).lerp(color, 0.35), color)
+	p.color_ramp = _ramp(BQHeroFX.hot(color), color)
 	scene.add_child(p)
 	p.global_position = pos
 	p.emitting = true
@@ -136,6 +137,7 @@ static func ring(where: Node, pos: Vector3, color: Color, radius: float, time: f
 	var mat := ShaderMaterial.new()
 	mat.shader = RING_SHADER
 	mat.set_shader_parameter("color", color)
+	mat.set_shader_parameter("core_color", BQHeroFX.hot(color))
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	scene.add_child(mi)
@@ -149,7 +151,7 @@ static func ring(where: Node, pos: Vector3, color: Color, radius: float, time: f
 
 static func light_flash(where: Node, pos: Vector3, color: Color, energy: float, rng: float, time: float) -> OmniLight3D:
 	var scene := _scene(where)
-	if scene == null:
+	if scene == null or not BQHeroFX.take_light():
 		return null
 	var l := OmniLight3D.new()
 	l.name = "StarFlash"
@@ -162,7 +164,9 @@ static func light_flash(where: Node, pos: Vector3, color: Color, energy: float, 
 	l.global_position = pos
 	var tw := l.create_tween()
 	tw.tween_property(l, "light_energy", 0.0, time).set_ease(Tween.EASE_IN)
-	tw.tween_callback(l.queue_free)
+	tw.tween_callback(func():
+		BQHeroFX.give_light()
+		l.queue_free())
 	return l
 
 static func shake(where: Node, strength: float, seconds: float) -> void:
@@ -175,7 +179,7 @@ static func shake(where: Node, strength: float, seconds: float) -> void:
 ## Impact: flash, star flare, sparks and a small ring.
 static func impact(where: Node, pos: Vector3, color: Color, scale_amount := 1.0) -> void:
 	flare(where, pos, color, 1.4 * scale_amount, 0.35, 4.0, 2.4)
-	flare(where, pos, WHITE, 0.6 * scale_amount, 0.18, 8.0, 1.6)
+	flare(where, pos, BQHeroFX.hot(color), 0.6 * scale_amount, 0.16, 8.0, 1.6)
 	sparks(where, pos, color, int(36 * scale_amount), 9.0 * scale_amount, 0.6)
 	sparks(where, pos, GOLD, int(14 * scale_amount), 5.0, 0.9, 0.08, -2.0)
 	light_flash(where, pos, color, 6.0 * scale_amount, 7.0 * scale_amount, 0.3)
@@ -219,6 +223,7 @@ static func bolt(where: Node, from: Vector3, to: Vector3, color: Color, travel: 
 	var mat := ShaderMaterial.new()
 	mat.shader = FLARE_SHADER
 	mat.set_shader_parameter("color", color)
+	mat.set_shader_parameter("core_color", BQHeroFX.hot(color))
 	mat.set_shader_parameter("spikes", 4.0)
 	mat.set_shader_parameter("spin", 6.0)
 	mat.set_shader_parameter("intensity", 2.0)
@@ -241,7 +246,7 @@ static func bolt(where: Node, from: Vector3, to: Vector3, color: Color, travel: 
 	c.add_point(Vector2(0, 1))
 	c.add_point(Vector2(1, 0))
 	trail.scale_amount_curve = c
-	trail.color_ramp = _ramp(WHITE.lerp(color, 0.4), color)
+	trail.color_ramp = _ramp(BQHeroFX.hot(color), color)
 	head.add_child(trail)
 	var l := OmniLight3D.new()
 	l.light_color = color
@@ -267,7 +272,7 @@ static func hand_energy(player: Node3D, to: Vector3) -> void:
 	var i := 0
 	for h in hands:
 		flare(player, h, PINK, 0.7, 0.25, 4.0, 2.0)
-		bolt(player, h, to, PINK if i == 0 else ROSE, clampf(h.distance_to(to) / 55.0, 0.08, 0.45), 0.6 if i == 0 else -0.6)
+		bolt(player, h, to, PINK if i == 0 else ROSE, clampf(h.distance_to(to) / 95.0, 0.05, 0.28), 0.6 if i == 0 else -0.6)
 		i += 1
 	light_flash(player, player.global_position + Vector3.UP * 1.3, PINK, 3.0, 5.0, 0.25)
 
@@ -298,17 +303,17 @@ static func star_nova(player: Node3D, radius: float) -> void:
 		inward.initial_velocity_max = 0.0
 		inward.restart()
 	flare(player, c, PINK, 1.0, 0.45, 4.0, 3.0)
-	player.get_tree().create_timer(0.18).timeout.connect(func():
+	player.get_tree().create_timer(0.1).timeout.connect(func():
 		if not is_instance_valid(player) or not player.is_inside_tree():
 			return
 		var pc := player.global_position + Vector3.UP * 1.2
 		flare(player, pc, PINK, 6.0, 0.7, 4.0, 2.2)
 		flare(player, pc, GOLD, 4.0, 0.5, 8.0, 2.0)
-		flare(player, pc, WHITE, 2.0, 0.3, 4.0, 1.6)
+		flare(player, pc, HOT, 2.0, 0.26, 4.0, 1.6)
 		_shell(player, pc, radius, 0.6)
 		ring(player, player.global_position, PINK, radius, 0.7)
 		ring(player, player.global_position, GOLD, radius * 0.7, 0.55)
-		ring(player, player.global_position, WHITE, radius * 0.4, 0.4)
+		ring(player, player.global_position, HOT, radius * 0.4, 0.34)
 		sparks(player, pc, PINK, 160, 22.0, 1.0, 0.16, -4.0)
 		sparks(player, pc, GOLD, 80, 12.0, 1.4, 0.1, -1.5)
 		light_flash(player, pc, PINK, 14.0, radius * 2.0, 0.7)
@@ -368,7 +373,7 @@ static func _bone_emitter(player: Node3D, parent: Node, bone: String, color: Col
 	c.add_point(Vector2(0, 1))
 	c.add_point(Vector2(1, 0))
 	p.scale_amount_curve = c
-	p.color_ramp = _ramp(WHITE.lerp(color, 0.3), color)
+	p.color_ramp = _ramp(BQHeroFX.hot(color), color)
 	holder.add_child(p)
 	return p
 
