@@ -22,6 +22,15 @@ Plan + checklist: `docs/NEXT_PLAN_TIER49_AGENTS.md` (owner brief `docs/source_pr
   (`BQLiveConfig.tier49_value`). Test `tests/tier49_mission_test.gd`; Tier 50 tests still pass.
 - DONE: LIVE menu button "★ TIER 49 — TAKE DOWN THE COMMANDER" (locked look until promoted) in home_page.gd.
   Known on main before this: `home_flow_test` fails 3 checks "picking EP" (EP is a paid hero now, test not updated).
+- DONE (21 Dec, chat d2593ec8): plan item 4 — TIER 49 MAP = **KADE MILITARY BASE** (`scripts/tier49_district.gd`,
+  BQTier49District extends LandlyMegakitCity). New walled land SOUTH of the city (x -150..150, z -436..-650, 64,200 m2),
+  built ONLY while a Tier 49 match runs. Gate: the city south wall is split at runtime (20 m gap on Avenue South x=0).
+  T-wall perimeter + razor wire, 6 guard towers (glowing searchlight cones, no real lights), MegaKit Command HQ +
+  4 barracks + armoury + comms (box collision), hangar with helicopter, helipad, motor pool trucks, fuel farm,
+  rotating radar, red flags, container stacks + jersey barriers as cover. Mission: `fort_centre` = base parade
+  ground (0,0,-540); SP snipers stand on tower platforms; seated players start at `staging_spot(team)` outside the
+  gate. Test `tests/tier49_district_test.gd` (16 checks); tier49/50 tests still pass. Static boxes are merged per
+  material (`_merge_flush`) — add new props with `_b()`.
 - DONE (21 Dec, chat 72acedf9): GOODSHINA POWER FX — `scripts/goodshina_fx.gd` (BQGoodshinaFX, yellow/gold, light:
   reuses BQHeroFX.lightning + BQStarFX flare/ring/flash, no new rigs). Wired in `ability_system.gd`: Electric Strike
   (sword-hand charge + zap arc on every chained target), Disappearance (crackling vanish shimmer, flash ring on

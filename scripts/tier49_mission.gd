@@ -13,8 +13,13 @@ class_name BQTier49Mission
 ##  • Numbers come from the live config "tier49" block — the live server page can change them.
 ## Also runs offline as TIER 49 PRACTICE (no online seat): same fort, you are team 1.
 
-const FORT := Vector3(-128.0, 0.0, -330.0)    # centre of the harbour container yard (landly_batch3.gd)
+const FORT := Vector3(-128.0, 0.0, -330.0)    # old spot: harbour container yard (used if the base can't be built)
 const FORT_RADIUS := 34.0
+## Plan item 4: the fight now happens in the new KADE MILITARY BASE south of the city (tier49_district.gd),
+## 300 x 214 m of extra room. The Container Fort stands on its parade ground.
+var use_base := true
+var base: BQTier49District
+var fort_centre := FORT
 const COMMANDER_MODEL_TYPE := "boss"
 const HIT_SEND_INTERVAL := 0.5
 
@@ -52,6 +57,13 @@ func setup(p: Node3D, o: Node) -> void:
 	if seat.is_empty():
 		seat = BQTier49.seat(1, 0)
 	player.set_meta("t50_team", my_team())   # rival teams can hurt you, your team can't
+	if use_base:
+		base = BQTier49District.new()
+		base.build_base(get_tree().current_scene)
+		fort_centre = BQTier49District.CENTRE
+		# teams gather outside the base gate, inside the city, then race in
+		if online != null and not seat.is_empty():
+			player.global_position = base.staging_spot(my_team()) + Vector3.UP * 0.5
 	if o != null and o.has_signal("tier50_event"):
 		o.tier50_event.connect(_on_event)
 	build_fort()
@@ -129,31 +141,31 @@ func build_fort() -> void:
 	# sandbag walls on free ground around the yard (cover for the teams breaking in)
 	for k in 16:
 		var a := TAU * float(k) / 16.0
-		var p := FORT + Vector3(cos(a), 0, sin(a)) * FORT_RADIUS
+		var p := fort_centre + Vector3(cos(a), 0, sin(a)) * FORT_RADIUS
 		var g := _free_spot(p, 6.0)
 		if g.distance_to(Vector3(p.x, g.y, p.z)) < 7.0:
 			_block(fort, g + Vector3.UP * 0.5, Vector3(4.0, 1.0, 0.9), sand, true, -a + PI * 0.5)
 	# two watchtowers with searchlights
 	for side in [-1.0, 1.0]:
-		var base := _free_spot(FORT + Vector3(side * 24.0, 0, -18.0), 12.0)
+		var tb := _free_spot(fort_centre + Vector3(side * 24.0, 0, -18.0), 12.0)
 		for lx in [-1.4, 1.4]:
 			for lz in [-1.4, 1.4]:
-				_block(fort, base + Vector3(lx, 3.5, lz), Vector3(0.25, 7.0, 0.25), steel, true)
-		_block(fort, base + Vector3(0, 7.1, 0), Vector3(3.6, 0.25, 3.6), olive, true)
-		_block(fort, base + Vector3(0, 7.8, 1.75), Vector3(3.6, 1.1, 0.12), olive, true)
+				_block(fort, tb + Vector3(lx, 3.5, lz), Vector3(0.25, 7.0, 0.25), steel, true)
+		_block(fort, tb + Vector3(0, 7.1, 0), Vector3(3.6, 0.25, 3.6), olive, true)
+		_block(fort, tb + Vector3(0, 7.8, 1.75), Vector3(3.6, 1.1, 0.12), olive, true)
 		var light := SpotLight3D.new()
 		light.light_color = Color(1.0, 0.95, 0.8)
 		light.light_energy = 6.0
 		light.spot_range = 45.0
 		light.spot_angle = 18.0
 		fort.add_child(light)
-		light.global_position = base + Vector3(0, 8.2, 0)
+		light.global_position = tb + Vector3(0, 8.2, 0)
 		light.rotation = Vector3(-0.5, side * 0.6, 0)
 		var tw := light.create_tween().set_loops()
 		tw.tween_property(light, "rotation:y", side * 0.6 + 1.2, 4.0)
 		tw.tween_property(light, "rotation:y", side * 0.6 - 1.2, 4.0)
 	# command post: bunker, radio mast, the Commander's red flag
-	var post := _free_spot(FORT + Vector3(12.0, 0, 0), 20.0)
+	var post := _free_spot(fort_centre + Vector3(12.0, 0, 0), 20.0)
 	set_meta("command_post", post)
 	_block(fort, post + Vector3(0, 1.4, -3.2), Vector3(7.0, 2.8, 0.4), olive, true)
 	_block(fort, post + Vector3(-3.3, 1.4, -1.5), Vector3(0.4, 2.8, 3.6), olive, true)
@@ -181,7 +193,7 @@ func _enemy(kind: String, pos: Vector3, nm: String) -> Node:
 	return e
 
 func _spawn_commander() -> void:
-	var post: Vector3 = get_meta("command_post", FORT)
+	var post: Vector3 = get_meta("command_post", fort_centre)
 	commander = _enemy(COMMANDER_MODEL_TYPE, post + Vector3(0, 0, -1.0), "TheCommander")
 	commander.add_to_group("boss")
 	commander.set("patrol_radius", 6.0)
@@ -192,15 +204,18 @@ func _spawn_commander() -> void:
 
 func _spawn_sp() -> void:
 	var n := int(_cfg("sp_soldiers", 10))
-	var post: Vector3 = get_meta("command_post", FORT)
+	var post: Vector3 = get_meta("command_post", fort_centre)
 	for i in n:
 		var a := TAU * float(i) / float(maxi(1, n))
 		var spot := _free_spot(post + Vector3(cos(a) * 9.0, 0, sin(a) * 9.0), 8.0)
 		sp.append({"node": _enemy("elite_guard", spot, "SP_Soldier_%d" % (i + 1)), "kind": "elite_guard", "spot": spot, "dead_t": 0.0})
 	# snipers on top of the container stacks
 	var snipers := int(_cfg("sp_snipers", 2))
+	var perches: Array[Vector3] = base.sniper_perches() if base != null else []
 	for i in snipers:
-		var top := _ground(FORT + Vector3(-8.0 + 16.0 * i, 0, -10.0 + 20.0 * i), 30.0)
+		var top := _ground(fort_centre + Vector3(-8.0 + 16.0 * i, 0, -10.0 + 20.0 * i), 30.0)
+		if perches.size() > 0:
+			top = perches[(i * 2 + 1) % perches.size()]   # guard-tower platforms overlooking the gate
 		var e := _enemy("street_drone", top, "SP_Sniper_%d" % (i + 1))
 		e.set("detection_range", 45.0)
 		e.set("attack_range", 40.0)
@@ -361,7 +376,7 @@ func _build_ui() -> void:
 func _update_ui() -> void:
 	if objective_label == null:
 		return
-	var d := player.global_position.distance_to(get_meta("command_post", FORT)) if player != null else 0.0
+	var d := player.global_position.distance_to(get_meta("command_post", fort_centre)) if player != null else 0.0
 	objective_label.text = "★ TIER 49 — TAKE DOWN THE COMMANDER  •  TEAM %d\nCommander %d%%  •  SP guards %d  •  fort %d m" % [my_team() + 1, int(commander_hp_pct()), sp_alive(), int(d)]
 	hp_bar.value = commander_hp_pct()
 

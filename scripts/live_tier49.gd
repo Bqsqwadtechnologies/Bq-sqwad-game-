@@ -85,4 +85,4 @@ static func _arena_total(seats: Dictionary, a: int) -> int:
 	return n
 
 static func briefing(s: Dictionary) -> String:
-	return "TIER 49 — TAKE DOWN THE COMMANDER. TEAM %d: General Kade has seized the Landly harbour. Break into the Container Fort, get past his SP unit and snipers, and take him down before the other 14 teams do." % (int(s.get("team", 0)) + 1)
+	return "TIER 49 — TAKE DOWN THE COMMANDER. TEAM %d: General Kade has seized KADE MILITARY BASE, south of the city through the Avenue South gate. Break into his Container Fort on the parade ground, get past his SP unit and snipers, and take him down before the other 14 teams do." % (int(s.get("team", 0)) + 1)
