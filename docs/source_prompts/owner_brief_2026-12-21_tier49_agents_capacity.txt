@@ -1,0 +1,9 @@
+Owner brief, 21 Dec 2026 15:05 UTC (Isaac Oshiomole), chat b3af5288-c997-4edb-908e-b3842532b406, summarised faithfully:
+- The other AI's work (damage table, price ladder, agent contracts, Tier 50 rewards, coin spending) is very good. Plan what is next and add more features.
+- Check the design, and check whether the city is large enough: each city (arena) holds about 60 players. When a city is full it is duplicated: new players enter a copy of the same city on their own phones, so 1,000 people can play at once.
+- Bodyguards: Ella can hire as many bodyguards as she can pay for. Every guard hired keeps shooting.
+- Confirm the agents were really added and that they have snipers.
+- Improve each store; improve the current one.
+- Plan Tier 49 the way Tier 50 was planned. Only the players promoted out of Tier 50 move to Tier 49; Tier 49 can hold as many players as join, 60 per arena (as already configured).
+- Make Tier 49 very big: the commander, "the SP" and everything. Configure everything for Tier 49 and for the whole game. Research the web and download what is needed, but only what is actually used.
+- Give the plan first, push while working, push as much as possible, and leave the continuation prompt at the end before the credits finish.
