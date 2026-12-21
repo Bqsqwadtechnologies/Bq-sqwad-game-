@@ -63,6 +63,10 @@ func _ready() -> void:
 	if cs != null:
 		hero_id = String(cs.get_active_character().get("id", "ziking"))
 		cs.character_changed.connect(_on_character_changed)
+	# load the intro's helicopter and car on a background thread now, so the entrance never stalls a frame
+	for path in [HELI_MODEL, CAR_MODEL]:
+		if ResourceLoader.exists(path):
+			ResourceLoader.load_threaded_request(path)
 	if auto_play:
 		_start_when_clear.call_deferred()
 	_hook_missions.call_deferred()
@@ -73,6 +77,16 @@ func _start_when_clear() -> void:
 	if fly != null and fly.has_signal("finished") and bool(fly.get("running")):
 		await fly.finished
 	await get_tree().create_timer(0.4).timeout
+	# wait (max 3 s, frames keep drawing) for the background-loaded helicopter / car
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 3000 and is_inside_tree():
+		var busy := false
+		for path in [HELI_MODEL, CAR_MODEL]:
+			if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				busy = true
+		if not busy:
+			break
+		await get_tree().process_frame
 	play_arrival()
 
 func _on_character_changed(character: Dictionary) -> void:
@@ -609,7 +623,7 @@ func _make_heli() -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "DropHelicopter"
 	if ResourceLoader.exists(HELI_MODEL):
-		var ps := load(HELI_MODEL) as PackedScene
+		var ps := _model_scene(HELI_MODEL)
 		if ps != null:
 			var m := ps.instantiate() as Node3D
 			m.rotation.y = PI
@@ -677,7 +691,9 @@ func _place_cam(t: float) -> void:
 	if _cam.global_position.distance_to(focus) > 0.1:
 		_cam.look_at(focus, Vector3.UP)
 
-func _unhandled_input(event: InputEvent) -> void:
+## _input (not _unhandled_input): touch controls swallow taps before _unhandled_input on phones,
+## which is why the old intro could not be skipped and felt like the phone hung.
+func _input(event: InputEvent) -> void:
 	if not arriving or _t < 0.5:
 		return
 	if (event is InputEventKey and event.pressed) or (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed):
@@ -799,7 +815,7 @@ const CAR_MODEL := "res://assets/world/landly_city/models/ella_fleet/executive_s
 
 func _make_car() -> Node3D:
 	if ResourceLoader.exists(CAR_MODEL):
-		var ps := load(CAR_MODEL) as PackedScene
+		var ps := _model_scene(CAR_MODEL)
 		if ps != null:
 			var holder := Node3D.new()
 			holder.name = "AuraCar"
@@ -941,3 +957,14 @@ func _sfx(kind: String) -> void:
 	for e in tries.get(kind, [kind]):
 		if sfx.call("play", e, _ground) != null:
 			return
+
+
+## The background-loaded scene, or null if it is not ready yet (the intro then uses its light built-in prop
+## instead of freezing the phone on a blocking load).
+func _model_scene(path: String) -> PackedScene:
+	var st := ResourceLoader.load_threaded_get_status(path)
+	if st == ResourceLoader.THREAD_LOAD_LOADED:
+		return ResourceLoader.load_threaded_get(path) as PackedScene
+	if ResourceLoader.has_cached(path):
+		return load(path) as PackedScene
+	return null

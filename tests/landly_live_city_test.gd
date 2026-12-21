@@ -48,7 +48,7 @@ func _initialize() -> void:
 	await _more_checks(level)
 	await _atrium_checks(level)
 	_sound_checks(level)
-	await _flyover_checks(level)
+	check(not ResourceLoader.exists("res://scripts/landly_city_flyover.gd"), "the old phone-hanging city flyover intro is deleted")
 	print("RESULT: %d failure(s)" % failures)
 	quit(failures)
 
@@ -136,6 +136,14 @@ func _atrium_checks(level: Node) -> void:
 	if ci == null:
 		return
 	var player := level.get_node("Player") as Node3D
+	# the hero's Aura entrance owns the player while it plays — let it start, then skip it
+	var aura := player.get_node_or_null("HeroAura")
+	if aura != null:
+		for i in 300:
+			if int(aura.arrivals_played) > 0: break
+			await process_frame
+		if aura.arriving: aura.finish_arrival()
+		await process_frame
 	await ci.enter_atrium()
 	check(at.is_inside(player.global_position), "ENTER COLLEGE puts the hero inside the atrium")
 	for i in 30:
@@ -153,19 +161,3 @@ func _sound_checks(level: Node) -> void:
 	# owner rule (19 Dec 2026): no background noise in the city (traffic, chatter, birds, crickets...)
 	check(snd.players.is_empty() and snd.crickets == null, "the city has no background noise")
 
-## Moving camera (city flyover)
-func _flyover_checks(level: Node) -> void:
-	check(not BQCityFlyover.should_play() or DisplayServer.get_name() != "headless", "flyover is skipped in headless test runs")
-	var player := level.get_node("Player") as Node3D
-	var pc := player.get_node("CameraRig/Camera3D") as Camera3D
-	var fly := BQCityFlyover.new()
-	level.add_child(fly)
-	fly.start(player)
-	await process_frame
-	var p0 := fly.cam.global_position
-	for i in 30:
-		await process_frame
-	check(fly.cam.global_position.distance_to(p0) > 0.05, "flyover camera moves over the city")
-	fly.finish()
-	await process_frame
-	check(pc.current, "after the flyover the normal follow camera is back")

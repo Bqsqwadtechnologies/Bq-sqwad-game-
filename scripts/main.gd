@@ -72,10 +72,8 @@ func _build_live_landly() -> void:
 	water.setup(get_node("LandlyCity"), day_night)
 	# oil stains, tyre marks, cracks and puddles on the ground (scripts/city_wear.gd; MEDIUM/HIGH only)
 	get_node("LandlyCity").add_child(preload("res://scripts/city_wear.gd").new())
-	if BQCityFlyover.should_play():
-		var fly := BQCityFlyover.new()
-		add_child(fly)
-		fly.call_deferred("start", player)
+	# (21 Dec) the old 24 s / 8 s first-entry city flyover is deleted — it streamed far districts and
+	# hung phones. Each hero's own Aura entrance (below) is the only intro, in career AND live.
 	# Hero aura: each hero's entrance + signature moments (scripts/hero_aura.gd)
 	var aura := BQHeroAura.new()
 	aura.name = "HeroAura"

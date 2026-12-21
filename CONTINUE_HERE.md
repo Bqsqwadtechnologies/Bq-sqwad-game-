@@ -107,6 +107,12 @@ Owner chats: https://lovable.dev/chats/5b25494b-08f5-4a9d-92c8-1c3794122de1 (lat
 - Test: `tests/car_seats_test.gd` (0 failures). `tests/city_interact_test.gd` has 2 OLD failures (drive pose / moves-with-car on EP) that also fail on fc169db without these changes — still to fix.
 - NOT done yet: live (online) shared cars — `online_session.gd` only sends `car: bool`; needs car id + seat in the state packet so 4 team mates can share one car.
 
+## Aura intro: phone-hang fixes (21 Dec) — DONE
+- DELETED the old first-entry city flyover (`scripts/landly_city_flyover.gd`, call in `main.gd`). The hero's own Aura entrance is the only intro, in career and live (Tier 50 joins the same scene). No Aura button.
+- `hero_aura.gd`: helicopter + car models load on a background thread (`load_threaded_request`) at start; the entrance waits up to 3 s for them while frames keep drawing — no blocking `load()` mid-intro.
+- Skip now uses `_input`, so a tap skips even when on-screen touch controls would have eaten it.
+- Tests: hero_aura_test 0, landly_live_city_test 0 (it now skips the entrance before the college checks), car_seats_test 0.
+
 ## ▶ NEXT STEP
 Goodshina power effects on BQHeroFX (yellow) — keep it light (no new heavy rigs; owner: "everything must be fast").
 Then step 10 (delete unused docs/assets, only when nothing references them). Then 9c-9f. Owner's latest brief says
