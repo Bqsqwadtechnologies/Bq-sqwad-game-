@@ -23,9 +23,15 @@ const GUARD_SCRIPT := preload("res://scripts/ella_guard.gd")
 const OPS_SCRIPT := preload("res://scripts/ella_ops.gd")
 const SHOP_SCRIPT := preload("res://scripts/bodyguard_shop.gd")
 # behind-left, behind-right, then the flanks of a diamond for the elite detail (hero space, +Z = facing)
-const GUARD_OFFSETS := [Vector3(-1.4, 0, -1.6), Vector3(1.4, 0, -1.6), Vector3(-2.3, 0, 0.6), Vector3(2.3, 0, 0.6), Vector3(-1.0, 0, -3.3), Vector3(1.0, 0, -3.3)]
+const GUARD_OFFSETS := [Vector3(-1.4, 0, -1.6), Vector3(1.4, 0, -1.6), Vector3(-2.3, 0, 0.6), Vector3(2.3, 0, 0.6), Vector3(-1.0, 0, -3.3), Vector3(1.0, 0, -3.3), Vector3(-3.0, 0, -2.4), Vector3(3.0, 0, -2.4)]
 # evacuation: a tight ring around Ella
-const EVAC_OFFSETS := [Vector3(-0.9, 0, -0.7), Vector3(0.9, 0, -0.7), Vector3(-0.9, 0, 0.9), Vector3(0.9, 0, 0.9), Vector3(0, 0, -1.2), Vector3(0, 0, 1.3)]
+const EVAC_OFFSETS := [Vector3(-0.9, 0, -0.7), Vector3(0.9, 0, -0.7), Vector3(-0.9, 0, 0.9), Vector3(0.9, 0, 0.9), Vector3(0, 0, -1.2), Vector3(0, 0, 1.3), Vector3(-1.6, 0, 0.1), Vector3(1.6, 0, 0.1)]
+# Owner (21 Dec): no limit on hired guards. A phone can only draw so many fighting people, so at most
+# ON_SCREEN_CAREER (career) / ON_SCREEN_LIVE (live arenas, up to 60 players) walk with Ella; the rest are
+# RESERVES: when a guard goes down, a fresh reserve runs in from behind and takes his place.
+const ON_SCREEN_CAREER := 8
+const ON_SCREEN_LIVE := 3
+const RESERVE_DELAY := 2.5
 const THREAT_MEMORY_MS := 8000
 const SUPPRESS_TIME := 2.5
 const EVAC_HEALTH := 0.4
@@ -45,6 +51,9 @@ var _evac_quiet := 0.0
 var _regen := 0.0
 var _decoy_cd := 0.0
 var _last_attacker: Node3D
+var reserves_used := 0          # reserves that already replaced a fallen guard this deployment
+var _reserve_timer := 0.0
+var _spawn_serial := 0
 
 func _ready() -> void:
     add_to_group("bq_protectors")
@@ -63,11 +72,25 @@ func _ready() -> void:
 func _state() -> Node:
     return get_node_or_null("/root/BQGameState")
 
-func hired_count() -> int:
+## All guards Ella has paid for (no limit).
+func total_hired() -> int:
     var state := _state()
     if state == null or not state.has_method("get_bodyguard_count"):
         return 0
-    return mini(int(state.get_bodyguard_count()), GUARD_OFFSETS.size())
+    return int(state.get_bodyguard_count())
+
+func on_screen_limit() -> int:
+    var o := get_node_or_null("/root/BQOnline")
+    var live: bool = o != null and bool(o.get("in_room"))
+    return mini(ON_SCREEN_LIVE if live else ON_SCREEN_CAREER, GUARD_OFFSETS.size())
+
+## Guards walking with Ella right now.
+func hired_count() -> int:
+    return mini(total_hired(), on_screen_limit())
+
+## Paid guards waiting to step in.
+func reserves_left() -> int:
+    return maxi(0, total_hired() - hired_count() - reserves_used)
 
 func _in_city() -> bool:
     var scene := get_tree().current_scene
@@ -108,7 +131,8 @@ func _show_shop(on: bool) -> void:
 func _on_bodyguards_changed(count: int, _seconds_left: float) -> void:
     if _last_id != "ella" or player == null or not _in_city():
         return
-    count = mini(count, GUARD_OFFSETS.size())
+    reserves_used = 0
+    count = mini(count, on_screen_limit())
     while guards.size() > count:
         var g = guards.pop_back()
         if is_instance_valid(g):
@@ -261,18 +285,50 @@ func _land_fx(at: Vector3) -> void:
 # ------------------------------------------------------------------ bodyguards
 func _spawn_guards(count: int = 2) -> void:
     var scene := get_tree().current_scene
-    for i in range(guards.size(), mini(count, GUARD_OFFSETS.size())):
-        var packed := load(GUARD_MODELS[i % GUARD_MODELS.size()]) as PackedScene
-        if packed == null:
+    for i in range(guards.size(), mini(count, on_screen_limit())):
+        var g := _new_guard(i)
+        if g == null:
             continue
-        var g: BQEllaGuard = GUARD_SCRIPT.new()
-        g.name = "EllaBodyguard_%d" % (i + 1)
-        g.setup(packed, i)
         scene.add_child(g)
         g.global_position = _guard_goal(i)
         guards.append(g)
         if not _arriving:
             g.crack_gun.call_deferred()
+
+func _new_guard(i: int) -> BQEllaGuard:
+    var packed := load(GUARD_MODELS[(i + _spawn_serial) % GUARD_MODELS.size()]) as PackedScene
+    if packed == null:
+        return null
+    var g: BQEllaGuard = GUARD_SCRIPT.new()
+    _spawn_serial += 1
+    g.name = "EllaBodyguard_%d_%d" % [i + 1, _spawn_serial]
+    g.setup(packed, i)
+    return g
+
+## A guard is down and Ella still has paid reserves: a fresh guard runs in from behind, cracks his gun
+## and takes the same place in the formation (the fallen one is carried off).
+func _replace_fallen(delta: float) -> void:
+    if reserves_left() <= 0:
+        return
+    _reserve_timer -= delta
+    if _reserve_timer > 0.0:
+        return
+    for i in guards.size():
+        var g = guards[i]
+        if is_instance_valid(g) and (g as BQEllaGuard).defeated_state:
+            var fresh := _new_guard(i)
+            if fresh == null:
+                return
+            get_tree().current_scene.add_child(fresh)
+            var back := -player.global_transform.basis.z.normalized()
+            fresh.global_position = _guard_goal(i) + back * 12.0
+            (g as Node).queue_free()
+            guards[i] = fresh
+            reserves_used += 1
+            _reserve_timer = RESERVE_DELAY
+            fresh.crack_gun.call_deferred()
+            _notify("SECURITY", "Reserve guard moving in — %d reserve%s left" % [reserves_left(), "" if reserves_left() == 1 else "s"])
+            return
 
 func _exit_tree() -> void:
     if is_instance_valid(player) and not player.is_physics_processing():
@@ -356,6 +412,7 @@ func _physics_process(delta: float) -> void:
         state.consume_bodyguard_time(delta)
         if guards.is_empty():
             return
+    _replace_fallen(delta)
     var threats := current_threats()
     _support_tech(delta, threats, state)
     # evacuation: Ella hurt while under attack (or ordered) -> tight ring, rear guards hold and suppress

@@ -1,5 +1,13 @@
 # CONTINUE HERE — BQ SQWAD handover (read this first)
 
+## >>> 21 Dec 2026 (chat b3af5288) — START HERE <<<
+Plan + checklist: `docs/NEXT_PLAN_TIER49_AGENTS.md` (owner brief `docs/source_prompts/owner_brief_2026-12-21_tier49_agents_capacity.txt`).
+- DONE: unlimited bodyguards — contracts stack (`hire_bodyguards` adds), `permanent_guards` uncapped, `get_bodyguard_count()`
+  = contract + permanent + 2-game guard. `BQEllaEntourage`: 8 on screen (3 in live), rest are reserves that replace a
+  downed guard (`_replace_fallen`). Test `tests/unlimited_guards_test.gd` (resets the saved profile at the end — tests
+  share user://, delete `~/.local/share/godot/app_userdata/BQ SQWAD 27/bq_sqwad_profile.json` if guard tests act odd).
+- NEXT: item 2 of the plan (sniper / bomber / convoy agents really spawn), then Tier 49.
+
 Any AI picking this repo up: read this file top to bottom, then continue from **"Hero powers audited 20 Dec: all 20 powers reachable (Star Energy Burst was unwired, now fires from Primary when 3+ enemies within 8 m). Listing: docs/HERO_POWERS.md.
 
 ▶ NEXT STEP"**.

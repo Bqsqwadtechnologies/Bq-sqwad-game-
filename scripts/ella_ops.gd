@@ -760,7 +760,7 @@ func _update_heli(delta: float) -> void:
 # ================================================================== guards orders
 func call_guards() -> String:
 	var state := _state()
-	if state == null or not state.has_hired_bodyguards():
+	if state == null or int(state.get_bodyguard_count()) <= 0:
 		_open_store("security")
 		return "No guards on contract. Hire them in the STORE."
 	for g in (entourage.guards if entourage != null else []):

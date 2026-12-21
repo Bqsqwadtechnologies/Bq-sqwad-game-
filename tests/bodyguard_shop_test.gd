@@ -81,20 +81,20 @@ func _run() -> void:
 	shop.buy_tier("elite_detail")
 	await process_frame
 	_check(state.credits == 240, "elite detail costs 600 (credits now %d)" % state.credits)
-	_check(ent.guards.size() == 4, "elite detail brings four guards")
+	_check(ent.guards.size() == 6, "elite detail ADDS four guards to the two (6)")
 	_check(state.bodyguard_seconds_left > 2000.0, "time adds up across contracts (%.0f s)" % state.bodyguard_seconds_left)
 	await create_timer(3.0).timeout
 	var near := 0
 	for g in ent.guards:
 		if g.global_position.distance_to(player.global_position) < 4.5:
 			near += 1
-	_check(near == 4, "all four guards in formation (%d)" % near)
+	_check(near == 6, "all six guards in formation (%d)" % near)
 
 	# Save keeps the contract
 	state.save_profile()
 	var f := FileAccess.open(state.SAVE_PATH, FileAccess.READ)
 	var saved = JSON.parse_string(f.get_as_text()); f.close()
-	_check(int(saved.get("bodyguard_count", 0)) == 4, "contract saved to the profile")
+	_check(int(saved.get("bodyguard_count", 0)) == 6, "stacked contract saved to the profile")
 
 	# The clock runs out
 	var t0: float = state.bodyguard_seconds_left

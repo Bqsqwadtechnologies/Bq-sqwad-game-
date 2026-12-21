@@ -12,7 +12,7 @@ Owner brief: `docs/source_prompts/owner_brief_2026-12-21_tier49_agents_capacity.
   (b) check the Realtime concurrent-connection quota of the Cloud plan (each phone = 1 socket).
 
 ## Build order (push + test after each)
-1. [ ] Unlimited bodyguards: every purchase ADDS guards (no cap), permanent + 2-game guards count too. Phone budget:
+1. [x] (pushed) Unlimited bodyguards: every purchase ADDS guards (no cap), permanent + 2-game guards count too. Phone budget:
        up to 8 on screen in career, 3 in live; the rest are RESERVES that step in when a guard goes down.
 2. [ ] Agents real: Sniper agent (rooftop, sniper rifle, tracer, long range), Bomber agent (proximity mines on the
        path), Convoy (black cars + AK guards), sold in Ella's GUARDS shop + every hero; contracts tick after each game.

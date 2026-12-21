@@ -249,7 +249,8 @@ func hire_bodyguards(tier_id: String) -> Dictionary:
     if not spend_credits(cost):
         notification_requested.emit("NOT ENOUGH CREDITS", "%s costs %d credits — you have %d" % [tier["name"], cost, credits])
         return {"ok": false, "reason": "not_enough_credits", "missing": cost - credits}
-    bodyguard_count = maxi(bodyguard_count, int(tier["guards"]))
+    # Owner (21 Dec): Ella hires as many guards as she can pay for — every contract ADDS its guards.
+    bodyguard_count = (bodyguard_count if has_hired_bodyguards() else 0) + int(tier["guards"])
     bodyguard_seconds_left += float(tier["minutes"]) * 60.0
     _dirty = true
     save_profile()
@@ -260,8 +261,14 @@ func hire_bodyguards(tier_id: String) -> Dictionary:
 func has_hired_bodyguards() -> bool:
     return bodyguard_count > 0 and bodyguard_seconds_left > 0.0
 
+## Every guard Ella has: timed contracts + permanent guards + a 2-game guard. No upper limit (the entourage
+## decides how many are on screen; the rest wait as reserves).
 func get_bodyguard_count() -> int:
-    return bodyguard_count if has_hired_bodyguards() else 0
+    var n := bodyguard_count if has_hired_bodyguards() else 0
+    n += permanent_guards
+    if int(hired_agents.get("guards", 0)) > 0:
+        n += 1
+    return n
 
 ## Called by the entourage while guards are deployed with Ella.
 func consume_bodyguard_time(seconds: float) -> void:
@@ -272,7 +279,7 @@ func consume_bodyguard_time(seconds: float) -> void:
         bodyguard_count = 0
         notification_requested.emit("CONTRACT ENDED", "Ella's security detail has stood down. Rehire from GUARDS.")
         save_profile()
-        bodyguards_changed.emit(0, 0.0)
+        bodyguards_changed.emit(get_bodyguard_count(), 0.0)
 
 # ------------------------------------------------------------------ Ella's store
 ## Buys / hires a BQEllaCatalog item. Returns {"ok", "reason", "item"}. Rentals add time when bought
@@ -307,7 +314,7 @@ func is_item_active(item_id: String) -> bool:
     var item := BQEllaCatalog.get_item(item_id)
     if item.is_empty(): return false
     if String(item["kind"]) == "guards":
-        return has_hired_bodyguards() and bodyguard_count >= int(get_bodyguard_tier(String(item["tier"])).get("guards", 99))
+        return false   # contracts stack, so a guard contract can always be bought again
     if int(item["minutes"]) == 0: return item_id in owned_items
     return float(rentals.get(item_id, 0.0)) > 0.0
 
@@ -1046,7 +1053,7 @@ func hire_agent(agent_id: String) -> Dictionary:
     var games := int(e.get("games", 0))
     match agent_id:
         "hire_guard_perm":
-            permanent_guards = mini(4, permanent_guards + 1)
+            permanent_guards += 1   # no cap (owner, 21 Dec)
         "hire_guard_2games":
             hired_agents["guards"] = int(hired_agents.get("guards", 0)) + games
         "hire_convoy_5games":
@@ -1058,6 +1065,8 @@ func hire_agent(agent_id: String) -> Dictionary:
     _dirty = true
     save_profile()
     notification_requested.emit("AGENT HIRED", "%s hired!" % e.get("name", agent_id))
+    if agent_id in ["hire_guard_perm", "hire_guard_2games"]:
+        bodyguards_changed.emit(get_bodyguard_count(), bodyguard_seconds_left)
     profile_changed.emit()
     return {"ok": true, "reason": ""}
 

@@ -200,7 +200,9 @@ func refresh() -> void:
     var n := int(state.get_bodyguard_count())
     if n > 0:
         var secs := int(state.bodyguard_seconds_left)
-        status_label.text = "ACTIVE CONTRACT:  %d guard%s  •  %d:%02d left (runs while deployed). Hiring again adds time." % [n, "" if n == 1 else "s", secs / 60, secs % 60]
+        var on_screen := mini(n, 8)
+        var extra := "" if n <= on_screen else "  (%d walk with Ella, %d reserves step in when one falls)" % [on_screen, n - on_screen]
+        status_label.text = "SECURITY:  %d guard%s  •  %d:%02d contract time left%s. Hiring again ADDS guards and time — no limit." % [n, "" if n == 1 else "s", secs / 60, secs % 60, extra]
         open_button.text = "GUARDS %d" % n
     else:
         status_label.text = "No security hired. Pick a contract — guards follow Ella, hold position and return fire."
