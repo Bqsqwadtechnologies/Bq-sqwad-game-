@@ -47,6 +47,17 @@ Plan + checklist: `docs/NEXT_PLAN_TIER49_AGENTS.md` (owner brief `docs/source_pr
   (bodyguard GLBs / convoy SUV), what they do, games left, HIRE (BQGameState.hire_agent). BACK reopens the hero store
   (Ella on her current tab). Test `tests/agents_store_test.gd` 17/17; ep/goodshina/ziking store, hero_arsenal,
   agents_panel pass; `ella_store_ops_test` updated for the 8th tab (still only the old "weapon joins wheel" fail).
+- DONE (21 Dec, chat 75fbf98f): SHARED ONLINE CARS (plan item 7, half) — `scripts/bq_shared_ride.gd` (BQSharedRide).
+  A team mate's car on your phone is now a real BQCityCar in "remote" mode (`remote_player._show_car`, group
+  `bq_remote_cars`, seat 0 = their driver, `remote_owner` = their remote; shots on it go to THEIR phone, never wreck
+  here). Walk up: ACTION = "RIDE WITH <NAME>" (rivals' cars never offered) → in through a free door as a rider.
+  State packet `veh` adds `rid` (driver id) + `o` (where you sit, car frame); every phone (driver too) draws riders in
+  that seat. Same seat at once → lower player id keeps it. Driver gets out / leaves → riders step out
+  (`eject_local_rider`, `city_interact._lost_car`). Firing out of the car you sit in passes the car body (bq_teams).
+  BUG FIXED: `remote_player.pid` was NEVER set → every Tier 50 PvP hit was sent with "to":"" and dropped by the
+  victim's phone. Now set in `online_session._remote_for` (+ from state id). Test `tests/shared_ride_test.gd` 18/18;
+  car_seats 12, t50_escort 41, tier50_mission 30, city_interact 53 pass. `online_play_test` 2 FAILs need a 2nd
+  machine (same on main before).
 - NEXT: plan items 4-7 still open except Goodshina FX (item 5: AGENTS tab + preview done; the hero stores still each
   have their own layout code — next is one shared BQStoreKit for header/tabs/grid/detail): 4 fort district art, 5 store layout, 6 server-side seating
   (needs bq-sqwad-live-server access), 7 team voice + shared online cars.

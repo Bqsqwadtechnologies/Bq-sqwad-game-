@@ -748,8 +748,13 @@ func _veh_state(p: Node) -> Variant:
         return null
     var cp: Vector3 = car.global_position
     var mid: String = String(car.get_meta("model_id")) if car.has_meta("model_id") else (car.model.scene_file_path.get_file().get_basename() if car.get("model") != null and car.model.scene_file_path != "" else "suv")
-    return {"m": mid, "p": [snappedf(cp.x, 0.01), snappedf(cp.y, 0.01), snappedf(cp.z, 0.01)], "r": snappedf(car.rotation.y, 0.01),
+    var v := {"m": mid, "p": [snappedf(cp.x, 0.01), snappedf(cp.y, 0.01), snappedf(cp.z, 0.01)], "r": snappedf(car.rotation.y, 0.01),
         "s": int(ci.get("car_seat")), "cl": int(car.get("body_life")) if car.get("body_life") != null else 100}
+    if car.has_meta("remote_pid"):   # SHARED ONLINE CAR: riding in a team mate's car
+        v["rid"] = String(car.get_meta("remote_pid"))
+        var o: Vector3 = car.global_transform.basis.inverse() * ((p as Node3D).global_position - cp)
+        v["o"] = [snappedf(o.x, 0.01), snappedf(o.y, 0.01), snappedf(o.z, 0.01)]
+    return v
 
 func _guard_state(p: Node) -> Array:
     var mc := p.get_node_or_null("T50Motorcade")
@@ -780,6 +785,7 @@ func _remote_for(pid: String, state: Dictionary) -> Node3D:
     _sync_remote_root()
     var r := REMOTE_PLAYER.new()
     r.name = "Online_" + pid
+    r.pid = pid   # hits on them ("to": pid) and shared-car seats need their id (was never set)
     if _remote_root != null:
         _remote_root.add_child(r)
     else:

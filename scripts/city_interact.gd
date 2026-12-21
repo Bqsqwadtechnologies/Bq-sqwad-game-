@@ -465,6 +465,12 @@ func _refresh_context() -> void:
 		if heli != null and heli.is_parked() and _flat(p, heli.door_point()) < 3.6:
 			_set_ctx("FLY HELICOPTER", heli)
 			return
+	# SHARED ONLINE CARS: a team mate's car with a free seat (BQSharedRide)
+	var ride := BQSharedRide.nearest_ride(player, p)
+	if not ride.is_empty():
+		(ride["car"] as BQCityCar).show_door(true, "🚪 RIDE")
+		_set_ctx("RIDE WITH " + String(ride["name"]), ride["car"])
+		return
 	var best: BQCityCar
 	var bd := 3.0
 	for c in cars:
@@ -544,6 +550,9 @@ func do_action(label: String) -> void:
 			else:
 				leave_interior()
 			return
+	if label.begins_with("RIDE WITH ") and _target is BQCityCar and is_instance_valid(_target):
+		get_in_through_door(_target, maxi(1, (_target as BQCityCar).free_seat(1)))
+		return
 	match label:
 		"EXIT CAR":
 			exit_car()
@@ -832,6 +841,25 @@ func exit_car() -> void:
 		dt.tween_interval(0.35)
 		dt.tween_callback(func(): car.swing_door(false))
 	car_left.emit(car, out_seat)
+
+## The car we sat in is gone (a team mate's car on another phone that vanished): stand up where we are.
+func _lost_car() -> void:
+	in_car = null
+	car_role = ""
+	car_seat = 0
+	if is_instance_valid(drive_hud):
+		drive_hud.queue_free()
+	drive_hud = null
+	if is_instance_valid(car_gun):
+		car_gun.queue_free()
+	car_gun = null
+	_show_hero(true)
+	if player.has_meta("bq_car"):
+		player.remove_meta("bq_car")
+	_apply_pose("", false)
+	player.set("in_vehicle", false)
+	player.set_physics_process(true)
+	player.global_position += Vector3(1.6, 0.8, 0)
 
 func _place_in_car() -> void:
 	if in_car == null:
@@ -1412,6 +1440,8 @@ func stand_up() -> void:
 func _process(delta: float) -> void:
 	if not enabled:
 		return
+	if in_car != null and not is_instance_valid(in_car):
+		_lost_car()
 	# who/what is near is checked about 20 times a second (it scans every car and person), by time not by
 	# frame count, so slow phones refresh just as often as fast ones
 	if in_car != null or Time.get_ticks_msec() - _ctx_ms >= 50:

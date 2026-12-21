@@ -52,6 +52,9 @@ var _fire: CPUParticles3D
 var _fire_light: OmniLight3D
 var _scorch: StandardMaterial3D
 var _repair_t := 0.0
+## SHARED ONLINE CARS: a team mate's car drawn on this phone (kind/mode "remote"). It follows their phone;
+## shots on it go to them (remote_player.take_body_damage), it never wrecks or drives here.
+var remote_owner: Node
 
 func setup(packed: PackedScene, name_text: String, car_kind: String, price: int) -> void:
 	display_name = name_text
@@ -516,6 +519,10 @@ func _blocked(dir: Vector3, dist: float) -> bool:
 
 # ------------------------------------------------------------------ body damage
 func take_body_damage(amount: int, kind := "ballistic") -> void:
+	if remote_owner != null:
+		if is_instance_valid(remote_owner) and remote_owner.has_method("take_body_damage"):
+			remote_owner.take_body_damage(amount, kind)
+		return
 	if is_wrecked or amount <= 0:
 		return
 	var pct := BQDamage.bomb_percent("car") if kind == "bomb" else BQDamage.percent(float(amount), "armoured_car" if armoured else "car", kind)

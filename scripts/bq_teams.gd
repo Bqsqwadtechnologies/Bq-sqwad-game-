@@ -99,7 +99,7 @@ static func bullet(shooter: Node3D, from: Vector3, to: Vector3, max_range := 200
 			break
 		if damageable(col) == null and not (col is CharacterBody3D):
 			var car := car_of(col)
-			if car != null and col is CollisionObject3D and same_team(shooter, car):
+			if car != null and col is CollisionObject3D and (same_team(shooter, car) or (shooter.has_meta("bq_car") and shooter.get_meta("bq_car") == car)):
 				exclude.append((col as CollisionObject3D).get_rid())   # firing out of your own car's window
 				continue
 			wall_t = from.distance_to(hit["position"])

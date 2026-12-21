@@ -63,6 +63,8 @@ func _ready() -> void:
 
 func apply_state(s: Dictionary) -> void:
     _last_seen = Time.get_ticks_msec() / 1000.0
+    if pid == "" and s.has("id"):
+        pid = String(s["id"])
     var h := String(s.get("h", "ziking"))
     if h != hero:
         _load_hero(h)
@@ -84,12 +86,30 @@ func apply_state(s: Dictionary) -> void:
         _show_car(veh)
     else:
         _hide_car()
+    _apply_ride(veh)
     var g = s.get("g", [])
     _guard_states = g if typeof(g) == TYPE_ARRAY else []
     var a := String(s.get("a", ""))
     if anim != null and not a.is_empty() and anim.has_animation(a) and Time.get_ticks_msec() / 1000.0 > _action_until:
         if anim.current_animation != a:
             anim.play(a, 0.15)
+
+## SHARED ONLINE CARS: they sit in someone's car (veh.rid = that driver's id, veh.s = seat, veh.o = offset
+## from the car in the car's own frame) — drawn in that seat of the car on this phone.
+var ride_pid := ""
+var ride_seat := -1
+var ride_offset := Vector3.ZERO
+var ride_car: Node3D
+func _apply_ride(veh) -> void:
+    if typeof(veh) == TYPE_DICTIONARY and String(veh.get("rid", "")) != "" and int(veh.get("s", 0)) > 0:
+        ride_pid = String(veh["rid"])
+        ride_seat = int(veh["s"])
+        var o = veh.get("o", [])
+        ride_offset = Vector3(float(o[0]), float(o[1]), float(o[2])) if typeof(o) == TYPE_ARRAY and o.size() == 3 else Vector3.ZERO
+    elif ride_pid != "":
+        BQSharedRide.leave_ride(self)
+        ride_pid = ""
+        ride_seat = -1
 
 func play_action(action: String) -> void:
     if anim == null:
@@ -145,6 +165,7 @@ func _process(delta: float) -> void:
         queue_free()
         return
     _sync_guards(delta)
+    BQSharedRide.place_rider(self)
     _send_t -= delta
     if _send_t <= 0.0 and not _pending.is_empty():
         _send_t = SEND_EVERY
@@ -254,7 +275,7 @@ func _flush() -> void:
 # ------------------------------------------------------------------ their car
 func _show_car(veh: Dictionary) -> void:
     var m := String(veh.get("m", "suv"))
-    if car_vis == null or m != car_model:
+    if car_vis == null or not is_instance_valid(car_vis) or m != car_model:
         _hide_car()
         var path := VEHICLES + m + ".glb"
         if not ResourceLoader.exists(path):
@@ -263,22 +284,21 @@ func _show_car(veh: Dictionary) -> void:
         if packed == null:
             return
         car_model = m
-        car_vis = Node3D.new()
-        car_vis.name = "Car"
-        var model := packed.instantiate() as Node3D
-        car_vis.add_child(model)
-        var body := StaticBody3D.new()
-        body.collision_layer = 4
-        body.collision_mask = 0
-        var cs := CollisionShape3D.new()
-        var box := BoxShape3D.new()
-        box.size = Vector3(2.0, 1.4, 4.6)
-        cs.shape = box
-        cs.position = Vector3(0, 0.7, 0)
-        body.add_child(cs)
-        car_vis.add_child(body)
-        car_vis.top_level = true    # moves on its own; hits on it still reach this remote (car_of / damageable)
-        add_child(car_vis)
+        # SHARED ONLINE CARS: their car is a real BQCityCar in "remote" mode (it never drives itself here;
+        # it follows their phone). Team mates walk up to a door and RIDE WITH them (4 seats, seat 0 = driver).
+        var car := BQCityCar.new()
+        car.name = "Car"
+        car.top_level = true    # moves on its own; hits on it still reach this remote (car_of / damageable)
+        add_child(car)
+        car.setup(packed, "SQUAD CAR", "remote", 0)
+        car.mode = "remote"
+        car.remote_owner = self
+        car.set_meta("model_id", m)
+        car.set_meta("remote_pid", pid)
+        car.remove_from_group("bq_city_cars")
+        car.add_to_group("bq_remote_cars")
+        car.take_seat(0, self)
+        car_vis = car
     var p: Array = veh.get("p", [global_position.x, global_position.y, global_position.z])
     car_vis.set_meta("goal", Vector3(float(p[0]), float(p[1]), float(p[2])))
     car_vis.set_meta("yaw", float(veh.get("r", rotation.y)))
@@ -290,18 +310,25 @@ func _show_car(veh: Dictionary) -> void:
 
 func _hide_car() -> void:
     if car_vis != null and is_instance_valid(car_vis):
+        BQSharedRide.eject_local_rider(self, car_vis)
         car_vis.queue_free()
     car_vis = null
     car_model = ""
 
 func _exit_tree() -> void:
+    if car_vis != null and is_instance_valid(car_vis):
+        BQSharedRide.eject_local_rider(self, car_vis)
+    BQSharedRide.leave_ride(self)
     _free_guards()
 
 # ------------------------------------------------------------------ their bodyguards
 func _sync_guards(delta: float) -> void:
     if car_vis != null and is_instance_valid(car_vis) and car_vis.has_meta("goal"):
-        car_vis.global_position = car_vis.global_position.lerp(car_vis.get_meta("goal"), minf(1.0, delta * 10.0))
+        var before := car_vis.global_position
+        car_vis.global_position = before.lerp(car_vis.get_meta("goal"), minf(1.0, delta * 10.0))
         car_vis.rotation.y = lerp_angle(car_vis.rotation.y, float(car_vis.get_meta("yaw")), minf(1.0, delta * 10.0))
+        if car_vis is BQCityCar and delta > 0.0:   # wheels turn, the rider's camera swings behind a moving car
+            (car_vis as BQCityCar).speed = lerpf((car_vis as BQCityCar).speed, before.distance_to(car_vis.global_position) / delta, 0.2)
     var me := get_viewport().get_camera_3d() if get_viewport() != null else null
     var near := me == null or me.global_position.distance_to(global_position) < GUARD_SHOW_M
     var want := _guard_states.size() if near else 0
