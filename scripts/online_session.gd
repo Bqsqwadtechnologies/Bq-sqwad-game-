@@ -215,10 +215,14 @@ func _join_tier_seat() -> void:
         await get_tree().create_timer(0.1).timeout
         t += 0.1
     await get_tree().create_timer(0.4).timeout
-    if live_tier == 50 and seat_lock != null:
-        status_changed.emit("TIER 50 — LOCKING YOUR SEAT...")
+    if (live_tier == 50 or live_tier == 49) and seat_lock != null:
+        var want := live_tier
+        if seat_lock.has_seat() and seat_lock.tier != want:
+            await seat_lock.release()
+        seat_lock.tier = want
+        status_changed.emit("TIER %d — LOCKING YOUR SEAT..." % want)
         var s := await seat_lock.claim()
-        if not s.is_empty() and live_tier == 50 and _t50_t > 0.0:
+        if not s.is_empty() and live_tier == want and _t50_t > 0.0:
             _t50_apply_locked(s)
             return
     _t50_locked = false
@@ -240,7 +244,7 @@ func _t50_apply_locked(s: Dictionary) -> void:
     _update_hud()
 
 func _on_locked_seat_changed(s: Dictionary) -> void:
-    if live_tier == 50 and not tier50_seat.is_empty():
+    if live_tier == seat_lock.tier and not tier50_seat.is_empty():
         _t50_apply_locked(s)
 
 ## Seat expired and the server could not give a new one: keep playing on presence seating.
@@ -278,7 +282,7 @@ func _t50_list() -> Array:
 func _t50_resettle() -> void:
     if _t50_t <= 0.0:
         return
-    if _t50_locked and live_tier == 50:
+    if _t50_locked and live_tier == seat_lock.tier:
         return   # the server owns my seat — presence changes never move me
     var seats: Dictionary = (T49.settle(_t50_list()) if live_tier == 49 else T50.settle(_t50_list()))
     var mine: Dictionary = seats.get(player_id, {})

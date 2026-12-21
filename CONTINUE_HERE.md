@@ -12,6 +12,22 @@
 4. **The game must not hang on phones.** Keep everything light (batched meshes, threaded loads, BQPerfGuard).
 5. Don't touch EP's model. Don't revive the old Ziking Mixamo rig work.
 
+## >>> 21 Dec 2026 late (Lovable chat e66a6327) — LATEST <<<
+- DONE: TIER 49 SERVER SEAT LOCK (NEXT STEP item b).
+  Server (repo bq-sqwad-live-server, commit cbcc756): SAME routes `/api/public/t50/claim|heartbeat|release` take
+  `"tier": 49` (no tier = 50); `/seats?arena=N&tier=49`. 15 teams x 4 per T49 arena, side "raid", gate 0, code T49-n.
+  Stored in the existing `t50_seats` table with arena = 100000 + n (NO schema change); every query is range-filtered
+  per tier; a player who moves tier has the old seat freed. Server unit tests 17/17, build ok.
+  !! It goes live only after the Live Server Lovable project syncs + is REPUBLISHED (owner: publish
+  https://bq-sqwad-open-arena.lovable.app again). Until then the live server ignores `tier` and hands a T50 seat.
+  Game: `scripts/t50_seat_lock.gd` var `tier` (sent on every call); a Tier 49 claim answered with a T50 seat is
+  released at once and reports `no_t49` -> `online_session._join_tier_seat()` falls back to presence seating.
+  `online_session` now locks seats for live_tier 49 AND 50 (switching tier releases the old seat first).
+  Tests: NEW `tests/t49_seat_lock_test.gd` (old-server path verified live; new-server path runs automatically once
+  republished), t50_seat_lock 16/16, tier49_mission 0 fail, tier50_assign 0 fail.
+- Website (repo squad-quest, commit b0bc34e): live leaderboard with 50 tier badges, search, tier filter,
+  players-online from bq-lobby, announcement ticker. See that repo's CONTINUE_HERE.md.
+
 ## >>> 21 Dec 2026 (chat b3af5288) — START HERE <<<
 Plan + checklist: `docs/NEXT_PLAN_TIER49_AGENTS.md` (owner brief `docs/source_prompts/owner_brief_2026-12-21_tier49_agents_capacity.txt`).
 - DONE: unlimited bodyguards — contracts stack (`hire_bodyguards` adds), `permanent_guards` uncapped, `get_bodyguard_count()`
@@ -251,8 +267,7 @@ Brief: `docs/source_prompts/owner_brief_2026-12-21_tier50_damage_camera_convoy.t
 
 ## ▶ NEXT STEP
 (21 Dec, chat 75fbf98f) Seat lock DONE. Open next, in order: (a) team voice chat only with a compressed codec / voice
-service, off by default; (b) Tier 49 server seat lock (needs /api/public/t49/* routes in the Live Server project chat —
-GitHub push can't build its backend); (c) step 10 cleanup of unused docs/assets (only when nothing references them);
+service, off by default; (b) Tier 49 server seat lock — DONE late 21 Dec (needs the Live Server republished to go live); (c) step 10 cleanup of unused docs/assets (only when nothing references them);
 (d) 9c-9f; (e) APK/AAB build + Google Play policy check. Older note below.
 
 Goodshina power effects — DONE 21 Dec (BQGoodshinaFX, see top). Next: plan item 5 (one clean store layout) or step 10 (delete unused docs/assets, only when nothing references them). Then 9c-9f. Owner's latest brief says

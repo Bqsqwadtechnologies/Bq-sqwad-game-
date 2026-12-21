@@ -1,6 +1,6 @@
 extends Node
 class_name BQT50SeatLock
-## TIER 50 SERVER SEAT LOCK (BQ Sqwad Live Server, https://bq-sqwad-open-arena.lovable.app).
+## TIER 50 + TIER 49 SERVER SEAT LOCK (BQ Sqwad Live Server, https://bq-sqwad-open-arena.lovable.app).
 ## The server holds every Tier 50 seat in a table with UNIQUE (arena, team, slot) and UNIQUE player_id,
 ## so two phones can never be given the same seat. The game:
 ##   claim      before joining an arena (the returned seat is THE seat — not the local guess),
@@ -26,6 +26,9 @@ var player_token := ""
 var seat: Dictionary = {}       # {arena, team, slot, side, gate, code} while held
 var last_error := ""
 var enabled := true             # tests may switch the network off
+## Which live tier the seat is for (50 or 49). The server keeps both in one table; an old server that
+## does not know `tier` answers with a T50 seat, which claim() hands back and reports as "no_t49".
+var tier := 50
 var _beat := 0.0
 var _beating := false
 
@@ -74,10 +77,15 @@ func claim() -> Dictionary:
 		last_error = "disabled" if not enabled else "bad_id"
 		return {}
 	for i in CLAIM_TRIES:
-		var r := await _call("claim", {"player_id": player_id, "player_name": player_name, "player_token": player_token})
+		var r := await _call("claim", {"player_id": player_id, "player_name": player_name, "player_token": player_token, "tier": tier})
 		var code := int(r["code"])
 		var body = r["body"]
 		if code == 200 and typeof(body) == TYPE_DICTIONARY and body.has("arena") and body.has("team"):
+			if tier == 49 and not String(body.get("code", "")).begins_with("T49"):
+				# server without Tier 49 seats gave a Tier 50 seat: give it back, use presence seating
+				await _call("release", {"player_id": player_id, "player_token": player_token})
+				last_error = "no_t49"
+				return {}
 			seat = normalize(body)
 			_beat = 0.0
 			last_error = ""
@@ -94,7 +102,7 @@ func heartbeat() -> bool:
 	if seat.is_empty() or _beating:
 		return false
 	_beating = true
-	var r := await _call("heartbeat", {"player_id": player_id, "player_token": player_token})
+	var r := await _call("heartbeat", {"player_id": player_id, "player_token": player_token, "tier": tier})
 	_beating = false
 	var code := int(r["code"])
 	if code == 200:
@@ -115,11 +123,11 @@ func release() -> void:
 		return
 	seat = {}
 	if enabled:
-		await _call("release", {"player_id": player_id, "player_token": player_token})
+		await _call("release", {"player_id": player_id, "player_token": player_token, "tier": tier})
 
 ## Everyone seated in an arena (names only — the server never returns ids or tokens).
 func list_seats(arena: int) -> Array:
-	var r := await _call("seats?arena=%d" % arena, null)
+	var r := await _call("seats?arena=%d&tier=%d" % [arena, tier], null)
 	var body = r["body"]
 	if int(r["code"]) == 200 and typeof(body) == TYPE_DICTIONARY:
 		return body.get("seats", [])
@@ -136,6 +144,9 @@ func _process(delta: float) -> void:
 static func normalize(b: Dictionary) -> Dictionary:
 	var a := int(b.get("arena", 1))
 	var tm := int(b.get("team", 0))
+	if int(b.get("tier", 50)) == 49 or String(b.get("code", "")).begins_with("T49"):
+		return {"arena": a, "team": tm, "slot": int(b.get("slot", 0)), "side": "raid", "gate": 0,
+			"code": String(b.get("code", "T49-%d" % a)), "tier": 49}
 	return {"arena": a, "team": tm, "slot": int(b.get("slot", 0)),
 		"side": String(b.get("side", "protect" if tm < 5 else "hunt")),
 		"gate": int(b.get("gate", tm + 1 if tm < 5 else 0)),
