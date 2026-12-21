@@ -80,6 +80,11 @@ var _t50_joined := false
 var _t50_listed := false
 var _t50_t := 0.0
 var _t50_join_ref := ""
+## Tier 50 seats are locked on the BQ Sqwad Live Server (scripts/t50_seat_lock.gd) so no two players share
+## one. _t50_locked = the seat came from the server; presence seating is only the fallback when it is down.
+var seat_lock: BQT50SeatLock
+var _t50_locked := false
+const SEAT_LOCK := preload("res://scripts/t50_seat_lock.gd")
 
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
@@ -96,6 +101,12 @@ func _ready() -> void:
         cfg.set_value("player", "name", player_name)
         cfg.save("user://online.cfg")
     squad_code = String(cfg.get_value("squad", "code", ""))
+    seat_lock = SEAT_LOCK.new()
+    seat_lock.name = "T50SeatLock"
+    add_child(seat_lock)
+    seat_lock.setup(player_id, player_name)
+    seat_lock.seat_changed.connect(_on_locked_seat_changed)
+    seat_lock.seat_lost.connect(_on_locked_seat_lost)
     _build_hud()
 
 # ------------------------------------------------------------------ public API
@@ -204,6 +215,37 @@ func _join_tier_seat() -> void:
         await get_tree().create_timer(0.1).timeout
         t += 0.1
     await get_tree().create_timer(0.4).timeout
+    if live_tier == 50 and seat_lock != null:
+        status_changed.emit("TIER 50 — LOCKING YOUR SEAT...")
+        var s := await seat_lock.claim()
+        if not s.is_empty() and live_tier == 50 and _t50_t > 0.0:
+            _t50_apply_locked(s)
+            return
+    _t50_locked = false
+    _t50_resettle()
+
+## The server gave me this seat: it is mine and nobody else's, so join its arena with it.
+func _t50_apply_locked(s: Dictionary) -> void:
+    var old := tier50_seat
+    var same_arena := not old.is_empty() and int(old["arena"]) == int(s["arena"])
+    if not same_arena and not room_code.is_empty():
+        _leave_room_channel()
+    _t50_locked = true
+    tier50_seat = s
+    _t50_track()
+    if not same_arena or not in_room:
+        _join_kind = "tier50"
+        _enter_room(String(s["code"]), false)
+    tier50_seated.emit(s)
+    _update_hud()
+
+func _on_locked_seat_changed(s: Dictionary) -> void:
+    if live_tier == 50 and not tier50_seat.is_empty():
+        _t50_apply_locked(s)
+
+## Seat expired and the server could not give a new one: keep playing on presence seating.
+func _on_locked_seat_lost() -> void:
+    _t50_locked = false
     _t50_resettle()
 
 ## Other heroes on screen right now: player id -> avatar (remote_player.gd; .team, .in_car, global_position).
@@ -236,6 +278,8 @@ func _t50_list() -> Array:
 func _t50_resettle() -> void:
     if _t50_t <= 0.0:
         return
+    if _t50_locked and live_tier == 50:
+        return   # the server owns my seat — presence changes never move me
     var seats: Dictionary = (T49.settle(_t50_list()) if live_tier == 49 else T50.settle(_t50_list()))
     var mine: Dictionary = seats.get(player_id, {})
     if mine.is_empty():
@@ -338,6 +382,9 @@ func leave_room() -> void:
             _push(_lobby(), "presence", {"type": "presence", "event": "untrack"})
         tier50_seat = {}
         _t50_t = 0.0
+    if _t50_locked or (seat_lock != null and seat_lock.has_seat()):
+        _t50_locked = false
+        seat_lock.release()
     if not room_code.is_empty():
         _push("realtime:bq-room:" + room_code, "phx_leave", {})
         if _lobby_joined:
@@ -387,6 +434,13 @@ func set_player_name(new_name: String) -> void:
     cfg.load("user://online.cfg")
     cfg.set_value("player", "name", player_name)
     cfg.save("user://online.cfg")
+    if seat_lock != null:
+        seat_lock.set_player_name(player_name)
+
+## Closing the game frees the Tier 50 seat at once (best effort; the server frees it after 30 s anyway).
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_WM_CLOSE_REQUEST and seat_lock != null and seat_lock.has_seat():
+        seat_lock.release()
 
 ## Tell the room which power was just used so other players see it.
 func send_action(action: String) -> void:
