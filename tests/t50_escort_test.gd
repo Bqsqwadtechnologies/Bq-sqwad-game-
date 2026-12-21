@@ -45,7 +45,7 @@ func _run() -> void:
 	var ez := BQDamage.percent_base(30, "ella", "ballistic", "ziking")
 	check(ze > 0.0 and ez > 0.0 and ze < 34.0, "hero vs hero: same base hit takes a fair percent (Ella->Ziking %.1f %%, Ziking->Ella %.1f %%)" % [ze, ez])
 	check(BQDamage.percent_base(30, "president", "ballistic", "ziking") > BQDamage.percent_base(30, "ziking", "ballistic", "ziking") * 2.5, "the president goes down much faster than a hero")
-	check(BQDamage.life_of("ziking") > BQDamage.life_of("ella"), "Ziking (vanguard) lasts longer than Ella")
+	check(BQDamage.life_of("ziking") < BQDamage.life_of("goodshina") and BQDamage.life_of("goodshina") < BQDamage.life_of("ep") and BQDamage.life_of("ep") < BQDamage.life_of("star") and BQDamage.life_of("star") < BQDamage.life_of("ella"), "heroes get tougher up the ladder: Ziking < Goodshina < EP < Star < Ella (owner 21 Dec)")
 	check(is_equal_approx(BQDamage.percent(24.0 * 30.0, "ziking", "ballistic", "ella"), ze), "single-player ladder (Ella x24) is taken back out for the table")
 	check(BQDamage.bomb_percent("president") >= 100.0, "a time bomb finishes the president")
 	var cat := BQArsenalCatalog if ClassDB.class_exists("BQArsenalCatalog") else null

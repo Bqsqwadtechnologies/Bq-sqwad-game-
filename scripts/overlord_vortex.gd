@@ -445,6 +445,9 @@ func take_damage_typed(amount: int, damage_type: String = "normal") -> void:
 	elif phase == 3:
 		final_damage *= 1.4
 		
+	# one damage table (BQDamage): a percent of the Overlord's life, at most 8 % a hit
+	final_damage = float(BQDamage.enemy_hit_points(final_damage, "overlord_vortex", max_health,
+		float(max_health) / BQDamage.life_of("overlord_vortex")))
 	health = maxi(0, health - int(final_damage))
 	health_changed.emit(health, max_health)
 	_flash_hit()

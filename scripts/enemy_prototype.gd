@@ -67,7 +67,11 @@ func _ready() -> void:
         behavior = String(definition.get("behavior", behavior))
         if not behavior.contains("ranged"):
             melee_reach = minf(attack_range, 3.0)
-    if has_meta("tier_health"):   # mission tier (BQLiveConfig): stronger enemies on higher tiers
+    # One damage table (BQDamage, career + live): life by enemy type from data/damage_table.json,
+    # times the mission tier (BQLiveConfig): stronger enemies on higher tiers.
+    if BQDamage.table()["life"].has(enemy_type):
+        max_health = BQDamage.enemy_life(enemy_type, _tier_life())
+    elif has_meta("tier_health"):
         max_health = int(round(max_health * float(get_meta("tier_health"))))
     if has_meta("tier_damage"):
         damage = int(round(damage * float(get_meta("tier_damage"))))
@@ -290,12 +294,16 @@ func _hit_damage(amount: int) -> int:
     return maxi(1, int(round(amount * (0.5 if suppressed_time > 0.0 else 1.0))))
 
 ## OWNER RULE (19 Dec 2026): one enemy strike never takes more than 1/20 of a hero's health, so a hero
-## survives at least 20 hits from any enemy or boss. Enemies/guards are not limited (only heroes).
+## survives at least 20 hits from any enemy or boss. Since 21 Dec the strike is a percent of the hero's
+## life from the one damage table (BQDamage.enemy_on_hero_points), so tougher heroes last longer.
 const HERO_HIT_SHARE := 0.05
 static func hero_hit(victim: Node, amount: int) -> int:
     if victim != null and victim.is_in_group("player") and "max_health" in victim:
-        return mini(amount, maxi(1, int(ceil(float(victim.max_health) * HERO_HIT_SHARE))))
+        return BQDamage.enemy_on_hero_points(victim, float(amount))
     return amount
+
+func _tier_life() -> float:
+    return float(get_meta("tier_health")) if has_meta("tier_health") else 1.0
 
 func _report_hit() -> void:
     if is_instance_valid(target) and target.is_in_group("player"):
@@ -319,6 +327,9 @@ func apply_control(duration: float = 3.0) -> void:
 func take_damage(amount: int) -> void:
     if defeated_state or amount <= 0:
         return
+    # one damage table: the hit is a percent of this enemy's life (bosses capped per hit)
+    if BQDamage.table()["life"].has(enemy_type):
+        amount = BQDamage.enemy_hit_points(float(amount), enemy_type, max_health, _tier_life())
     health = max(0, health - amount)
     hit_flash_time = 0.15
     var feel := get_node_or_null("/root/BQCombatFeel")

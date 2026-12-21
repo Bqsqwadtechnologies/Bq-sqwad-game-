@@ -7,7 +7,8 @@ class_name BQDamage
 ##                single-player deadliness ladder (BQHeroPower, Ella 24 x Ziking) taken back out, so a
 ##                hero-vs-hero fight stays fair; POWER below is the live ladder instead.
 ##  - LIFE      = how much a body can take: the higher, the longer it lasts. Ziking (vanguard) lasts the
-##                longest of the heroes, citizens and the PRESIDENT go down quickly, cars take a lot.
+##                Heroes get tougher up the ladder (Ziking < Goodshina < EP < Star < Ella, owner 21 Dec),
+##                citizens and the PRESIDENT go down quickly, cars take a lot.
 ## The same numbers are used in career and live: there is one code path (BQTeams / BQAbilitySystem call
 ## this), so a change here or in data/damage_table.json changes both. The owner / EP can tune every number
 ## in data/damage_table.json without touching code. Full list: docs/DAMAGE_TABLE.md
@@ -16,9 +17,11 @@ class_name BQDamage
 const TABLE_PATH := "res://data/damage_table.json"
 const DEFAULT := {
 	"life": {
-		"ziking": 420.0, "ep": 360.0, "star": 340.0, "goodshina": 330.0, "ella": 320.0,
+		"ziking": 420.0, "goodshina": 450.0, "ep": 480.0, "star": 520.0, "ella": 560.0,
 		"bodyguard": 260.0, "president": 140.0, "citizen": 110.0, "thug": 200.0,
 		"car": 1000.0, "armoured_car": 1800.0,
+		# career city enemies (BQEnemySystem types); a mission tier multiplies these
+		"street_drone": 45.0, "city_guard": 90.0, "elite_guard": 160.0, "boss": 600.0, "overlord_vortex": 1200.0,
 	},
 	"power": {"ziking": 1.0, "goodshina": 1.1, "ep": 1.2, "star": 1.3, "ella": 1.4, "bodyguard": 1.0, "enemy": 1.0},
 	"type": {"ballistic": 1.0, "kinetic": 1.0, "normal": 1.0, "blade": 1.1, "energy": 1.0, "electric": 1.05,
@@ -28,6 +31,10 @@ const DEFAULT := {
 	"bomb_pct": {"president": 100.0, "car": 100.0, "hero": 60.0, "bodyguard": 80.0, "citizen": 100.0},
 	"bodyguard_shot": 18.0,
 	"car_wreck_blast_pct": 35.0,
+	# most one hit can take from a career boss (so even Ella needs several hits on a boss)
+	"enemy_max_hit_pct": {"boss": 12.0, "overlord_vortex": 8.0},
+	# OWNER RULE: one enemy strike never takes more than this from a hero (>= 20 hits to go down)
+	"hero_max_hit_pct_from_enemy": 5.0,
 }
 ## Every hero power with its base hit (for the table and for tests). Weapons come from BQArsenalCatalog.
 const POWERS := [
@@ -146,3 +153,42 @@ static func kind_of(n: Node) -> String:
 	if n.is_in_group("pedestrians"):
 		return "citizen"
 	return "thug"
+
+# ------------------------------------------------------------------ CAREER ENEMIES (owner brief 21 Dec)
+## Career city enemies are on the same table: their life comes from "life" (by enemy type), a mission tier
+## multiplies it, and every hit is a percent of that life, capped per hit for bosses.
+
+## Life points of a career enemy type (x mission tier).
+static func enemy_life(kind: String, tier_mult := 1.0) -> int:
+	return maxi(1, int(round(life_of(kind) * maxf(0.05, tier_mult))))
+
+## Percent of a career enemy's life one hit takes. `amount` = the hit as the game deals it (hero ladder in:
+## in career a stronger hero is meant to hit harder); `tier_mult` = the mission tier's enemy life factor.
+## Normal enemies can lose up to 100 % in one hit (one-shot by heavy weapons / ultimates); bosses are capped.
+static func enemy_hit_percent(amount: float, kind: String, tier_mult := 1.0, type := "normal") -> float:
+	if amount <= 0.0:
+		return 0.0
+	var caps: Dictionary = table().get("enemy_max_hit_pct", {})
+	var cap := float(caps.get(kind, 100.0))
+	var pct := amount * type_mult(type) / (life_of(kind) * maxf(0.05, tier_mult)) * 100.0
+	return clampf(pct, float(table()["min_hit_pct"]), cap)
+
+## Life points a career enemy with `max_health` loses from one hit.
+static func enemy_hit_points(amount: float, kind: String, max_health: int, tier_mult := 1.0, type := "normal") -> int:
+	if amount <= 0.0:
+		return 0
+	return maxi(1, int(round(enemy_hit_percent(amount, kind, tier_mult, type) / 100.0 * float(max_health))))
+
+## Percent of a hero's life one enemy / boss strike takes (enemy damage already has the tier in it).
+static func enemy_on_hero_percent(amount: float, hero_kind: String) -> float:
+	if amount <= 0.0:
+		return 0.0
+	var cap := float(table().get("hero_max_hit_pct_from_enemy", 5.0))
+	return clampf(amount / life_of(hero_kind) * 100.0, float(table()["min_hit_pct"]), cap)
+
+## Life points a hero (or any body with max_health) loses from one enemy strike.
+static func enemy_on_hero_points(victim: Node, amount: float) -> int:
+	if amount <= 0.0:
+		return 0
+	var mx := float(victim.get("max_health")) if victim != null and victim.get("max_health") != null else 100.0
+	return maxi(1, int(ceil(enemy_on_hero_percent(amount, kind_of(victim)) / 100.0 * mx)))
