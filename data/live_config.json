@@ -1,7 +1,7 @@
 {
   "version": 1,
   "published_at": "",
-  "note": "Default live settings. The BQ SQWAD live server (admin page \u2192 PUBLISH TO GAME) overrides any of these; the game downloads them on start and every 5 minutes.",
+  "note": "Default live settings. The BQ SQWAD live server (admin page → PUBLISH TO GAME) overrides any of these; the game downloads them on start and every 5 minutes.",
   "ranks": [
     {
       "level": 50,
@@ -324,5 +324,29 @@
     "pause_seconds": 20,
     "match_minutes": 10,
     "max_players": 16
+  },
+  "tier49": {
+    "name": "TAKE DOWN THE COMMANDER",
+    "team_size": 4,
+    "teams": 15,
+    "commander_life": 6.0,
+    "sp_soldiers": 10,
+    "sp_snipers": 2,
+    "sp_respawn_seconds": 45,
+    "enemy_health": 2.2,
+    "enemy_damage": 1.6,
+    "rewards_credits": {
+      "1": 400,
+      "2": 250,
+      "3": 150
+    },
+    "rewards_coins": {
+      "1": 200,
+      "2": 120,
+      "3": 80
+    },
+    "promote_places": 3,
+    "match_minutes": 15,
+    "note": "Live server page can change any of these (PUBLISH TO GAME)."
   }
 }

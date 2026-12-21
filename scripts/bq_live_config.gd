@@ -124,6 +124,11 @@ func live_value(key: String, fallback):
 	var l = data.get("live", {})
 	return l.get(key, fallback) if l is Dictionary else fallback
 
+## Tier 49 live settings ("tier49" block; the live server page can change them).
+func tier49_value(key: String, fallback):
+	var t = data.get("tier49", {})
+	return t.get(key, fallback) if t is Dictionary else fallback
+
 # ------------------------------------------------------------------ mission tiers
 func tiers() -> Array:
 	var t = data.get("mission_tiers", [])

@@ -89,6 +89,12 @@ func _build_live_landly() -> void:
 		t50.name = "Tier50Mission"
 		add_child(t50)
 		t50.setup(player, online)
+	# TIER 49 LIVE — take down the Commander (scripts/tier49_mission.gd); only for promoted, seated players
+	if online != null and online.has_method("is_tier49") and online.is_tier49():
+		var t49 := BQTier49Mission.new()
+		t49.name = "Tier49Mission"
+		add_child(t49)
+		t49.setup(player, online)
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")

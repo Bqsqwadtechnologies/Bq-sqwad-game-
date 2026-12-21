@@ -13,7 +13,15 @@ Plan + checklist: `docs/NEXT_PLAN_TIER49_AGENTS.md` (owner brief `docs/source_pr
   its evacuation check is timing-flaky.
 - DONE: Pause menu ★ HIRE AGENTS panel (`bq_pause_menu.gd` open_agents/hire_agent), prices from price list.
   Test `tests/agents_panel_test.gd`.
-- NEXT: Tier 49 "Take Down the Commander" (plan item 3) — `scripts/tier49_mission.gd` + live_config `tier49` block.
+- DONE: TIER 49 "TAKE DOWN THE COMMANDER": `scripts/live_tier49.gd` (BQTier49 seats: 15x4=60 per arena, T49-n,
+  endless arenas, only `tier_49` unlocked), `scripts/tier49_mission.gd` (Container Fort on the harbour container yard
+  at (-128,0,-330): sandbags, 2 watchtowers + searchlights, command post + red flag; General Kade THE COMMANDER = boss
+  x commander_life; SP unit 10 elite_guard + 2 snipers on the stacks, respawn; Commander life SHARED via t50_send
+  "c_hit"/"c_down"; places by damage; top 3 unlock `tier_48`). `online_session.gd`: `live_tier`, `join_tier49()`,
+  `is_tier49()`, lobby `realtime:bq-t49-lobby`. `main.gd` starts it. Settings in `data/live_config.json` "tier49"
+  (`BQLiveConfig.tier49_value`). Test `tests/tier49_mission_test.gd`; Tier 50 tests still pass.
+- NEXT: a TIER 49 entry button on the home / live screen calling `BQOnline.join_tier49()` (find where join_tier50 is
+  called), then plan items 4-7 (bigger fort district art, store layout, server-side seating, voice/cars/Goodshina FX).
 
 Any AI picking this repo up: read this file top to bottom, then continue from **"Hero powers audited 20 Dec: all 20 powers reachable (Star Energy Burst was unwired, now fires from Primary when 3+ enemies within 8 m). Listing: docs/HERO_POWERS.md.
 
