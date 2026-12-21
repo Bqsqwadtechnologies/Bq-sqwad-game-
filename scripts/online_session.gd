@@ -19,6 +19,9 @@ signal room_joined(code: String)
 signal room_failed(reason: String)
 signal players_changed(count: int)
 signal squad_changed(code: String)
+## TIER 50 LIVE (docs/LIVE_TIER50_PLAN.md): seated in an arena team, and mission events from other phones.
+signal tier50_seated(seat: Dictionary)
+signal tier50_event(kind: String, payload: Dictionary)
 
 const REALTIME_URL := "wss://c--fd07a7b0-2889-4054-9a25-a3b607e59e9f-prod.lovable.cloud/realtime/v1/websocket"
 ## Publishable (public) key: safe to ship in the game, it only allows anonymous realtime rooms.
@@ -28,6 +31,9 @@ const SEND_INTERVAL := 0.125
 const HEARTBEAT_INTERVAL := 25.0
 const CODE_LETTERS := "ABCDEFGHJKLMNPQRSTUVWXYZ"
 const REMOTE_PLAYER := preload("res://scripts/remote_player.gd")
+const T50 := preload("res://scripts/live_tier50.gd")
+const T50_LOBBY := "realtime:bq-t50-lobby"
+const T50_SEND_INTERVAL := 0.25   # 60 heroes per arena: 4 updates a second each keeps the channel light
 
 var socket := WebSocketPeer.new()
 var socket_open := false
@@ -62,6 +68,13 @@ var _connect_tries := 0                # failed connects in a row (phones drop t
 var _connect_retry := 0.0
 const CONNECT_RETRIES := 6
 const LOBBY_WAIT := 2.0
+## Tier 50: your seat {arena, code, team, side, gate} ({} when not in Tier 50) and everyone in the Tier 50 lobby.
+var tier50_seat: Dictionary = {}
+var tier50_members: Dictionary = {}
+var _t50_joined := false
+var _t50_listed := false
+var _t50_t := 0.0
+var _t50_join_ref := ""
 
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
@@ -141,6 +154,90 @@ func _wait_lobby_list() -> void:
         t += 0.1
     await get_tree().create_timer(0.5).timeout
 
+## TIER 50 — PROTECT THE PRESIDENT. The server list decides your arena, team and side (protect / hunt);
+## the player never picks. Arenas hold 15 teams of 4 and a new one opens whenever one is full.
+func join_tier50() -> void:
+    if in_room and not tier50_seat.is_empty():
+        room_joined.emit(room_code)
+        return
+    if in_room:
+        leave_room()
+    _quick_match = false
+    _ensure_socket()
+    _t50_t = Time.get_unix_time_from_system()
+    if not _t50_joined:
+        _t50_listed = false
+        _t50_join_ref = _push(T50_LOBBY, "phx_join", {"config": {"broadcast": {"self": false}, "presence": {"key": player_id, "enabled": true}}})
+    status_changed.emit("TIER 50 — FINDING YOUR TEAM...")
+    var t := 0.0
+    while not _t50_listed and t < 5.0:
+        await get_tree().create_timer(0.1).timeout
+        t += 0.1
+    await get_tree().create_timer(0.4).timeout
+    _t50_resettle()
+
+## Other heroes on screen right now: player id -> avatar (remote_player.gd; .team, .in_car, global_position).
+func remote_heroes() -> Dictionary:
+    return _remotes
+
+func is_tier50() -> bool:
+    return not tier50_seat.is_empty()
+
+## Everyone in the Tier 50 lobby (you included) in the shape BQTier50.settle() wants.
+func _t50_list() -> Array:
+    var list := []
+    for k in tier50_members:
+        if String(k) == player_id:
+            continue
+        var m: Dictionary = tier50_members[k]
+        list.append({"id": String(k), "t": float(m.get("t", 0.0)), "arena": int(m.get("arena", 0)), "team": int(m.get("team", -1))})
+    var me := {"id": player_id, "t": _t50_t}
+    if not tier50_seat.is_empty():
+        me["arena"] = int(tier50_seat["arena"])
+        me["team"] = int(tier50_seat["team"])
+    list.append(me)
+    return list
+
+## Works your seat out again from the lobby list. A seat you hold stays yours; only a clash (two phones
+## took the last seat of a team in the same instant) moves the later one.
+func _t50_resettle() -> void:
+    if _t50_t <= 0.0:
+        return
+    var seats: Dictionary = T50.settle(_t50_list())
+    var mine: Dictionary = seats.get(player_id, {})
+    if mine.is_empty():
+        return
+    var old := tier50_seat
+    var same_arena := not old.is_empty() and int(old["arena"]) == int(mine["arena"])
+    if same_arena and int(old["team"]) == int(mine["team"]) and in_room:
+        return
+    tier50_seat = mine
+    _t50_track()
+    if not same_arena or not in_room:
+        _join_kind = "tier50"
+        _enter_room(String(mine["code"]), false)
+    tier50_seated.emit(mine)
+    _update_hud()
+
+func _t50_track() -> void:
+    if _t50_joined and not tier50_seat.is_empty():
+        _push(T50_LOBBY, "presence", {"type": "presence", "event": "track", "payload": {"t": _t50_t, "arena": int(tier50_seat["arena"]), "team": int(tier50_seat["team"]), "name": player_name, "hero": _hero_id()}})
+
+## Mission messages to everyone in your arena (president moves, hits, bombs, boarding, take-off).
+func t50_send(kind: String, payload: Dictionary) -> void:
+    payload["id"] = player_id
+    _broadcast("t50_" + kind, payload)
+
+static func apply_t50_presence(members: Dictionary, map, add: bool) -> void:
+    if typeof(map) != TYPE_DICTIONARY:
+        return
+    for key in map:
+        var metas: Array = map[key].get("metas", [])
+        if add and not metas.is_empty():
+            members[key] = metas[metas.size() - 1]
+        elif not add:
+            members.erase(key)
+
 ## Old name kept for older callers.
 func quick_match() -> void:
     auto_join()
@@ -198,6 +295,11 @@ func remove_member(_member_id: String) -> bool:
 ## Goes offline (back to the home page). Your sqwad membership stays saved: next PLAY LIVE brings you back.
 func leave_room() -> void:
     _quick_match = false
+    if not tier50_seat.is_empty():
+        if _t50_joined:
+            _push(T50_LOBBY, "presence", {"type": "presence", "event": "untrack"})
+        tier50_seat = {}
+        _t50_t = 0.0
     if not room_code.is_empty():
         _push("realtime:bq-room:" + room_code, "phx_leave", {})
         if _lobby_joined:
@@ -266,7 +368,13 @@ func _enter_room(code: String, host: bool) -> void:
 func _on_room_joined() -> void:
     in_room = true
     _join_deadline = 0.0
-    _push("realtime:bq-room:" + room_code, "presence", {"type": "presence", "event": "track", "payload": {"name": player_name, "hero": _hero_id(), "host": is_host, "t": Time.get_unix_time_from_system()}})
+    _push("realtime:bq-room:" + room_code, "presence", {"type": "presence", "event": "track", "payload": {"name": player_name, "hero": _hero_id(), "host": is_host, "t": Time.get_unix_time_from_system(), "tm": int(tier50_seat.get("team", -1))}})
+    if _join_kind == "tier50" or not tier50_seat.is_empty():
+        # Tier 50 arenas are not squads: no 4-seat check, not listed in the squad lobby, not saved as your squad
+        status_changed.emit("TIER 50 • ARENA %s" % room_code)
+        room_joined.emit(room_code)
+        _update_hud()
+        return
     _join_lobby()   # every member lists the sqwad in the lobby, so it stays findable when anyone drops
     var kind := _join_kind
     var code := room_code
@@ -339,6 +447,7 @@ func _ensure_socket() -> void:
             room_failed.emit("NO INTERNET CONNECTION")
     _lobby_joined = false
     _lobby_listed = false
+    _t50_joined = false
 
 func _push(topic: String, event: String, payload: Dictionary) -> String:
     _ref += 1
@@ -391,6 +500,7 @@ func _process(delta: float) -> void:
         socket_open = false
         _lobby_joined = false
         _lobby_listed = false
+        _t50_joined = false
         if in_room:
             # connection dropped: reconnect and rejoin the same room
             status_changed.emit("RECONNECTING...")
@@ -404,7 +514,9 @@ func _process(delta: float) -> void:
         if _reconnect_wait <= 0.0 and in_room:
             var code := room_code
             in_room = false
-            _join_kind = "rejoin"
+            _join_kind = "tier50" if not tier50_seat.is_empty() else "rejoin"
+            if not tier50_seat.is_empty():
+                _t50_join_ref = _push(T50_LOBBY, "phx_join", {"config": {"broadcast": {"self": false}, "presence": {"key": player_id, "enabled": true}}})
             _enter_room(code, false)
     if _join_deadline > 0.0 and Time.get_ticks_msec() / 1000.0 > _join_deadline:
         _join_deadline = 0.0
@@ -413,7 +525,7 @@ func _process(delta: float) -> void:
         room_failed.emit("COULD NOT REACH THE BQ SERVER (SQUAD %s)" % code)
     if in_room:
         _send_timer += delta
-        if _send_timer >= SEND_INTERVAL:
+        if _send_timer >= (T50_SEND_INTERVAL if not tier50_seat.is_empty() else SEND_INTERVAL):
             _send_timer = 0.0
             _send_state()
         _sync_remote_root()
@@ -427,6 +539,13 @@ func _on_message(text: String) -> void:
     var payload: Dictionary = data.get("payload", {}) if typeof(data.get("payload")) == TYPE_DICTIONARY else {}
     if event == "phx_reply":
         var ok := String(payload.get("status", "")) == "ok"
+        if topic == T50_LOBBY:
+            # only the JOIN reply (track replies come back here too: re-tracking on them loops and the
+            # server closes the channel for "presence rate limit")
+            if ok and String(data.get("ref", "")) == _t50_join_ref and not _t50_joined:
+                _t50_joined = true
+                _t50_track()
+            return
         if topic == "realtime:bq-lobby" and ok and not _lobby_joined:
             _lobby_joined = true
             _announce_room()
@@ -448,6 +567,19 @@ func _on_message(text: String) -> void:
             _apply_lobby(payload.get("leaves", {}), false)
             _apply_lobby(payload.get("joins", {}), true)
         return
+    if topic == T50_LOBBY:
+        if OS.get_environment("T50_DEBUG") != "":
+            print("T50DBG ", event, " ", text.left(400))
+        if event == "presence_state":
+            tier50_members.clear()
+            apply_t50_presence(tier50_members, payload, true)
+            _t50_listed = true
+        elif event == "presence_diff":
+            apply_t50_presence(tier50_members, payload.get("leaves", {}), false)
+            apply_t50_presence(tier50_members, payload.get("joins", {}), true)
+        if not tier50_seat.is_empty():
+            _t50_resettle()
+        return
     if topic != "realtime:bq-room:" + room_code:
         return
     match event:
@@ -465,12 +597,17 @@ func _on_message(text: String) -> void:
                 return
             if kind == "state":
                 var was_new := not _remotes.has(pid)
-                _remote_for(pid, inner).apply_state(inner)
+                var rp := _remote_for(pid, inner)
+                rp.apply_state(inner)
+                if rp.has_method("set_team"):
+                    rp.set_team(int(inner.get("tm", -1)), int(tier50_seat.get("team", -1)))
                 if was_new:
                     players_changed.emit(player_count())
                     _update_hud()
             elif kind == "act" and _remotes.has(pid):
                 _remotes[pid].play_action(String(inner.get("a", "")))
+            elif kind.begins_with("t50_"):
+                tier50_event.emit(kind.substr(4), inner)
 
 ## Lobby: every online member lists {code, players}. open_rooms = code -> {players: most members seen}.
 func _apply_lobby(map, add: bool) -> void:
@@ -548,7 +685,9 @@ func _send_state() -> void:
         "r": snappedf(p.rotation.y, 0.01), "a": anim,
         "hid": abil != null and abil.get("hidden") == true,
         "fly": abil != null and abil.get("flying") == true,
-        "hp": hp
+        "hp": hp,
+        "tm": int(tier50_seat.get("team", -1)),
+        "car": p.get("in_vehicle") == true
     })
 
 func _sync_remote_root() -> void:
@@ -613,5 +752,8 @@ func _update_hud() -> void:
     if _hud_label == null:
         return
     _hud_label.visible = in_room
-    if in_room:
+    if in_room and not tier50_seat.is_empty():
+        var side := "ESCORT → GATE %d" % int(tier50_seat["gate"]) if String(tier50_seat["side"]) == "protect" else "HUNTER ●"
+        _hud_label.text = "● TIER 50  ARENA %s  •  TEAM %d  %s  •  %d HEROES" % [room_code, int(tier50_seat["team"]) + 1, side, player_count()]
+    elif in_room:
         _hud_label.text = "● LIVE  SQUAD %s  •  %d/%d HEROES" % [room_code, player_count(), MAX_PLAYERS]

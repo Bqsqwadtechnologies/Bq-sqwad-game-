@@ -80,10 +80,17 @@ func _build_live_landly() -> void:
 	var aura := BQHeroAura.new()
 	aura.name = "HeroAura"
 	player.add_child(aura)
-	# Hero presence: long-idle poses, AURA pose menu, bench sitting, finisher poses (scripts/hero_presence.gd)
+	# Hero presence: long-idle poses, bench sitting (no aura buttons), finisher poses (scripts/hero_presence.gd)
 	var presence := BQHeroPresence.new()
 	presence.name = "HeroPresence"
 	player.add_child(presence)
+	# TIER 50 LIVE — protect / hunt the president (scripts/tier50_mission.gd); only when seated in Tier 50
+	var online := get_node_or_null("/root/BQOnline")
+	if online != null and online.has_method("is_tier50") and online.is_tier50():
+		var t50 := BQTier50Mission.new()
+		t50.name = "Tier50Mission"
+		add_child(t50)
+		t50.setup(player, online)
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")

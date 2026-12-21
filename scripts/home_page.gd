@@ -547,6 +547,7 @@ func _build_live_modal() -> void:
 	live_squad_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	vb.add_child(live_squad_label)
 	_modal_button(vb, "⚡  PLAY LIVE  (JOIN MY SQUAD)", Color(0.1, 0.5, 1.0), _on_quick_match_pressed)
+	_modal_button(vb, "★  TIER 50 — PROTECT THE PRESIDENT", Color(0.95, 0.25, 0.2), _on_tier50_pressed)
 	_modal_button(vb, "✉  INVITE FRIENDS TO MY SQUAD", Color(0.95, 0.6, 0.1), _on_invite_pressed)
 	var jh := HBoxContainer.new()
 	jh.add_theme_constant_override("separation", 10)
@@ -608,6 +609,13 @@ func _on_quick_match_pressed() -> void:
 	if online != null:
 		online.auto_join()
 
+## TIER 50 LIVE: the server seats you in an arena team (escort or hunter) and the mission starts in the city.
+func _on_tier50_pressed() -> void:
+	var online := _online()
+	if online != null and online.has_method("join_tier50"):
+		_show_notice("TIER 50 — THE SERVER IS PICKING YOUR TEAM...")
+		online.join_tier50()
+
 func _on_host_pressed() -> void:
 	var online := _online()
 	if online != null:
@@ -626,7 +634,12 @@ func _on_online_joined(code: String) -> void:
 	if not is_inside_tree() or not live_modal.visible:
 		return
 	_refresh_squad_label()
-	_show_notice("YOU'RE IN SQUAD %s — TAP INVITE TO BRING FRIENDS" % code)
+	var online := get_node_or_null("/root/BQOnline")
+	if online != null and online.has_method("is_tier50") and online.is_tier50():
+		var s: Dictionary = online.tier50_seat
+		_show_notice("TIER 50 • ARENA %s • TEAM %d — %s" % [code, int(s["team"]) + 1, "PROTECT YOUR PRESIDENT" if String(s["side"]) == "protect" else "HUNTER: FIND THE PRESIDENT"])
+	else:
+		_show_notice("YOU'RE IN SQUAD %s — TAP INVITE TO BRING FRIENDS" % code)
 	_on_practice_pressed()
 
 func _on_online_failed(reason: String) -> void:
