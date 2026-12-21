@@ -77,6 +77,7 @@ BQHomeMusic="*res://scripts/bq_home_music.gd"
 BQSeasonal="*res://scripts/bq_seasonal.gd"
 BQAnimFix="*res://scripts/bq_anim_fix.gd"
 BQOverheadHealth="*res://scripts/bq_overhead_health.gd"
+BQPerfGuard="*res://scripts/bq_perf_guard.gd"
 
 [input]
 move_forward={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":87), Object(InputEventKey,"physical_keycode":4194320)]}

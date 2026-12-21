@@ -132,9 +132,17 @@ func _load_hero(h: String) -> void:
     var path := String(PRESENTATION.MODEL_PATHS.get(h, ""))
     if path.is_empty() or not ResourceLoader.exists(path):
         return
-    var packed := load(path) as PackedScene
+    _hero_path = path
+    _try_hero()
+
+## ANTI-HANG: a friend's hero model (tens of MB) loads on a background thread; the game keeps drawing and
+## the model pops in when it is ready (it used to freeze every phone in the room when someone joined).
+var _hero_path := ""
+func _try_hero() -> void:
+    var packed := packed_async(_hero_path)
     if packed == null:
         return
+    _hero_path = ""
     model = packed.instantiate() as Node3D
     add_child(model)
     anim = _find_anim(model)
@@ -142,6 +150,22 @@ func _load_hero(h: String) -> void:
         for n in anim.get_animation_list():
             if String(n) in PRESENTATION.LOOPING_CLIPS:
                 anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+
+## A PackedScene now if it is loaded, else starts loading it on a thread and returns null (ask again later).
+static func packed_async(path: String) -> PackedScene:
+    if path == "":
+        return null
+    if ResourceLoader.has_cached(path):
+        return ResourceLoader.load(path) as PackedScene
+    match ResourceLoader.load_threaded_get_status(path):
+        ResourceLoader.THREAD_LOAD_LOADED:
+            return ResourceLoader.load_threaded_get(path) as PackedScene
+        ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+            return null
+        ResourceLoader.THREAD_LOAD_FAILED:
+            return null
+    ResourceLoader.load_threaded_request(path, "PackedScene", true)
+    return null
 
 func _find_anim(n: Node) -> AnimationPlayer:
     if n is AnimationPlayer:
@@ -153,6 +177,8 @@ func _find_anim(n: Node) -> AnimationPlayer:
     return null
 
 func _process(delta: float) -> void:
+    if _hero_path != "":
+        _try_hero()
     if not _has_pos:
         return
     global_position = global_position.lerp(target_pos, minf(1.0, delta * 10.0))
@@ -280,9 +306,9 @@ func _show_car(veh: Dictionary) -> void:
         var path := VEHICLES + m + ".glb"
         if not ResourceLoader.exists(path):
             return
-        var packed := load(path) as PackedScene
+        var packed := packed_async(path)
         if packed == null:
-            return
+            return   # loading on a thread: drawn with their next packet (8 a second)
         car_model = m
         # SHARED ONLINE CARS: their car is a real BQCityCar in "remote" mode (it never drives itself here;
         # it follows their phone). Team mates walk up to a door and RIDE WITH them (4 seats, seat 0 = driver).
@@ -357,7 +383,7 @@ func _sync_guards(delta: float) -> void:
             g.call("play", "down" if float(st[4]) <= 0.0 else ("run_armed" if moved > 1.2 else ("walk_armed" if moved > 0.15 else "idle_armed")))
 
 func _make_guard(i: int) -> Node3D:
-    var packed := load("res://assets/world/landly_city/models/people/%s.glb" % GUARD_MODELS[i % GUARD_MODELS.size()]) as PackedScene
+    var packed := packed_async("res://assets/world/landly_city/models/people/%s.glb" % GUARD_MODELS[i % GUARD_MODELS.size()])
     if packed == null:
         return null
     var g: BQEllaGuard = load("res://scripts/ella_guard.gd").new()

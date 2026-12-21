@@ -58,6 +58,11 @@ Plan + checklist: `docs/NEXT_PLAN_TIER49_AGENTS.md` (owner brief `docs/source_pr
   victim's phone. Now set in `online_session._remote_for` (+ from state id). Test `tests/shared_ride_test.gd` 18/18;
   car_seats 12, t50_escort 41, tier50_mission 30, city_interact 53 pass. `online_play_test` 2 FAILs need a 2nd
   machine (same on main before).
+- DONE (21 Dec, chat 75fbf98f): ANTI-HANG on phones — `scripts/bq_perf_guard.gd` (autoload BQPerfGuard, phones + web
+  only): 3 slow seconds (< 80 % of 85 % of the FPS cap) → render scale -0.08 (min 0.5; at <= 0.55 sun shadows off),
+  12 smooth seconds → +0.05 back up to the player's Settings scale (the ceiling; changing Settings resets it). Counts
+  frames > 250 ms (`hitches()`). Test `tests/perf_guard_test.gd` 9/9. Also `remote_player.gd`: a friend's hero
+  model, car and guards now load on a THREAD (`packed_async`) — joining players used to freeze every phone in the room.
 - NEXT: plan items 4-7 still open except Goodshina FX (item 5: AGENTS tab + preview done; the hero stores still each
   have their own layout code — next is one shared BQStoreKit for header/tabs/grid/detail): 4 fort district art, 5 store layout, 6 server-side seating
   (needs bq-sqwad-live-server access), 7 team voice + shared online cars.

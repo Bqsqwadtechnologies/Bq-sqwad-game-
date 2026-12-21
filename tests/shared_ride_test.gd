@@ -30,9 +30,12 @@ func _run() -> void:
 	var drv = R.new(); drv.name = "Online_p_drv"
 	current_scene.add_child(drv)
 	online._remotes["p_drv"] = drv
-	drv.apply_state({"id": "p_drv", "h": "ep", "n": "Kofi", "p": [at.x, at.y, at.z], "r": 0.0, "hp": 100, "car": true,
-		"veh": {"m": "suv", "p": [at.x, at.y, at.z], "r": 0.0, "s": 0, "cl": 100}})
-	await _frames(3)
+	for i in 300:   # models load on a thread now (anti-hang): keep sending like a real phone
+		drv.apply_state({"id": "p_drv", "h": "ep", "n": "Kofi", "p": [at.x, at.y, at.z], "r": 0.0, "hp": 100, "car": true,
+			"veh": {"m": "suv", "p": [at.x, at.y, at.z], "r": 0.0, "s": 0, "cl": 100}})
+		await process_frame
+		if drv.car_vis != null and drv.model != null: break
+	_check(drv.model != null, "their hero model loaded without freezing the game")
 	var car = drv.car_vis
 	_check(drv.pid == "p_drv", "the remote knows its player id (hits are addressed to it)")
 	_check(car is BQCityCar and car.kind == "remote" and car.is_in_group("bq_remote_cars") and not car.is_in_group("bq_city_cars"), "their car is a real 4-seat car in remote mode")
@@ -97,8 +100,11 @@ func _run() -> void:
 	current_scene.add_child(rival)
 	online._remotes["p_riv"] = rival
 	var rp: Vector3 = player.global_position + Vector3(-6, 0, 0)
-	rival.apply_state({"id": "p_riv", "h": "ziking", "n": "Rival", "p": [rp.x, rp.y, rp.z], "hp": 100, "tm": 8, "car": true,
-		"veh": {"m": "suv", "p": [rp.x, rp.y, rp.z], "r": 0.0, "s": 0, "cl": 100}})
+	for i in 300:
+		rival.apply_state({"id": "p_riv", "h": "ziking", "n": "Rival", "p": [rp.x, rp.y, rp.z], "hp": 100, "tm": 8, "car": true,
+			"veh": {"m": "suv", "p": [rp.x, rp.y, rp.z], "r": 0.0, "s": 0, "cl": 100}})
+		await process_frame
+		if rival.car_vis != null: break
 	rival.set_team(8, 2)
 	await _frames(3)
 	var ride := BQSharedRide.nearest_ride(player, rival.car_vis.global_position + Vector3(2.0, 0, 0))
