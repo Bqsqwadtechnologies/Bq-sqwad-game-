@@ -211,6 +211,11 @@ func _t50_resettle() -> void:
     var same_arena := not old.is_empty() and int(old["arena"]) == int(mine["arena"])
     if same_arena and int(old["team"]) == int(mine["team"]) and in_room:
         return
+    if not same_arena and not room_code.is_empty():
+        # Moving to another arena (my first lobby view was not complete yet, or a clash): switch the arena
+        # room only. leave_room() would also drop my Tier 50 seat and lobby presence — the load test caught
+        # players ending up in arena 2 with no seat and invisible to the seating list.
+        _leave_room_channel()
     tier50_seat = mine
     _t50_track()
     if not same_arena or not in_room:
@@ -311,6 +316,16 @@ func leave_room() -> void:
     _clear_remotes()
     _update_hud()
     status_changed.emit("OFFLINE")
+
+## Leaves the current room channel and nothing else (keeps the Tier 50 seat, lobby presence, socket).
+func _leave_room_channel() -> void:
+    if not room_code.is_empty():
+        _push("realtime:bq-room:" + room_code, "phx_leave", {})
+    room_code = ""
+    in_room = false
+    is_host = false
+    room_players.clear()
+    _clear_remotes()
 
 func get_room_code() -> String:
     return room_code

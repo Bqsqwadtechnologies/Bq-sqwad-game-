@@ -136,7 +136,14 @@ Brief: `docs/source_prompts/owner_brief_2026-12-21_tier50_damage_camera_convoy.t
 - **Aim**: camera settles behind the hero by default; HOLD FIRE = hero faces the camera; drag on the held FIRE / W1 / W2
   button turns the aim; keeps firing until release or the clip is empty (clip ≈ 3 s of fire, 1.6 s reload) — career + live.
 - Tests: `tests/t50_escort_test.gd` (41 checks), `tests/tier50_mission_test.gd` (percent life).
-- NOT done: 60-player load test on the live server; career NPC damage onto BQDamage; EP drive pose (old).
+- **60-player load test DONE on the real live server** (`tools/load_test/t50_load_test.gd -- 64 40`; real
+  online_session code, stand-in heroes): 64 joined at 5/s → 60 in arena 1 (20 escorts / 40 hunters, no team over 4),
+  4 opened arena 2, every phone agrees on every seat (4032 views), 97-98 % of position updates (4/s per mate) arrive,
+  seat in ~0.6 s, no server errors. BUG IT FOUND + FIXED: switching arena called `leave_room()`, which wiped the
+  Tier 50 seat and lobby presence → spill-over players sat in arena 2 with no seat. Now `_leave_room_channel()`.
+  ~7 of 64 switch arena once while the lobby fills (their first view is incomplete) — harmless, but a server-side
+  seat (bq-sqwad-live-server) would remove it.
+- NOT done: career NPC damage onto BQDamage; EP drive pose (old).
 
 ## ▶ NEXT STEP
 Goodshina power effects on BQHeroFX (yellow) — keep it light (no new heavy rigs; owner: "everything must be fast").
