@@ -5,6 +5,8 @@ Any AI picking this repo up: read this file top to bottom, then continue from **
 ▶ NEXT STEP"**.
 Owner chats: https://lovable.dev/chats/5b25494b-08f5-4a9d-92c8-1c3794122de1 (latest), b3af5288-c997-4edb-908e-b3842532b406 (owner: Isaac Oshiomole)
 
+> **LIVE (21 Dec 2026): Tier 50 "Protect the President" plan → `docs/LIVE_TIER50_PLAN.md`. Repo roles: squad-quest = public website (leaderboard only), bq-sqwad-live-server = realtime for the game (no EP dashboard), bq-sqwad-cloud-chronicles = database + EP dashboard (not published).**
+
 ## Owner rules (always)
 1. **Push every finished piece to `main` straight away** (credits can run out any time). Small commits.
    Push helper: `tools/ai/ghpush.py` (GitHub connector, Git Data API). Other AIs push to `main` at the same
