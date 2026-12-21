@@ -388,6 +388,7 @@ func register_mission_completion(xp_reward: int) -> void:
     add_coins(max(25,xp_reward/4))
     # (the mission system already gives the XP; adding it here too paid it out twice)
     notification_requested.emit("MISSION COMPLETE", "+%d XP" % xp_reward)
+    consume_agent_game()   # hired agents are paid per game
     _dirty = true
     profile_changed.emit()
 

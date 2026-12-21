@@ -6,7 +6,12 @@ Plan + checklist: `docs/NEXT_PLAN_TIER49_AGENTS.md` (owner brief `docs/source_pr
   = contract + permanent + 2-game guard. `BQEllaEntourage`: 8 on screen (3 in live), rest are reserves that replace a
   downed guard (`_replace_fallen`). Test `tests/unlimited_guards_test.gd` (resets the saved profile at the end — tests
   share user://, delete `~/.local/share/godot/app_userdata/BQ SQWAD 27/bq_sqwad_profile.json` if guard tests act odd).
-- NEXT: item 2 of the plan (sniper / bomber / convoy agents really spawn), then Tier 49.
+- DONE: hired agents really come (`scripts/bq_agent_squad.gd`, node `AgentSquad` added to the player by EllaEntourage,
+  for EVERY hero): SNIPER on an overwatch/rooftop spot with a new `sniper` rifle (BQGuardLoadout), BOMBER lays
+  proximity bombs, CONVOY = 2 armed escorts. `register_mission_completion` now calls `consume_agent_game()`.
+  Test `tests/agent_squad_test.gd`. Known: `ella_store_ops_test` "weapon joins wheel" fails on main already;
+  its evacuation check is timing-flaky.
+- NEXT: AGENTS buttons in the hero stores (call `BQGameState.hire_agent(id)`), then Tier 49 (plan item 3).
 
 Any AI picking this repo up: read this file top to bottom, then continue from **"Hero powers audited 20 Dec: all 20 powers reachable (Star Energy Burst was unwired, now fires from Primary when 3+ enemies within 8 m). Listing: docs/HERO_POWERS.md.
 

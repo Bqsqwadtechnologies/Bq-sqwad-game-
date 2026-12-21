@@ -94,6 +94,18 @@ static func build_gun(kind: String) -> Node3D:
 			_box(root, Vector3(0.05, 0.12, 0.06), Vector3(0, 0.38, 0.035), black)                 # pump
 			_box(root, Vector3(0.05, 0.26, 0.07), Vector3(0, -0.14, 0.04), wood, Vector3(-0.12, 0, 0))
 			_box(root, Vector3(0.035, 0.05, 0.09), Vector3(0, -0.01, -0.03), wood, Vector3(-0.3, 0, 0))
+		"sniper":
+			L = 1.05
+			_box(root, Vector3(0.05, 0.36, 0.07), Vector3(0, 0.16, 0.06), black)                  # receiver
+			_tube(root, 0.012, 0.62, Vector3(0, 0.66, 0.06), steel)                               # long barrel
+			_tube(root, 0.02, 0.08, Vector3(0, 0.98, 0.06), black)                                # suppressor / brake
+			_tube(root, 0.024, 0.26, Vector3(0, 0.2, 0.135), black)                               # scope
+			_box(root, Vector3(0.02, 0.03, 0.03), Vector3(0, 0.12, 0.105), steel)                 # scope rings
+			_box(root, Vector3(0.02, 0.03, 0.03), Vector3(0, 0.28, 0.105), steel)
+			_box(root, Vector3(0.012, 0.18, 0.012), Vector3(0.03, 0.5, -0.02), steel, Vector3(0.5, 0, 0))   # bipod legs
+			_box(root, Vector3(0.012, 0.18, 0.012), Vector3(-0.03, 0.5, -0.02), steel, Vector3(0.5, 0, 0))
+			_box(root, Vector3(0.05, 0.3, 0.08), Vector3(0, -0.16, 0.04), black, Vector3(-0.1, 0, 0))  # stock
+			_box(root, Vector3(0.035, 0.05, 0.09), Vector3(0, -0.01, -0.03), black, Vector3(-0.3, 0, 0))
 		_:   # pistol
 			L = 0.2
 			_box(root, Vector3(0.03, 0.19, 0.045), Vector3(0, 0.08, 0.05), black)

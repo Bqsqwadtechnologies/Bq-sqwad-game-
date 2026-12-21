@@ -58,6 +58,10 @@ var _spawn_serial := 0
 func _ready() -> void:
     add_to_group("bq_protectors")
     player = get_parent() as CharacterBody3D
+    if player != null and player.get_node_or_null("AgentSquad") == null:
+        var squad := BQAgentSquad.new()
+        squad.name = "AgentSquad"
+        player.add_child.call_deferred(squad)   # hired sniper / bomber / convoy agents, for every hero
     ops = OPS_SCRIPT.new()
     ops.name = "EllaOps"
     add_child(ops)

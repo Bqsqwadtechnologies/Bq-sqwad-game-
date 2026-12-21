@@ -30,7 +30,7 @@ var ready_for_war := false
 var catwalks := false           # female guards (bodyguard_04/05/06) catwalk when there is no threat
 const FEMALE_GUARD_MODELS := ["bodyguard_04", "bodyguard_05", "bodyguard_06"]      # finished the "crack the gun" ritual after arriving
 
-func setup(packed: PackedScene, i: int) -> void:
+func setup(packed: PackedScene, i: int, loadout_override := {}) -> void:
 	index = i
 	var model := packed.instantiate()
 	add_child(model)
@@ -45,7 +45,7 @@ func setup(packed: PackedScene, i: int) -> void:
 		if catwalks:
 			anim.get_animation("catwalk").loop_mode = Animation.LOOP_LINEAR
 	muzzle = model.find_child("Muzzle", true, false) as Node3D
-	loadout = BQGuardLoadout.for_index(i)
+	loadout = loadout_override if not loadout_override.is_empty() else BQGuardLoadout.for_index(i)
 	_arm(model)
 	add_to_group("bodyguards")
 	add_to_group("ella_guards")
