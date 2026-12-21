@@ -19,6 +19,15 @@ func _run() -> void:
 	var state := root.get_node("BQGameState")
 	player.get_node("CharacterSystem").select_character("ep")
 	await _frames(10)
+	# the hero's Aura entrance owns the player while it plays (its props load on a thread, so it can start a
+	# little later on a busy machine) — let it start, then skip it, or it pulls EP out of the car mid-test
+	var aura := player.get_node_or_null("HeroAura")
+	if aura != null:
+		for i in 240:
+			if bool(aura.arriving) or int(aura.arrivals_played) > 0: break
+			await _frames(1)
+		if aura.arriving: aura.finish_arrival()
+		await _frames(4)
 	state.add_credits(500)
 	_check(ci.enabled, "city interactions are on in Landly City")
 	_check(ci.cars.size() == 11, "9 rental cars (5 of them 2026 models in the new districts) and 2 taxis are parked (got %d)" % ci.cars.size())
@@ -154,9 +163,25 @@ func _run() -> void:
 	var asked := false
 	for i in 1000:
 		await physics_frame
+		if i % 120 == 119 and not is_instance_valid(ci.get("_approach_npc")):
+			# nobody suitable walking 4-16 m away right now (city foot traffic is random): stand 8 m from a
+			# walking citizen and look again
+			for n in root.get_tree().get_nodes_in_group("citizens"):
+				if String(n.get("mode")) == "walk" and String(n.get("hold_mode")) == "" and ci._kind_of(n) == "citizen":
+					player.global_position = (n as Node3D).global_position + Vector3(8, 1.0, 0)
+					break
+			ci._approach_timer = 0.0
 		if ci.dialog.visible and not ci._options.is_empty():
 			asked = true
 			break
+	if not asked:
+		var near := 0; var walk := 0
+		for n in root.get_tree().get_nodes_in_group("citizens"):
+			var dd: float = Vector2(n.global_position.x - player.global_position.x, n.global_position.z - player.global_position.z).length()
+			if dd < 16.0:
+				near += 1
+				if String(n.get("mode")) == "walk" and String(n.get("hold_mode")) == "": walk += 1
+		print("DEBUG approach: near %d walk %d npc %s seated %s in_car %s club %s timer %.1f" % [near, walk, str(ci.get("_approach_npc")), str(ci.seated), str(ci.in_car), str(ci.club.is_inside(player.global_position)), ci._approach_timer])
 	_check(asked, "a passer-by walks up and asks the hero a question")
 	if asked:
 		ci._pick(ci._options[0][1])

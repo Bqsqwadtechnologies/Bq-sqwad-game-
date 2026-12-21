@@ -104,7 +104,7 @@ Owner chats: https://lovable.dev/chats/5b25494b-08f5-4a9d-92c8-1c3794122de1 (lat
 - `scripts/city_car.gd`: 4 indexed seats (0 driver, 1 front passenger, 2 back-left, 3 back-right) — `seat_point_i`, `door_point_i`, `free_seat`, `take_seat`, `leave_seat`, `seat_of`.
 - `scripts/city_interact.gd`: `nearest_street_car` / `borrow_street_car` take a traffic car out of `CityLifeManager.vehicle_pool` and turn it into a drivable `BQCityCar`. Riders get EXIT CAR.
 - Ella sits in front; up to 3 hired bodyguards board the other seats (`_board_guards`), the rest wait; all step out and follow again on exit.
-- Test: `tests/car_seats_test.gd` (0 failures). `tests/city_interact_test.gd` has 2 OLD failures (drive pose / moves-with-car on EP) that also fail on fc169db without these changes — still to fix.
+- Test: `tests/car_seats_test.gd` (0 failures). `tests/city_interact_test.gd` 0 failures (see Tier 50 section).
 - NOT done yet: live (online) shared cars — `online_session.gd` only sends `car: bool`; needs car id + seat in the state packet so 4 team mates can share one car.
 
 ## Aura intro: phone-hang fixes (21 Dec) — DONE
@@ -143,7 +143,10 @@ Brief: `docs/source_prompts/owner_brief_2026-12-21_tier50_damage_camera_convoy.t
   Tier 50 seat and lobby presence → spill-over players sat in arena 2 with no seat. Now `_leave_room_channel()`.
   ~7 of 64 switch arena once while the lobby fills (their first view is incomplete) — harmless, but a server-side
   seat (bq-sqwad-live-server) would remove it.
-- NOT done: career NPC damage onto BQDamage; EP drive pose (old).
+- EP drive-pose / moves-with-car failures in `city_interact_test` FIXED: not a game bug — the hero's Aura entrance
+  (props load on a thread, so it can start late) pulled EP out of the car mid-test. The test now skips the entrance
+  first, and the passer-by check stands next to a walking citizen. 0 failures, 5 runs in a row.
+- NOT done: career NPC damage onto BQDamage (career enemies still use their own HP + the 5 % cap on heroes).
 
 ## ▶ NEXT STEP
 Goodshina power effects on BQHeroFX (yellow) — keep it light (no new heavy rigs; owner: "everything must be fast").
