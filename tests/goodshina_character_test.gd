@@ -142,6 +142,15 @@ func _run() -> void:
 	_check(not abil.hidden, "Disappearance ends by itself when time runs out")
 	await create_timer(1.0).timeout
 	# Teleportation (BLINK on the dash button): no enemy ahead -> she blinks forward and stays on the ground
+	# the ambush strikes use the one damage table (percent of life) and can defeat them: bring fresh ones
+	for k in 2:
+		var cur: Node3D = e1 if k == 0 else e2
+		if not is_instance_valid(cur) or cur.defeated_state:
+			cur = enemy_scene.instantiate() as Node3D
+			world.add_child(cur)
+			if k == 0: e1 = cur
+			else: e2 = cur
+	await physics_frame
 	e1.global_position = Vector3(30, 0.1, -30)
 	e2.global_position = Vector3(32, 0.1, -30)
 	player.global_position = Vector3(0, 0, 0)

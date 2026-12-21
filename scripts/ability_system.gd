@@ -733,6 +733,7 @@ func _yellow_electric_strike(player: CharacterBody3D, damage: int) -> void:
     forward.y = 0.0
     forward = forward.normalized()
     var hand := player.global_position + Vector3.UP * 1.2 + forward * 0.45 - player.global_transform.basis.x * 0.25
+    BQGoodshinaFX.strike_charge(player, hand, forward)
     var first := _auto_aim_target(player, forward)
     if first == null:
         first = _find_target(player, 22.0)
@@ -754,7 +755,7 @@ func _yellow_electric_strike(player: CharacterBody3D, damage: int) -> void:
     for i in BQGoodshinaCatalog.strike_jumps(gs_level("gs_up_volt")):
         var to := current.global_position + Vector3.UP * 1.0
         _spawn_lightning(from, to, GOODSHINA_YELLOW)
-        _spawn_fx_at(to, GOODSHINA_YELLOW, 0.9)
+        BQGoodshinaFX.zap(player, to, 1.0 if i == 0 else 0.7)
         _deal(current, dmg, "electric")
         if current.has_method("apply_control"):
             current.apply_control(0.8)
@@ -784,7 +785,7 @@ func _toggle_disappearance(player: CharacterBody3D) -> void:
     hidden = true
     disappear_timer = BQGoodshinaCatalog.disappear_seconds(gs_level("gs_up_vanish"))
     _set_stealth_visual(player, true)
-    _spawn_power_fx(player, GOODSHINA_YELLOW, 0.8)
+    BQGoodshinaFX.vanish(player)
     power_state_changed.emit("Disappearance", true)
     ability_used.emit("Disappearance")
 
@@ -797,7 +798,7 @@ func _end_disappearance(with_fx: bool) -> void:
     if player != null:
         _set_stealth_visual(player, false)
         if with_fx:
-            _spawn_fx_at(player.global_position + Vector3.UP * 1.0, GOODSHINA_YELLOW, 0.7)
+            BQGoodshinaFX.reappear(player)
     power_state_changed.emit("Disappearance", false)
     ability_used.emit("Reappear")
 
@@ -863,14 +864,12 @@ func teleport_blink() -> bool:
         dest.y = g.position.y
     else:
         dest.y = start.y
-    _spawn_fx_at(start + Vector3.UP, GOODSHINA_YELLOW, 0.9)
-    _spawn_lightning(start + Vector3.UP * 1.0, dest + Vector3.UP * 1.0, GOODSHINA_YELLOW)
+    BQGoodshinaFX.blink(player, start, dest)
     player.global_position = dest
     player.velocity = Vector3(0.0, 0.0, 0.0)
     if target != null and dest.distance_to(target.global_position) < 2.5:
         var face := target.global_position - dest
         player.rotation.y = atan2(face.x, face.z)
-    _spawn_fx_at(dest + Vector3.UP, GOODSHINA_YELLOW, 1.1)
     teleported.emit(start, dest)
     ability_used.emit("Teleport")
     blink_ready = false
@@ -899,6 +898,7 @@ func _thunder_storm(player: CharacterBody3D) -> void:
     var rng := RandomNumberGenerator.new()
     rng.randomize()
     var storm_level := gs_level("gs_up_storm")
+    BQGoodshinaFX.storm_cloud(player, BQGoodshinaCatalog.storm_bolts(storm_level) * 0.12 + 1.2, BQGoodshinaCatalog.storm_radius(storm_level))
     for i in BQGoodshinaCatalog.storm_bolts(storm_level):
         if not is_instance_valid(player) or not is_inside_tree():
             return
@@ -912,14 +912,13 @@ func _thunder_storm(player: CharacterBody3D) -> void:
                 t.apply_control(1.5)
         else:
             point = player.global_position + Vector3(rng.randf_range(-10, 10), 0.0, rng.randf_range(-10, 10))
-        _spawn_lightning(point + Vector3(rng.randf_range(-2, 2), 26.0, rng.randf_range(-2, 2)), point, GOODSHINA_YELLOW, 10)
-        _spawn_fx_at(point + Vector3.UP * 0.3, GOODSHINA_YELLOW, 1.3)
-        BQStarFX.ring(player, point, GOODSHINA_YELLOW, 3.0, 0.25)
+        BQGoodshinaFX.storm_bolt(player, point)
+        if i % 3 == 0:
+            BQStarFX.light_flash(self, point + Vector3.UP * 0.5, GOODSHINA_YELLOW, 5.0, 8.0, 0.18)
         await get_tree().create_timer(0.12).timeout
     if is_instance_valid(player):
         _area_damage(player, 40, 9.0, "electric")
-        _spawn_power_fx(player, GOODSHINA_YELLOW, 2.4)
-        _spawn_power_fx(player, BQHeroFX.pal("goodshina", "hot"), 1.3)
+        BQGoodshinaFX.storm_finale(player, 9.0)
 
 ## A jagged lightning bolt made of short glowing segments, with a flash of light.
 func _spawn_lightning(from: Vector3, to: Vector3, color: Color, segments: int = 7) -> void:

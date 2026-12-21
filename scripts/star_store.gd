@@ -103,6 +103,7 @@ func _build() -> void:
 		tabs.add_child(b)
 		tab_buttons[t] = b
 	BQHeroArsenalStore.add_weapons_tab(tabs, self)
+	BQAgentsStore.add_agents_tab(tabs, self)
 
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL

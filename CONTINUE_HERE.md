@@ -22,7 +22,25 @@ Plan + checklist: `docs/NEXT_PLAN_TIER49_AGENTS.md` (owner brief `docs/source_pr
   (`BQLiveConfig.tier49_value`). Test `tests/tier49_mission_test.gd`; Tier 50 tests still pass.
 - DONE: LIVE menu button "★ TIER 49 — TAKE DOWN THE COMMANDER" (locked look until promoted) in home_page.gd.
   Known on main before this: `home_flow_test` fails 3 checks "picking EP" (EP is a paid hero now, test not updated).
-- NEXT: plan items 4-7 (bigger fort district art, store layout, server-side seating, voice/cars/Goodshina FX).
+- DONE (21 Dec, chat 72acedf9): GOODSHINA POWER FX — `scripts/goodshina_fx.gd` (BQGoodshinaFX, yellow/gold, light:
+  reuses BQHeroFX.lightning + BQStarFX flare/ring/flash, no new rigs). Wired in `ability_system.gd`: Electric Strike
+  (sword-hand charge + zap arc on every chained target), Disappearance (crackling vanish shimmer, flash ring on
+  reappear), Teleport Blink (streak between both ends), Thunder Storm (storm cloud above her for the whole storm,
+  sky bolts, flash every 3rd bolt, finale). Test `tests/goodshina_fx_test.gd` 13/13. hero_power/combat/advanced,
+  hero_fx, ep_fx, star_fx pass. FIXED: `goodshina_character_test` crashed at line 145 (enemies defeated by the ambush
+  strike — one damage table is percent-of-life — then reused); it now brings fresh enemies. 55/55 pass. Run Godot tests one at a time; star_fx flakes when 7 run at once.
+- TIP: the repo is PUBLIC — `git clone --depth 1 https://github.com/Bqsqwadtechnologies/Bq-sqwad-game-.git` takes
+  ~50 s. Do NOT download file-by-file through the connector (hits GitHub's API rate limit). Push with ghpush.py.
+- DONE (21 Dec, chat 72acedf9): ★ AGENTS store page shared by EVERY hero store — `scripts/bq_agents_store.gd`
+  (BQAgentsStore, group `bq_agents_store`, one instance on the root). `BQAgentsStore.add_agents_tab(tabs, store)` sits
+  next to the 20 WEAPONS tab in Star/Ziking/EP/Ella stores; Goodshina's store has a ★ HIRE AGENTS footer button.
+  Page: list of 5 contracts (sniper, bomber, convoy, 2-game guard, permanent guard), rotating 3D preview of the agent
+  (bodyguard GLBs / convoy SUV), what they do, games left, HIRE (BQGameState.hire_agent). BACK reopens the hero store
+  (Ella on her current tab). Test `tests/agents_store_test.gd` 17/17; ep/goodshina/ziking store, hero_arsenal,
+  agents_panel pass; `ella_store_ops_test` updated for the 8th tab (still only the old "weapon joins wheel" fail).
+- NEXT: plan items 4-7 still open except Goodshina FX (item 5: AGENTS tab + preview done; the hero stores still each
+  have their own layout code — next is one shared BQStoreKit for header/tabs/grid/detail): 4 fort district art, 5 store layout, 6 server-side seating
+  (needs bq-sqwad-live-server access), 7 team voice + shared online cars.
 
 Any AI picking this repo up: read this file top to bottom, then continue from **"Hero powers audited 20 Dec: all 20 powers reachable (Star Energy Burst was unwired, now fires from Primary when 3+ enemies within 8 m). Listing: docs/HERO_POWERS.md.
 
@@ -173,6 +191,5 @@ Brief: `docs/source_prompts/owner_brief_2026-12-21_tier50_damage_camera_convoy.t
 - NOT done: career NPC damage onto BQDamage (career enemies still use their own HP + the 5 % cap on heroes).
 
 ## ▶ NEXT STEP
-Goodshina power effects on BQHeroFX (yellow) — keep it light (no new heavy rigs; owner: "everything must be fast").
-Then step 10 (delete unused docs/assets, only when nothing references them). Then 9c-9f. Owner's latest brief says
+Goodshina power effects — DONE 21 Dec (BQGoodshinaFX, see top). Next: plan item 5 (one clean store layout) or step 10 (delete unused docs/assets, only when nothing references them). Then 9c-9f. Owner's latest brief says
 KEEP the Landly layout — do not do the compact-grid 9a. No GPU in the sandbox: preview with tools/city_builder/preview/.

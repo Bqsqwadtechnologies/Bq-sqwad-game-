@@ -20,6 +20,6 @@ Owner brief: `docs/source_prompts/owner_brief_2026-12-21_tier49_agents_capacity.
        Commander + his SP (special protection unit) hold the harbour fort; teams race to break in, rivals fight each
        other; story card, rewards, promotion to Tier 48. Live-config numbers so the live server page can change them.
 4. [ ] Tier 49 map: new fort / military district built from the MegaKit (more room than Tier 50).
-5. [ ] Stores: one clean layout for all hero stores, an AGENTS tab, item preview.
+5. [ ] Stores: one clean layout for all hero stores (still open), [x] an AGENTS tab in every store + 3D item preview (pushed: `scripts/bq_agents_store.gd`, test `tests/agents_store_test.gd`).
 6. [ ] Server-side seating in bq-sqwad-live-server for 1,000+ players.
-7. [ ] Team voice, shared online cars, Goodshina power FX (BQHeroFX yellow).
+7. [ ] Team voice, shared online cars. [x] Goodshina power FX (pushed: `scripts/goodshina_fx.gd`, test `tests/goodshina_fx_test.gd`).

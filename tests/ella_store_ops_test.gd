@@ -64,7 +64,7 @@ func _run() -> void:
 	# ---------------------------------------------------------------- store
 	store.store_button.pressed.emit()
 	_check(store.panel.visible, "tapping STORE opens it")
-	_check(store.tabs.get_child_count() == 7 and store.tabs.get_node_or_null("Tab_WEAPONS20") != null, "six store categories + the 20 WEAPONS button")
+	_check(store.tabs.get_child_count() == 8 and store.tabs.get_node_or_null("Tab_WEAPONS20") != null and store.tabs.get_node_or_null("Tab_AGENTS") != null, "six store categories + the 20 WEAPONS and ★ AGENTS buttons")
 	var total := 0
 	for c in BQEllaCatalog.CATEGORIES:
 		store.open(String(c["id"]))

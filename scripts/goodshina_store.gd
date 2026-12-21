@@ -132,6 +132,10 @@ func _build() -> void:
 		close()
 		open_weapons.emit())
 	foot.add_child(weapons_button)
+	var agents := _button("★  HIRE AGENTS", Vector2(220, 46))
+	agents.name = "Tab_AGENTS"
+	agents.pressed.connect(func(): BQAgentsStore.instance(get_tree()).open_from(self))
+	foot.add_child(agents)
 
 func _upgrade_row(u: Dictionary) -> Control:
 	var id := String(u["id"])
