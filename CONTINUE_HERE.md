@@ -25,10 +25,23 @@
   `online_session` now locks seats for live_tier 49 AND 50 (switching tier releases the old seat first).
   Tests: NEW `tests/t49_seat_lock_test.gd` (old-server path verified live; new-server path runs automatically once
   republished), t50_seat_lock 16/16, tier49_mission 0 fail, tier50_assign 0 fail.
+- NEW: QUICK CHAT (light stand-in for voice): CHAT button (top centre, only in a room) -> 8 calls (FOLLOW ME!,
+  NEED HELP!, ENEMY HERE!, ON MY WAY, PROTECT THE TARGET!, GOOD JOB!, WAIT FOR ME, LET'S GO!). Room broadcast
+  "qc" {id,n,i,tm}: only the phrase INDEX travels (no free text = no moderation problem), Tier 49/50 team-only,
+  spam guard 1.5 s send / 1.2 s receive, feed max 4 lines, 5 s each. `scripts/quick_chat.gd` (BQQuickChat),
+  `online_session.send_quick_chat/_on_quick_chat`. Test `tests/quick_chat_test.gd` 15/15.
 - NEW: ONLINE POWER EFFECTS — a friend's power now draws a light copy of its effect on their hero on my
   screen (`remote_player.remote_power_fx`, Star/EP/Goodshina/other). Phone-safe: 45 m range, 1 per 0.25 s per
   friend, off when BQPerfGuard scale < 0.6, no camera shake. Test `tests/remote_power_fx_test.gd` 0 fail.
   (`online_play_test` still shows its 2 known checks that need a real second phone.)
+- CHECKED (e) Play policy: last release AAB/APK (run 49868285851) has targetSdk 36 / compileSdk 36 = meets the
+  Google Play rule for new apps + updates since 31 Aug 2026. Permissions only INTERNET, ACCESS_NETWORK_STATE,
+  VIBRATE (+ BILLING). PRIVACY.md exists — owner must paste its URL into Play Console + fill Data safety
+  (player id, name, scores sent to the BQ servers; no location/contacts/camera).
+- CHECKED (c) cleanup: 604 asset files have no text reference, 164 MB, but ~152 MB are Mixamo FBX sources /
+  reference videos that the Android export ALREADY excludes (export_presets exclude_filter) — they are the
+  rebuild sources, KEEP. ~12 MB left are mostly textures loaded from inside .glb files + brand icons (logo rule:
+  keep). Nothing safe to delete without a per-file check in the editor -> left as is.
 - FIXED: `home_flow_test` (EP is a paid hero -> the test profile owns EP first). 0 failures.
 - CHECKED (already done, notes were stale): career NPC damage IS on BQDamage (`enemy_prototype.take_damage` /
   `hero_hit`, test `career_enemy_damage_test`); 9f camera wall guard exists (`player._camera_guard`).

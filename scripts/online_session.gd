@@ -22,6 +22,8 @@ signal squad_changed(code: String)
 ## TIER 50 LIVE (docs/LIVE_TIER50_PLAN.md): seated in an arena team, and mission events from other phones.
 signal tier50_seated(seat: Dictionary)
 signal tier50_event(kind: String, payload: Dictionary)
+## QUICK CHAT: a teammate's (or my own) short call — see quick_chat.gd.
+signal quick_chat(who: String, text: String, mine: bool)
 
 const REALTIME_URL := "wss://c--fd07a7b0-2889-4054-9a25-a3b607e59e9f-prod.lovable.cloud/realtime/v1/websocket"
 ## Publishable (public) key: safe to ship in the game, it only allows anonymous realtime rooms.
@@ -446,6 +448,34 @@ func _notification(what: int) -> void:
     if what == NOTIFICATION_WM_CLOSE_REQUEST and seat_lock != null and seat_lock.has_seat():
         seat_lock.release()
 
+var quick_chat_ui: Control
+var _qc_last := {}   # sender id -> last call time (spam guard on receive too)
+
+## QUICK CHAT: send short call `i` (BQQuickChat.PHRASES) to my squad / my Tier 49-50 team.
+func send_quick_chat(i: int) -> bool:
+    var text := BQQuickChat.phrase(i)
+    if text.is_empty() or not in_room:
+        return false
+    _broadcast("qc", {"id": player_id, "n": player_name.left(16), "i": i, "tm": int(tier50_seat.get("team", -1))})
+    quick_chat.emit("YOU", text, true)
+    return true
+
+## A received call: shown only when it is a real phrase, from my team (Tier 49/50), at most every 1.2 s.
+func _on_quick_chat(inner: Dictionary) -> void:
+    var text := BQQuickChat.phrase(int(inner.get("i", -1)))
+    if text.is_empty():
+        return
+    var my_team := int(tier50_seat.get("team", -1))
+    if my_team >= 0 and int(inner.get("tm", -1)) != my_team:
+        return
+    var pid := String(inner.get("id", ""))
+    var now := Time.get_ticks_msec() / 1000.0
+    if now - float(_qc_last.get(pid, -10.0)) < 1.2:
+        return
+    _qc_last[pid] = now
+    var who := String(inner.get("n", "HERO")).strip_edges().left(16)
+    quick_chat.emit(who if not who.is_empty() else "HERO", text, false)
+
 ## Tell the room which power was just used so other players see it.
 func send_action(action: String) -> void:
     if in_room:
@@ -712,6 +742,8 @@ func _on_message(text: String) -> void:
                     _update_hud()
             elif kind == "act" and _remotes.has(pid):
                 _remotes[pid].play_action(String(inner.get("a", "")))
+            elif kind == "qc":
+                _on_quick_chat(inner)
             elif kind.begins_with("t50_"):
                 tier50_event.emit(kind.substr(4), inner)
 
@@ -876,6 +908,10 @@ func _build_hud() -> void:
     _hud_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _hud_label.visible = false
     layer.add_child(_hud_label)
+    quick_chat_ui = BQQuickChat.new()
+    quick_chat_ui.name = "QuickChat"
+    quick_chat_ui.session = self
+    layer.add_child(quick_chat_ui)
 
 func _update_hud() -> void:
     if _hud_label == null:
