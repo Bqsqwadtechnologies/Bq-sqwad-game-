@@ -60,6 +60,13 @@ var kills := 0
 var wins := 0
 var start_pos := Vector3.ZERO
 var last_notice := ""
+## Escort finish order tracking & rewards (owner brief 21 Dec)
+var finish_place := 0
+var presidents_escaped := 0
+var presidents_down := 0
+var promoted_to_tier49 := false
+const ESCORT_REWARDS := {1: 250, 2: 150, 3: 100, 4: 75, 5: 50}
+
 var _board_t := 0.0
 var _fly_t := 0.0
 var _reset_t := 0.0
@@ -592,11 +599,23 @@ func _win() -> void:
 	state = "won"
 	wins += 1
 	_reset_t = RESET_TIME
+	presidents_escaped += 1
+	finish_place = mini(5, presidents_escaped)
+	var cr: int = int(ESCORT_REWARDS.get(finish_place, 50))
 	var gs := get_node_or_null("/root/BQGameState")
-	if gs != null and gs.has_method("register_mission_completion"):
-		gs.register_mission_completion(1500)
-	online.t50_send("won", {"team": my_team()})
-	_say("MISSION COMPLETE — THE PRESIDENT IS SAFE IN THE AIR!  +1500 XP")
+	if gs != null:
+		if gs.has_method("add_credits"):
+			gs.add_credits(cr)
+		if gs.has_method("register_mission_completion"):
+			gs.register_mission_completion(1500)
+		if finish_place <= 3:
+			promoted_to_tier49 = true
+			if "unlocked_features" in gs and "tier_49" not in gs.unlocked_features:
+				gs.unlocked_features.append("tier_49")
+				gs.save_profile()
+	online.t50_send("won", {"team": my_team(), "place": finish_place})
+	var promo_msg := "  ★ PROMOTED TO TIER 49!" if finish_place <= 3 else ""
+	_say("MISSION COMPLETE (PLACE #%d) — PRESIDENT SAFE!  +%d CREDITS +1500 XP%s" % [finish_place, cr, promo_msg], true)
 	state_changed.emit(state)
 
 func _fail(by: int) -> void:
@@ -773,10 +792,24 @@ func _on_event(kind: String, d: Dictionary) -> void:
 				_fail(int(d.get("by", -1)))
 			elif int(d.get("by", -2)) == my_team():
 				kills += 1
+				presidents_down += 1
+				var cr_earn := 0
+				if kills <= 5:
+					cr_earn += 100
+				# Bonus for killing rival escort president
+				cr_earn += 75
 				var gs := get_node_or_null("/root/BQGameState")
-				if gs != null and gs.has_method("register_mission_completion"):
-					gs.register_mission_completion(600)
-				_say("YOUR TEAM TOOK DOWN THE PRESIDENT OF TEAM %d!  +600 XP" % (team + 1), true)
+				if gs != null:
+					if gs.has_method("add_credits"):
+						gs.add_credits(cr_earn)
+					if gs.has_method("register_mission_completion"):
+						gs.register_mission_completion(600)
+					if not promoted_to_tier49:
+						promoted_to_tier49 = true
+						if "unlocked_features" in gs and "tier_49" not in gs.unlocked_features:
+							gs.unlocked_features.append("tier_49")
+							gs.save_profile()
+				_say("YOUR TEAM ELIMINATED PRESIDENT OF TEAM %d!  +%d CREDITS +600 XP  ★ PROMOTED TO TIER 49" % [team + 1, cr_earn], true)
 		"boarding":
 			if team == my_team() and is_escort():
 				_start_boarding()
@@ -789,7 +822,8 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			if team == my_team():
 				_takeoff()
 			else:
-				_say("ESCORT TEAM %d TOOK OFF — THEIR PRESIDENT GOT AWAY" % (team + 1))
+				presidents_escaped += 1
+				_say("ESCORT TEAM %d TOOK OFF — THEIR PRESIDENT ESCAPED! (ESCAPED: %d/5)" % [team + 1, presidents_escaped], true)
 		"won":
 			if team == my_team() and state != "won":
 				_win()
@@ -897,7 +931,8 @@ func objective_text() -> String:
 	for team in presidents:
 		if float(presidents[team]["hp"]) > 0.0:
 			best = minf(best, presidents[team]["node"].global_position.distance_to(player.global_position))
-	return "● HUNT: NEAREST PRESIDENT %d m" % int(best) if best < 1e8 else "● HUNT: FIND A PRESIDENT — HEAD FOR THE AIRPORT ROADS"
+	var in_city := maxi(0, 5 - presidents_escaped - presidents_down)
+	return "● HUNT: IN CITY %d | ESCAPED %d • NEAREST %d m" % [in_city, presidents_escaped, int(best)] if best < 1e8 else "● HUNT: IN CITY %d | ESCAPED %d" % [in_city, presidents_escaped]
 
 ## TIER 50 STORY CARD: shown once when you enter the mode — who you are, what happened, what to do.
 ## Tap anywhere (or wait 10 s) to start. It sits in "bq_modal", so the fire / move buttons under it don't fire.
