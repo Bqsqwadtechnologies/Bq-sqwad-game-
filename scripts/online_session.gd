@@ -677,7 +677,7 @@ func _send_state() -> void:
     var abil := p.get_node_or_null("AbilitySystem")
     var hp := 100
     if p.get("health") != null:
-        hp = int(p.get("health"))
+        hp = int(round(100.0 * float(p.get("health")) / maxf(1.0, float(p.get("max_health")) if p.get("max_health") != null else 100.0)))   # % of life (one damage table)
     var pos := p.global_position
     _broadcast("state", {
         "id": player_id, "n": player_name, "h": _hero_id(),
@@ -687,8 +687,25 @@ func _send_state() -> void:
         "fly": abil != null and abil.get("flying") == true,
         "hp": hp,
         "tm": int(tier50_seat.get("team", -1)),
-        "car": p.get("in_vehicle") == true
+        "car": p.get("in_vehicle") == true,
+        "veh": _veh_state(p),
+        "g": _guard_state(p)
     })
+
+## Tier 50: the car you sit in (model, where, your seat, its body %) so other phones draw it and can hit it.
+func _veh_state(p: Node) -> Variant:
+    var ci := p.get_node_or_null("CityInteract")
+    var car = ci.get("in_car") if ci != null else null
+    if car == null or not is_instance_valid(car):
+        return null
+    var cp: Vector3 = car.global_position
+    var mid: String = String(car.get_meta("model_id")) if car.has_meta("model_id") else (car.model.scene_file_path.get_file().get_basename() if car.get("model") != null and car.model.scene_file_path != "" else "suv")
+    return {"m": mid, "p": [snappedf(cp.x, 0.01), snappedf(cp.y, 0.01), snappedf(cp.z, 0.01)], "r": snappedf(car.rotation.y, 0.01),
+        "s": int(ci.get("car_seat")), "cl": int(car.get("body_life")) if car.get("body_life") != null else 100}
+
+func _guard_state(p: Node) -> Array:
+    var mc := p.get_node_or_null("T50Motorcade")
+    return mc.net_guards() if mc != null and mc.has_method("net_guards") else []
 
 func _sync_remote_root() -> void:
     var scene := get_tree().current_scene

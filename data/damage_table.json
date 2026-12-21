@@ -1,0 +1,6 @@
+{
+  "_note": "Owner / EP tuning for BQ Sqwad damage (career + live). life = how much a body takes (higher lasts longer); power = live hero ladder; type = hit kind multiplier; max_hit_pct = most one hit can take. See docs/DAMAGE_TABLE.md.",
+  "life": {"ziking": 420, "ep": 360, "star": 340, "goodshina": 330, "ella": 320, "bodyguard": 260, "president": 140, "citizen": 110, "thug": 200, "car": 1000, "armoured_car": 1800},
+  "power": {"ziking": 1.0, "goodshina": 1.1, "ep": 1.2, "star": 1.3, "ella": 1.4, "bodyguard": 1.0, "enemy": 1.0},
+  "max_hit_pct": 34
+}

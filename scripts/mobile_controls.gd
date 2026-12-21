@@ -580,6 +580,11 @@ func _input(event: InputEvent) -> void:
 			_release_touch(event.index)
 			get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag and touch_buttons.has(event.index):
+		# HOLD FIRE + DRAG = AIM: sliding the thumb on a held fire / weapon button turns the camera (and
+		# the hero's aim with it) while it keeps shooting.
+		var held: Button = touch_buttons[event.index]
+		if is_instance_valid(held) and String(button_actions.get(held, "")) in ["fire", "arsenal_a", "arsenal_b"]:
+			_apply_camera_drag(event.relative)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not DisplayServer.is_touchscreen_available():
 		# Desktop testing with a mouse.

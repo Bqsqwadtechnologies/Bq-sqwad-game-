@@ -250,8 +250,10 @@ func _physics_process(delta: float) -> void:
         use_primary()
     if Input.is_action_just_pressed("ability_secondary") and secondary_ready:
         use_secondary()
-    if Input.is_action_pressed("fire") and fire_ready:
-        use_fire()
+    if not Input.is_action_pressed("fire"):
+        _hold_lock = false
+    if Input.is_action_pressed("fire") and fire_ready and not _hold_lock:
+        use_fire()   # HOLD FIRE keeps shooting until you let go or the clip runs out
     if Input.is_action_just_pressed("ability_ultimate") and ultimate_ready:
         use_ultimate()
 
@@ -331,6 +333,52 @@ func _active_id() -> String:
     return String(system.get_active_character().get("id", "ziking"))
 
 ## FIRE: uses the selected weapon (hold to keep firing). Blades strike close; guns and hand energy shoot straight ahead.
+## CLIP: guns hold MAG shots (weapon "mag", else about 3 s of fire, 6-40). Holding FIRE keeps shooting
+## until you let go or the clip is empty; then it reloads (RELOAD_TIME) and you press FIRE again.
+const RELOAD_TIME := 1.6
+signal ammo_changed(left: int, size: int)
+var mag_left := -1
+var mag_weapon := ""
+var reloading := false
+var _hold_lock := false
+
+func mag_size(stats: Dictionary) -> int:
+    if bool(stats.get("melee", false)):
+        return 0
+    if stats.has("mag"):
+        return int(stats["mag"])
+    return clampi(int(round(3.0 / maxf(0.08, float(stats.get("cooldown", 0.3))))), 6, 40)
+
+## The current weapon is a gun (aim with the camera while FIRE is held).
+func aiming_weapon() -> bool:
+    if _active_id() == "ep" and ep_kit() != null:
+        return false
+    var w := current_weapon()
+    return not is_ziking_sword(w) and not bool(weapon_stats(w).get("melee", false))
+
+func _use_round(weapon: String, stats: Dictionary) -> bool:
+    var mag := mag_size(stats)
+    if mag <= 0:
+        return true
+    if mag_weapon != weapon:
+        mag_weapon = weapon
+        mag_left = mag
+        reloading = false
+    if reloading or mag_left <= 0:
+        return false
+    mag_left -= 1
+    ammo_changed.emit(mag_left, mag)
+    if mag_left <= 0:
+        _hold_lock = true
+        reloading = true
+        ability_used.emit("RELOADING")
+        get_tree().create_timer(RELOAD_TIME).timeout.connect(func():
+            if mag_weapon == weapon:
+                mag_left = mag
+                reloading = false
+                ammo_changed.emit(mag_left, mag))
+    return true
+
 func use_fire() -> void:
     if not fire_ready:
         return
@@ -371,6 +419,8 @@ func use_fire() -> void:
         ability_used.emit(weapon if hit_enemy else weapon + " — miss")
         _start_cooldown("fire", float(stats["cooldown"]))
         return
+    if not _use_round(weapon, stats):
+        return   # reloading
     var origin := player.global_position + Vector3.UP * 1.3 + forward * 0.6
     var target_point := origin + forward * reach
     var scope := get_parent().get_node_or_null("SniperScope")
@@ -387,9 +437,12 @@ func use_fire() -> void:
     if not hit.is_empty():
         end_point = hit.position
         var collider := hit.collider as Node
-        if collider == null or not collider.has_method("take_damage"):
+        var hit_car := BQTeams.car_of(collider)
+        if hit_car != null:
+            collider = hit_car   # shot lands in the car body: dents, smoke, fire (BQCityCar.take_body_damage)
+        if collider == null or not (collider.has_method("take_damage") or collider.has_method("take_body_damage")):
             collider = _auto_aim_target(player, forward)
-        if collider != null and collider.has_method("take_damage"):
+        if collider != null and (collider.has_method("take_damage") or collider.has_method("take_body_damage")):
             _deal(collider, damage, "ballistic")
             hit_enemy = true
     elif not scoped:
@@ -557,10 +610,14 @@ func _deal(target: Node, damage: int, damage_type: String) -> void:
     damage = int(round(damage * BQHeroPower.ratio(_active_id())))   # hero deadliness ladder (Ziking 1 … Ella 24)
     if target is Node3D:
         _sfx("hit", [(target as Node3D).global_position + Vector3.UP, damage_type])
-    if target.has_method("take_damage_typed"):
+    BQDamage.attacker = _active_id()   # one damage table (BQDamage): the target works out its % of life
+    if target.has_method("take_body_damage"):
+        target.take_body_damage(damage, damage_type)
+    elif target.has_method("take_damage_typed"):
         target.take_damage_typed(damage, damage_type)
     else:
         target.take_damage(damage)
+    BQDamage.attacker = ""
     var state := get_node_or_null("/root/BQGameState")
     if state != null and state.has_method("register_damage"):
         state.register_damage(damage)
@@ -1231,12 +1288,19 @@ func _area_damage(player: CharacterBody3D, damage: int, radius: float, damage_ty
     for hit in hits:
         var target := hit.get("collider") as Node3D
         if target != null:
+            var car := BQTeams.car_of(target)
+            if car != null:
+                target = car as Node3D   # blast dents the car body (BQCityCar.take_body_damage)
             if BQTeams.same_team(get_parent(), target):
                 continue   # never hurt your own side
-            if target.has_method("take_damage_typed"):
+            BQDamage.attacker = _active_id()
+            if target.has_method("take_body_damage"):
+                target.take_body_damage(damage, damage_type)
+            elif target.has_method("take_damage_typed"):
                 target.take_damage_typed(damage, damage_type)
             elif target.has_method("take_damage"):
                 target.take_damage(damage)
+            BQDamage.attacker = ""
             if state != null and state.has_method("register_damage"):
                 state.register_damage(damage)
 

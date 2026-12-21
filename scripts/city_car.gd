@@ -36,6 +36,22 @@ var steer_angle := 0.0        # front-wheel angle (visual + turning)
 var engine: AudioStreamPlayer3D
 var horn: AudioStreamPlayer3D
 var _front_wheels: Array = []
+## CAR BODY DAMAGE (one damage table, BQDamage life "car" / "armoured_car"): 100 % body. Shots, blades,
+## powers and blasts dent it; under 60 % it smokes, under 25 % it burns, at 0 it is a WRECK — the people
+## inside are thrown out (city_interact listens to `wrecked`) and it can't be driven until it is towed and
+## repaired (REPAIR_TIME). Tier 50: hunters' guns really damage escort cars (and the other way round).
+signal body_damaged(life: float)
+signal wrecked(car: Node3D)
+const REPAIR_TIME := 75.0
+var body_life := 100.0
+var armoured := false
+var is_wrecked := false
+var auto_top := AUTO_SPEED      # top speed in "auto" (escort cars keep up with the car they follow)
+var _smoke: CPUParticles3D
+var _fire: CPUParticles3D
+var _fire_light: OmniLight3D
+var _scorch: StandardMaterial3D
+var _repair_t := 0.0
 
 func setup(packed: PackedScene, name_text: String, car_kind: String, price: int) -> void:
 	display_name = name_text
@@ -374,6 +390,11 @@ func park() -> void:
 	set_lights(false)
 
 func _physics_process(delta: float) -> void:
+	if is_wrecked:
+		_repair_t -= delta
+		if _repair_t <= 0.0:
+			repair()
+		return
 	_night_t -= delta
 	if _night_t <= 0.0:
 		_night_t = 2.0 + randf()
@@ -460,7 +481,7 @@ func _auto(delta: float) -> void:
 	var want := atan2(to.x, to.z)
 	rotation.y = lerp_angle(rotation.y, want, minf(1.0, delta * 2.4))
 	var facing := absf(wrapf(want - rotation.y, -PI, PI)) < 0.8
-	var top := AUTO_SPEED if path.size() > 1 or to.length() > 14.0 else maxf(4.0, to.length())
+	var top := auto_top if path.size() > 1 or to.length() > 14.0 else maxf(4.0, to.length())
 	speed = move_toward(speed, top if facing else 4.0, 9.0 * delta)
 	_move(delta)
 
@@ -492,3 +513,112 @@ func _blocked(dir: Vector3, dist: float) -> bool:
 			continue
 		return true
 	return false
+
+# ------------------------------------------------------------------ body damage
+func take_body_damage(amount: int, kind := "ballistic") -> void:
+	if is_wrecked or amount <= 0:
+		return
+	var pct := BQDamage.bomb_percent("car") if kind == "bomb" else BQDamage.percent(float(amount), "armoured_car" if armoured else "car", kind)
+	apply_body_percent(pct)
+
+func apply_body_percent(pct: float) -> void:
+	if is_wrecked or pct <= 0.0:
+		return
+	body_life = maxf(0.0, body_life - pct)
+	_hit_sparks()
+	_show_damage()
+	body_damaged.emit(body_life)
+	if body_life <= 0.0:
+		_wreck()
+
+func _show_damage() -> void:
+	if _scorch == null and model != null:
+		_scorch = StandardMaterial3D.new()
+		_scorch.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_scorch.albedo_color = Color(0.05, 0.04, 0.03, 0.0)
+		_scorch.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		for m in model.find_children("*", "MeshInstance3D", true, false):
+			(m as MeshInstance3D).material_overlay = _scorch
+	if _scorch != null:
+		_scorch.albedo_color.a = clampf((100.0 - body_life) / 100.0, 0.0, 1.0) * 0.65
+	if body_life < 60.0 and _smoke == null:
+		_smoke = _particles(Color(0.35, 0.35, 0.37, 0.55), 1.4, 18)
+	if body_life < 25.0 and _fire == null:
+		_fire = _particles(Color(1.0, 0.45, 0.08, 0.9), 0.7, 26)
+		_fire_light = OmniLight3D.new()
+		_fire_light.light_color = Color(1.0, 0.5, 0.15)
+		_fire_light.light_energy = 2.2
+		_fire_light.omni_range = 5.0
+		_fire_light.position = Vector3(0, height + 0.3, length * 0.32)
+		add_child(_fire_light)
+
+func _particles(col: Color, life: float, amount: int) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = life
+	p.position = Vector3(0, height * 0.85, length * 0.34)    # out of the bonnet
+	p.direction = Vector3.UP
+	p.spread = 18.0
+	p.gravity = Vector3(0, 1.6, 0)
+	p.initial_velocity_min = 1.0
+	p.initial_velocity_max = 2.2
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.1
+	var q := QuadMesh.new()
+	q.size = Vector2(0.6, 0.6)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.albedo_color = col
+	mat.vertex_color_use_as_albedo = true
+	q.material = mat
+	p.mesh = q
+	var g := Gradient.new()
+	g.set_color(0, col)
+	g.set_color(1, Color(col.r, col.g, col.b, 0.0))
+	p.color_ramp = g
+	add_child(p)
+	return p
+
+func _hit_sparks() -> void:
+	if not is_inside_tree():
+		return
+	var sfx := get_node_or_null("/root/BQSfx")
+	if sfx != null:
+		sfx.call("play", "hit_metal", global_position + Vector3.UP * height * 0.6, -8.0)
+
+func _wreck() -> void:
+	is_wrecked = true
+	_repair_t = REPAIR_TIME
+	speed = 0.0
+	mode = "parked"
+	path.clear()
+	set_lights(false)
+	if engine != null:
+		engine.stop()
+	if _scorch != null:
+		_scorch.albedo_color.a = 0.82
+	var sfx := get_node_or_null("/root/BQSfx")
+	if sfx != null:
+		sfx.call("play", "explosion", global_position, 0.0)
+	if _fire == null:
+		_show_damage()
+	if _fire != null:
+		_fire.amount = 40
+	show_door(false)
+	wrecked.emit(self)
+
+## Towed and fixed: back to 100 % and drivable.
+func repair() -> void:
+	is_wrecked = false
+	body_life = 100.0
+	for n in [_smoke, _fire, _fire_light]:
+		if n != null and is_instance_valid(n):
+			n.queue_free()
+	_smoke = null
+	_fire = null
+	_fire_light = null
+	if _scorch != null:
+		_scorch.albedo_color.a = 0.0
+	body_damaged.emit(body_life)

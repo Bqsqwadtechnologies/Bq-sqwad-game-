@@ -113,6 +113,31 @@ Owner chats: https://lovable.dev/chats/5b25494b-08f5-4a9d-92c8-1c3794122de1 (lat
 - Skip now uses `_input`, so a tap skips even when on-screen touch controls would have eaten it.
 - Tests: hero_aura_test 0, landly_live_city_test 0 (it now skips the entrance before the college checks), car_seats_test 0.
 
+## Tier 50: one damage table, guards shoot, car damage, own cars, BACK DOOR, story card, aim (21 Dec) — DONE
+Brief: `docs/source_prompts/owner_brief_2026-12-21_tier50_damage_camera_convoy.txt`.
+- **One damage table** `scripts/bq_damage.gd` (BQDamage) + owner tuning `data/damage_table.json`; full list of every power
+  and all 100 weapons vs every body: `docs/DAMAGE_TABLE.md` (regenerate: `godot --headless --path . -s tools/damage_table_doc.gd`).
+  Everyone 100 % life; hit % = base × attacker power × type ÷ victim life, 0.5-34 % per hit; president/citizens go down fast,
+  Ziking lasts longest. Used by Tier 50 PvP (remote heroes, presidents, guards, cars). Career NPC enemies still use their
+  old HP + the 5 % per-hit cap on heroes — moving them onto BQDamage is the next damage step.
+- **Team rules** `bq_teams.gd`: `t50_team` meta on every node up the parent chain; same team never hurts, every other team
+  can (hunter↔escort, hunter↔hunter, escort↔escort). Cars stop bullets (own-team car = fire through the window).
+- **Remote heroes** `remote_player.gd`: hostile proxies have a hitbox and 100 % life; hits are batched as `phit`
+  (hero), `chit` (car), `ghit` (guard) over `t50_send`. State packet now has `hpp`, `veh` (model, pos, rot, seats) and `grd`.
+- **Cars** `city_car.gd`: `body_life` %, dents → smoke < 60 % → fire < 25 % → wreck (explosion, riders thrown out with 35 %).
+- **Motorcade** `scripts/t50_motorcade.gd`: every player gets their OWN car parked beside them (Ella: black armoured).
+  Guards (Ella 3, others 2): ONE rides with you, extras pull up in a **black escort car** that follows; all guards shoot
+  rival heroes/guards/cars for real (`shots`), ring the president when he walks.
+- **President** `scripts/t50_president.gd`: rigged business_01 person (walk/run/guard/wave), hitbox, safe inside a car.
+  Rides in a teammate's car (`hold` event = holder can change), **🚪 BACK DOOR** button: hero walks to the back door,
+  opens it, pulls him out; he walks in the MIDDLE of the team (`team_centre`). Late joiners are placed behind the convoy
+  lead with "FOLLOW THE CONVOY".
+- **Story card** on entering Tier 50 (escort / hunter text, tap or 10 s).
+- **Aim**: camera settles behind the hero by default; HOLD FIRE = hero faces the camera; drag on the held FIRE / W1 / W2
+  button turns the aim; keeps firing until release or the clip is empty (clip ≈ 3 s of fire, 1.6 s reload) — career + live.
+- Tests: `tests/t50_escort_test.gd` (41 checks), `tests/tier50_mission_test.gd` (percent life).
+- NOT done: 60-player load test on the live server; career NPC damage onto BQDamage; EP drive pose (old).
+
 ## ▶ NEXT STEP
 Goodshina power effects on BQHeroFX (yellow) — keep it light (no new heavy rigs; owner: "everything must be fast").
 Then step 10 (delete unused docs/assets, only when nothing references them). Then 9c-9f. Owner's latest brief says

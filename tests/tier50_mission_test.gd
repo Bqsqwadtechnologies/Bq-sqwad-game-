@@ -44,8 +44,8 @@ func _run() -> void:
 	check(m.presidents[2]["node"].global_position.distance_to(pl.global_position) < 4.0, "president follows the escort")
 	check(not on.last("pres").is_empty(), "president position is sent to the arena")
 	# a hunter's shot reaches us
-	on.tier50_event.emit("hit", {"team": 2, "d": 50.0, "by": 8})
-	check(is_equal_approx(m.pres_hp, 250.0), "hunter shot hurts our president (%.0f)" % m.pres_hp)
+	on.tier50_event.emit("hit", {"team": 2, "pct": 30.0, "by": 8})
+	check(is_equal_approx(m.pres_hp, 70.0), "hunter shot takes 30 %% of our president's life (%.0f %%)" % m.pres_hp)
 	# walk to gate 3
 	pl.global_position = m.gate_pos(3) + Vector3(2, 0, 0)
 	for i in 5: m.step(0.1)
@@ -61,7 +61,7 @@ func _run() -> void:
 	check(m.state == "won" and m.wins == 1, "flown out with the president = mission complete")
 	check(not on.last("won").is_empty(), "win is told to the arena")
 	for i in 70: m.step(0.1)
-	check(m.state == "escort" and pl.visible and is_equal_approx(m.pres_hp, 300.0), "next round starts fresh")
+	check(m.state == "escort" and pl.visible and is_equal_approx(m.pres_hp, 100.0), "next round starts fresh at 100 %")
 	# president taken down -> fail and restart from the beginning
 	pl.global_position = Vector3(50, 0, 150)
 	m.step(0.1)
@@ -76,7 +76,7 @@ func _run() -> void:
 	check(m.last_notice.contains("TIME BOMB"), "escort warned about a bomb on the car")
 	await create_timer(0.5).timeout
 	m.step(0.1)
-	check(m.pres_hp <= 300.0 - 220.0 + 0.1, "bomb blows up the president's car (%.0f)" % m.pres_hp)
+	check(m.pres_hp <= 0.1 and m.state == "failed", "bomb blows up the president's car (%.0f %%)" % m.pres_hp)
 	# ---------------- hunter team 9
 	var on2 := FakeOnline.new(); on2.player_id = "p_hunter"; root.add_child(on2)
 	on2.tier50_seat = T._seat(1, 8)
@@ -84,16 +84,16 @@ func _run() -> void:
 	hp.global_position = Vector3(500, 0, 500)
 	var h = Mission.new(); root.add_child(h); h.setup(hp, on2)
 	check(h.state == "hunt" and h.last_notice.contains("RED DOT"), "hunter briefed")
-	on2.tier50_event.emit("pres", {"team": 1, "p": [500, 0, 490], "hp": 300, "car": false, "st": "escort"})
+	on2.tier50_event.emit("pres", {"team": 1, "p": [500, 0, 490], "hp": 100, "car": false, "st": "escort"})
 	check(h.presidents.has(1), "hunter sees another team's president")
 	check(h.try_attack(12.0) and int(on2.last("hit")["team"]) == 1, "hunter shot in front -> hit sent to that president's team")
 	hp.rotation.y = PI   # turn away
 	await create_timer(0.3).timeout
 	h.step(0.3)
 	check(not h.try_attack(12.0), "no hit when facing away")
-	on2.tier50_event.emit("pres", {"team": 1, "p": [500, 0, 497], "hp": 300, "car": true, "st": "escort"})
+	on2.tier50_event.emit("pres", {"team": 1, "p": [500, 0, 497], "hp": 100, "car": true, "st": "escort"})
 	check(h.can_plant() and h.plant_bomb() and not on2.last("bomb").is_empty(), "next to the president's car: PLANT BOMB")
-	on2.tier50_event.emit("pres", {"team": 3, "p": [334, 0, -200], "hp": 300, "car": false, "st": "escort"})
+	on2.tier50_event.emit("pres", {"team": 3, "p": [334, 0, -200], "hp": 100, "car": false, "st": "escort"})
 	h.step(2.0)
 	check(h.last_notice.contains("TEAM 4") and h.last_notice.contains("AIRPORT"), "hunters told when an escort nears the airport")
 	on2.tier50_event.emit("down", {"team": 1, "by": 8})

@@ -111,6 +111,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## FACE ZOOM in (positive) or out (negative). Only works while the hero is moving.
+## FIRE is held on foot with a gun (not a sword / fists): the hero aims along the camera.
+func is_aiming_fire() -> bool:
+	if in_vehicle or defeated_state or not InputMap.has_action("fire") or not Input.is_action_pressed("fire"):
+		return false
+	if ability_system != null and ability_system.has_method("aiming_weapon") and not ability_system.aiming_weapon():
+		return false
+	return true
+
 func zoom_face(amount: float) -> void:
 	if amount > 0.0 and not is_face_zoom_allowed():
 		return
@@ -149,10 +157,17 @@ func _process(delta: float) -> void:
 		var front_yaw := rotation.y + deg_to_rad(20.0)
 		camera_yaw = lerp_angle(camera_yaw, front_yaw, minf(1.0, delta * 6.0 * f))
 		camera_pitch = lerpf(camera_pitch, -0.04, minf(1.0, delta * 5.0))
+	elif is_aiming_fire():
+		_look_idle = 0.0   # aiming: the player owns the camera
 	elif moving and _look_idle > 1.5 and absf(Input.get_axis("move_left", "move_right")) < 0.5:
 		var back_yaw := rotation.y + PI - CAMERA_SIDE_ANGLE
 		camera_yaw = lerp_angle(camera_yaw, back_yaw, minf(1.0, delta * 1.8))
 		camera_pitch = lerpf(camera_pitch, -0.2, minf(1.0, delta * 1.2))
+	elif not moving and _look_idle > 3.0:
+		# BEHIND THE HERO BY DEFAULT: standing still and not touching the camera, it settles behind again
+		var rest_yaw := rotation.y + PI - CAMERA_SIDE_ANGLE
+		camera_yaw = lerp_angle(camera_yaw, rest_yaw, minf(1.0, delta * 1.1))
+		camera_pitch = lerpf(camera_pitch, -0.2, minf(1.0, delta * 0.9))
 	camera_rig.rotation = Vector3(camera_pitch, camera_yaw, 0.0)
 	var head := _head_height()
 	camera_rig.global_position = global_position + Vector3(0, lerpf(1.8, head, f), 0)
@@ -344,7 +359,11 @@ func _physics_process(delta: float) -> void:
 		is_moving = moving_now
 		movement_state_changed.emit(is_moving)
 
-	if moving_now:
+	if is_aiming_fire():
+		# HOLD FIRE = AIM: the hero turns to where the camera looks (drag the screen while holding FIRE to
+		# turn the aim) and strafes instead of turning to the move direction.
+		rotation.y = lerp_angle(rotation.y, camera_yaw + PI, minf(1.0, delta * 14.0))
+	elif moving_now:
 		var target_rotation := atan2(direction.x, direction.z)
 		rotation.y = lerp_angle(rotation.y, target_rotation, min(1.0, turn_speed * delta))
 
@@ -390,7 +409,12 @@ func take_damage(amount: int) -> void:
 	if ability_system != null and ability_system.invulnerable:
 		return
 	if in_vehicle:
-		return   # inside Ella's armoured car / helicopter
+		# inside a car the CAR BODY takes the shot (dents, smoke, fire — BQCityCar.take_body_damage);
+		# a wrecked car throws the hero out (city_interact). Helicopters stay bullet-proof.
+		var car = get_meta("bq_car") if has_meta("bq_car") else null
+		if car != null and is_instance_valid(car) and car.has_method("take_body_damage"):
+			car.take_body_damage(amount, "ballistic")
+		return
 	var state := get_node_or_null("/root/BQGameState")
 	var cs := get_node_or_null("CharacterSystem")
 	if state != null and cs != null and String(cs.get_active_character().get("id", "")) == "ella" and state.has_method("has_tech") and state.has_tech("shield"):

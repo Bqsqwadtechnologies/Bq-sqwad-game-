@@ -17,6 +17,27 @@ var name_label: Label3D
 var team := -1
 var in_car := false
 var red_dot: MeshInstance3D
+## TIER 50 PvP (one damage table, BQDamage): a rival is in group "enemies" — every weapon, power, guard
+## and car gun can hit them. Hits are worked out here as a PERCENT of their life and sent to their phone
+## ("phit" hero, "chit" car, "ghit" guard, "pctl" control), which applies them. 100 % life for everyone.
+var pid := ""
+var hostile := false
+var health := 100.0
+var max_health := 100.0
+var defeated_state := false
+var last_hit_principal_ms := 0
+var hitbox: StaticBody3D
+var car_vis: Node3D
+var car_model := ""
+var car_life := 100.0
+var guard_nodes: Array = []
+var _guard_states: Array = []
+var _pending := {}            # kind -> accumulated percent, sent every SEND_EVERY
+var _send_t := 0.0
+const SEND_EVERY := 0.12
+const GUARD_SHOW_M := 80.0
+const VEHICLES := "res://assets/world/landly_city/models/vehicles/"
+const GUARD_MODELS := ["bodyguard_01", "bodyguard_04", "bodyguard_02", "bodyguard_05"]
 
 func _ready() -> void:
     name_label = Label3D.new()
@@ -27,6 +48,18 @@ func _ready() -> void:
     name_label.modulate = Color(1.0, 0.9, 0.4)
     name_label.no_depth_test = true
     add_child(name_label)
+    hitbox = StaticBody3D.new()
+    hitbox.name = "Hitbox"
+    hitbox.collision_layer = 4
+    hitbox.collision_mask = 0
+    var cs := CollisionShape3D.new()
+    var cap := CapsuleShape3D.new()
+    cap.radius = 0.4
+    cap.height = 1.8
+    cs.shape = cap
+    cs.position = Vector3(0, 0.9, 0)
+    hitbox.add_child(cs)
+    add_child(hitbox)
 
 func apply_state(s: Dictionary) -> void:
     _last_seen = Time.get_ticks_msec() / 1000.0
@@ -43,6 +76,16 @@ func apply_state(s: Dictionary) -> void:
     name_label.text = String(s.get("n", "Hero"))
     visible = not bool(s.get("hid", false))
     in_car = bool(s.get("car", false))
+    health = clampf(float(s.get("hp", 100)), 0.0, 100.0)
+    defeated_state = health <= 0.0
+    set_meta("life_kind", hero if hero != "" else "ziking")
+    var veh = s.get("veh", null)
+    if typeof(veh) == TYPE_DICTIONARY and int(veh.get("s", 0)) == 0:
+        _show_car(veh)
+    else:
+        _hide_car()
+    var g = s.get("g", [])
+    _guard_states = g if typeof(g) == TYPE_ARRAY else []
     var a := String(s.get("a", ""))
     if anim != null and not a.is_empty() and anim.has_animation(a) and Time.get_ticks_msec() / 1000.0 > _action_until:
         if anim.current_animation != a:
@@ -98,7 +141,14 @@ func _process(delta: float) -> void:
     rotation.y = lerp_angle(rotation.y, target_yaw, minf(1.0, delta * 10.0))
     # a player whose game stopped sending for 8 s has gone
     if Time.get_ticks_msec() / 1000.0 - _last_seen > 8.0:
+        _free_guards()
         queue_free()
+        return
+    _sync_guards(delta)
+    _send_t -= delta
+    if _send_t <= 0.0 and not _pending.is_empty():
+        _send_t = SEND_EVERY
+        _flush()
 
 ## Tier 50 look: hunters (teams 6-15) wear a glowing RED DOT; your own teammates' names are green,
 ## rival escorts blue, everyone else white.
@@ -125,6 +175,15 @@ func set_team(t: int, my_team: int) -> void:
         red_dot.position = Vector3(0, 2.4, 0)
         add_child(red_dot)
     red_dot.visible = t >= 0 and hunter
+    set_meta("t50_team", t)
+    hostile = t >= 0 and my_team >= 0 and t != my_team
+    if hostile and not is_in_group("enemies"):
+        add_to_group("enemies")
+    elif not hostile and is_in_group("enemies"):
+        remove_from_group("enemies")
+    for gn in guard_nodes:
+        if is_instance_valid(gn):
+            _guard_groups(gn)
     if t < 0:
         name_label.modulate = Color(1.0, 0.9, 0.4)
     elif t == my_team:
@@ -133,3 +192,175 @@ func set_team(t: int, my_team: int) -> void:
         name_label.modulate = Color(1.0, 0.45, 0.4)
     else:
         name_label.modulate = Color(0.45, 0.75, 1.0)
+
+# ------------------------------------------------------------------ Tier 50 PvP hits
+func _online() -> Node:
+    return get_node_or_null("/root/BQOnline")
+
+func take_damage(amount: int) -> void:
+    take_damage_typed(amount, "ballistic")
+
+func take_damage_typed(amount: int, kind := "ballistic") -> void:
+    if not hostile or defeated_state or amount <= 0:
+        return
+    if in_car and car_vis != null:
+        take_body_damage(amount, kind)
+        return
+    # Only this phone's hero / guards can hit a remote proxy here: a kit that didn't name the attacker
+    # (star_kit / ziking_kit call take_damage directly) is the local hero.
+    var who := BQDamage.attacker
+    if who == "":
+        who = BQDamage.kind_of(get_tree().get_first_node_in_group("player"))
+    var pct := BQDamage.percent(float(amount), hero if hero != "" else "ziking", kind, who)
+    health = maxf(0.0, health - pct)        # shown at once; their phone confirms in the next state
+    _queue("phit", pct)
+
+## Shots that land in their car body dent THEIR car (their phone runs it).
+func take_body_damage(amount: int, kind := "ballistic") -> void:
+    if not hostile or amount <= 0:
+        return
+    if not in_car:
+        take_damage_typed(amount, kind)
+        return
+    var pct := BQDamage.bomb_percent("car") if kind == "bomb" else BQDamage.percent(float(amount), "armoured_car" if hero == "ella" else "car", kind)
+    car_life = maxf(0.0, car_life - pct)
+    _queue("chit", pct)
+
+func apply_control(t: float) -> void:
+    if hostile:
+        var o := _online()
+        if o != null and o.has_method("t50_send"):
+            o.t50_send("pctl", {"to": pid, "t": t})
+
+func apply_suppression(_t: float, _by = null) -> void:
+    pass
+
+func _is_engaged() -> bool:
+    return hostile
+
+func _queue(kind: String, pct: float) -> void:
+    _pending[kind] = float(_pending.get(kind, 0.0)) + pct
+    if _send_t <= 0.0:
+        _send_t = SEND_EVERY
+        _flush()
+
+func _flush() -> void:
+    var o := _online()
+    for k in _pending:
+        if o != null and o.has_method("t50_send"):
+            o.t50_send(String(k), {"to": pid, "pct": snappedf(float(_pending[k]), 0.01), "by": int(o.tier50_seat.get("team", -1)) if o.get("tier50_seat") != null else -1})
+    _pending.clear()
+
+# ------------------------------------------------------------------ their car
+func _show_car(veh: Dictionary) -> void:
+    var m := String(veh.get("m", "suv"))
+    if car_vis == null or m != car_model:
+        _hide_car()
+        var path := VEHICLES + m + ".glb"
+        if not ResourceLoader.exists(path):
+            return
+        var packed := load(path) as PackedScene
+        if packed == null:
+            return
+        car_model = m
+        car_vis = Node3D.new()
+        car_vis.name = "Car"
+        var model := packed.instantiate() as Node3D
+        car_vis.add_child(model)
+        var body := StaticBody3D.new()
+        body.collision_layer = 4
+        body.collision_mask = 0
+        var cs := CollisionShape3D.new()
+        var box := BoxShape3D.new()
+        box.size = Vector3(2.0, 1.4, 4.6)
+        cs.shape = box
+        cs.position = Vector3(0, 0.7, 0)
+        body.add_child(cs)
+        car_vis.add_child(body)
+        car_vis.top_level = true    # moves on its own; hits on it still reach this remote (car_of / damageable)
+        add_child(car_vis)
+    var p: Array = veh.get("p", [global_position.x, global_position.y, global_position.z])
+    car_vis.set_meta("goal", Vector3(float(p[0]), float(p[1]), float(p[2])))
+    car_vis.set_meta("yaw", float(veh.get("r", rotation.y)))
+    car_life = float(veh.get("cl", 100.0))
+    if not car_vis.has_meta("placed"):
+        car_vis.set_meta("placed", true)
+        car_vis.global_position = car_vis.get_meta("goal")
+        car_vis.rotation.y = car_vis.get_meta("yaw")
+
+func _hide_car() -> void:
+    if car_vis != null and is_instance_valid(car_vis):
+        car_vis.queue_free()
+    car_vis = null
+    car_model = ""
+
+func _exit_tree() -> void:
+    _free_guards()
+
+# ------------------------------------------------------------------ their bodyguards
+func _sync_guards(delta: float) -> void:
+    if car_vis != null and is_instance_valid(car_vis) and car_vis.has_meta("goal"):
+        car_vis.global_position = car_vis.global_position.lerp(car_vis.get_meta("goal"), minf(1.0, delta * 10.0))
+        car_vis.rotation.y = lerp_angle(car_vis.rotation.y, float(car_vis.get_meta("yaw")), minf(1.0, delta * 10.0))
+    var me := get_viewport().get_camera_3d() if get_viewport() != null else null
+    var near := me == null or me.global_position.distance_to(global_position) < GUARD_SHOW_M
+    var want := _guard_states.size() if near else 0
+    while guard_nodes.size() > want:
+        var g = guard_nodes.pop_back()
+        if is_instance_valid(g):
+            g.queue_free()
+    while guard_nodes.size() < want:
+        var gn := _make_guard(guard_nodes.size())
+        if gn == null:
+            break
+        guard_nodes.append(gn)
+    for i in guard_nodes.size():
+        var g: Node3D = guard_nodes[i]
+        var st: Array = _guard_states[i]
+        if not is_instance_valid(g) or st.size() < 6:
+            continue
+        var goal := Vector3(float(st[0]), float(st[1]), float(st[2]))
+        var moved := g.global_position.distance_to(goal)
+        g.global_position = goal if moved > 12.0 else g.global_position.lerp(goal, minf(1.0, delta * 10.0))
+        g.rotation.y = lerp_angle(g.rotation.y, float(st[3]), minf(1.0, delta * 10.0))
+        g.visible = bool(st[5])
+        g.set("health", int(round(float(st[4]) / 100.0 * BQEllaGuard.MAX_HEALTH)))
+        g.set("defeated_state", float(st[4]) <= 0.0)
+        if g.has_method("play"):
+            g.call("play", "down" if float(st[4]) <= 0.0 else ("run_armed" if moved > 1.2 else ("walk_armed" if moved > 0.15 else "idle_armed")))
+
+func _make_guard(i: int) -> Node3D:
+    var packed := load("res://assets/world/landly_city/models/people/%s.glb" % GUARD_MODELS[i % GUARD_MODELS.size()]) as PackedScene
+    if packed == null:
+        return null
+    var g: BQEllaGuard = load("res://scripts/ella_guard.gd").new()
+    g.name = "Guard_%d" % i
+    g.setup(packed, i)
+    g.set_meta("remote_owner", pid)
+    var idx := i
+    g.set_meta("on_hit", func(pct: float):
+        var o := _online()
+        if hostile and o != null and o.has_method("t50_send"):
+            o.t50_send("ghit", {"to": pid, "i": idx, "pct": snappedf(pct, 0.01)}))
+    _guard_groups(g)
+    if get_parent() != null:
+        get_parent().add_child(g)
+    else:
+        add_child(g)
+    if not _guard_states.is_empty():
+        var st: Array = _guard_states[mini(i, _guard_states.size() - 1)]
+        g.global_position = Vector3(float(st[0]), float(st[1]), float(st[2]))
+    return g
+
+func _guard_groups(g: Node) -> void:
+    g.set_meta("t50_team", team)
+    if hostile and not g.is_in_group("enemies"):
+        g.add_to_group("enemies")
+    elif not hostile and g.is_in_group("enemies"):
+        g.remove_from_group("enemies")
+
+func _free_guards() -> void:
+    for g in guard_nodes:
+        if is_instance_valid(g):
+            g.queue_free()
+    guard_nodes.clear()

@@ -1,0 +1,55 @@
+Got it. I'll add your choices to the plan, then build the website leaderboard first.
+
+The players-only leaderboard is pushed to `squad-quest` (commit `c208918`).
+
+- Gone: every commando tier name, tier badge, tier filter and tier counter. The homepage live strip lost its tier badge too.
+- Boards now: Top XP, Richest (BQ Coin), Missions, Enemies and Damage, plus a Richest Player spotlight, a champion card for each board and a top-3 podium.
+- Checked: tests, build and typecheck pass, and I looked at it on desktop and mobile with no page errors. I also fixed a bug where the Highest XP card showed blank because a deleted test player was ranked first.
+
+Two things to know:
+- XP: the game only stores each player's level, so XP is worked out at 500 per level for now. Real XP will show once the game sends it.
+- Credits: the richest-by-credits ranking needs the game to save credits to the Chronicles database first. Until then, Richest uses BQ Coin.
+
+Next I'm removing the aura buttons from the game. The old AURA menu was already hidden on screen, but the round button still popped up pose moves (READY, DRINK, POWER, GUN CHECK, LEAN) when your hero stood still. I'm taking all of those out, so aura only appears in each hero's intro. The button will keep only real actions like SIT, cars and doors.
+
+Aura buttons are gone and the first working version of Tier 50 is built. I tested it on the real live server and pushed everything through GitHub without touching the Lovable projects.
+
+Aura buttons removed (`4d3315e`)
+- The AURA menu, its G key and the pop-up pose buttons (READY, DRINK, POWER, GUN CHECK, LEAN) are deleted.
+- Aura now lives only in each hero's intro. The round button only offers real actions like SIT, cars and doors.
+
+Tier 50 — Protect the President (`249fba2`, `2c6e548`, `fc169db`)
+- Joining: Home → PLAY LIVE → ★ TIER 50 — PROTECT THE PRESIDENT. The server picks your arena, team and side. Each arena has 15 teams of 4: 5 escort teams and 10 hunter teams. A new arena opens whenever one is full. Once you have a seat, nobody can take it.
+- Escorts: your president follows you and rides in your car. At your gate (1–5) the jet is waiting. Walk to the door to board. START ENGINE unlocks once your whole team is aboard. Take-off gives +1500 XP. If you play as Ella, you get your own jet, ELLA ONE.
+- Hunters: you wear a red dot. Shots and powers hurt any other team's president. You can plant an 8-second time bomb on the president's car. A takedown gives +600 XP.
+- If your president dies, your team starts again from the beginning.
+- Alerts: escorts are told when hunters are closing in, and hunters are told when an escort is near the airport. You also get a notice when a teammate joins.
+- Name colours: teammates are green, rival escorts are blue and hunters are red.
+
+Live server page (`0607dbe`)
+- The status page now shows running Tier 50 arenas with team counts and gates, and still has no EP dashboard. It seats players by exactly the same rules as the game, and a test checks this against the game's own results.
+
+Tested: the mission test passed 30 of 30 checks and the seating tests passed too, along with the existing squad, home and controls tests. Live, four game copies were seated on the real server and saw each other in the same arena, and two test players showed up on the status page.
+
+I found and fixed a bug in my own new seating code during the live test. It made the server cut off the Tier 50 channel within seconds.
+
+Not built yet:
+- Hero-vs-hero damage: the game had none before this, so players can hurt presidents but not each other yet. This is next.
+- Team-only voice: the game engine has no built-in voice compression, so this needs a separate approach.
+- Story intro card when you enter Tier 50, and damage to the car body from hunters' guns.
+- Richest by credits: this needs the game to save credits to the Chronicles database first.
+- EP dashboard in Chronicles.
+- A full 60-player arena hasn't been tried on the live server. I've only tested with four copies.
+
+The new page will only show on the live server site once that project syncs from GitHub and is republished. I didn't do either, because you asked me not to work directly on any project.
+
+Implement hero-vs-hero damage in Tier 50, with clear rules for who can damage whom and tests for each team matchup.
+
+Build the Tier 50 story intro card and show it when players enter the mode.
+
+Implement damage to escort car bodies from hunter gunfire, with visible feedback and tests for the damage rules. From Both Hunter and escorts should have real damages Hunter bodyguard and escorts body guard should fire and have real damages and should also reduce their life now every one should percentage life I. The game we will implement how many percent will be out of that person get hit like you will list All the weepons and all the power and  characters and everything then what effects with this have on opponent how many will be reduced from the opponents 100 life some characters last longer citizens, and president dies quick but we will configure that
+And make sure the camera is From back as default you understand just like the other games but you can rotate the shooting button can Rotate as you hold it it should not stop till bullet finish as you hold it any where you turn it towards Get hit you get  so so both career and live  so fix that so changes should sync on Both career. And live so we should not be doing separate coding and  eating space and mb then file will be large get what you want from any where you see it that is good and professional deep search get the best and Each character is performing their duties  good luck 
+
+Run a 60-player Tier 50 load test and fix any server or seating issues it uncovers.
+--- Owner chat message with this file (21 Dec 2026, word for word) ---
+yes each character should enter separate car that's better Ella's enter her car here body guards one will enter if. They are extra they will pull one black car and escorts her immediately and joining the team when they are already on mission will if they are in a convoy it will place you at their back direct you to follow them but you guys can follow different parts way but must sucefullly save the president and you see the president Will enter one team member car he can decide to come out let another take over so he do anything but he then put something like back door button that opens that opens the back door the characters open back door pull out the president and the president Will just be following them in their middle just like the movie does please animate it well from different places that is good

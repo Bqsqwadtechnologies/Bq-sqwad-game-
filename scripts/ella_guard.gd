@@ -83,8 +83,21 @@ func muzzle_position() -> Vector3:
 	return global_position + Vector3.UP * 1.35 + global_transform.basis.z * 0.7
 
 func take_damage(amount: int) -> void:
-	if defeated_state or amount <= 0 or not visible:
+	take_damage_typed(amount, "ballistic")
+
+## One damage table (BQDamage): the hit takes a percent of a bodyguard's life (life "bodyguard").
+func take_damage_typed(amount: int, kind: String) -> void:
+	if amount <= 0:
 		return
+	hit_percent(BQDamage.percent(float(amount), "bodyguard", kind))
+
+func hit_percent(pct: float) -> void:
+	if defeated_state or pct <= 0.0 or not visible:
+		return
+	if has_meta("remote_owner") and has_meta("on_hit"):
+		(get_meta("on_hit") as Callable).call(pct)   # another phone's guard: the hit goes to that phone
+		return
+	var amount := maxi(1, int(ceil(pct / 100.0 * MAX_HEALTH)))
 	health = maxi(0, health - amount)
 	if health == 0:
 		defeated_state = true
@@ -94,9 +107,6 @@ func take_damage(amount: int) -> void:
 		lock_time = DOWN_TIME
 	elif lock_time <= 0.0:
 		act("hurt")
-
-func take_damage_typed(amount: int, _type: String) -> void:
-	take_damage(amount)
 
 func is_active() -> bool:
 	return visible and not defeated_state and role != "ride"

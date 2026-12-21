@@ -12,6 +12,10 @@ class_name BQCityInteract
 ## The ACTION button changes its text to what can be done right here (ENTER CAR, TALK, SIT ...).
 ## Prices live in CARS / TAXIS / DRINKS below.
 
+## Tier 50 motorcade / president logic listens to these (scripts/t50_motorcade.gd, tier50_mission.gd).
+signal car_entered(car: Node3D, seat: int)
+signal car_left(car: Node3D, seat: int)
+
 const PEOPLE_DIR := "res://assets/world/landly_city/models/people/"
 const VEHICLE_DIR := "res://assets/world/landly_city/models/vehicles/"
 const HUMAN_NPC := preload("res://scripts/landly_human_npc.gd")
@@ -465,7 +469,7 @@ func _refresh_context() -> void:
 	var bd := 3.0
 	for c in cars:
 		var car := c as BQCityCar
-		if not is_instance_valid(car) or car.mode != "parked":
+		if not is_instance_valid(car) or car.mode != "parked" or car.is_wrecked:
 			continue
 		var d := _flat(p, car.door_point())
 		if d < 6.0:
@@ -753,6 +757,9 @@ func enter_car(car: BQCityCar, role: String, seat := -1) -> void:
 	car_seat = seat if seat >= 0 else (0 if role == "driver" else 3)
 	car.take_seat(car_seat, player)
 	player.set("in_vehicle", true)
+	player.set_meta("bq_car", car)   # shots at a hero in a car hit the car body (player.take_damage)
+	if not car.wrecked.is_connected(_on_car_wrecked):
+		car.wrecked.connect(_on_car_wrecked)
 	player.velocity = Vector3.ZERO
 	player.set_physics_process(false)
 	_apply_pose("drive" if role == "driver" else "sit", true)
@@ -774,6 +781,15 @@ func enter_car(car: BQCityCar, role: String, seat := -1) -> void:
 	_place_in_car()
 	if _hero_id() == "ella":
 		_board_guards(car)
+	car_entered.emit(car, car_seat)
+
+## The car was shot to pieces: everybody out, and the blast hurts (BQDamage "car_wreck_blast_pct").
+func _on_car_wrecked(car: Node3D) -> void:
+	if in_car != car:
+		return
+	exit_car()
+	BQDamage.apply_percent(player, float(BQDamage.table()["car_wreck_blast_pct"]))
+	say(null, "CAR", "Your car is wrecked — get clear!")
 
 func exit_car() -> void:
 	if in_car == null:
@@ -795,6 +811,10 @@ func exit_car() -> void:
 		rig.remove_excluded_object(car.body.get_rid())
 	_unboard_guards(car)
 	car.leave_seat(player)
+	if player.has_meta("bq_car"):
+		player.remove_meta("bq_car")
+	if car.wrecked.is_connected(_on_car_wrecked):
+		car.wrecked.disconnect(_on_car_wrecked)
 	var out_seat := car_seat
 	in_car = null
 	car_role = ""
@@ -811,6 +831,7 @@ func exit_car() -> void:
 	if dt != null:
 		dt.tween_interval(0.35)
 		dt.tween_callback(func(): car.swing_door(false))
+	car_left.emit(car, out_seat)
 
 func _place_in_car() -> void:
 	if in_car == null:
@@ -1550,9 +1571,9 @@ func _place_guards() -> void:
 	if riding_guards.is_empty() or in_car == null:
 		return
 	for g in riding_guards:
+		if not is_instance_valid(g):
+			continue   # a guard freed while riding (shot, mission reset): check before the cast
 		var guard := g as Node3D
-		if not is_instance_valid(guard):
-			continue
 		var si := in_car.seat_of(guard)
 		if si < 0:
 			continue
