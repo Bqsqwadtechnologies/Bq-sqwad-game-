@@ -112,6 +112,7 @@ func _apply_ride(veh) -> void:
         ride_seat = -1
 
 func play_action(action: String) -> void:
+    remote_power_fx(action)
     if anim == null:
         return
     var key := String(PRESENTATION.ABILITY_ACTIONS.get(action, ""))
@@ -417,3 +418,84 @@ func _free_guards() -> void:
         if is_instance_valid(g):
             g.queue_free()
     guard_nodes.clear()
+
+
+## ONLINE POWER EFFECTS: when a friend uses a power, my screen draws a light version of the same effect on
+## their hero (no camera shake, no damage — their own phone does the hit). PHONE-SAFE: only heroes within
+## 45 m of my camera, at most one effect every 0.25 s per friend, and skipped while BQPerfGuard has cut
+## resolution hard (slow phone).
+const FX_RANGE := 45.0
+var _fx_next := 0.0
+
+func fx_allowed() -> bool:
+    if not is_inside_tree() or not visible:
+        return false
+    var now := Time.get_ticks_msec() / 1000.0
+    if now < _fx_next:
+        return false
+    var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
+    if cam != null and cam.global_position.distance_to(global_position) > FX_RANGE:
+        return false
+    var guard := get_node_or_null("/root/BQPerfGuard")
+    if guard != null and "scale" in guard and float(guard.scale) < 0.6:
+        return false
+    _fx_next = now + 0.25
+    return true
+
+## Which effect a power name draws ("" = none). Static so tests can check the mapping without a scene.
+static func fx_kind(action: String, who: String) -> String:
+    match action:
+        "Energy Burst": return "star_burst"
+        "Star Nova": return "star_nova"
+        "Enhanced Speed": return "star_speed"
+        "Hand Energy": return "star_hand"
+        "Speed Burst": return "ep_speed"
+        "Electric Surge": return "ep_surge"
+        "Blade Shot", "Blade Throw": return "ep_blade"
+        "Yellow Electric Strike": return "gs_zap"
+        "Disappearance": return "gs_vanish"
+        "Reappear": return "gs_reappear"
+        "Teleport": return "gs_reappear"
+        "Punch", "Rapid Strike", "Sword Cut", "Sword Heavy", "Fire", "Fire — miss": return ""
+    if action.ends_with("no target") or action.is_empty():
+        return ""
+    return "burst" if not who.is_empty() else ""
+
+func remote_power_fx(action: String) -> void:
+    var kind := fx_kind(action, hero)
+    if kind.is_empty() or not fx_allowed():
+        return
+    var c := global_position + Vector3.UP * 1.1
+    var fwd := -global_transform.basis.z
+    match kind:
+        "star_burst":
+            BQStarFX.flare(self, c, Color(1.0, 0.35, 0.75), 2.0, 0.4, 8.0, 3.0)
+            BQStarFX.ring(self, global_position, Color(1.0, 0.35, 0.75), 6.0, 0.5)
+            BQStarFX.sparks(self, c, Color(1.0, 0.35, 0.75), 40, 12.0, 0.6, 0.12, -3.0)
+        "star_nova":
+            BQStarFX.flare(self, c, Color(1.0, 0.85, 0.4), 3.0, 0.5, 4.0, 3.5)
+            BQStarFX.ring(self, global_position, Color(1.0, 0.5, 0.8), 10.0, 0.6)
+            BQStarFX.ring(self, global_position, Color(1.0, 0.85, 0.4), 6.0, 0.45)
+            BQStarFX.sparks(self, c, Color(1.0, 0.6, 0.85), 60, 16.0, 0.7, 0.14, -2.0)
+            BQStarFX.light_flash(self, c, Color(1.0, 0.6, 0.85), 8.0, 14.0, 0.4)
+        "star_speed":
+            BQStarFX.ring(self, global_position, Color(1.0, 0.35, 0.75), 2.5, 0.35)
+            BQStarFX.sparks(self, global_position + Vector3.UP * 0.4, Color(1.0, 0.35, 0.75), 24, 6.0, 0.4, 0.12, -2.0, 60.0, -fwd)
+        "star_hand":
+            BQStarFX.bolt(self, c + fwd * 0.5, c + fwd * 14.0, Color(1.0, 0.4, 0.8), 0.25)
+        "ep_speed":
+            BQEPFX.zap(self, global_position + Vector3.UP * 0.5, 0.8)
+            BQStarFX.sparks(self, global_position + Vector3.UP * 0.4, Color(0.3, 0.9, 1.0), 24, 6.0, 0.4, 0.1, -2.0, 60.0, -fwd)
+        "ep_surge":
+            BQEPFX.surge(self, 8.0, [])
+        "ep_blade":
+            BQEPFX.arc(self, c + fwd * 0.6, c + fwd * 10.0, 0.16)
+        "gs_zap":
+            BQGoodshinaFX.arc(self, c + fwd * 0.5, c + fwd * 9.0)
+            BQGoodshinaFX.zap(self, c + fwd * 9.0, 0.9)
+        "gs_vanish":
+            BQGoodshinaFX.vanish(self)
+        "gs_reappear":
+            BQGoodshinaFX.reappear(self)
+        _:
+            BQHeroFX.burst(self, c, BQHeroFX.pal(hero), 0.6)

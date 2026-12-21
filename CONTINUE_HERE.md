@@ -25,6 +25,10 @@
   `online_session` now locks seats for live_tier 49 AND 50 (switching tier releases the old seat first).
   Tests: NEW `tests/t49_seat_lock_test.gd` (old-server path verified live; new-server path runs automatically once
   republished), t50_seat_lock 16/16, tier49_mission 0 fail, tier50_assign 0 fail.
+- NEW: ONLINE POWER EFFECTS — a friend's power now draws a light copy of its effect on their hero on my
+  screen (`remote_player.remote_power_fx`, Star/EP/Goodshina/other). Phone-safe: 45 m range, 1 per 0.25 s per
+  friend, off when BQPerfGuard scale < 0.6, no camera shake. Test `tests/remote_power_fx_test.gd` 0 fail.
+  (`online_play_test` still shows its 2 known checks that need a real second phone.)
 - FIXED: `home_flow_test` (EP is a paid hero -> the test profile owns EP first). 0 failures.
 - CHECKED (already done, notes were stale): career NPC damage IS on BQDamage (`enemy_prototype.take_damage` /
   `hero_hit`, test `career_enemy_damage_test`); 9f camera wall guard exists (`player._camera_guard`).
