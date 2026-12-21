@@ -68,6 +68,13 @@ Plan + checklist: `docs/NEXT_PLAN_TIER49_AGENTS.md` (owner brief `docs/source_pr
   Ziking, Star, Ella (list is now a 2-column tile grid, nodes still "Item_<id>") and Hero Weapons stores ("Card_<id>").
   Goodshina keeps its upgrade rows. Test `tests/store_layout_test.gd` 15/15; ep 60, ziking 48, ella ops 64,
   arsenal 26, agents 17, goodshina 17 all pass.
+- CHECKED (21 Dec): PLAN ITEM 6 server seat lock — `Bqsqwadtechnologies/bq-sqwad-live-server` is a Lovable
+  project (TanStack + Lovable Cloud realtime) NOT in the "Lolo's Lovable" workspace. Seats today are settled the same
+  way on every phone from the realtime presence list (join time, then id: `scripts/live_tier50.gd`, mirrored by
+  `src/lib/tier50.ts`). A real lock needs a backend claim (table with unique (arena, team, slot) + a server function)
+  built from INSIDE that project's own Lovable chat — a git push alone can't create the table. Not started.
+- NOT STARTED: team voice chat. Godot has no built-in Opus; raw mic audio over the realtime socket would be heavy
+  on phones. Do it only with a compressed codec or a dedicated voice service, and keep it off by default.
 - NEXT: plan items 4-7 still open except Goodshina FX (item 5: AGENTS tab + preview done; the hero stores still each
   have their own layout code — next is one shared BQStoreKit for header/tabs/grid/detail): 4 fort district art, 5 store layout, 6 server-side seating
   (needs bq-sqwad-live-server access), 7 team voice + shared online cars.
