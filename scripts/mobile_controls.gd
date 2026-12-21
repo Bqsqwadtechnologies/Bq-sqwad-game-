@@ -322,7 +322,7 @@ func _refresh_hero_labels() -> void:
 	var short_ctx := ""
 	if not ctx.is_empty():
 		const SHORT := {"STOP & GET OUT": "STOP", "HIRE TAXI": "TAXI", "ENTER CLUB": "ENTER", "LEAVE CLUB": "LEAVE",
-			"BUY DRINK": "DRINK", "RENT CAR": "RENT", "ENTER CAR": "DRIVE", "EXIT CAR": "EXIT", "FLY HELICOPTER": "FLY", "GET OUT": "EXIT", "RETURN CAR": "RETURN", "STAND UP": "STAND"}
+			"BUY DRINK": "DRINK", "RENT CAR": "RENT", "ENTER CAR": "GET IN", "RIDE CAR": "RIDE", "EXIT CAR": "EXIT", "FLY HELICOPTER": "FLY", "GET OUT": "EXIT", "RETURN CAR": "RETURN", "STAND UP": "STAND"}
 		short_ctx = String(SHORT.get(ctx, ctx))
 		if not SHORT.has(ctx) and (ctx.begins_with("ENTER ") or ctx.begins_with("LEAVE ")):
 			short_ctx = ctx.substr(0, 5)

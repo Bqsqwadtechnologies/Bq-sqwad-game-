@@ -22,7 +22,7 @@ func _init() -> void:
 ## Which icon fits a button caption ("DRIVE", "TALK", "SHOOT" ...).
 static func kind_for(caption: String, fallback: String) -> String:
 	var c := caption.to_upper()
-	const MAP := {"DRIVE": "steer", "ENTER": "door", "EXIT": "exit", "LEAVE": "exit", "STOP": "exit", "TALK": "talk",
+	const MAP := {"GET IN": "cardoor", "RIDE": "cardoor", "DRIVE": "steer", "ENTER": "door", "EXIT": "exit", "LEAVE": "exit", "STOP": "exit", "TALK": "talk",
 		"TAXI": "taxi", "RENT": "key", "RETURN": "key", "DRINK": "drink", "SIT": "seat", "STAND": "seat",
 		"FLY": "fly", "LAND": "down", "SLASH": "blade", "THROW": "blade", "PUNCH": "punch", "SHOOT": "fire",
 		"FIRE": "fire", "BLINK": "dash", "BACK": "face", "FACE": "face", "HACK": "power", "RING": "shield",
@@ -58,6 +58,15 @@ func _draw() -> void:
 			# hand / door with handle
 			draw_rect(Rect2(c - Vector2(s * 0.2, s * 0.32), Vector2(s * 0.4, s * 0.64)), color, false, w)
 			draw_circle(c + Vector2(s * 0.1, 0), s * 0.05, accent)
+		"cardoor":
+			# side view of a car door: slanted window frame, door panel, handle (Free Fire / COD style)
+			var outline := PackedVector2Array([c + Vector2(-s * 0.32, s * 0.32), c + Vector2(s * 0.3, s * 0.32),
+				c + Vector2(s * 0.32, -s * 0.02), c + Vector2(s * 0.1, -s * 0.34), c + Vector2(-s * 0.32, -s * 0.34), c + Vector2(-s * 0.32, s * 0.32)])
+			draw_polyline(outline, color, w, true)
+			var glass := PackedVector2Array([c + Vector2(-s * 0.24, -s * 0.06), c + Vector2(s * 0.2, -s * 0.06), c + Vector2(s * 0.05, -s * 0.26), c + Vector2(-s * 0.24, -s * 0.26)])
+			draw_colored_polygon(glass, Color(color, 0.45))
+			draw_line(c + Vector2(-s * 0.32, -s * 0.02), c + Vector2(s * 0.32, -s * 0.02), color, w * 0.6)
+			draw_rect(Rect2(c + Vector2(s * 0.04, s * 0.06), Vector2(s * 0.18, s * 0.06)), accent, true)
 		"exit":
 			draw_rect(Rect2(c - Vector2(s * 0.3, s * 0.32), Vector2(s * 0.3, s * 0.64)), color, false, w)
 			_arrow(c + Vector2(-s * 0.08, 0), c + Vector2(s * 0.36, 0), w)

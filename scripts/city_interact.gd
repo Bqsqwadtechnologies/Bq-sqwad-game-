@@ -55,7 +55,10 @@ var in_car: BQCityCar
 var in_heli: BQFlyableHeli     # scripts/flyable_helicopter.gd
 var drive_hud: BQDriveHUD
 var car_gun: BQCarGun          # SHOOT from the window while in a car (driver or passenger)
-var car_role := ""             # driver | passenger
+var car_role := ""             # driver | passenger (taxi back seat) | rider (any other seat)
+var car_seat := 0              # 0 driver, 1 front passenger, 2 back left, 3 back right (BQCityCar.SEATS)
+var riding_guards: Array = []  # Ella's bodyguards who climbed into her car with her
+var _life: Node                # BQCityLife (street traffic) — every car on the street can be entered
 var rented_car: BQCityCar
 var meter_on := false
 var meter_rate := 0.0          # coins per second
@@ -369,7 +372,7 @@ func _refresh_context() -> void:
 	if not enabled or player == null or bool(player.get("defeated_state")):
 		return
 	if in_car != null:
-		_context = "EXIT CAR" if car_role == "driver" else "STOP & GET OUT"
+		_context = "STOP & GET OUT" if car_role == "passenger" else "EXIT CAR"
 		return
 	if in_heli != null:
 		_context = in_heli.action_text()
@@ -476,6 +479,11 @@ func _refresh_context() -> void:
 		else:
 			_set_ctx("ENTER CAR", best)   # no renting: walk up, tap the door, get in
 		return
+	# ANY car on the street: traffic stops for a hero standing beside it; the door button pops out
+	var street := nearest_street_car(p)
+	if not street.is_empty():
+		_set_ctx("ENTER CAR", {"street": street})
+		return
 	for c in cars:
 		var car := c as BQCityCar
 		if is_instance_valid(car) and car.kind == "rental" and is_instance_valid(car.person) and _flat(p, car.person.global_position) < 2.3:
@@ -564,6 +572,10 @@ func do_action(label: String) -> void:
 		"ENTER CAR":
 			if _target is BQCityCar:
 				get_in_through_door(_target)
+			elif _target is Dictionary and (_target as Dictionary).has("street"):
+				var sc := borrow_street_car((_target as Dictionary)["street"])
+				if sc != null:
+					get_in_through_door(sc)
 		"RETURN CAR":
 			return_car()
 		"FLY HELICOPTER":
@@ -689,14 +701,18 @@ func _finish_ride() -> void:
 ## GETTING IN LIKE A PERSON: the hero walks to the driver's door, turns to it, reaches for the handle, the
 ## door swings open, the hero climbs in and the door shuts behind them.
 var entering := false
-func get_in_through_door(car: BQCityCar) -> void:
+func get_in_through_door(car: BQCityCar, seat := 0) -> void:
 	if entering or in_car != null or not is_instance_valid(car):
+		return
+	seat = car.free_seat(seat)
+	if seat < 0:
+		say(null, "CAR", "This car is full.")
 		return
 	entering = true
 	close_dialog()
 	player.set_physics_process(false)
 	player.velocity = Vector3.ZERO
-	var door := car.door_point()
+	var door := car.door_point_i(seat)
 	door.y = player.global_position.y
 	var face := atan2(car.global_position.x - door.x, car.global_position.z - door.z)
 	var walk_time := clampf(player.global_position.distance_to(door) / 2.2, 0.15, 1.2)
@@ -708,19 +724,24 @@ func get_in_through_door(car: BQCityCar) -> void:
 	if pres != null and pres.has_method("play_action_animation"):
 		pres.play_action_animation("car_enter")   # motion-capture reach for the door (falls back to interact)
 	await get_tree().create_timer(0.25).timeout
-	var dt := car.swing_door(true)
+	if not is_instance_valid(car):
+		entering = false
+		player.set_physics_process(true)
+		return
+	var dt: Tween = car.swing_door(true) if seat == 0 else null
 	if dt != null:
 		await dt.finished
-	var seat := car.seat_point(false)
+	var sp := car.seat_point_i(seat)
 	var t2 := player.create_tween()
-	t2.tween_property(player, "global_position", Vector3(seat.x, player.global_position.y + 0.2, seat.z), 0.45).set_trans(Tween.TRANS_SINE)
+	t2.tween_property(player, "global_position", Vector3(sp.x, player.global_position.y + 0.2, sp.z), 0.45).set_trans(Tween.TRANS_SINE)
 	t2.parallel().tween_property(player, "rotation:y", car.rotation.y, 0.45)
 	await t2.finished
 	entering = false
-	enter_car(car, "driver")
-	car.swing_door(false)
+	enter_car(car, "driver" if seat == 0 else "rider", seat)
+	if seat == 0:
+		car.swing_door(false)
 
-func enter_car(car: BQCityCar, role: String) -> void:
+func enter_car(car: BQCityCar, role: String, seat := -1) -> void:
 	var _bq_sfx := get_node_or_null("/root/BQSfx")
 	if _bq_sfx != null:
 		_bq_sfx.play("door_close", null, -4.0)
@@ -729,6 +750,8 @@ func enter_car(car: BQCityCar, role: String) -> void:
 	close_dialog()
 	in_car = car
 	car_role = role
+	car_seat = seat if seat >= 0 else (0 if role == "driver" else 3)
+	car.take_seat(car_seat, player)
 	player.set("in_vehicle", true)
 	player.velocity = Vector3.ZERO
 	player.set_physics_process(false)
@@ -749,6 +772,8 @@ func enter_car(car: BQCityCar, role: String) -> void:
 	car_gun.setup(player, car, self)
 	get_tree().current_scene.add_child(car_gun)
 	_place_in_car()
+	if _hero_id() == "ella":
+		_board_guards(car)
 
 func exit_car() -> void:
 	if in_car == null:
@@ -768,12 +793,16 @@ func exit_car() -> void:
 	var rig := player.get("camera_rig") as SpringArm3D
 	if rig != null and car.body != null:
 		rig.remove_excluded_object(car.body.get_rid())
+	_unboard_guards(car)
+	car.leave_seat(player)
+	var out_seat := car_seat
 	in_car = null
 	car_role = ""
+	car_seat = 0
 	_apply_pose("", false)
 	player.set("in_vehicle", false)
 	player.set_physics_process(true)
-	player.global_position = car.door_point() + Vector3(0, 1.0, 0)
+	player.global_position = car.door_point_i(out_seat) + Vector3(0, 1.0, 0)
 	player.velocity = Vector3.ZERO
 	var pres := player.get_node_or_null("CharacterPresentation")
 	if pres != null and pres.has_method("play_action_animation"):
@@ -786,7 +815,7 @@ func exit_car() -> void:
 func _place_in_car() -> void:
 	if in_car == null:
 		return
-	var seat := in_car.seat_point(car_role == "passenger")
+	var seat := in_car.seat_point_i(car_seat)
 	# tall heroes (Star in the low supercar) sink into the seat so the head and shoulders stay under the roof
 	player.global_position = seat + Vector3(0, 0.62 - _hips_height + _player_feet_offset() - seat_sink(in_car), 0)
 	player.rotation.y = in_car.rotation.y
@@ -1373,6 +1402,7 @@ func _process(delta: float) -> void:
 			dialog.visible = false
 	if in_car != null:
 		_place_in_car()
+		_place_guards()
 		_drive_camera()
 	elif in_heli != null:
 		in_heli.update_camera()
@@ -1407,3 +1437,143 @@ func _update_drink(delta: float) -> void:
 		glass = null
 		if pose != null and is_instance_valid(pose):
 			pose.drink = 0.0
+
+
+# =================================================================== any street car + 4 seats + Ella's guards
+func _city_life() -> Node:
+	if not is_instance_valid(_life) and get_tree().current_scene != null:
+		_life = get_tree().current_scene.find_child("CityLifeManager", true, false)
+	return _life
+
+## Kind of a street-traffic car from its node name ("Car_07_ev_sedan" -> "ev_sedan"); "" = not enterable.
+static func street_kind(n: Node) -> String:
+	var nm := String(n.name)
+	if not nm.begins_with("Car_") or nm.length() < 8:
+		return ""
+	var k := nm.substr(7)
+	return "" if k in ["bus"] else k
+
+## The street-traffic car right beside the hero (slow or stopped — traffic brakes for a hero next to it).
+func nearest_street_car(p: Vector3) -> Dictionary:
+	var life := _city_life()
+	if life == null or not ("vehicle_pool" in life):
+		return {}
+	var best := {}
+	var bd := INF
+	for v in life.vehicle_pool:
+		var n := v.get("node") as Node3D
+		if not is_instance_valid(n) or not n.visible or float(v.get("speed", 0.0)) > 4.0 or street_kind(n) == "":
+			continue
+		if absf(n.global_position.y - p.y) > 3.0 or n.global_position.distance_squared_to(p) > 64.0:
+			continue
+		var lp := n.to_local(p)
+		var half_l := float(v.get("length", 4.6)) * 0.5
+		if absf(lp.z) > half_l + 0.4 or absf(lp.x) > 2.9:
+			continue
+		if absf(lp.x) < bd:
+			bd = absf(lp.x)
+			best = v
+	return best
+
+## Turns the street car into a drivable BQCityCar in the same spot (same model + paint) and takes it out of
+## the traffic loop. The car stays parked where the hero leaves it.
+func borrow_street_car(v: Dictionary) -> BQCityCar:
+	var life := _city_life()
+	var n := v.get("node") as Node3D
+	if life == null or not is_instance_valid(n):
+		return null
+	var kind := street_kind(n)
+	var path := VEHICLE_DIR + kind + ".glb"
+	var packed: PackedScene = life.call("_scene", path) if life.has_method("_scene") else load(path)
+	if packed == null:
+		return null
+	var paint: Material = null
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		for i in m.get_surface_override_material_count():
+			if m.get_surface_override_material(i) != null:
+				paint = m.get_surface_override_material(i)
+				break
+		if paint != null:
+			break
+	var root := get_tree().current_scene.get_node_or_null("CityCars")
+	if root == null:
+		return null
+	var car := BQCityCar.new()
+	car.name = "street_%s_%d" % [kind, cars.size()]
+	root.add_child(car)
+	car.setup(packed, kind.replace("_", " ").to_upper(), "street", 0)
+	car.global_transform = Transform3D(Basis(Vector3.UP, n.global_rotation.y), Vector3(n.global_position.x, n.global_position.y, n.global_position.z))
+	if paint != null:
+		for mi in car.model.find_children("*", "MeshInstance3D", true, false):
+			var m := mi as MeshInstance3D
+			for i in m.mesh.get_surface_count():
+				var sm := m.mesh.surface_get_material(i)
+				if sm != null and sm.resource_name == "car_paint":
+					m.set_surface_override_material(i, paint)
+	(life.vehicle_pool as Array).erase(v)
+	n.queue_free()
+	cars.append(car)
+	return car
+
+## ELLA: she takes the front (driver's) seat; up to three bodyguards climb into the other seats, the rest
+## ride in the escort convoy and step back out with her.
+func _board_guards(car: BQCityCar) -> void:
+	riding_guards.clear()
+	var ent := player.get_node_or_null("EllaEntourage")
+	if ent == null or not ent.has_method("active_guards"):
+		return
+	var seat_order := [1, 2, 3] if car_seat == 0 else [0, 2, 3]
+	for g in ent.active_guards():
+		var guard := g as Node3D
+		if guard == null:
+			continue
+		guard.set("role", "ride")
+		var free := -1
+		for si in seat_order:
+			if not car.seat_taken(si):
+				free = si
+				break
+		if free < 0:
+			guard.visible = false    # car is full: this guard rides in the escort car
+			continue
+		car.take_seat(free, guard)
+		riding_guards.append(guard)
+		guard.set_physics_process(false)
+		for ch in guard.get_children():
+			if ch is CollisionShape3D:
+				(ch as CollisionShape3D).set_deferred("disabled", true)
+		if guard.has_method("play"):
+			guard.call("play", "sit")
+
+func _place_guards() -> void:
+	if riding_guards.is_empty() or in_car == null:
+		return
+	for g in riding_guards:
+		var guard := g as Node3D
+		if not is_instance_valid(guard):
+			continue
+		var si := in_car.seat_of(guard)
+		if si < 0:
+			continue
+		guard.global_transform = Transform3D(Basis(Vector3.UP, in_car.rotation.y), in_car.seat_point_i(si) + Vector3(0, 0.02, 0))
+
+func _unboard_guards(car: BQCityCar) -> void:
+	var ent := player.get_node_or_null("EllaEntourage")
+	var all: Array = ent.get("guards") if ent != null and ent.get("guards") != null else riding_guards
+	var k := 0
+	for g in all:
+		var guard := g as Node3D
+		if not is_instance_valid(guard) or String(guard.get("role")) != "ride":
+			continue
+		var si := car.seat_of(guard)
+		car.leave_seat(guard)
+		guard.global_position = car.door_point_i(si if si >= 0 else 1 + (k % 3)) + Vector3(0, 0.1, 0) + car.global_transform.basis.z * (-1.2 * float(k / 3))
+		guard.visible = true
+		guard.set("role", "follow")
+		guard.set_physics_process(true)
+		for ch in guard.get_children():
+			if ch is CollisionShape3D:
+				(ch as CollisionShape3D).set_deferred("disabled", false)
+		k += 1
+	riding_guards.clear()

@@ -241,7 +241,55 @@ func door_point() -> Vector3:
 
 ## Seat position (feet level) for the driver or the back-seat passenger.
 func seat_point(passenger := false) -> Vector3:
-	return to_global(Vector3(-0.36 if not passenger else 0.36, 0.05, 0.15 if not passenger else -0.75))
+	return seat_point_i(3 if passenger else 0)
+
+## FOUR SEATS (like Free Fire / COD squads): 0 driver (front left), 1 front passenger, 2 rear left, 3 rear right.
+## `occupants` = seat -> Node3D (the local hero, a bodyguard, or an online teammate's avatar).
+const SEAT_COUNT := 4
+const SEAT_NAMES := ["DRIVER", "FRONT SEAT", "BACK LEFT", "BACK RIGHT"]
+var occupants := {}
+
+func seat_local(i: int) -> Vector3:
+	var sx := -0.36 if i % 2 == 0 else 0.36
+	var sz := 0.15 if i < 2 else -0.75
+	if kind == "taxi" and i == 3:
+		sz = -0.75
+	return Vector3(sx, 0.05, sz)
+
+func seat_point_i(i: int) -> Vector3:
+	return to_global(seat_local(clampi(i, 0, SEAT_COUNT - 1)))
+
+## Where a hero stands to open the door of seat i (left doors for 0/2, right doors for 1/3).
+func door_point_i(i: int) -> Vector3:
+	var side := -1.0 if i % 2 == 0 else 1.0
+	var z := 0.25 if i < 2 else -0.6
+	return to_global(Vector3(side * (width * 0.5 + 0.9), 0, z))
+
+func seat_taken(i: int) -> bool:
+	return occupants.has(i) and is_instance_valid(occupants[i])
+
+## First free seat, trying `prefer` first. -1 = the car is full.
+func free_seat(prefer := 0) -> int:
+	if not seat_taken(prefer):
+		return prefer
+	for i in SEAT_COUNT:
+		if not seat_taken(i):
+			return i
+	return -1
+
+func take_seat(i: int, who: Node3D) -> void:
+	occupants[i] = who
+
+func leave_seat(who: Node3D) -> void:
+	for k in occupants.keys():
+		if occupants[k] == who or not is_instance_valid(occupants[k]):
+			occupants.erase(k)
+
+func seat_of(who: Node3D) -> int:
+	for k in occupants.keys():
+		if occupants[k] == who:
+			return int(k)
+	return -1
 
 func forward() -> Vector3:
 	var f := global_transform.basis.z

@@ -99,6 +99,14 @@ Owner chats: https://lovable.dev/chats/5b25494b-08f5-4a9d-92c8-1c3794122de1 (lat
   sphere/cylinder helpers in ability_system now call it. No white in the effects, brightness is capped in the shaders,
   and effect lights are limited to 6. Ziking = violet + gold. Test: `tests/hero_fx_test.gd`.
 - Next (hero chat): Goodshina Mixamo re-rig + motion-capture moves, then her power effects (BQHeroFX yellow).
+## Cars: get into ANY car, 4 seats, Ella's guards ride along (21 Dec) — DONE
+- Walk up to any slow/stopped street car (traffic brakes for you) or a parked car → the ACTION button pops out as **GET IN** with a car-door pictogram (`scripts/control_icons.gd` "cardoor"). Tap → hero walks to the nearest free door, door swings open, hero sits.
+- `scripts/city_car.gd`: 4 indexed seats (0 driver, 1 front passenger, 2 back-left, 3 back-right) — `seat_point_i`, `door_point_i`, `free_seat`, `take_seat`, `leave_seat`, `seat_of`.
+- `scripts/city_interact.gd`: `nearest_street_car` / `borrow_street_car` take a traffic car out of `CityLifeManager.vehicle_pool` and turn it into a drivable `BQCityCar`. Riders get EXIT CAR.
+- Ella sits in front; up to 3 hired bodyguards board the other seats (`_board_guards`), the rest wait; all step out and follow again on exit.
+- Test: `tests/car_seats_test.gd` (0 failures). `tests/city_interact_test.gd` has 2 OLD failures (drive pose / moves-with-car on EP) that also fail on fc169db without these changes — still to fix.
+- NOT done yet: live (online) shared cars — `online_session.gd` only sends `car: bool`; needs car id + seat in the state packet so 4 team mates can share one car.
+
 ## ▶ NEXT STEP
 Goodshina power effects on BQHeroFX (yellow) — keep it light (no new heavy rigs; owner: "everything must be fast").
 Then step 10 (delete unused docs/assets, only when nothing references them). Then 9c-9f. Owner's latest brief says
