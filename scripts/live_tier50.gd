@@ -69,7 +69,7 @@ static func place_one(seats: Dictionary, id: String) -> Dictionary:
 	var prot_fill := float(prot) / float(PROTECTOR_TEAMS * TEAM_SIZE)
 	var hunt_fill := float(hunt) / float(HUNTER_TEAMS * TEAM_SIZE)
 	var side := "protect"
-	if hunt_fill < prot_fill or (hunt_fill == prot_fill and (absi(hash(id)) % 3) != 0):
+	if hunt_fill < prot_fill or (hunt_fill == prot_fill and (_tie(id) % 3) != 0):
 		side = "hunt"   # equal fill: 2 in 3 go hunting (twice as many hunter seats)
 	var first := 0 if side == "protect" else PROTECTOR_TEAMS
 	var last := PROTECTOR_TEAMS if side == "protect" else TEAMS
@@ -86,13 +86,20 @@ static func place_one(seats: Dictionary, id: String) -> Dictionary:
 			if _count(seats, a, tm) == 0:
 				empties.append(tm)
 		if not empties.is_empty():
-			best = int(empties[absi(hash(id + "#")) % empties.size()])
+			best = int(empties[(_tie(id) + 1) % empties.size()])
 		else:
 			for tm in TEAMS:   # this side is full: any free seat in the arena
 				if _count(seats, a, tm) < TEAM_SIZE:
 					best = tm
 					break
 	return _seat(a, best)
+
+## Same number on every phone and on the live server page (sum of the id's character codes).
+static func _tie(id: String) -> int:
+	var n := 0
+	for i in id.length():
+		n += id.unicode_at(i)
+	return n
 
 static func _seat(a: int, tm: int) -> Dictionary:
 	return {"arena": a, "code": arena_code(a), "team": tm, "side": side_of(tm), "gate": gate_of(tm)}

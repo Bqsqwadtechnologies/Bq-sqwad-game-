@@ -61,7 +61,7 @@ plane — or start again.
 1. [x] This plan + owner brief pushed (game repo, live server roadmap).
 1b. [x] Game: remove every AURA button (`4d3315e`); aura lives only in each character's intro.
 2. [x] squad-quest: leaderboard players-only (`c208918`; XP = 500 per level until real XP is stored; richest = BQ Coin until credits are stored) (XP, rank title, richest BQ coins / credits); remove all commando tier lists.
-3. [ ] bq-sqwad-live-server: Tier 50 arena allocator (pure, tested): side/team assignment, 15 teams × 4, auto new arena; status page shows live arenas. No EP dashboard.
+3. [x] bq-sqwad-live-server: Tier 50 arena allocator (pure, tested): side/team assignment, 15 teams × 4, auto new arena; status page shows live arenas. No EP dashboard.
 4. [ ] bq-sqwad-cloud-chronicles: EP dashboard (live arenas, players, leaderboard) — not public.
 5. [x] Game: `scripts/live_tier50.gd` (seating, `249fba2`) + `scripts/tier50_mission.gd` (mission) + online session Tier 50 lobby/arena rooms; tested headless and LIVE with 4 game copies on the real server — — same allocator rules, join "bq-t50" lobby, get side/team/president, red dot over hunters, president NPC that follows the leader, airport goal + alerts, fail/restart, scoring. Test headless.
 6. [x] Game: president rides in your car, time bomb (8 s) on the president's car. [ ] Car body damage from hunters' guns.
