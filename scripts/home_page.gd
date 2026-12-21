@@ -1273,16 +1273,25 @@ func _rebuild_character_grid() -> void:
 		_style_button(watch, Color.WHITE, Color(0.12, 0.55, 0.95), 8, true)
 		watch.pressed.connect(show_hero_moves.bind(id))
 		cv.add_child(watch)
+		var state_node := get_node_or_null("/root/BQGameState")
+		var is_unlocked: bool = state_node == null or not state_node.has_method("is_hero_unlocked") or state_node.is_hero_unlocked(id)
 		if active:
 			btn.text = "SELECTED"
 			btn.disabled = true
 			_style_button(btn, Color(0.10, 0.65, 0.35), Color.WHITE, 8)
 			btn.add_theme_color_override("font_disabled_color", Color.WHITE)
 			btn.add_theme_stylebox_override("disabled", btn.get_theme_stylebox("normal"))
-		elif playable:
+		elif playable and is_unlocked:
 			btn.text = "SELECT"
 			_style_button(btn, Color(0.12, 0.55, 0.95), Color.WHITE, 8)
 			btn.pressed.connect(_on_hero_picked.bind(id))
+		elif playable and not is_unlocked:
+			var cost := BQPriceList.credits("hero_" + id, 0)
+			var usd := BQPriceList.usd("hero_" + id)
+			var price_txt := ("%d CR" % cost) if cost > 0 else ("$%.2f" % usd if usd > 0.0 else "UNLOCK")
+			btn.text = "UNLOCK • " + price_txt
+			_style_button(btn, Color(0.85, 0.6, 0.1), Color.WHITE, 8)
+			btn.pressed.connect(_on_unlock_hero_pressed.bind(id))
 		else:
 			btn.text = "COMING SOON"
 			btn.disabled = true
@@ -2106,3 +2115,13 @@ func _fill_rewards() -> void:
 			_style_button(b, Color(0.2, 0.25, 0.35), Color(0.7, 0.75, 0.85), 10)
 		row.add_child(b)
 		rewards_box.add_child(row)
+
+func _on_unlock_hero_pressed(id: String) -> void:
+	var state_node := get_node_or_null("/root/BQGameState")
+	if state_node != null and state_node.has_method("unlock_hero"):
+		var res: Dictionary = state_node.unlock_hero(id)
+		if bool(res.get("ok", false)):
+			_on_hero_picked(id)
+		else:
+			_show_notice("Could not unlock %s: %s" % [id.capitalize(), String(res.get("reason", ""))])
+	_rebuild_character_grid()

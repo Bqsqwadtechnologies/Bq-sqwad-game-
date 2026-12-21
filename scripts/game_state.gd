@@ -41,6 +41,11 @@ var selected_mission_index := 0
 var energy := 120
 var max_energy := 120
 var unlocked_features: Array[String] = []
+## Heroes unlocked on this profile (Ziking is free starter, Goodshina 5000 CR, EP 7500 CR, Star $10 IAP, Ella $25 IAP)
+var unlocked_heroes: Array[String] = ["ziking"]
+## Agents hired for countdown games: {"bomber": games_left, "sniper": games_left, "convoy": games_left, "guards": games_left}
+var hired_agents := {"bomber": 0, "sniper": 0, "convoy": 0, "guards": 0}
+var permanent_guards := 0
 var progression_level := 1
 var progression_xp := 0
 var progression_total_xp := 0
@@ -100,8 +105,9 @@ func _process(delta: float) -> void:
     if _dirty and _save_timer >= 5.0: save_profile()
 
 func _connect_runtime_systems() -> void:
-    if has_node("/root/BQEnemySystem") and not BQEnemySystem.enemy_defeated.is_connected(_on_enemy_defeated):
-        BQEnemySystem.enemy_defeated.connect(_on_enemy_defeated)
+    var _es := get_node_or_null("/root/BQEnemySystem")
+    if _es != null and not _es.enemy_defeated.is_connected(_on_enemy_defeated):
+        _es.enemy_defeated.connect(_on_enemy_defeated)
     var scene := get_tree().current_scene
     if scene == null: return
     var mission_system := scene.get_node_or_null("MissionSystem")
@@ -177,7 +183,8 @@ func _show_notification(title: String, message: String) -> void:
 
 func _on_enemy_defeated(enemy: Node) -> void:
     if enemy == null: return
-    var definition := BQEnemySystem.get_enemy_definition(String(enemy.get("enemy_type")))
+    var _es2 := get_node_or_null("/root/BQEnemySystem")
+    var definition: Dictionary = _es2.get_enemy_definition(String(enemy.get("enemy_type"))) if _es2 != null else {}
     add_enemy_defeat(int(definition.get("credits",0)), String(enemy.get("enemy_type")))
 
 func _on_mission_completed(xp_reward: int) -> void: register_mission_completion(xp_reward)
@@ -415,7 +422,7 @@ func unlock_feature(feature_id: String) -> void:
     profile_changed.emit()
 
 func save_profile() -> void:
-    var data := {"save_version":SAVE_VERSION,"credits":credits,"bq_coins":bq_coins,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"completed_missions":completed_missions,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards,"bodyguard_count":bodyguard_count,"bodyguard_seconds_left":bodyguard_seconds_left,"rentals":rentals,"owned_items":owned_items,"ep":{"blades":ep_blades,"blade_pass_until":ep_blade_pass_until,"owned":ep_owned,"ammo":ep_ammo,"drones":ep_drones,"health_boosts":ep_health_boosts},"zk":{"owned":zk_owned,"equipped":zk_equipped},"st":{"owned":st_owned,"equipped":st_equipped},"ar":{"owned":ar_owned,"equipped":ar_equipped},"gs":{"levels":gs_levels},"stats":stats,"mission_tiers":mission_tiers}
+    var data := {"save_version":SAVE_VERSION,"credits":credits,"bq_coins":bq_coins,"enemies_defeated":enemies_defeated,"missions_completed":missions_completed,"completed_missions":completed_missions,"damage_dealt":damage_dealt,"play_time_seconds":play_time_seconds,"active_character_id":active_character_id,"selected_mission_index":selected_mission_index,"unlocked_features":unlocked_features,"unlocked_heroes":unlocked_heroes,"hired_agents":hired_agents,"permanent_guards":permanent_guards,"progression_level":progression_level,"progression_xp":progression_xp,"progression_total_xp":progression_total_xp,"progression_rewards":progression_rewards,"bodyguard_count":bodyguard_count,"bodyguard_seconds_left":bodyguard_seconds_left,"rentals":rentals,"owned_items":owned_items,"ep":{"blades":ep_blades,"blade_pass_until":ep_blade_pass_until,"owned":ep_owned,"ammo":ep_ammo,"drones":ep_drones,"health_boosts":ep_health_boosts},"zk":{"owned":zk_owned,"equipped":zk_equipped},"st":{"owned":st_owned,"equipped":st_equipped},"ar":{"owned":ar_owned,"equipped":ar_equipped},"gs":{"levels":gs_levels},"stats":stats,"mission_tiers":mission_tiers}
     var file := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
     if file == null: return
     file.store_string(JSON.stringify(data)); file.close()
@@ -427,7 +434,11 @@ func load_profile() -> void:
     if file == null: return
     var parsed = JSON.parse_string(file.get_as_text()); file.close()
     if not parsed is Dictionary: return
-    credits=int(parsed.get("credits",0)); bq_coins=int(parsed.get("bq_coins",0)); enemies_defeated=int(parsed.get("enemies_defeated",0)); missions_completed=int(parsed.get("missions_completed",0)); completed_missions.assign(Array(parsed.get("completed_missions",[])).map(func(x): return int(x))); damage_dealt=int(parsed.get("damage_dealt",0)); play_time_seconds=float(parsed.get("play_time_seconds",0.0)); active_character_id=String(parsed.get("active_character_id","ziking")); selected_mission_index=int(parsed.get("selected_mission_index",0)); unlocked_features.assign(Array(parsed.get("unlocked_features",[]))); progression_level=int(parsed.get("progression_level",1)); progression_xp=int(parsed.get("progression_xp",0)); progression_total_xp=int(parsed.get("progression_total_xp",0)); progression_rewards.assign(Array(parsed.get("progression_rewards",[])))
+    credits=int(parsed.get("credits",0)); bq_coins=int(parsed.get("bq_coins",0)); enemies_defeated=int(parsed.get("enemies_defeated",0)); missions_completed=int(parsed.get("missions_completed",0)); completed_missions.assign(Array(parsed.get("completed_missions",[])).map(func(x): return int(x))); damage_dealt=int(parsed.get("damage_dealt",0)); play_time_seconds=float(parsed.get("play_time_seconds",0.0)); active_character_id=String(parsed.get("active_character_id","ziking")); selected_mission_index=int(parsed.get("selected_mission_index",0)); unlocked_features.assign(Array(parsed.get("unlocked_features",[]))); if parsed.has("unlocked_heroes"):
+        unlocked_heroes.assign(Array(parsed.get("unlocked_heroes",["ziking"])))
+    else:
+        unlocked_heroes = ["ziking"]
+    hired_agents = parsed.get("hired_agents", {"bomber":0,"sniper":0,"convoy":0,"guards":0}); permanent_guards = int(parsed.get("permanent_guards",0)); progression_level=int(parsed.get("progression_level",1)); progression_xp=int(parsed.get("progression_xp",0)); progression_total_xp=int(parsed.get("progression_total_xp",0)); progression_rewards.assign(Array(parsed.get("progression_rewards",[])))
     # Chapter 3 arrived: a career that had finished all 6 old missions moves on to mission 7
     if completed_missions.has(selected_mission_index) and selected_mission_index + 1 < BQMissionCatalog.count() and not completed_missions.has(selected_mission_index + 1):
         selected_mission_index += 1
@@ -987,3 +998,75 @@ func clear_mission_tier(index: int, tier: int) -> void:
     if tier > int(mission_tiers.get(str(index), 0)):
         mission_tiers[str(index)] = tier
         _dirty = true
+
+## Returns true if a hero is unlocked and playable on this profile.
+func is_hero_unlocked(hero_id: String) -> bool:
+    if hero_id == "ziking" or hero_id.is_empty():
+        return true
+    return hero_id in unlocked_heroes
+
+## Buys a hero with credits (Goodshina 5000, EP 7500) or marks as unlocked after IAP (Star $10, Ella $25).
+func unlock_hero(hero_id: String) -> Dictionary:
+    if is_hero_unlocked(hero_id):
+        return {"ok": true, "reason": "already_unlocked"}
+    var cost := BQPriceList.credits("hero_" + hero_id, 0)
+    var usd := BQPriceList.usd("hero_" + hero_id)
+    if cost > 0:
+        if not spend_credits(cost):
+            notification_requested.emit("NOT ENOUGH CREDITS", "%s costs %d credits — you have %d" % [hero_id.capitalize(), cost, credits])
+            return {"ok": false, "reason": "not_enough_credits", "missing": cost - credits}
+    elif usd > 0.0:
+        # Real-money IAP flow (Google Play Billing / test mode)
+        var pay := get_node_or_null("/root/BQPayments")
+        if pay != null and pay.has_method("play_available") and pay.play_available():
+            return pay.buy("hero_" + hero_id)
+    if hero_id not in unlocked_heroes:
+        unlocked_heroes.append(hero_id)
+    _dirty = true
+    save_profile()
+    notification_requested.emit("HERO UNLOCKED", "%s is now playable!" % hero_id.capitalize())
+    profile_changed.emit()
+    return {"ok": true, "reason": ""}
+
+## Hires an agent for games play (or permanent guard): "hire_guard_perm", "hire_guard_2games", "hire_convoy_5games", "hire_agent_bomber", "hire_agent_sniper".
+func hire_agent(agent_id: String) -> Dictionary:
+    var e := BQPriceList.entry(agent_id)
+    if e.is_empty():
+        return {"ok": false, "reason": "unknown_agent"}
+    var cost := int(e.get("price_credits", 0))
+    var usd := float(e.get("price_usd", 0.0))
+    if cost > 0:
+        if not spend_credits(cost):
+            notification_requested.emit("NOT ENOUGH CREDITS", "%s costs %d credits" % [e.get("name", agent_id), cost])
+            return {"ok": false, "reason": "not_enough_credits", "missing": cost - credits}
+    elif usd > 0.0:
+        var pay := get_node_or_null("/root/BQPayments")
+        if pay != null and pay.has_method("play_available") and pay.play_available():
+            return pay.buy(agent_id)
+    var games := int(e.get("games", 0))
+    match agent_id:
+        "hire_guard_perm":
+            permanent_guards = mini(4, permanent_guards + 1)
+        "hire_guard_2games":
+            hired_agents["guards"] = int(hired_agents.get("guards", 0)) + games
+        "hire_convoy_5games":
+            hired_agents["convoy"] = int(hired_agents.get("convoy", 0)) + games
+        "hire_agent_bomber":
+            hired_agents["bomber"] = int(hired_agents.get("bomber", 0)) + games
+        "hire_agent_sniper":
+            hired_agents["sniper"] = int(hired_agents.get("sniper", 0)) + games
+    _dirty = true
+    save_profile()
+    notification_requested.emit("AGENT HIRED", "%s hired!" % e.get("name", agent_id))
+    profile_changed.emit()
+    return {"ok": true, "reason": ""}
+
+## Consumes 1 game from active hired agents countdown (called on game finish).
+func consume_agent_game() -> void:
+    for k in hired_agents:
+        if int(hired_agents[k]) > 0:
+            hired_agents[k] = int(hired_agents[k]) - 1
+            if int(hired_agents[k]) == 0:
+                notification_requested.emit("CONTRACT ENDED", "%s contract has expired." % k.capitalize())
+    _dirty = true
+    save_profile()

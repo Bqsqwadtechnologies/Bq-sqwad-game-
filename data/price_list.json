@@ -1,2223 +1,2278 @@
 {
-  "currency": "USD",
-  "items": [
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "hero_ziking",
-      "name": "Ziking",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "hero"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "hero_ep",
-      "name": "EP",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "hero"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "hero_ella",
-      "name": "Ella",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "hero"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "hero_goodshina",
-      "name": "Goodshina",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "hero"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "hero_star",
-      "name": "Star",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "hero"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "sword_ash_steel",
-      "name": "Ash Steel Sword",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "sword_iron_warden",
-      "name": "Iron Warden",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "sword_frost_edge",
-      "name": "Frost Edge",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "sword_inferno",
-      "name": "Inferno Blade",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "sword_thunder_fang",
-      "name": "Thunder Fang",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "sword_shadow_katana",
-      "name": "Shadow Katana",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "sword_gale_reaver",
-      "name": "Gale Reaver",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "sword_titan_cleaver",
-      "name": "Titan Cleaver",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "sword_solar_crown",
-      "name": "Solar Crown Blade",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "sword_bq_sovereign",
-      "name": "BQ Sovereign",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "power_control",
-      "name": "CONTROL",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "power"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "power_control_guard",
-      "name": "CONTROL GUARD",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "power"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "power_command_shockwave",
-      "name": "COMMAND SHOCKWAVE",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "power"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "power_mind_lock",
-      "name": "MIND LOCK",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "power"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "power_gravity_crush",
-      "name": "GRAVITY CRUSH",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "power"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "power_royal_leap",
-      "name": "ROYAL LEAP",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "power"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "power_time_freeze",
-      "name": "TIME FREEZE",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "power"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "power_commanders_aura",
-      "name": "COMMANDER'S AURA",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "power"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "gun_advanced_sidearm",
-      "name": "Advanced Sidearm",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "gun_advanced_heavy",
-      "name": "Advanced Heavy Weapon",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "gun_sovereign_revolver",
-      "name": "Sovereign Revolver",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "gun_command_rifle",
-      "name": "Command Rifle",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "gun_kingsguard_shotgun",
-      "name": "Kingsguard Shotgun",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "gun_royal_rail",
-      "name": "Royal Rail Cannon",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "cloth_none",
-      "name": "NO EXTRA",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "suit"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "cloth_bq_cape",
-      "name": "BQ ROYAL CAPE",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "suit"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "cloth_crimson_cape",
-      "name": "CRIMSON CAPE",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "suit"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "cloth_gold_cape",
-      "name": "GOLD COMMANDER CAPE",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "suit"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "cloth_shadow_coat",
-      "name": "SHADOW LONG COAT",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "suit"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "cloth_white_coat",
-      "name": "WHITE KING COAT",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "suit"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "cloth_royal_sash",
-      "name": "ROYAL SASH",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "suit"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "glasses_none",
-      "name": "NO GLASSES",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "suit"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "glasses_aviator",
-      "name": "AVIATOR SHADES",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "suit"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "glasses_tactical_visor",
-      "name": "TACTICAL VISOR",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "suit"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "glasses_gold_round",
-      "name": "GOLD ROUND FRAMES",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "suit"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "glasses_neon_wrap",
-      "name": "NEON WRAP SHADES",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "suit"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "glasses_red_visor",
-      "name": "RED HUD VISOR",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "suit"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "star_sword_rose_rapier",
-      "name": "Rose Rapier",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "star_sword_comet_edge",
-      "name": "Comet Edge",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "star_sword_nebula_saber",
-      "name": "Nebula Saber",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "star_sword_aurora_blade",
-      "name": "Aurora Blade",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "star_sword_supernova",
-      "name": "Supernova Blade",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "star_sword_celestial_queen",
-      "name": "Celestial Queen",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "star_aura_pink_glow",
-      "name": "PINK GLOW",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "aura"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "star_aura_galaxy_bloom",
-      "name": "GALAXY BLOOM",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "aura"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "star_aura_solar_queen",
-      "name": "SOLAR QUEEN",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "aura"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "star_aura_neon_pulse",
-      "name": "NEON PULSE",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "aura"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "star_aura_diamond_storm",
-      "name": "DIAMOND STORM",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "aura"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "star_laser_pink",
-      "name": "STAR LASER",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "star_laser_prism",
-      "name": "PRISM LASER",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "star_laser_supernova",
-      "name": "SUPERNOVA LANCE",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "star_laser_constellation",
-      "name": "CONSTELLATION RAY",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "blades_10",
-      "name": "10 Electric Blades",
-      "price_credits": 20,
-      "price_usd": 0.0,
-      "type": "ammo"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "blades_20",
-      "name": "20 Electric Blades",
-      "price_credits": 35,
-      "price_usd": 0.0,
-      "type": "ammo"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "blades_30",
-      "name": "30 Electric Blades",
-      "price_credits": 50,
-      "price_usd": 0.0,
-      "type": "ammo"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "blades_100",
-      "name": "100 Electric Blades",
-      "price_credits": 150,
-      "price_usd": 0.0,
-      "type": "ammo"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "blades_1000",
-      "name": "1000 Electric Blades",
-      "price_credits": 1200,
-      "price_usd": 0.0,
-      "type": "ammo"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "blades_1m",
-      "name": "1M Electric Blades",
-      "price_credits": 50000,
-      "price_usd": 0.0,
-      "type": "ammo"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "bladesub_10m",
-      "name": "BLADE PASS  10 MIN",
-      "price_credits": 300,
-      "price_usd": 0.0,
-      "type": "boost"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "bladesub_1h",
-      "name": "BLADE PASS  1 HOUR",
-      "price_credits": 1500,
-      "price_usd": 0.0,
-      "type": "boost"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "bladesub_24h",
-      "name": "BLADE PASS  24 HOURS",
-      "price_credits": 9000,
-      "price_usd": 0.0,
-      "type": "boost"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "power_speed",
-      "name": "SUPER SPEED",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "power"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "power_blade_storm",
-      "name": "BLADE STORM",
-      "price_credits": 400,
-      "price_usd": 0.0,
-      "type": "power"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "power_surge",
-      "name": "ELECTRIC SURGE",
-      "price_credits": 900,
-      "price_usd": 0.0,
-      "type": "power"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "power_rapid_strike",
-      "name": "RAPID STRIKE",
-      "price_credits": 300,
-      "price_usd": 0.0,
-      "type": "power"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "power_overdrive",
-      "name": "SPEED OVERDRIVE",
-      "price_credits": 500,
-      "price_usd": 0.0,
-      "type": "power"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "power_storm_aura",
-      "name": "STORM AURA",
-      "price_credits": 600,
-      "price_usd": 0.0,
-      "type": "power"
-    },
-    {
-      "ammo_credits": 25,
-      "enabled": true,
-      "hero": "ep",
-      "id": "gun_volt_pistol",
-      "name": "VOLT PISTOL",
-      "price_credits": 250,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "ammo_credits": 45,
-      "enabled": true,
-      "hero": "ep",
-      "id": "gun_twin_arc",
-      "name": "TWIN ARC SMGs",
-      "price_credits": 600,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "ammo_credits": 40,
-      "enabled": true,
-      "hero": "ep",
-      "id": "gun_thunder_scatter",
-      "name": "THUNDER SCATTER",
-      "price_credits": 750,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "ammo_credits": 60,
-      "enabled": true,
-      "hero": "ep",
-      "id": "gun_rail_lance",
-      "name": "RAIL LANCE",
-      "price_credits": 1200,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "ammo_credits": 70,
-      "enabled": true,
-      "hero": "ep",
-      "id": "gun_storm_minigun",
-      "name": "STORM MINIGUN",
-      "price_credits": 1500,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "ammo_credits": 80,
-      "enabled": true,
-      "hero": "ep",
-      "id": "gun_shock_launcher",
-      "name": "SHOCK LAUNCHER",
-      "price_credits": 1800,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "ammo_credits": 75,
-      "enabled": true,
-      "hero": "ep",
-      "id": "gun_chain_rifle",
-      "name": "CHAIN LIGHTNING RIFLE",
-      "price_credits": 2200,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "drone_gun",
-      "name": "DRONE GUN",
-      "price_credits": 120,
-      "price_usd": 0.0,
-      "type": "boost"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "drone_blade",
-      "name": "DRONE BLADE",
-      "price_credits": 160,
-      "price_usd": 0.0,
-      "type": "boost"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "life_max_boost",
-      "name": "TOUGHNESS +25",
-      "price_credits": 800,
-      "price_usd": 0.0,
-      "type": "boost"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "escort",
-      "name": "Escort Officer",
-      "price_credits": 150,
-      "price_usd": 0.0,
-      "type": "bodyguard"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "close_protection",
-      "name": "Close Protection",
-      "price_credits": 260,
-      "price_usd": 0.0,
-      "type": "bodyguard"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "elite_detail",
-      "name": "Elite Detail",
-      "price_credits": 600,
-      "price_usd": 0.0,
-      "type": "bodyguard"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "tactical_team",
-      "name": "Tactical Response Team",
-      "price_credits": 950,
-      "price_usd": 0.0,
-      "type": "bodyguard"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "convoy_suv",
-      "name": "Armoured SUV",
-      "price_credits": 180,
-      "price_usd": 0.0,
-      "type": "car"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "executive_sedan",
-      "name": "Executive Sedan",
-      "price_credits": 140,
-      "price_usd": 0.0,
-      "type": "car"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "escort_van",
-      "name": "Security Van",
-      "price_credits": 160,
-      "price_usd": 0.0,
-      "type": "car"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "emerald_coupe",
-      "name": "Emerald Coupe",
-      "price_credits": 220,
-      "price_usd": 0.0,
-      "type": "car"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "armored_suv",
-      "name": "Blue-Light Interceptor",
-      "price_credits": 240,
-      "price_usd": 0.0,
-      "type": "car"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "tactical_pickup",
-      "name": "Tactical Pickup",
-      "price_credits": 200,
-      "price_usd": 0.0,
-      "type": "car"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "convoy_3",
-      "name": "Three-Car Convoy",
-      "price_credits": 480,
-      "price_usd": 0.0,
-      "type": "car"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "convoy_5",
-      "name": "Presidential Convoy",
-      "price_credits": 850,
-      "price_usd": 0.0,
-      "type": "car"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "heli_bq",
-      "name": "BQ Tech Copter",
-      "price_credits": 300,
-      "price_usd": 0.0,
-      "type": "car"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "heli_vip",
-      "name": "VIP Executive Copter",
-      "price_credits": 420,
-      "price_usd": 0.0,
-      "type": "car"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "heli_stealth",
-      "name": "Stealth Gunship",
-      "price_credits": 650,
-      "price_usd": 0.0,
-      "type": "car"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "private_jet",
-      "name": "Private Jet",
-      "price_credits": 1200,
-      "price_usd": 0.0,
-      "type": "car"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "superyacht",
-      "name": "Superyacht",
-      "price_credits": 1500,
-      "price_usd": 0.0,
-      "type": "car"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "w_pulse_pistol",
-      "name": "Pulse Pistol",
-      "price_credits": 250,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "w_arc_smg",
-      "name": "Arc SMG",
-      "price_credits": 450,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "w_rail_carbine",
-      "name": "Rail Carbine",
-      "price_credits": 800,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "w_plasma_shotgun",
-      "name": "Plasma Shotgun",
-      "price_credits": 900,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "w_emp_launcher",
-      "name": "EMP Launcher",
-      "price_credits": 1100,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "w_nano_sniper",
-      "name": "Nano Sniper",
-      "price_credits": 1300,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "t_drone_swarm",
-      "name": "Recon Drone Swarm",
-      "price_credits": 500,
-      "price_usd": 0.0,
-      "type": "boost"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "t_shield",
-      "name": "Personal Shield Emitter",
-      "price_credits": 700,
-      "price_usd": 0.0,
-      "type": "boost"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "t_med_nano",
-      "name": "Med-Nano Injector",
-      "price_credits": 400,
-      "price_usd": 0.0,
-      "type": "boost"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "t_hack_glove",
-      "name": "Override Glove",
-      "price_credits": 650,
-      "price_usd": 0.0,
-      "type": "boost"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "t_holo_decoy",
-      "name": "Holo Decoy",
-      "price_credits": 550,
-      "price_usd": 0.0,
-      "type": "boost"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "t_satlink",
-      "name": "Satellite Uplink",
-      "price_credits": 800,
-      "price_usd": 0.0,
-      "type": "boost"
-    },
-    {
-      "enabled": true,
-      "hero": "all",
-      "id": "shared_bq_rifle",
-      "name": "BQ Rifle",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "all",
-      "id": "shared_bq_sniper",
-      "name": "BQ Sniper",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "credits": 500,
-      "enabled": true,
-      "hero": "all",
-      "id": "coins_500",
-      "name": "500 BQ Credits",
-      "price_credits": 0,
-      "price_usd": 0.99,
-      "type": "credit_pack"
-    },
-    {
-      "credits": 1200,
-      "enabled": true,
-      "hero": "all",
-      "id": "coins_1200",
-      "name": "1200 BQ Credits",
-      "price_credits": 0,
-      "price_usd": 1.99,
-      "type": "credit_pack"
-    },
-    {
-      "credits": 3000,
-      "enabled": true,
-      "hero": "all",
-      "id": "coins_3000",
-      "name": "3000 BQ Credits",
-      "price_credits": 0,
-      "price_usd": 4.99,
-      "type": "credit_pack"
-    },
-    {
-      "credits": 10000,
-      "enabled": true,
-      "hero": "all",
-      "id": "coins_10000",
-      "name": "10000 BQ Credits",
-      "price_credits": 0,
-      "price_usd": 14.99,
-      "type": "credit_pack"
-    },
-    {
-      "enabled": true,
-      "hero": "all",
-      "id": "tournament_daily",
-      "name": "Daily Cup Entry",
-      "price_credits": 100,
-      "price_usd": 0.0,
-      "type": "tournament"
-    },
-    {
-      "enabled": true,
-      "hero": "all",
-      "id": "tournament_weekly",
-      "name": "Weekly League Entry",
-      "price_credits": 500,
-      "price_usd": 0.0,
-      "type": "tournament"
-    },
-    {
-      "enabled": true,
-      "hero": "all",
-      "id": "tournament_grand",
-      "name": "Grand Championship Entry",
-      "price_credits": 2000,
-      "price_usd": 0.0,
-      "type": "tournament"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_01",
-      "name": "Ash Steel Sword",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_02",
-      "name": "Command Blade",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_03",
-      "name": "Guardian Shield",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_04",
-      "name": "Shockwave Hammer",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_05",
-      "name": "Control Spear",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_06",
-      "name": "Vanguard Axe",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_07",
-      "name": "BQ Blaster",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_08",
-      "name": "Leader Katana",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_09",
-      "name": "Stone Breaker",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_10",
-      "name": "Thunder Mace",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_11",
-      "name": "Royal Dagger",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_12",
-      "name": "Ash Bow",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_13",
-      "name": "War Gauntlets",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_14",
-      "name": "Titan Sword",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_15",
-      "name": "Blue Flame Blade",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_16",
-      "name": "Commander Rifle",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_17",
-      "name": "Justice Sword",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_18",
-      "name": "Crown Shield",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_19",
-      "name": "Earthquake Staff",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ziking",
-      "id": "ar_ziking_20",
-      "name": "Founder Greatsword",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_01",
-      "name": "Twin Blades",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_02",
-      "name": "Star Nova Sword",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_03",
-      "name": "Energy Bow",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_04",
-      "name": "Solar Dagger",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_05",
-      "name": "Sky Katana",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_06",
-      "name": "Laser Lance",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_07",
-      "name": "Phoenix Blades",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_08",
-      "name": "Comet Staff",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_09",
-      "name": "Aurora Blade",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_10",
-      "name": "Starlight Pistol",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_11",
-      "name": "Divine Sword",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_12",
-      "name": "Mythic Blade",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_13",
-      "name": "Legendary Saber",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_14",
-      "name": "Epic Twin Swords",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_15",
-      "name": "Rare Blade",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_16",
-      "name": "Common Sword",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_17",
-      "name": "Cosmic Whip",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_18",
-      "name": "Nova Blaster",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_19",
-      "name": "Feather Daggers",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "star",
-      "id": "ar_star_20",
-      "name": "Galaxy Sword",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_01",
-      "name": "Tech Saber",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_02",
-      "name": "Hack Blaster",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_03",
-      "name": "Drone Blade",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_04",
-      "name": "Plasma Rifle",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_05",
-      "name": "Circuit Dagger",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_06",
-      "name": "Nano Sword",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_07",
-      "name": "Override Staff",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_08",
-      "name": "Cyber Katana",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_09",
-      "name": "EMP Grenade",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_10",
-      "name": "Laser Pistol",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_11",
-      "name": "Data Blade",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_12",
-      "name": "Mech Gauntlet",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_13",
-      "name": "Quantum Bow",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_14",
-      "name": "Firewall Shield",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_15",
-      "name": "Tech Whip",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_16",
-      "name": "Hologram Sword",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_17",
-      "name": "AI Blaster",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_18",
-      "name": "Portal Gun",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_19",
-      "name": "Cyber Axe",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ella",
-      "id": "ar_ella_20",
-      "name": "Overdrive Cannon",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_01",
-      "name": "Glove Blades",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_02",
-      "name": "Speed Katana",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_03",
-      "name": "Electric Dagger",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_04",
-      "name": "Blade Shot Pistol",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_05",
-      "name": "Volt Sword",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_06",
-      "name": "Lightning Spear",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_07",
-      "name": "Turbo Axe",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_08",
-      "name": "Surge Blaster",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_09",
-      "name": "Rapid Blades",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_10",
-      "name": "Storm Bow",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_11",
-      "name": "Flash Saber",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_12",
-      "name": "Thunder Gauntlet",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_13",
-      "name": "Speed Rifle",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_14",
-      "name": "Energy Claws",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_15",
-      "name": "Hyper Blade",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_16",
-      "name": "Electric Whip",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_17",
-      "name": "Dash Dagger",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_18",
-      "name": "Sonic Sword",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_19",
-      "name": "Striker Pistol",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "ep",
-      "id": "ar_ep_20",
-      "name": "Lightning Greatsword",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_01",
-      "name": "Volt Katana",
-      "price_credits": 0,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_02",
-      "name": "Shadow Dagger",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_03",
-      "name": "Thunder Blade",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_04",
-      "name": "Stealth Bow",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_05",
-      "name": "Yellow Lightning Sword",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_06",
-      "name": "Ghost Pistol",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_07",
-      "name": "Night Katana",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_08",
-      "name": "Storm Daggers",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_09",
-      "name": "Vanish Blade",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_10",
-      "name": "Electric Shuriken",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_11",
-      "name": "Silent Rifle",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_12",
-      "name": "Ambush Axe",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_13",
-      "name": "Thunder Staff",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_14",
-      "name": "Phantom Whip",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_15",
-      "name": "Yellow Spear",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_16",
-      "name": "Recon Blade",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_17",
-      "name": "Lightning Claws",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_18",
-      "name": "Shadow Sword",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_19",
-      "name": "Storm Blaster",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "ar_goodshina_20",
-      "name": "Thunderstorm Greatsword",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "weapon"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_volt_1",
-      "name": "Yellow Electricity Level 1",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_volt_2",
-      "name": "Yellow Electricity Level 2",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_volt_3",
-      "name": "Yellow Electricity Level 3",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_volt_4",
-      "name": "Yellow Electricity Level 4",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_volt_5",
-      "name": "Yellow Electricity Level 5",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_vanish_1",
-      "name": "Disappearance Level 1",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_vanish_2",
-      "name": "Disappearance Level 2",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_vanish_3",
-      "name": "Disappearance Level 3",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_vanish_4",
-      "name": "Disappearance Level 4",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_vanish_5",
-      "name": "Disappearance Level 5",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_blink_1",
-      "name": "Quantum Blink Level 1",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_blink_2",
-      "name": "Quantum Blink Level 2",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_blink_3",
-      "name": "Quantum Blink Level 3",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_blink_4",
-      "name": "Quantum Blink Level 4",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_blink_5",
-      "name": "Quantum Blink Level 5",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_storm_1",
-      "name": "Thunder Storm Level 1",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_storm_2",
-      "name": "Thunder Storm Level 2",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_storm_3",
-      "name": "Thunder Storm Level 3",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_storm_4",
-      "name": "Thunder Storm Level 4",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_storm_5",
-      "name": "Thunder Storm Level 5",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_agility_1",
-      "name": "Shadow Agility Level 1",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_agility_2",
-      "name": "Shadow Agility Level 2",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_agility_3",
-      "name": "Shadow Agility Level 3",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_agility_4",
-      "name": "Shadow Agility Level 4",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    },
-    {
-      "enabled": true,
-      "hero": "goodshina",
-      "id": "gs_up_agility_5",
-      "name": "Shadow Agility Level 5",
-      "price_credits": -1,
-      "price_usd": 0.0,
-      "type": "upgrade"
-    }
-  ],
-  "note": "One price list for the whole game. price_credits: BQ credits (-1 = coming soon, 0 = free). price_usd: real money. enabled: false hides it from sale. Rebuild with tools/build_price_list.gd; your edits are kept.",
-  "version": 1
+ "currency": "USD",
+ "items": [
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "hero_ziking",
+   "name": "Ziking",
+   "price_credits": 0,
+   "price_usd": 0.0,
+   "type": "hero"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "hero_ep",
+   "name": "EP",
+   "price_credits": 7500,
+   "price_usd": 0.0,
+   "type": "hero"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "hero_ella",
+   "name": "Ella",
+   "price_credits": 0,
+   "price_usd": 25.0,
+   "type": "hero"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "hero_goodshina",
+   "name": "Goodshina",
+   "price_credits": 5000,
+   "price_usd": 0.0,
+   "type": "hero"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "hero_star",
+   "name": "Star",
+   "price_credits": 0,
+   "price_usd": 10.0,
+   "type": "hero"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "sword_ash_steel",
+   "name": "Ash Steel Sword",
+   "price_credits": 0,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "sword_iron_warden",
+   "name": "Iron Warden",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "sword_frost_edge",
+   "name": "Frost Edge",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "sword_inferno",
+   "name": "Inferno Blade",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "sword_thunder_fang",
+   "name": "Thunder Fang",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "sword_shadow_katana",
+   "name": "Shadow Katana",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "sword_gale_reaver",
+   "name": "Gale Reaver",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "sword_titan_cleaver",
+   "name": "Titan Cleaver",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "sword_solar_crown",
+   "name": "Solar Crown Blade",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "sword_bq_sovereign",
+   "name": "BQ Sovereign",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "power_control",
+   "name": "CONTROL",
+   "price_credits": 0,
+   "price_usd": 0.0,
+   "type": "power"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "power_control_guard",
+   "name": "CONTROL GUARD",
+   "price_credits": 0,
+   "price_usd": 0.0,
+   "type": "power"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "power_command_shockwave",
+   "name": "COMMAND SHOCKWAVE",
+   "price_credits": 0,
+   "price_usd": 0.0,
+   "type": "power"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "power_mind_lock",
+   "name": "MIND LOCK",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "power"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "power_gravity_crush",
+   "name": "GRAVITY CRUSH",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "power"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "power_royal_leap",
+   "name": "ROYAL LEAP",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "power"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "power_time_freeze",
+   "name": "TIME FREEZE",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "power"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "power_commanders_aura",
+   "name": "COMMANDER'S AURA",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "power"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "gun_advanced_sidearm",
+   "name": "Advanced Sidearm",
+   "price_credits": 0,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "gun_advanced_heavy",
+   "name": "Advanced Heavy Weapon",
+   "price_credits": 0,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "gun_sovereign_revolver",
+   "name": "Sovereign Revolver",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "gun_command_rifle",
+   "name": "Command Rifle",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "gun_kingsguard_shotgun",
+   "name": "Kingsguard Shotgun",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "gun_royal_rail",
+   "name": "Royal Rail Cannon",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "cloth_none",
+   "name": "NO EXTRA",
+   "price_credits": 0,
+   "price_usd": 0.0,
+   "type": "suit"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "cloth_bq_cape",
+   "name": "BQ ROYAL CAPE",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "suit"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "cloth_crimson_cape",
+   "name": "CRIMSON CAPE",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "suit"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "cloth_gold_cape",
+   "name": "GOLD COMMANDER CAPE",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "suit"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "cloth_shadow_coat",
+   "name": "SHADOW LONG COAT",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "suit"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "cloth_white_coat",
+   "name": "WHITE KING COAT",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "suit"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "cloth_royal_sash",
+   "name": "ROYAL SASH",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "suit"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "glasses_none",
+   "name": "NO GLASSES",
+   "price_credits": 0,
+   "price_usd": 0.0,
+   "type": "suit"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "glasses_aviator",
+   "name": "AVIATOR SHADES",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "suit"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "glasses_tactical_visor",
+   "name": "TACTICAL VISOR",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "suit"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "glasses_gold_round",
+   "name": "GOLD ROUND FRAMES",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "suit"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "glasses_neon_wrap",
+   "name": "NEON WRAP SHADES",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "suit"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "glasses_red_visor",
+   "name": "RED HUD VISOR",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "suit"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "star_sword_rose_rapier",
+   "name": "Rose Rapier",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "star_sword_comet_edge",
+   "name": "Comet Edge",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "star_sword_nebula_saber",
+   "name": "Nebula Saber",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "star_sword_aurora_blade",
+   "name": "Aurora Blade",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "star_sword_supernova",
+   "name": "Supernova Blade",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "star_sword_celestial_queen",
+   "name": "Celestial Queen",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "star_aura_pink_glow",
+   "name": "PINK GLOW",
+   "price_credits": 0,
+   "price_usd": 0.0,
+   "type": "aura"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "star_aura_galaxy_bloom",
+   "name": "GALAXY BLOOM",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "aura"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "star_aura_solar_queen",
+   "name": "SOLAR QUEEN",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "aura"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "star_aura_neon_pulse",
+   "name": "NEON PULSE",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "aura"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "star_aura_diamond_storm",
+   "name": "DIAMOND STORM",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "aura"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "star_laser_pink",
+   "name": "STAR LASER",
+   "price_credits": 0,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "star_laser_prism",
+   "name": "PRISM LASER",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "star_laser_supernova",
+   "name": "SUPERNOVA LANCE",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "star_laser_constellation",
+   "name": "CONSTELLATION RAY",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "blades_10",
+   "name": "10 Electric Blades",
+   "price_credits": 20,
+   "price_usd": 0.0,
+   "type": "ammo"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "blades_20",
+   "name": "20 Electric Blades",
+   "price_credits": 35,
+   "price_usd": 0.0,
+   "type": "ammo"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "blades_30",
+   "name": "30 Electric Blades",
+   "price_credits": 50,
+   "price_usd": 0.0,
+   "type": "ammo"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "blades_100",
+   "name": "100 Electric Blades",
+   "price_credits": 150,
+   "price_usd": 0.0,
+   "type": "ammo"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "blades_1000",
+   "name": "1000 Electric Blades",
+   "price_credits": 1200,
+   "price_usd": 0.0,
+   "type": "ammo"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "blades_1m",
+   "name": "1M Electric Blades",
+   "price_credits": 50000,
+   "price_usd": 0.0,
+   "type": "ammo"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "bladesub_10m",
+   "name": "BLADE PASS  10 MIN",
+   "price_credits": 300,
+   "price_usd": 0.0,
+   "type": "boost"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "bladesub_1h",
+   "name": "BLADE PASS  1 HOUR",
+   "price_credits": 1500,
+   "price_usd": 0.0,
+   "type": "boost"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "bladesub_24h",
+   "name": "BLADE PASS  24 HOURS",
+   "price_credits": 9000,
+   "price_usd": 0.0,
+   "type": "boost"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "power_speed",
+   "name": "SUPER SPEED",
+   "price_credits": 0,
+   "price_usd": 0.0,
+   "type": "power"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "power_blade_storm",
+   "name": "BLADE STORM",
+   "price_credits": 400,
+   "price_usd": 0.0,
+   "type": "power"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "power_surge",
+   "name": "ELECTRIC SURGE",
+   "price_credits": 900,
+   "price_usd": 0.0,
+   "type": "power"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "power_rapid_strike",
+   "name": "RAPID STRIKE",
+   "price_credits": 300,
+   "price_usd": 0.0,
+   "type": "power"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "power_overdrive",
+   "name": "SPEED OVERDRIVE",
+   "price_credits": 500,
+   "price_usd": 0.0,
+   "type": "power"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "power_storm_aura",
+   "name": "STORM AURA",
+   "price_credits": 600,
+   "price_usd": 0.0,
+   "type": "power"
+  },
+  {
+   "ammo_credits": 25,
+   "enabled": true,
+   "hero": "ep",
+   "id": "gun_volt_pistol",
+   "name": "VOLT PISTOL",
+   "price_credits": 250,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "ammo_credits": 45,
+   "enabled": true,
+   "hero": "ep",
+   "id": "gun_twin_arc",
+   "name": "TWIN ARC SMGs",
+   "price_credits": 600,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "ammo_credits": 40,
+   "enabled": true,
+   "hero": "ep",
+   "id": "gun_thunder_scatter",
+   "name": "THUNDER SCATTER",
+   "price_credits": 750,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "ammo_credits": 60,
+   "enabled": true,
+   "hero": "ep",
+   "id": "gun_rail_lance",
+   "name": "RAIL LANCE",
+   "price_credits": 1200,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "ammo_credits": 70,
+   "enabled": true,
+   "hero": "ep",
+   "id": "gun_storm_minigun",
+   "name": "STORM MINIGUN",
+   "price_credits": 1500,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "ammo_credits": 80,
+   "enabled": true,
+   "hero": "ep",
+   "id": "gun_shock_launcher",
+   "name": "SHOCK LAUNCHER",
+   "price_credits": 1800,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "ammo_credits": 75,
+   "enabled": true,
+   "hero": "ep",
+   "id": "gun_chain_rifle",
+   "name": "CHAIN LIGHTNING RIFLE",
+   "price_credits": 2200,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "drone_gun",
+   "name": "DRONE GUN",
+   "price_credits": 120,
+   "price_usd": 0.0,
+   "type": "boost"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "drone_blade",
+   "name": "DRONE BLADE",
+   "price_credits": 160,
+   "price_usd": 0.0,
+   "type": "boost"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "life_max_boost",
+   "name": "TOUGHNESS +25",
+   "price_credits": 800,
+   "price_usd": 0.0,
+   "type": "boost"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "escort",
+   "name": "Escort Officer",
+   "price_credits": 150,
+   "price_usd": 0.0,
+   "type": "bodyguard"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "close_protection",
+   "name": "Close Protection",
+   "price_credits": 260,
+   "price_usd": 0.0,
+   "type": "bodyguard"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "elite_detail",
+   "name": "Elite Detail",
+   "price_credits": 600,
+   "price_usd": 0.0,
+   "type": "bodyguard"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "tactical_team",
+   "name": "Tactical Response Team",
+   "price_credits": 950,
+   "price_usd": 0.0,
+   "type": "bodyguard"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "convoy_suv",
+   "name": "Armoured SUV",
+   "price_credits": 180,
+   "price_usd": 0.0,
+   "type": "car"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "executive_sedan",
+   "name": "Executive Sedan",
+   "price_credits": 140,
+   "price_usd": 0.0,
+   "type": "car"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "escort_van",
+   "name": "Security Van",
+   "price_credits": 160,
+   "price_usd": 0.0,
+   "type": "car"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "emerald_coupe",
+   "name": "Emerald Coupe",
+   "price_credits": 220,
+   "price_usd": 0.0,
+   "type": "car"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "armored_suv",
+   "name": "Blue-Light Interceptor",
+   "price_credits": 240,
+   "price_usd": 0.0,
+   "type": "car"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "tactical_pickup",
+   "name": "Tactical Pickup",
+   "price_credits": 200,
+   "price_usd": 0.0,
+   "type": "car"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "convoy_3",
+   "name": "Three-Car Convoy",
+   "price_credits": 480,
+   "price_usd": 0.0,
+   "type": "car"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "convoy_5",
+   "name": "Presidential Convoy",
+   "price_credits": 850,
+   "price_usd": 0.0,
+   "type": "car"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "heli_bq",
+   "name": "BQ Tech Copter",
+   "price_credits": 300,
+   "price_usd": 0.0,
+   "type": "car"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "heli_vip",
+   "name": "VIP Executive Copter",
+   "price_credits": 420,
+   "price_usd": 0.0,
+   "type": "car"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "heli_stealth",
+   "name": "Stealth Gunship",
+   "price_credits": 650,
+   "price_usd": 0.0,
+   "type": "car"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "private_jet",
+   "name": "Private Jet",
+   "price_credits": 1200,
+   "price_usd": 0.0,
+   "type": "car"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "superyacht",
+   "name": "Superyacht",
+   "price_credits": 1500,
+   "price_usd": 0.0,
+   "type": "car"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "w_pulse_pistol",
+   "name": "Pulse Pistol",
+   "price_credits": 250,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "w_arc_smg",
+   "name": "Arc SMG",
+   "price_credits": 450,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "w_rail_carbine",
+   "name": "Rail Carbine",
+   "price_credits": 800,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "w_plasma_shotgun",
+   "name": "Plasma Shotgun",
+   "price_credits": 900,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "w_emp_launcher",
+   "name": "EMP Launcher",
+   "price_credits": 1100,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "w_nano_sniper",
+   "name": "Nano Sniper",
+   "price_credits": 1300,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "t_drone_swarm",
+   "name": "Recon Drone Swarm",
+   "price_credits": 500,
+   "price_usd": 0.0,
+   "type": "boost"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "t_shield",
+   "name": "Personal Shield Emitter",
+   "price_credits": 700,
+   "price_usd": 0.0,
+   "type": "boost"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "t_med_nano",
+   "name": "Med-Nano Injector",
+   "price_credits": 400,
+   "price_usd": 0.0,
+   "type": "boost"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "t_hack_glove",
+   "name": "Override Glove",
+   "price_credits": 650,
+   "price_usd": 0.0,
+   "type": "boost"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "t_holo_decoy",
+   "name": "Holo Decoy",
+   "price_credits": 550,
+   "price_usd": 0.0,
+   "type": "boost"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "t_satlink",
+   "name": "Satellite Uplink",
+   "price_credits": 800,
+   "price_usd": 0.0,
+   "type": "boost"
+  },
+  {
+   "enabled": true,
+   "hero": "all",
+   "id": "shared_bq_rifle",
+   "name": "BQ Rifle",
+   "price_credits": 0,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "all",
+   "id": "shared_bq_sniper",
+   "name": "BQ Heavy Sniper",
+   "price_credits": 1500,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "credits": 500,
+   "enabled": true,
+   "hero": "all",
+   "id": "coins_500",
+   "name": "500 BQ Credits",
+   "price_credits": 0,
+   "price_usd": 0.99,
+   "type": "credit_pack"
+  },
+  {
+   "credits": 1200,
+   "enabled": true,
+   "hero": "all",
+   "id": "coins_1200",
+   "name": "1200 BQ Credits",
+   "price_credits": 0,
+   "price_usd": 1.99,
+   "type": "credit_pack"
+  },
+  {
+   "credits": 3000,
+   "enabled": true,
+   "hero": "all",
+   "id": "coins_3000",
+   "name": "3000 BQ Credits",
+   "price_credits": 0,
+   "price_usd": 4.99,
+   "type": "credit_pack"
+  },
+  {
+   "credits": 10000,
+   "enabled": true,
+   "hero": "all",
+   "id": "coins_10000",
+   "name": "10000 BQ Credits",
+   "price_credits": 0,
+   "price_usd": 14.99,
+   "type": "credit_pack"
+  },
+  {
+   "enabled": true,
+   "hero": "all",
+   "id": "tournament_daily",
+   "name": "Daily Cup Entry",
+   "price_credits": 100,
+   "price_usd": 0.0,
+   "type": "tournament"
+  },
+  {
+   "enabled": true,
+   "hero": "all",
+   "id": "tournament_weekly",
+   "name": "Weekly League Entry",
+   "price_credits": 500,
+   "price_usd": 0.0,
+   "type": "tournament"
+  },
+  {
+   "enabled": true,
+   "hero": "all",
+   "id": "tournament_grand",
+   "name": "Grand Championship Entry",
+   "price_credits": 2000,
+   "price_usd": 0.0,
+   "type": "tournament"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_01",
+   "name": "Ash Steel Sword",
+   "price_credits": 0,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_02",
+   "name": "Command Blade",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_03",
+   "name": "Guardian Shield",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_04",
+   "name": "Shockwave Hammer",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_05",
+   "name": "Control Spear",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_06",
+   "name": "Vanguard Axe",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_07",
+   "name": "BQ Blaster",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_08",
+   "name": "Leader Katana",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_09",
+   "name": "Stone Breaker",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_10",
+   "name": "Thunder Mace",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_11",
+   "name": "Royal Dagger",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_12",
+   "name": "Ash Bow",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_13",
+   "name": "War Gauntlets",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_14",
+   "name": "Titan Sword",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_15",
+   "name": "Blue Flame Blade",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_16",
+   "name": "Commander Rifle",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_17",
+   "name": "Justice Sword",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_18",
+   "name": "Crown Shield",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_19",
+   "name": "Earthquake Staff",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ziking",
+   "id": "ar_ziking_20",
+   "name": "Founder Greatsword",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_01",
+   "name": "Twin Blades",
+   "price_credits": 0,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_02",
+   "name": "Star Nova Sword",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_03",
+   "name": "Energy Bow",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_04",
+   "name": "Solar Dagger",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_05",
+   "name": "Sky Katana",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_06",
+   "name": "Laser Lance",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_07",
+   "name": "Phoenix Blades",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_08",
+   "name": "Comet Staff",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_09",
+   "name": "Aurora Blade",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_10",
+   "name": "Starlight Pistol",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_11",
+   "name": "Divine Sword",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_12",
+   "name": "Mythic Blade",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_13",
+   "name": "Legendary Saber",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_14",
+   "name": "Epic Twin Swords",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_15",
+   "name": "Rare Blade",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_16",
+   "name": "Common Sword",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_17",
+   "name": "Cosmic Whip",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_18",
+   "name": "Nova Blaster",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_19",
+   "name": "Feather Daggers",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "star",
+   "id": "ar_star_20",
+   "name": "Galaxy Sword",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_01",
+   "name": "Tech Saber",
+   "price_credits": 0,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_02",
+   "name": "Hack Blaster",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_03",
+   "name": "Drone Blade",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_04",
+   "name": "Plasma Rifle",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_05",
+   "name": "Circuit Dagger",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_06",
+   "name": "Nano Sword",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_07",
+   "name": "Override Staff",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_08",
+   "name": "Cyber Katana",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_09",
+   "name": "EMP Grenade",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_10",
+   "name": "Laser Pistol",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_11",
+   "name": "Data Blade",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_12",
+   "name": "Mech Gauntlet",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_13",
+   "name": "Quantum Bow",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_14",
+   "name": "Firewall Shield",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_15",
+   "name": "Tech Whip",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_16",
+   "name": "Hologram Sword",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_17",
+   "name": "AI Blaster",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_18",
+   "name": "Portal Gun",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_19",
+   "name": "Cyber Axe",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ella",
+   "id": "ar_ella_20",
+   "name": "Overdrive Cannon",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_01",
+   "name": "Glove Blades",
+   "price_credits": 0,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_02",
+   "name": "Speed Katana",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_03",
+   "name": "Electric Dagger",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_04",
+   "name": "Blade Shot Pistol",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_05",
+   "name": "Volt Sword",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_06",
+   "name": "Lightning Spear",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_07",
+   "name": "Turbo Axe",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_08",
+   "name": "Surge Blaster",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_09",
+   "name": "Rapid Blades",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_10",
+   "name": "Storm Bow",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_11",
+   "name": "Flash Saber",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_12",
+   "name": "Thunder Gauntlet",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_13",
+   "name": "Speed Rifle",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_14",
+   "name": "Energy Claws",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_15",
+   "name": "Hyper Blade",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_16",
+   "name": "Electric Whip",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_17",
+   "name": "Dash Dagger",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_18",
+   "name": "Sonic Sword",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_19",
+   "name": "Striker Pistol",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "ep",
+   "id": "ar_ep_20",
+   "name": "Lightning Greatsword",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_01",
+   "name": "Volt Katana",
+   "price_credits": 0,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_02",
+   "name": "Shadow Dagger",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_03",
+   "name": "Thunder Blade",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_04",
+   "name": "Stealth Bow",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_05",
+   "name": "Yellow Lightning Sword",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_06",
+   "name": "Ghost Pistol",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_07",
+   "name": "Night Katana",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_08",
+   "name": "Storm Daggers",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_09",
+   "name": "Vanish Blade",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_10",
+   "name": "Electric Shuriken",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_11",
+   "name": "Silent Rifle",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_12",
+   "name": "Ambush Axe",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_13",
+   "name": "Thunder Staff",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_14",
+   "name": "Phantom Whip",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_15",
+   "name": "Yellow Spear",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_16",
+   "name": "Recon Blade",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_17",
+   "name": "Lightning Claws",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_18",
+   "name": "Shadow Sword",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_19",
+   "name": "Storm Blaster",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "ar_goodshina_20",
+   "name": "Thunderstorm Greatsword",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "weapon"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_volt_1",
+   "name": "Yellow Electricity Level 1",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_volt_2",
+   "name": "Yellow Electricity Level 2",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_volt_3",
+   "name": "Yellow Electricity Level 3",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_volt_4",
+   "name": "Yellow Electricity Level 4",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_volt_5",
+   "name": "Yellow Electricity Level 5",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_vanish_1",
+   "name": "Disappearance Level 1",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_vanish_2",
+   "name": "Disappearance Level 2",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_vanish_3",
+   "name": "Disappearance Level 3",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_vanish_4",
+   "name": "Disappearance Level 4",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_vanish_5",
+   "name": "Disappearance Level 5",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_blink_1",
+   "name": "Quantum Blink Level 1",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_blink_2",
+   "name": "Quantum Blink Level 2",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_blink_3",
+   "name": "Quantum Blink Level 3",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_blink_4",
+   "name": "Quantum Blink Level 4",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_blink_5",
+   "name": "Quantum Blink Level 5",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_storm_1",
+   "name": "Thunder Storm Level 1",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_storm_2",
+   "name": "Thunder Storm Level 2",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_storm_3",
+   "name": "Thunder Storm Level 3",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_storm_4",
+   "name": "Thunder Storm Level 4",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_storm_5",
+   "name": "Thunder Storm Level 5",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_agility_1",
+   "name": "Shadow Agility Level 1",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_agility_2",
+   "name": "Shadow Agility Level 2",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_agility_3",
+   "name": "Shadow Agility Level 3",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_agility_4",
+   "name": "Shadow Agility Level 4",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "enabled": true,
+   "hero": "goodshina",
+   "id": "gs_up_agility_5",
+   "name": "Shadow Agility Level 5",
+   "price_credits": -1,
+   "price_usd": 0.0,
+   "type": "upgrade"
+  },
+  {
+   "id": "hire_guard_perm",
+   "type": "hire",
+   "hero": "all",
+   "name": "Permanent Bodyguard",
+   "price_credits": 0,
+   "price_usd": 5.0,
+   "enabled": true,
+   "games": 0,
+   "desc": "Permanent armed bodyguard on your squad ($5 IAP)"
+  },
+  {
+   "id": "hire_guard_2games",
+   "type": "hire",
+   "hero": "all",
+   "name": "Temporary Bodyguard (2 Games)",
+   "price_credits": 50,
+   "price_usd": 0.0,
+   "enabled": true,
+   "games": 2,
+   "desc": "Armed bodyguard for 2 game plays (50 BQ credits)"
+  },
+  {
+   "id": "hire_convoy_5games",
+   "type": "hire",
+   "hero": "all",
+   "name": "Convoy Escort (5 Games)",
+   "price_credits": 3000,
+   "price_usd": 0.0,
+   "enabled": true,
+   "games": 5,
+   "desc": "3 black cars + 8 bodyguards shooting AK-47s for 5 game plays (3000 BQ credits)"
+  },
+  {
+   "id": "hire_agent_bomber",
+   "type": "hire",
+   "hero": "all",
+   "name": "Bomber Agent (2 Games)",
+   "price_credits": 200,
+   "price_usd": 0.0,
+   "enabled": true,
+   "games": 2,
+   "desc": "Sets proximity bombs along enemy paths for 2 games (200 BQ credits)"
+  },
+  {
+   "id": "hire_agent_sniper",
+   "type": "hire",
+   "hero": "all",
+   "name": "Sniper Agent (2 Games)",
+   "price_credits": 400,
+   "price_usd": 0.0,
+   "enabled": true,
+   "games": 2,
+   "desc": "Rooftop sniper covering your area from range for 2 games (400 BQ credits)"
+  }
+ ],
+ "note": "One price list for the whole game. price_credits: BQ credits (-1 = coming soon, 0 = free). price_usd: real money. enabled: false hides it from sale. Rebuild with tools/build_price_list.gd; your edits are kept.",
+ "version": 1
 }
