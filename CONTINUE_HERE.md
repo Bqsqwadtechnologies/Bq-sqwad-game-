@@ -1,5 +1,17 @@
 # CONTINUE HERE — BQ SQWAD handover (read this first)
 
+## !!! RULES FOR EVERY AI (owner, 21 Dec 2026) — READ BEFORE ANYTHING !!!
+1. **Push through the GitHub connector** (Lovable GitHub connection, Git Data API — `tools/ai/ghpush.py`) to `main`.
+   Push EACH finished, tested piece AT ONCE, one by one. Never wait to finish everything first. Credits can end any time.
+2. **Update this CONTINUE_HERE.md BEFORE your credits finish** — in the same push as your work, or as soon as a piece
+   lands. Tick what you did, write what is half-done and what is next, so the next AI can continue without asking.
+   If you feel you are close to running out, STOP coding and push this file first.
+3. **Get anything you need from any website** — free asset stores (Poly Haven, Kenney, Quaternius, Sketchfab CC0,
+   Mixamo, OpenGameArt, freesound…), docs, search engines. Use it; don't stop because one site lacks something.
+   Keep only free/CC0 or properly licensed assets, note the source in the commit.
+4. **The game must not hang on phones.** Keep everything light (batched meshes, threaded loads, BQPerfGuard).
+5. Don't touch EP's model. Don't revive the old Ziking Mixamo rig work.
+
 ## >>> 21 Dec 2026 (chat b3af5288) — START HERE <<<
 Plan + checklist: `docs/NEXT_PLAN_TIER49_AGENTS.md` (owner brief `docs/source_prompts/owner_brief_2026-12-21_tier49_agents_capacity.txt`).
 - DONE: unlimited bodyguards — contracts stack (`hire_bodyguards` adds), `permanent_guards` uncapped, `get_bodyguard_count()`
@@ -68,16 +80,26 @@ Plan + checklist: `docs/NEXT_PLAN_TIER49_AGENTS.md` (owner brief `docs/source_pr
   Ziking, Star, Ella (list is now a 2-column tile grid, nodes still "Item_<id>") and Hero Weapons stores ("Card_<id>").
   Goodshina keeps its upgrade rows. Test `tests/store_layout_test.gd` 15/15; ep 60, ziking 48, ella ops 64,
   arsenal 26, agents 17, goodshina 17 all pass.
-- CHECKED (21 Dec): PLAN ITEM 6 server seat lock — `Bqsqwadtechnologies/bq-sqwad-live-server` is a Lovable
-  project (TanStack + Lovable Cloud realtime) NOT in the "Lolo's Lovable" workspace. Seats today are settled the same
-  way on every phone from the realtime presence list (join time, then id: `scripts/live_tier50.gd`, mirrored by
-  `src/lib/tier50.ts`). A real lock needs a backend claim (table with unique (arena, team, slot) + a server function)
-  built from INSIDE that project's own Lovable chat — a git push alone can't create the table. Not started.
+- DONE (21 Dec, chat 75fbf98f): PLAN ITEM 6 SERVER SEAT LOCK. Server built by the owner inside the Live Server
+  Lovable project (published at https://bq-sqwad-open-arena.lovable.app — keep that project alive, the game points at it;
+  pushing its code elsewhere does NOT move its backend). Routes (JSON, CORS open):
+  POST `/api/public/t50/claim` {player_id, player_name, player_token} -> {arena, team, slot, side, gate, code};
+  POST `/api/public/t50/heartbeat` {player_id, player_token} -> {ok:true} / 404 no_seat; POST `/api/public/t50/release`;
+  GET `/api/public/t50/seats?arena=N` (names only). 400 invalid_input, 403 invalid_player_token, 503 try_again.
+  Seats unseen 30 s are freed. Game side: `scripts/t50_seat_lock.gd` (BQT50SeatLock, child `T50SeatLock` of BQOnline):
+  private token = 32 random bytes hex in user://online.cfg [player] seat_token (never broadcast), claim with retries,
+  heartbeat every 10 s, 404 -> reclaim (`seat_changed`/`seat_lost`), release on leave_room + window close.
+  `online_session._join_tier_seat()`: Tier 50 claims first and joins THE server seat (`_t50_apply_locked`,
+  `_t50_locked` stops presence resettling); if the server can't be reached it falls back to the old presence seating.
+  Tier 49 still uses presence seating (server only has Tier 50 — add /t49 routes there if wanted).
+  Tests: `tests/t50_seat_lock_test.gd` 16/16 against the LIVE server (simultaneous claim, repeat claim, heartbeat,
+  wrong token, release, reconnect, 404 reclaim, fallback); `tests/t50_seat_stale_check.gd` (36 s, stale seat freed) ok;
+  tier50_assign passes. Not added on server: per-player rate limiting (owner must confirm).
 - NOT STARTED: team voice chat. Godot has no built-in Opus; raw mic audio over the realtime socket would be heavy
   on phones. Do it only with a compressed codec or a dedicated voice service, and keep it off by default.
 - NEXT: plan items 4-7 still open except Goodshina FX (item 5: AGENTS tab + preview done; the hero stores still each
-  have their own layout code — next is one shared BQStoreKit for header/tabs/grid/detail): 4 fort district art, 5 store layout, 6 server-side seating
-  (needs bq-sqwad-live-server access), 7 team voice + shared online cars.
+  have their own layout code): 4 fort district art DONE, 5 store layout DONE, 6 server seat lock DONE, 7 shared online
+  cars DONE — team voice still open (see above).
 
 Any AI picking this repo up: read this file top to bottom, then continue from **"Hero powers audited 20 Dec: all 20 powers reachable (Star Energy Burst was unwired, now fires from Primary when 3+ enemies within 8 m). Listing: docs/HERO_POWERS.md.
 
@@ -228,5 +250,10 @@ Brief: `docs/source_prompts/owner_brief_2026-12-21_tier50_damage_camera_convoy.t
 - NOT done: career NPC damage onto BQDamage (career enemies still use their own HP + the 5 % cap on heroes).
 
 ## ▶ NEXT STEP
+(21 Dec, chat 75fbf98f) Seat lock DONE. Open next, in order: (a) team voice chat only with a compressed codec / voice
+service, off by default; (b) Tier 49 server seat lock (needs /api/public/t49/* routes in the Live Server project chat —
+GitHub push can't build its backend); (c) step 10 cleanup of unused docs/assets (only when nothing references them);
+(d) 9c-9f; (e) APK/AAB build + Google Play policy check. Older note below.
+
 Goodshina power effects — DONE 21 Dec (BQGoodshinaFX, see top). Next: plan item 5 (one clean store layout) or step 10 (delete unused docs/assets, only when nothing references them). Then 9c-9f. Owner's latest brief says
 KEEP the Landly layout — do not do the compact-grid 9a. No GPU in the sandbox: preview with tools/city_builder/preview/.
