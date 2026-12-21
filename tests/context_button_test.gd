@@ -1,7 +1,7 @@
 extends SceneTree
-## CONTEXT BUTTON (Dec 2026): round modern touch buttons; the ACTION/AURA button is hidden until there
-## is something to do right here, then pops out with the right word (SIT by a bench, LEAN by a wall,
-## the hero's own move after standing still, STAND while seated) and a phone tap on it really acts.
+## CONTEXT BUTTON: round modern touch buttons; the ACTION button is hidden until there is something real
+## to do right here (SIT by a bench, STAND while seated, city spots) and a phone tap on it really acts.
+## Owner 21 Dec 2026: NO aura buttons — no AURA menu, no pose pop-out after standing still, no LEAN.
 var failures := 0
 func check(ok: bool, what: String) -> void:
 	print(("ok    " if ok else "FAIL  ") + what)
@@ -42,19 +42,14 @@ func _run() -> void:
 	var city_ctx: String = String(ci.action_label()) if ci != null else ""
 	if city_ctx == "" and pres.current_moment().is_empty():
 		check(not act.visible, "context button hidden when there is nothing to do")
-	# standing still -> hero signature move pops out
-	pres._still = 3.0
+	# standing still -> NO aura / pose button pops out (owner: aura lives only in each hero's intro)
+	pres._still = 30.0
 	pres._update_moment()
 	mc._refresh_hero_labels()
+	check(pres.current_moment().is_empty(), "standing still offers no pose / aura move")
 	if city_ctx == "":
-		check(act.visible, "context button pops out after standing still")
-		var sig := String(pres.SIGNATURE[pres.hero_id][0])
-		check(mc.button_caption("action") == sig, "it offers the hero's own move (%s, got %s)" % [sig, mc.button_caption("action")])
-		# tap it like a finger would
-		mc._press_button(7, act); mc._release_touch(7)
-		for i in 3: await process_frame
-		check(pres.poses_played > 0, "tapping it plays the move")
-		pres.end_pose()
+		check(not act.visible, "context button stays hidden while just standing still")
+	check(not pres.get_script().get_script_constant_map().has("SIGNATURE") and not pres.has_method("toggle_menu"), "AURA menu and signature pop-out are gone")
 	# bench nearby -> SIT, then STAND
 	var bench := Node3D.new(); bench.name = "BenchSeatCtxTest"
 	current_scene.add_child(bench)
@@ -69,7 +64,7 @@ func _run() -> void:
 	pres.do_moment()
 	check(pres.seated_on == null and player.is_physics_processing(), "STAND gets up")
 	bench.queue_free()
-	# wall nearby -> LEAN
+	# wall nearby -> nothing (no LEAN pop-out)
 	await process_frame
 	var wall := StaticBody3D.new()
 	var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(4, 3, 0.3); cs.shape = bx
@@ -79,7 +74,7 @@ func _run() -> void:
 	wall.look_at(wall.global_position + fwd, Vector3.UP)
 	for i in 3: await physics_frame
 	pres._update_moment()
-	check(String(pres.current_moment().get("label", "")) == "LEAN", "next to a wall it offers LEAN (got %s)" % pres.current_moment().get("label", ""))
+	check(String(pres.current_moment().get("label", "")) != "LEAN", "next to a wall there is no LEAN button")
 	wall.queue_free()
 	# phone ACTION taps now send a real input event (cars / seats / doors react)
 	var seen := [false]

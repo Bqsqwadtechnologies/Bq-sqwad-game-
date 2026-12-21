@@ -4,13 +4,12 @@ class_name BQHeroPresence
 ##   • LONG IDLE: a hero left standing settles into their own way of waiting —
 ##       Ziking crosses his arms / takes a call, EP leans and sips a drink, Goodshina stands
 ##       arms crossed, Star strikes a power pose, Ella takes a phone call and checks her gun.
-##   • CONTEXT MOVES (owner, Dec 2026: "no AURA button on screen — it pops out only when it fits"):
-##       the round CONTEXT button (BQMobileControls, bottom-centre; E on a keyboard) pops out with
-##       SIT next to a free bench, LEAN next to a wall, STAND while seated, and the hero's own
-##       signature move (READY, DRINK, ARMS, POWER, GUN CHECK) after standing still a moment.
-##       CityInteract's spots (chairs, bars = DRINK, cars, doors, people) use the same button.
-##       Moving, jumping or fighting ends the pose straight away. The old always-on AURA menu is
-##       kept only for keyboard testing (G key) and is hidden on screen.
+##   • NO AURA BUTTONS (owner, 21 Dec 2026: "I never said there should be aura buttons in the game —
+##       each character has their intro, which is loaded with aura"). The aura lives in each hero's
+##       ENTRANCE (scripts/hero_aura.gd). There is no AURA button, no AURA menu, no pose pop-out
+##       (no LEAN / READY / DRINK / ARMS / POWER / GUN CHECK button). The round CONTEXT button only
+##       offers real actions: SIT next to a free bench, STAND while seated, plus CityInteract's spots
+##       (chairs, bars, cars, doors, people). Moving, jumping or fighting ends a pose straight away.
 ##   • FINISHER: when the last enemy falls or a boss goes down (BQCombatFeel slow motion), the hero
 ##       does their own finisher pose in the slow-mo.
 ## Clips come from tools/aura/presence_clips.py (every hero GLB has them).
@@ -29,23 +28,9 @@ const IDLE_POSES := {
 const FINISHERS := {
 	"ziking": "war_ready", "ep": "power_pose", "goodshina": "power_pose", "star": "power_pose", "ella": "gun_check",
 }
-## label, clip, seconds to hold (0 = play once)
-const MENU := [
-	["LEAN", "lean", 12.0], ["PHONE", "phone_call", 12.0], ["ARMS", "arms_crossed", 12.0],
-	["POWER", "power_pose", 10.0], ["GUN CHECK", "gun_check", 0.0], ["READY", "war_ready", 0.0],
-	["SALUTE", "salute", 0.0], ["WAVE", "wave", 0.0], ["LOOK", "look_around", 0.0],
-	["DRINK", "drink", 0.0], ["SIT", "sit_crossleg", 30.0],
-]
-## The hero's own move offered on the CONTEXT button once they stand still: label, clip, hold.
-const SIGNATURE := {
-	"ziking": ["READY", "war_ready", 0.0], "ep": ["DRINK", "drink", 0.0], "goodshina": ["ARMS", "arms_crossed", 10.0],
-	"star": ["POWER", "power_pose", 8.0], "ella": ["GUN CHECK", "gun_check", 0.0],
-}
-const SIGNATURE_AFTER := 2.5      # seconds standing still before the signature move pops out
 const WALL_REACH := 0.9
 const LONG_IDLE_SECONDS := 18.0
 const BENCH_REACH := 3.0
-static var show_button := false   # the on-screen AURA menu is retired (context button instead)
 
 var player: CharacterBody3D
 var hero_id := "ziking"
@@ -57,9 +42,6 @@ var _still := 0.0
 var _idle_turn := 0
 var _anchor := Vector3.ZERO
 var _seat_restore := Vector3.INF
-var _ui: CanvasLayer
-var _menu: Control
-var _button: Button
 
 func _ready() -> void:
 	player = get_parent() as CharacterBody3D
@@ -72,8 +54,6 @@ func _ready() -> void:
 	var feel := get_node_or_null("/root/BQCombatFeel")
 	if feel != null and feel.has_signal("slow_motion_started"):
 		feel.slow_motion_started.connect(_on_slow_motion)
-	if DisplayServer.get_name() != "headless":
-		_build_ui()
 
 func _pres() -> Node:
 	return player.get_node_or_null("CharacterPresentation") if player != null else null
@@ -115,36 +95,11 @@ func end_pose() -> void:
 		p.cancel_action()
 	pose_ended.emit(was)
 
-var _hud_t := 0.0
-
-## Keeps the AURA button just under the mission panel, whatever its height (it grows with the text), so
-## the panel never covers it.
-func _place_button_under_mission() -> void:
-	if _button == null:
-		return
-	var hud := get_tree().current_scene.find_child("MissionHUD", true, false) if get_tree().current_scene != null else null
-	var panel := hud.get_node_or_null("Panel") as Control if hud != null else null
-	var top := 0.425 * 720.0
-	if panel != null and panel.is_visible_in_tree():
-		top = maxf(panel.get_global_rect().end.y + 10.0, 200.0)
-	_button.anchor_top = 0.0
-	_button.anchor_bottom = 0.0
-	_button.offset_top = top
-	_button.offset_bottom = top + 46.0
-	if _menu != null:
-		_menu.anchor_top = 0.0
-		_menu.anchor_bottom = 0.0
-		_menu.offset_top = top - 150.0
-
 func _process(delta: float) -> void:
 	_moment_t -= delta
 	if _moment_t <= 0.0:
 		_moment_t = 0.2
 		_update_moment()
-	_hud_t -= delta
-	if _hud_t <= 0.0:
-		_hud_t = 0.3
-		_place_button_under_mission()
 	if player == null:
 		return
 	var p := _pres()
@@ -221,12 +176,6 @@ func _update_moment() -> void:
 	if nearest_bench() != null:
 		_moment = {"label": "SIT", "clip": "sit_crossleg", "hold": 30.0}
 		return
-	if _wall_ahead():
-		_moment = {"label": "LEAN", "clip": "lean", "hold": 12.0}
-		return
-	if _still >= SIGNATURE_AFTER:
-		var sig: Array = SIGNATURE.get(hero_id, SIGNATURE["ziking"])
-		_moment = {"label": String(sig[0]), "clip": String(sig[1]), "hold": float(sig[2])}
 
 ## A wall or building side right next to the hero (front or either side), chest high.
 func _wall_ahead() -> bool:
@@ -264,9 +213,6 @@ func do_moment() -> bool:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if player == null:
-		return
-	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_G:
-		toggle_menu()
 		return
 	if event.is_action_pressed("interact") or (event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_E):
 		# CityInteract handles its own spots first (it marks the event handled); mission spots too
@@ -343,65 +289,3 @@ func _stand_from_bench() -> void:
 	_seat_restore = Vector3.INF
 	player.set_physics_process(true)
 
-# ------------------------------------------------------------------ AURA button + menu
-func _build_ui() -> void:
-	_ui = CanvasLayer.new()
-	_ui.name = "HeroPresenceUI"
-	_ui.layer = 12
-	add_child(_ui)
-	_button = _btn("AURA", Color(1.0, 0.82, 0.3))
-	_button.anchor_top = 0.425
-	_button.anchor_bottom = 0.425
-	_button.offset_left = 14
-	_button.offset_right = 104
-	_button.offset_top = 0
-	_button.offset_bottom = 46
-	_button.pressed.connect(toggle_menu)
-	_button.visible = show_button
-	_ui.add_child(_button)
-	_menu = VBoxContainer.new()
-	_menu.anchor_top = 0.425
-	_menu.anchor_bottom = 0.425
-	_menu.offset_left = 112
-	_menu.offset_top = -150
-	_menu.visible = false
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
-	_menu.add_child(grid)
-	for item in MENU:
-		var b := _btn(String(item[0]), Color(0.75, 0.9, 1.0))
-		b.custom_minimum_size = Vector2(118, 42)
-		var clip := String(item[1])
-		var hold := float(item[2])
-		b.pressed.connect(func():
-			_menu.visible = false
-			end_pose()
-			play_pose(clip, hold))
-		grid.add_child(b)
-	_ui.add_child(_menu)
-
-func toggle_menu() -> void:
-	if _menu != null:
-		_menu.visible = not _menu.visible
-
-func _btn(text: String, col: Color) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size", 17)
-	b.add_theme_color_override("font_color", col)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.05, 0.09, 0.78)
-	sb.border_color = Color(col, 0.85)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	b.add_theme_stylebox_override("normal", sb)
-	var hv := sb.duplicate() as StyleBoxFlat
-	hv.bg_color = Color(col, 0.3)
-	b.add_theme_stylebox_override("hover", hv)
-	b.add_theme_stylebox_override("pressed", hv)
-	return b
