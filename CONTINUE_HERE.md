@@ -63,6 +63,11 @@ Plan + checklist: `docs/NEXT_PLAN_TIER49_AGENTS.md` (owner brief `docs/source_pr
   12 smooth seconds → +0.05 back up to the player's Settings scale (the ceiling; changing Settings resets it). Counts
   frames > 250 ms (`hitches()`). Test `tests/perf_guard_test.gd` 9/9. Also `remote_player.gd`: a friend's hero
   model, car and guards now load on a THREAD (`packed_async`) — joining players used to freeze every phone in the room.
+- DONE (21 Dec): PLAN ITEM 5 — ONE STORE LAYOUT. `scripts/bq_store_kit.gd` (BQStoreKit.tile / grid / select_in):
+  150x150 tile = badge top-left, tag top-right, picture, NAME, "Status" line; selected = thick border. Used by EP,
+  Ziking, Star, Ella (list is now a 2-column tile grid, nodes still "Item_<id>") and Hero Weapons stores ("Card_<id>").
+  Goodshina keeps its upgrade rows. Test `tests/store_layout_test.gd` 15/15; ep 60, ziking 48, ella ops 64,
+  arsenal 26, agents 17, goodshina 17 all pass.
 - NEXT: plan items 4-7 still open except Goodshina FX (item 5: AGENTS tab + preview done; the hero stores still each
   have their own layout code — next is one shared BQStoreKit for header/tabs/grid/detail): 4 fort district art, 5 store layout, 6 server-side seating
   (needs bq-sqwad-live-server access), 7 team voice + shared online cars.

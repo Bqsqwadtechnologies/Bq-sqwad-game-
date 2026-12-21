@@ -145,11 +145,7 @@ func _build() -> void:
     scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     body.add_child(scroll)
-    grid = GridContainer.new()
-    grid.columns = 2
-    grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    grid.add_theme_constant_override("h_separation", 8)
-    grid.add_theme_constant_override("v_separation", 8)
+    grid = BQStoreKit.grid(3)
     scroll.add_child(grid)
 
     var right := PanelContainer.new()
@@ -350,18 +346,13 @@ func _find_item(item_id: String) -> Dictionary:
     return {}
 
 func _card(item: Dictionary) -> Control:
-    var b := Button.new()
-    b.name = "Card_" + String(item["id"])
-    b.custom_minimum_size = Vector2(300, 74)
-    b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    b.focus_mode = Control.FOCUS_NONE
-    b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-    b.add_theme_stylebox_override("normal", _style(Color(0.04, 0.08, 0.14), Color(0.15, 0.3, 0.5), 10, 1))
-    b.add_theme_stylebox_override("hover", _style(Color(0.06, 0.12, 0.2), ACCENT, 10, 1))
-    b.add_theme_stylebox_override("pressed", _style(Color(0.08, 0.16, 0.26), ACCENT, 10, 2))
-    b.add_theme_font_size_override("font_size", 15)
-    b.text = "%s\n%s" % [item["name"], _status_short(item)]
-    b.pressed.connect(select_item.bind(String(item["id"])))
+    # ONE STORE LAYOUT (scripts/bq_store_kit.gd): same tile as every hero store
+    var id := String(item["id"])
+    var owned := _status_short(item).begins_with("OWNED")
+    var b := BQStoreKit.tile(id, String(item["name"]), _status_short(item), ACCENT, BQZikingIcon.new(item),
+        {"badge": String(item["type"]).to_upper(), "tag": "OWNED" if owned else "", "locked": _is_locked(item),
+        "selected": not selected.is_empty() and String(selected.get("id", "")) == id})
+    b.pressed.connect(select_item.bind(id))
     return b
 
 func _status_short(item: Dictionary) -> String:
@@ -387,9 +378,7 @@ func select_item(item_id: String) -> void:
     selected = _find_item(item_id)
     if selected.is_empty():
         return
-    for c in grid.get_children():
-        if c is Button:
-            (c as Button).button_pressed = c.name == "Card_" + item_id
+    BQStoreKit.select_in(grid, item_id)
     _update_detail()
     _setup_preview(selected)
 

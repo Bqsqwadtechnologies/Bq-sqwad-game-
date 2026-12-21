@@ -221,39 +221,13 @@ func _grade_color(item: Dictionary) -> Color:
 	return BQZikingCatalog.GRADE_COLORS.get(String(item.get("grade", "")), Color(0.5, 0.55, 0.65))
 
 func _card(item: Dictionary) -> Control:
+	# ONE STORE LAYOUT (scripts/bq_store_kit.gd): same tile as every hero store
 	var id := String(item["id"])
-	var gc := _grade_color(item)
-	var b := Button.new()
-	b.name = "Card_" + id
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(150, 150)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var sel := id == selected_id
-	b.add_theme_stylebox_override("normal", _style(Color(0.07, 0.07, 0.1, 0.95), gc if sel else gc.darkened(0.55), 10, 3 if sel else 2))
-	b.add_theme_stylebox_override("hover", _style(Color(0.1, 0.1, 0.14, 0.95), gc, 10, 2))
-	b.add_theme_stylebox_override("pressed", _style(Color(0.12, 0.12, 0.16, 0.95), gc, 10, 3))
+	var badge := ("%s %s" % [item["grade"], BQZikingCatalog.GRADE_NAMES.get(String(item["grade"]), "")]) if item.has("grade") else ""
+	var b := BQStoreKit.tile(id, String(item["name"]), status_text(item), _grade_color(item), BQZikingIcon.new(item),
+		{"badge": badge, "selected": id == selected_id, "tag": "EQUIPPED" if _is_equipped(id) else "",
+		"status_color": GOLD if _is_equipped(id) else BQStoreKit.TEXT_DIM})
 	b.pressed.connect(func(): selected_id = id; refresh())
-	var v := VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 6; v.offset_right = -6; v.offset_top = 4; v.offset_bottom = -4
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(v)
-	if item.has("grade"):
-		var g := _label("%s  %s" % [item["grade"], BQZikingCatalog.GRADE_NAMES.get(String(item["grade"]), "")], 12, gc)
-		g.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		v.add_child(g)
-	var icon := BQZikingIcon.new(item)
-	icon.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(icon)
-	var n := _label(String(item["name"]).to_upper(), 13, Color.WHITE)
-	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(n)
-	var st := _label(status_text(item), 12, GOLD if _is_equipped(id) else Color(0.7, 0.75, 0.85))
-	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(st)
 	return b
 
 func _stat_bar(label: String, value: float, max_value: float, color: Color) -> Control:

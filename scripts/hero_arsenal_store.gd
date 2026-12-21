@@ -233,50 +233,13 @@ func _rebuild_cards() -> void:
 	refresh()
 
 func _card(item: Dictionary) -> Control:
-	var pal := _pal()
-	var b := Button.new()
-	b.name = "Card_" + String(item["id"])
-	b.custom_minimum_size = Vector2(150, 132)
-	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_stylebox_override("normal", _style(Color(0.05, 0.05, 0.07, 0.95), BQArsenalCatalog.grade_color(item).darkened(0.25)))
-	b.add_theme_stylebox_override("hover", _style(Color(0.08, 0.08, 0.1, 0.95), BQArsenalCatalog.grade_color(item)))
-	b.add_theme_stylebox_override("pressed", _style(Color(0.12, 0.12, 0.16, 0.95), pal["ui"], 10, 3))
-	b.pressed.connect(select_item.bind(String(item["id"])))
-	var pic := TextureRect.new()
-	pic.texture = BQArsenalCatalog.icon(item)
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	pic.offset_left = 4; pic.offset_top = 4; pic.offset_right = -4; pic.offset_bottom = -40
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(pic)
-	var num := _label("%d" % int(item["n"]), 14, Color.WHITE)
-	num.position = Vector2(8, 4)
-	num.add_theme_color_override("font_outline_color", Color.BLACK)
-	num.add_theme_constant_override("outline_size", 4)
-	num.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(num)
-	var grade := _label(String(item["grade"]), 13, BQArsenalCatalog.grade_color(item))
-	grade.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	grade.position = Vector2(-34, 4)
-	grade.add_theme_color_override("font_outline_color", Color.BLACK)
-	grade.add_theme_constant_override("outline_size", 4)
-	grade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(grade)
-	var name_l := _label(String(item["name"]).to_upper(), 12, Color.WHITE)
-	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	name_l.offset_top = -38; name_l.offset_bottom = -20
-	name_l.clip_text = true
-	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(name_l)
-	var st := _label("", 11, Color(1, 0.85, 0.4))
-	st.name = "Status"
-	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	st.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	st.offset_top = -20; st.offset_bottom = -4
-	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(st)
+	# ONE STORE LAYOUT (scripts/bq_store_kit.gd): same tile as every hero store; its "Status" line is
+	# updated by refresh()
+	var id := String(item["id"])
+	var b := BQStoreKit.tile(id, String(item["name"]), status_text(item), BQArsenalCatalog.grade_color(item),
+		BQArsenalCatalog.icon(item), {"badge": "%d  %s" % [int(item["n"]), String(item["grade"])],
+		"selected": id == selected, "status_color": Color(1, 0.85, 0.4)})
+	b.pressed.connect(select_item.bind(id))
 	return b
 
 func _owns(id: String) -> bool:
@@ -310,6 +273,7 @@ func select_item(item_id: String) -> void:
 	if it.is_empty():
 		return
 	selected = item_id
+	BQStoreKit.select_in(grid, item_id)
 	for c in preview_pivot.get_children():
 		c.queue_free()
 	var model := BQArsenalModels.build(it)

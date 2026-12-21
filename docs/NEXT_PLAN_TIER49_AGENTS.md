@@ -20,6 +20,6 @@ Owner brief: `docs/source_prompts/owner_brief_2026-12-21_tier49_agents_capacity.
        Commander + his SP (special protection unit) hold the harbour fort; teams race to break in, rivals fight each
        other; story card, rewards, promotion to Tier 48. Live-config numbers so the live server page can change them.
 4. [x] (pushed) Tier 49 map: KADE MILITARY BASE south of the city (scripts/tier49_district.gd), MegaKit HQ/barracks, 64,200 m2 extra room.
-5. [ ] Stores: one clean layout for all hero stores (still open), [x] an AGENTS tab in every store + 3D item preview (pushed: `scripts/bq_agents_store.gd`, test `tests/agents_store_test.gd`).
+5. [x] Stores: one clean layout for all hero stores (DONE: `scripts/bq_store_kit.gd`, test `tests/store_layout_test.gd`), [x] an AGENTS tab in every store + 3D item preview (pushed: `scripts/bq_agents_store.gd`, test `tests/agents_store_test.gd`).
 6. [ ] Server-side seating in bq-sqwad-live-server for 1,000+ players.
 7. [ ] Team voice. [x] Shared online cars (pushed: `scripts/bq_shared_ride.gd`, test `tests/shared_ride_test.gd`). [x] Goodshina power FX (pushed: `scripts/goodshina_fx.gd`, test `tests/goodshina_fx_test.gd`).

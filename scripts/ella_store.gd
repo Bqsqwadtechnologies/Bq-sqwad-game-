@@ -10,7 +10,7 @@ const ACCENT := Color(0.24, 1.0, 0.45)
 var store_button: Button
 var panel: PanelContainer
 var tabs: HBoxContainer
-var list_box: VBoxContainer
+var list_box: GridContainer
 var preview_vp: SubViewport
 var preview_root: Node3D
 var preview_model: Node3D
@@ -116,10 +116,8 @@ func _build() -> void:
 	scroll.custom_minimum_size = Vector2(330, 0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)
-	list_box = VBoxContainer.new()
+	list_box = BQStoreKit.grid(2)
 	list_box.name = "Items"
-	list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list_box.add_theme_constant_override("separation", 6)
 	scroll.add_child(list_box)
 
 	var detail := VBoxContainer.new()
@@ -213,11 +211,11 @@ func open(cat: String) -> void:
 		c.queue_free()
 	var items := BQEllaCatalog.items_in(cat)
 	for it in items:
-		var b := _button("%s\n%d credits%s" % [it["name"], it["price"], ("  •  %d min" % it["minutes"]) if int(it["minutes"]) > 0 else "  •  yours to keep"])
-		b.name = "Item_" + String(it["id"])
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(300, 56)
-		b.pressed.connect(select.bind(String(it["id"])))
+		# ONE STORE LAYOUT (scripts/bq_store_kit.gd): same tile as every hero store
+		var iid := String(it["id"])
+		var b := BQStoreKit.tile(iid, String(it["name"]), "%d credits  •  %s" % [it["price"], ("%d min" % it["minutes"]) if int(it["minutes"]) > 0 else "keep"],
+			it.get("color", ACCENT), BQZikingIcon.new(it), {"node_name": "Item_" + iid, "badge": cat.to_upper()})
+		b.pressed.connect(select.bind(iid))
 		list_box.add_child(b)
 	if not items.is_empty():
 		select(String(items[0]["id"]))
@@ -231,6 +229,7 @@ func select(id: String) -> void:
 	var it := BQEllaCatalog.get_item(id)
 	if it.is_empty():
 		return
+	BQStoreKit.select_in(list_box, id)
 	_show_preview(it)
 	_refresh_detail()
 
