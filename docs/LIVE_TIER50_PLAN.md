@@ -53,12 +53,13 @@ plane — or start again.
 - Cars can be attacked: shot, bombed, **time bombs** planted on them.
 
 ### Win / lose
-- President reaches the airport → protector team wins (XP, coins, points).
+- Team + president reach the airport gate → walk straight to the airplane → start the engine → fly out with the whole team inside → protector team wins (XP, coins, points). Ella: own separate jet with her bodyguards.
 - President dies → that protector team **fails and starts Tier 50 again from the beginning**.
 - Hunter team that kills a president scores; killing rival hunters / protectors scores too.
 
 ## 5. Build order (push + test after each)
 1. [x] This plan + owner brief pushed (game repo, live server roadmap).
+1b. [ ] Game: remove every AURA button; aura lives only in each character's intro.
 2. [ ] squad-quest: leaderboard players-only (XP, rank title, richest BQ coins / credits); remove all commando tier lists.
 3. [ ] bq-sqwad-live-server: Tier 50 arena allocator (pure, tested): side/team assignment, 15 teams × 4, auto new arena; status page shows live arenas. No EP dashboard.
 4. [ ] bq-sqwad-cloud-chronicles: EP dashboard (live arenas, players, leaderboard) — not public.
@@ -68,6 +69,9 @@ plane — or start again.
 8. [ ] Team-only voice (research: Realtime message limits vs. WebRTC; Godot has no built-in Opus).
 9. [ ] Credits sent with records so "richest by credits" works (needs one Chronicles database update applied in that project's Cloud).
 
-## 6. Open points to confirm with the owner
-- Team counts: brief mentions 10, 15, 20 and 50 teams. Plan uses 5 protector + 10 hunter teams of 4 per arena (60 players), changeable from live config.
-- Airports: one airport with 5 gates, or 5 different airports?
+## 6. Owner decisions (21 Dec 2026, 00:49 UTC)
+- **15 teams per arena** (5 protector + 10 hunter, 4 players each = 60). Confirmed.
+- **One airport with five gates** (one gate per protector team). Confirmed.
+- **Airport ending:** the moment you and your team reach the airport you **walk straight to the airplane**, **start the engine** and **fly out with all your team inside** (and the president). Mission complete only when the plane takes off with the team aboard.
+- **Ella:** if the player is Ella she flies on **her own separate jet** with her bodyguards.
+- **No AURA buttons in the game.** Aura is not a button. Each character has **their own intro**, and that intro carries their aura (how they arrive). Remove every aura button found in the game.
