@@ -548,6 +548,9 @@ func _build_live_modal() -> void:
 	vb.add_child(live_squad_label)
 	_modal_button(vb, "⚡  PLAY LIVE  (JOIN MY SQUAD)", Color(0.1, 0.5, 1.0), _on_quick_match_pressed)
 	_modal_button(vb, "★  TIER 50 — PROTECT THE PRESIDENT", Color(0.95, 0.25, 0.2), _on_tier50_pressed)
+	var gs49 := get_node_or_null("/root/BQGameState")
+	var t49_open := BQTier49.can_enter(gs49)
+	_modal_button(vb, "★  TIER 49 — TAKE DOWN THE COMMANDER" if t49_open else "🔒  TIER 49 — TOP 3 IN TIER 50 TO UNLOCK", Color(0.85, 0.6, 0.15) if t49_open else Color(0.35, 0.38, 0.45), _on_tier49_pressed)
 	_modal_button(vb, "✉  INVITE FRIENDS TO MY SQUAD", Color(0.95, 0.6, 0.1), _on_invite_pressed)
 	var jh := HBoxContainer.new()
 	jh.add_theme_constant_override("separation", 10)
@@ -616,6 +619,17 @@ func _on_tier50_pressed() -> void:
 		_show_notice("TIER 50 — THE SERVER IS PICKING YOUR TEAM...")
 		online.join_tier50()
 
+## TIER 49 LIVE (promoted players only): same seating, the Commander's Container Fort at the harbour.
+func _on_tier49_pressed() -> void:
+	var online := _online()
+	if online == null or not online.has_method("join_tier49"):
+		return
+	if not BQTier49.can_enter(get_node_or_null("/root/BQGameState")):
+		_show_notice("TIER 49 IS LOCKED — FINISH TOP 3 IN TIER 50 TO BE PROMOTED")
+		return
+	_show_notice("TIER 49 — THE SERVER IS PICKING YOUR TEAM...")
+	online.join_tier49()
+
 func _on_host_pressed() -> void:
 	var online := _online()
 	if online != null:
@@ -635,7 +649,9 @@ func _on_online_joined(code: String) -> void:
 		return
 	_refresh_squad_label()
 	var online := get_node_or_null("/root/BQOnline")
-	if online != null and online.has_method("is_tier50") and online.is_tier50():
+	if online != null and online.has_method("is_tier49") and online.is_tier49():
+		_show_notice("TIER 49 • ARENA %s • TEAM %d — TAKE DOWN THE COMMANDER" % [code, int(online.tier50_seat["team"]) + 1])
+	elif online != null and online.has_method("is_tier50") and online.is_tier50():
 		var s: Dictionary = online.tier50_seat
 		_show_notice("TIER 50 • ARENA %s • TEAM %d — %s" % [code, int(s["team"]) + 1, "PROTECT YOUR PRESIDENT" if String(s["side"]) == "protect" else "HUNTER: FIND THE PRESIDENT"])
 	else:

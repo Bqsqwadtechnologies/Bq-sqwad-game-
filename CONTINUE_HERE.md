@@ -20,8 +20,9 @@ Plan + checklist: `docs/NEXT_PLAN_TIER49_AGENTS.md` (owner brief `docs/source_pr
   "c_hit"/"c_down"; places by damage; top 3 unlock `tier_48`). `online_session.gd`: `live_tier`, `join_tier49()`,
   `is_tier49()`, lobby `realtime:bq-t49-lobby`. `main.gd` starts it. Settings in `data/live_config.json` "tier49"
   (`BQLiveConfig.tier49_value`). Test `tests/tier49_mission_test.gd`; Tier 50 tests still pass.
-- NEXT: a TIER 49 entry button on the home / live screen calling `BQOnline.join_tier49()` (find where join_tier50 is
-  called), then plan items 4-7 (bigger fort district art, store layout, server-side seating, voice/cars/Goodshina FX).
+- DONE: LIVE menu button "★ TIER 49 — TAKE DOWN THE COMMANDER" (locked look until promoted) in home_page.gd.
+  Known on main before this: `home_flow_test` fails 3 checks "picking EP" (EP is a paid hero now, test not updated).
+- NEXT: plan items 4-7 (bigger fort district art, store layout, server-side seating, voice/cars/Goodshina FX).
 
 Any AI picking this repo up: read this file top to bottom, then continue from **"Hero powers audited 20 Dec: all 20 powers reachable (Star Energy Burst was unwired, now fires from Primary when 3+ enemies within 8 m). Listing: docs/HERO_POWERS.md.
 

@@ -16,7 +16,7 @@ Owner brief: `docs/source_prompts/owner_brief_2026-12-21_tier49_agents_capacity.
        up to 8 on screen in career, 3 in live; the rest are RESERVES that step in when a guard goes down.
 2. [x] (pushed; bought from Pause > ★ HIRE AGENTS) Agents real: Sniper agent (rooftop, sniper rifle, tracer, long range), Bomber agent (proximity mines on the
        path), Convoy (black cars + AK guards), sold in Ella's GUARDS shop + every hero; contracts tick after each game.
-3. [x] (pushed: seats + fort + Commander/SP + shared life + rewards/promotion; still needs a Tier 49 ENTER button on the home/live screen) Tier 49 "Take Down the Commander": only Tier 50 promoted teams; 60 per arena, endless arenas; the rogue
+3. [x] (pushed: seats + fort + Commander/SP + shared life + rewards/promotion; LIVE menu button added) Tier 49 "Take Down the Commander": only Tier 50 promoted teams; 60 per arena, endless arenas; the rogue
        Commander + his SP (special protection unit) hold the harbour fort; teams race to break in, rivals fight each
        other; story card, rewards, promotion to Tier 48. Live-config numbers so the live server page can change them.
 4. [ ] Tier 49 map: new fort / military district built from the MegaKit (more room than Tier 50).
