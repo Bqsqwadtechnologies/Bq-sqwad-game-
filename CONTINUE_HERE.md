@@ -25,6 +25,9 @@
   `online_session` now locks seats for live_tier 49 AND 50 (switching tier releases the old seat first).
   Tests: NEW `tests/t49_seat_lock_test.gd` (old-server path verified live; new-server path runs automatically once
   republished), t50_seat_lock 16/16, tier49_mission 0 fail, tier50_assign 0 fail.
+- FIXED: `home_flow_test` (EP is a paid hero -> the test profile owns EP first). 0 failures.
+- CHECKED (already done, notes were stale): career NPC damage IS on BQDamage (`enemy_prototype.take_damage` /
+  `hero_hit`, test `career_enemy_damage_test`); 9f camera wall guard exists (`player._camera_guard`).
 - Website (repo squad-quest, commit b0bc34e): live leaderboard with 50 tier badges, search, tier filter,
   players-online from bq-lobby, announcement ticker. See that repo's CONTINUE_HERE.md.
 

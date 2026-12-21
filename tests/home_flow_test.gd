@@ -18,6 +18,10 @@ func _frames(n: int) -> void:
 
 func _run() -> void:
 	root.get_node("BQGameState").set_active_character("ziking")  # start from a known hero
+	# EP is a paid hero now (7500 credits): this profile owns him, like a player who bought him
+	var gs0 = root.get_node("BQGameState")
+	if not ("ep" in gs0.unlocked_heroes):
+		gs0.unlocked_heroes.append("ep")
 	change_scene_to_file("res://scenes/home_page.tscn")
 	await _frames(6)
 	var home := current_scene
