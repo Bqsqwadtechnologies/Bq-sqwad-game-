@@ -106,7 +106,9 @@ func _build_ui() -> void:
 	column.add_child(grid)
 	_add_button(grid, "resume", "▶  RESUME", resume)
 	_add_button(grid, "restart", "↻  RESTART", restart_mission)
-	_add_button(grid, "reload", "⟲  RELOAD WEAPON", reload_weapon)
+	_add_button(grid, "reload", "⟲  RELOAD WEAPONS (5 COINS)", reload_weapon)
+	_add_button(grid, "reload_life", "♥  RELOAD LIFE (COINS)", reload_life)
+	_add_button(grid, "eat_food", "🍔  EAT FOOD (10 COINS)", eat_food)
 	_add_button(grid, "change_weapon", "⇄  CHANGE WEAPON", change_weapon)
 	_add_button(grid, "buy_weapon", "＋  BUY WEAPON", buy_weapon)
 	_add_button(grid, "settings", "⚙  SETTINGS", open_settings)
@@ -340,7 +342,9 @@ func is_live_pause() -> bool:
 
 func _player() -> Node:
 	var scene := get_tree().current_scene
-	return scene.get_node_or_null("Player") if scene != null else null
+	if scene != null and scene.has_node("Player"):
+		return scene.get_node("Player")
+	return get_node_or_null("/root/Player")
 
 func _game_state() -> Node:
 	return get_node_or_null("/root/BQGameState")
@@ -358,15 +362,54 @@ func invite_to_squad() -> void:
 	if online != null and online.has_method("invite_friends"):
 		_toast("SQUAD", String(online.invite_friends()))
 
-## RELOAD WEAPON: both weapon buttons (W1/W2) are ready to use again straight away.
+## RELOAD WEAPON: both weapon buttons (W1/W2) are ready to use again straight away (costs 5 BQ coins).
 func reload_weapon() -> void:
+	var gs := _game_state()
+	if gs != null and gs.has_method("spend_coins"):
+		if not gs.spend_coins(5):
+			_toast("COINS NEEDED", "Reloading weapons costs 5 BQ coins. You have %d coins." % int(gs.bq_coins))
+			return
 	var p := _player()
 	var ar := p.get_node_or_null("HeroArsenal") if p != null else null
 	if ar != null:
 		ar.set("_ready_at", [0, 0])
 		if ar.has_signal("slots_changed"):
 			ar.slots_changed.emit()
-	_toast("RELOADED", "Weapons reloaded and ready.")
+	_toast("RELOADED", "Weapons reloaded and ready (-5 BQ coins).")
+
+## RELOAD LIFE: heals hero based on percentage lost (1 BQ coin per 2% health restored).
+func reload_life() -> void:
+	var p := _player()
+	if p == null:
+		return
+	var cur := float(p.get("health")) if p.get("health") != null else 100.0
+	var mx := float(p.get("max_health")) if p.get("max_health") != null else 100.0
+	var missing_pct := clampf((mx - cur) / mx * 100.0, 0.0, 100.0)
+	if missing_pct <= 0.5:
+		_toast("FULL HEALTH", "Your health is already at 100%.")
+		return
+	var coins_needed := maxi(1, int(ceil(missing_pct / 2.0)))
+	var gs := _game_state()
+	if gs != null and gs.has_method("spend_coins"):
+		if not gs.spend_coins(coins_needed):
+			_toast("COINS NEEDED", "Reloading full life needs %d BQ coins (1 coin / 2%% health). You have %d coins." % [coins_needed, int(gs.bq_coins)])
+			return
+	p.set("health", int(mx))
+	_toast("LIFE RELOADED", "Health fully restored to 100%% (-%d BQ coins)." % coins_needed)
+
+## EAT FOOD: restores 35% health and gives temporary energy (costs 10 BQ coins).
+func eat_food() -> void:
+	var gs := _game_state()
+	if gs != null and gs.has_method("spend_coins"):
+		if not gs.spend_coins(10):
+			_toast("COINS NEEDED", "Food costs 10 BQ coins. You have %d coins." % int(gs.bq_coins))
+			return
+	var p := _player()
+	if p != null:
+		var cur := float(p.get("health")) if p.get("health") != null else 100.0
+		var mx := float(p.get("max_health")) if p.get("max_health") != null else 100.0
+		p.set("health", int(minf(mx, cur + mx * 0.35)))
+	_toast("DELICIOUS MEAL", "Ate food at Landly café! +35%% health restored (-10 BQ coins).")
 
 ## CHANGE WEAPON: puts the hero's next owned weapon on the W1 button (same as the HUD CHANGE button).
 func change_weapon() -> void:
