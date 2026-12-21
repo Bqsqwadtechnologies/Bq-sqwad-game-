@@ -111,6 +111,7 @@ func _build_ui() -> void:
 	_add_button(grid, "eat_food", "🍔  EAT FOOD (10 COINS)", eat_food)
 	_add_button(grid, "change_weapon", "⇄  CHANGE WEAPON", change_weapon)
 	_add_button(grid, "buy_weapon", "＋  BUY WEAPON", buy_weapon)
+	_add_button(grid, "agents", "★  HIRE AGENTS", open_agents)
 	_add_button(grid, "settings", "⚙  SETTINGS", open_settings)
 	_add_button(grid, "tutorial", "?  HOW TO PLAY", open_tutorial)
 	_add_button(grid, "invite", "✉  INVITE TO SQUAD", invite_to_squad)
@@ -182,9 +183,12 @@ func _layout() -> void:
 	# beside (not on top of) the centred route banner "TURN LEFT IN 6 m"
 	pause_button.position = Vector2(vp.x * 0.5 + 172.0, 10)
 	var w: float = min(560.0, vp.x - 32.0)
-	var h: float = min(470.0, vp.y - 24.0)
+	var h: float = min(520.0, vp.y - 24.0)
 	panel.size = Vector2(w, h)
 	panel.position = (vp - panel.size) * 0.5
+	if agents_panel != null:
+		agents_panel.size = panel.size
+		agents_panel.position = panel.position
 
 func _show_menu(show: bool) -> void:
 	backdrop.visible = show
@@ -443,3 +447,107 @@ func _set_noise(v: float) -> void:
 	if audio != null and audio.has_method("set_area_sound_volume"):
 		audio.set_area_sound_volume(v)
 	_refresh_noise_label()
+
+
+# ================================================================== HIRE AGENTS (owner, 21 Dec)
+## Agents for every hero, bought with BQ Credits (prices from the live price list): sniper, bomber, convoy and
+## extra bodyguards. They join at once (BQAgentSquad / BQEllaEntourage) and each contract lasts N games.
+const AGENT_IDS := ["hire_agent_sniper", "hire_agent_bomber", "hire_convoy_5games", "hire_guard_2games", "hire_guard_perm"]
+const AGENT_KEYS := {"hire_agent_sniper": "sniper", "hire_agent_bomber": "bomber", "hire_convoy_5games": "convoy", "hire_guard_2games": "guards"}
+var agents_panel: PanelContainer
+var agent_rows := {}
+var agents_status: Label
+
+func open_agents() -> void:
+	if agents_panel == null:
+		_build_agents()
+	panel.visible = false
+	agents_panel.visible = true
+	_layout()
+	refresh_agents()
+
+func close_agents() -> void:
+	if agents_panel != null:
+		agents_panel.visible = false
+	if is_open:
+		panel.visible = true
+
+func _build_agents() -> void:
+	agents_panel = PanelContainer.new()
+	agents_panel.name = "AgentsPanel"
+	agents_panel.add_theme_stylebox_override("panel", _box(Color(0.03, 0.06, 0.12, 0.97), GOLD, 2, 16))
+	add_child(agents_panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	agents_panel.add_child(col)
+	var t := Label.new()
+	t.text = "HIRE AGENTS"
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.add_theme_font_size_override("font_size", 24)
+	t.add_theme_color_override("font_color", GOLD)
+	col.add_child(t)
+	agents_status = Label.new()
+	agents_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	agents_status.add_theme_font_size_override("font_size", 13)
+	agents_status.add_theme_color_override("font_color", Color(0.55, 0.85, 1.0))
+	col.add_child(agents_status)
+	for id in AGENT_IDS:
+		var e: Dictionary = BQPriceList.entry(id)
+		if e.is_empty() or not bool(e.get("enabled", true)):
+			continue
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var info := Label.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.add_theme_font_size_override("font_size", 13)
+		info.add_theme_color_override("font_color", Color.WHITE)
+		row.add_child(info)
+		var b := Button.new()
+		b.name = "Hire_" + id
+		b.custom_minimum_size = Vector2(130, 44)
+		b.add_theme_font_size_override("font_size", 15)
+		b.add_theme_color_override("font_color", Color.WHITE)
+		b.add_theme_stylebox_override("normal", _box(Color(0.05, 0.25, 0.5, 0.95), Color(0.35, 0.7, 1.0), 2, 22))
+		b.add_theme_stylebox_override("hover", _box(Color(0.08, 0.32, 0.6, 1.0), GOLD, 2, 22))
+		b.add_theme_stylebox_override("pressed", _box(Color(0.25, 0.18, 0.05, 1.0), GOLD, 2, 22))
+		b.pressed.connect(hire_agent.bind(id))
+		row.add_child(b)
+		col.add_child(row)
+		agent_rows[id] = {"info": info, "button": b, "entry": e}
+	var back := Button.new()
+	back.text = "◀  BACK"
+	back.custom_minimum_size = Vector2(0, 44)
+	back.add_theme_stylebox_override("normal", _box(Color(0.07, 0.12, 0.22, 0.95), Color(0.3, 0.42, 0.62), 1, 10))
+	back.pressed.connect(close_agents)
+	col.add_child(back)
+	agents_panel.visible = false
+
+func refresh_agents() -> void:
+	var st := _game_state()
+	if st == null or agents_status == null:
+		return
+	agents_status.text = "BQ CREDITS  %d   •   agents join you now, a contract lasts for the games shown" % int(st.credits)
+	for id in agent_rows:
+		var r: Dictionary = agent_rows[id]
+		var e: Dictionary = r["entry"]
+		var left := ""
+		if AGENT_KEYS.has(id):
+			var n := int(st.hired_agents.get(AGENT_KEYS[id], 0))
+			left = "   —   %d game%s left" % [n, "" if n == 1 else "s"] if n > 0 else ""
+		elif id == "hire_guard_perm":
+			left = "   —   %d permanent" % int(st.permanent_guards) if int(st.permanent_guards) > 0 else ""
+		(r["info"] as Label).text = "%s%s\n%s" % [e.get("name", id), left, e.get("desc", "")]
+		var price := int(e.get("price_credits", 0))
+		(r["button"] as Button).text = ("HIRE  %d" % price) if price > 0 else ("$%.2f" % float(e.get("price_usd", 0.0)))
+		(r["button"] as Button).modulate = Color(1, 1, 1) if price <= 0 or int(st.credits) >= price else Color(0.6, 0.6, 0.6)
+
+func hire_agent(id: String) -> Dictionary:
+	var st := _game_state()
+	if st == null:
+		return {"ok": false}
+	var r: Dictionary = st.hire_agent(id)
+	if not r.get("ok", false) and r.get("reason", "") == "not_enough_credits":
+		_toast("NOT ENOUGH CREDITS", "You need %d more BQ Credits" % int(r.get("missing", 0)))
+	refresh_agents()
+	return r

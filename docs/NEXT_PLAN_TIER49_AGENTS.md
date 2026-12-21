@@ -14,7 +14,7 @@ Owner brief: `docs/source_prompts/owner_brief_2026-12-21_tier49_agents_capacity.
 ## Build order (push + test after each)
 1. [x] (pushed) Unlimited bodyguards: every purchase ADDS guards (no cap), permanent + 2-game guards count too. Phone budget:
        up to 8 on screen in career, 3 in live; the rest are RESERVES that step in when a guard goes down.
-2. [x] (pushed, store button still to add) Agents real: Sniper agent (rooftop, sniper rifle, tracer, long range), Bomber agent (proximity mines on the
+2. [x] (pushed; bought from Pause > ★ HIRE AGENTS) Agents real: Sniper agent (rooftop, sniper rifle, tracer, long range), Bomber agent (proximity mines on the
        path), Convoy (black cars + AK guards), sold in Ella's GUARDS shop + every hero; contracts tick after each game.
 3. [ ] Tier 49 "Take Down the Commander": only Tier 50 promoted teams; 60 per arena, endless arenas; the rogue
        Commander + his SP (special protection unit) hold the harbour fort; teams race to break in, rivals fight each

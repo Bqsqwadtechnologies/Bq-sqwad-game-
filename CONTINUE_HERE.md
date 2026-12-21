@@ -11,7 +11,9 @@ Plan + checklist: `docs/NEXT_PLAN_TIER49_AGENTS.md` (owner brief `docs/source_pr
   proximity bombs, CONVOY = 2 armed escorts. `register_mission_completion` now calls `consume_agent_game()`.
   Test `tests/agent_squad_test.gd`. Known: `ella_store_ops_test` "weapon joins wheel" fails on main already;
   its evacuation check is timing-flaky.
-- NEXT: AGENTS buttons in the hero stores (call `BQGameState.hire_agent(id)`), then Tier 49 (plan item 3).
+- DONE: Pause menu ★ HIRE AGENTS panel (`bq_pause_menu.gd` open_agents/hire_agent), prices from price list.
+  Test `tests/agents_panel_test.gd`.
+- NEXT: Tier 49 "Take Down the Commander" (plan item 3) — `scripts/tier49_mission.gd` + live_config `tier49` block.
 
 Any AI picking this repo up: read this file top to bottom, then continue from **"Hero powers audited 20 Dec: all 20 powers reachable (Star Energy Burst was unwired, now fires from Primary when 3+ enemies within 8 m). Listing: docs/HERO_POWERS.md.
 
