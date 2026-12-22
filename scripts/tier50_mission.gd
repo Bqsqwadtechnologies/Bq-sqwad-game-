@@ -92,6 +92,10 @@ var pvp_downs := 0
 var _claim_cd := 0.0
 var _late_t := 0.0
 var _busy := false               # BACK DOOR / boarding animation running
+## HARD MODE (owner 22 Dec): the Red Viper Syndicate army (scripts/t50_syndicate.gd).
+var syndicate: BQT50Syndicate
+var _viper_dmg := 0.0
+var _viper_t := 0.0
 
 func setup(p: Node3D, o: Node) -> void:
 	player = p
@@ -109,6 +113,10 @@ func setup(p: Node3D, o: Node) -> void:
 		_build_ui()
 	show_story_card()
 	_begin()
+	syndicate = BQT50Syndicate.new()
+	syndicate.name = "RedViperSyndicate"
+	add_child(syndicate)
+	syndicate.setup(self)
 	_start_motorcade.call_deferred()
 
 func _start_motorcade() -> void:
@@ -202,6 +210,9 @@ func step(delta: float) -> void:
 		owns_president = _owner_of(my_team()) == String(online.player_id)
 		_escort(delta)
 	_claim_cd = maxf(0.0, _claim_cd - delta)
+	if syndicate != null:
+		syndicate.step(delta)
+		_viper_pressure(delta)
 	_late_join_check(delta)
 	_tick_bombs()
 	_warn_t -= delta
@@ -247,6 +258,48 @@ func _escort(delta: float) -> void:
 			_reset_t -= delta
 			if _reset_t <= 0.0:
 				_restart()
+
+## The Syndicate's gunmen near our president wear his life down (holder phone only, sent twice a second).
+func _viper_pressure(delta: float) -> void:
+	if not is_escort() or not owns_president or (state != "escort" and state != "boarding"):
+		_viper_dmg = 0.0
+		return
+	var pr: Dictionary = presidents.get(my_team(), {})
+	if pr.is_empty() or not is_instance_valid(pr["node"]):
+		return
+	_viper_dmg += syndicate.pressure_on(pr["node"].global_position, bool(pr.get("car", false))) * delta
+	_viper_t -= delta
+	if _viper_t <= 0.0:
+		_viper_t = 0.5
+		if _viper_dmg > 0.0:
+			var d := _viper_dmg
+			_viper_dmg = 0.0
+			_damage(d, -1)
+
+func _ground_hit(at: Vector3, from_h := 40.0) -> Vector3:
+	var space := player.get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * from_h, at + Vector3.DOWN * 30.0)
+	if player is CollisionObject3D:
+		q.exclude = [(player as CollisionObject3D).get_rid()]
+	var hit := space.intersect_ray(q)
+	return hit["position"] if not hit.is_empty() else Vector3(at.x, 0.0, at.z)
+
+func _free_spot(near: Vector3, max_r := 12.0) -> Vector3:
+	var space := player.get_world_3d().direct_space_state
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.6, 2.0, 1.6)
+	for r in [0.0, 3.0, 6.0, max_r]:
+		for k in 8:
+			var a := TAU * float(k) / 8.0
+			var p := _ground_hit(near + Vector3(cos(a) * r, 0, sin(a) * r), 3.0)
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = box
+			q.transform = Transform3D(Basis(), p + Vector3.UP * 1.2)
+			if space.intersect_shape(q, 1).is_empty():
+				return p
+			if r == 0.0:
+				break
+	return _ground_hit(near)
 
 func _send_pres() -> void:
 	var pr: Dictionary = presidents[my_team()]
@@ -636,6 +689,8 @@ func _restart() -> void:
 	player.set_physics_process(true)
 	player.global_position = start_pos
 	_begin()
+	if syndicate != null:
+		syndicate.reset()
 
 # ------------------------------------------------------------------ attacking presidents
 ## Shots and powers hit any other team's president in front of you (30 m, ~40°). Returns true on a hit.
@@ -914,7 +969,10 @@ func objective_text() -> String:
 					return "★ FOLLOW THE CONVOY: %d m  •  PRESIDENT %d%%" % [int(lead.global_position.distance_to(player.global_position)), int(pres_hp)]
 				var gp := gate_pos(int(seat["gate"]))
 				var pp: Vector3 = presidents[my_team()]["node"].global_position if presidents.has(my_team()) else player.global_position
-				return "★ PRESIDENT %d%%  •  GATE %d: %d m" % [int(pres_hp / PRES_HP * 100.0), int(seat["gate"]), int(Vector2(pp.x - gp.x, pp.z - gp.z).length())]
+				var vip := ""
+				if syndicate != null:
+					vip = "  •  ☠ ROADBLOCKS %d/%d  •  VIPERS NEAR %d" % [syndicate.cleared(), syndicate.ambushes.size(), syndicate.threats_near(pp)]
+				return "★ PRESIDENT %d%%  •  GATE %d: %d m%s" % [int(pres_hp / PRES_HP * 100.0), int(seat["gate"]), int(Vector2(pp.x - gp.x, pp.z - gp.z).length()), vip]
 			"boarding":
 				return "BOARD THE JET  •  %d/%d ABOARD" % [boarded_ids.size(), team_online()]
 			"flying":
@@ -936,14 +994,15 @@ func story_title() -> String:
 func story_text() -> String:
 	var gate := int(seat.get("gate", 1))
 	if is_escort():
-		return ("Landly City, tonight. A rival syndicate has put a price on your President's head and ten hunter squads are "
-			+ "already in the streets.\n\nYour squad is his only protection. Get him into a team car, drive the convoy to "
+		return ("Landly City, tonight. The RED VIPER SYNDICATE has put a price on your President's head: their army holds "
+			+ "road blocks across the city, hit squads hunt your convoy and gunmen ring the airport. Ten hunter squads are "
+			+ "already in the streets too.\n\nYour squad is his only protection. Get him into a team car, drive the convoy to "
 			+ "Landly Airport GATE %d and get him aboard the jet. Use the BACK DOOR to pull him out and walk him in the "
 			+ "middle of the team. Your bodyguards ride with you; extras follow in the black escort car.\n\n"
 			+ "If he goes down, the whole team starts again.") % gate
 	return ("Landly City, tonight. The President is crossing the city to the airport with five escort squads and their "
 		+ "bodyguards.\n\nYou are a hunter squad. Find a convoy, shoot the cars, plant a time bomb, take the President "
-		+ "down before his jet leaves. Escorts and other hunter squads will shoot back — only your own team is safe.")
+		+ "down before his jet leaves. Escorts, other hunter squads and the Red Viper army will shoot back — only your own team is safe.")
 
 func show_story_card() -> void:
 	if story_card != null:

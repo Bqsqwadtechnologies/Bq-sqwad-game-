@@ -12,6 +12,18 @@
 4. **The game must not hang on phones.** Keep everything light (batched meshes, threaded loads, BQPerfGuard).
 5. Don't touch EP's model. Don't revive the old Ziking Mixamo rig work.
 
+## >>> 22 Dec 2026 afternoon (Lovable chat 3f747586) — LATEST, READ FIRST <<<
+Owner brief: make Tiers 50 + 49 (and the rest) much HARDER with many more men; tier result screen with every
+detail after each tier; REWARDED ADS after every mission (win or fail), career too, and while the live match
+screen loads; check the city landmarks (stadium etc.) — real 3D, no painted fakes, enterable.
+- DONE: TIER 50 HARD MODE — `scripts/t50_syndicate.gd` (BQT50Syndicate, "RED VIPER SYNDICATE" army, local per
+  phone like the 45-48 gunmen). Airport siege (28 ring + 3 per gate + 6 roof snipers, respawn 40 s), 6 road blocks
+  with barricade + 6 gunmen on the escort's road, hit squads of 5 every 55 s (cap 15) ahead of the president.
+  Gunmen within 16 m of the president take 0.45 %/s each (half in a car) on the holder phone (`_viper_pressure`).
+  Groups spawn only when you come near; gunmen > 90 m sleep (PROCESS_MODE_DISABLED + hidden). Numbers in
+  live_config "tier50" (new `BQLiveConfig.tier50_value`). Objective line shows ROADBLOCKS n/6 + VIPERS NEAR.
+  Test `tests/t50_syndicate_test.gd` 19/19; tier50_mission / assign / fill_order 0 fail.
+
 ## >>> 22 Dec 2026 midday (Lovable chat d2593ec8) — LATEST, READ FIRST <<<
 - OWNER RULE — MONEY (22 Dec, replaces the "coins for agents" change fa48e8d):
   * **BQ COINS buy ONLY vehicles** (cars, helicopters, jet, yacht — price_list type "car") **and the 2 starter

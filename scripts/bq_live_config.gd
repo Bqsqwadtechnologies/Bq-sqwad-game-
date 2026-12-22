@@ -124,6 +124,11 @@ func live_value(key: String, fallback):
 	var l = data.get("live", {})
 	return l.get(key, fallback) if l is Dictionary else fallback
 
+## Tier 50 PROTECT THE PRESIDENT settings ("tier50" block: Red Viper Syndicate numbers).
+func tier50_value(key: String, fallback):
+	var t = data.get("tier50", {})
+	return t.get(key, fallback) if t is Dictionary else fallback
+
 ## Tier 49 live settings ("tier49" block; the live server page can change them).
 func tier49_value(key: String, fallback):
 	var t = data.get("tier49", {})

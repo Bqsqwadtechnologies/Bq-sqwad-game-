@@ -325,6 +325,27 @@
     "match_minutes": 10,
     "max_players": 16
   },
+  "tier50": {
+    "name": "PROTECT THE PRESIDENT",
+    "note": "HARD MODE (owner 22 Dec): the Red Viper Syndicate army. Airport siege + road blocks + hit squads; gunmen near a president take his life each second.",
+    "siege_gunmen": 28,
+    "gate_guards": 3,
+    "roof_snipers": 6,
+    "siege_respawn_seconds": 40,
+    "ambush_points": 6,
+    "ambush_size": 6,
+    "hit_squad_first_seconds": 35,
+    "hit_squad_seconds": 55,
+    "hit_squad_size": 5,
+    "hit_squad_cap": 15,
+    "enemy_health": 2.6,
+    "enemy_damage": 1.9,
+    "enemy_life_mult": 1.5,
+    "president_dps_per_gunman": 0.45,
+    "president_threat_range": 16.0,
+    "siege_trigger_range": 220.0,
+    "ambush_trigger_range": 140.0
+  },
   "tier49": {
     "name": "TAKE DOWN THE COMMANDER",
     "team_size": 4,
