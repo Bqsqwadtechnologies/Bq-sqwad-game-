@@ -1038,6 +1038,7 @@ func build_central_park() -> void:
 const AP_RUNWAY_X := 414.0
 const AP_TAXI_X := 396.0
 const AP_TERM := Vector3(334.0, GROUND_Y, -330.0)
+var terminal_info := {}  # BQTerminal.build() result (triangles, entrance points)
 
 func airliner_model(parent: Node3D, livery: Color) -> Node3D:
 	var a := Node3D.new()
@@ -1086,15 +1087,18 @@ func build_international_airport() -> void:
 	for k in 8:
 		K.box(root, Vector3(AP_RUNWAY_X - 7.0 + k * 2.0, GROUND_Y + 0.04, -415.0), Vector3(1.0, 0.01, 8.0), M["line"])
 		K.box(root, Vector3(AP_RUNWAY_X - 7.0 + k * 2.0, GROUND_Y + 0.04, -229.0), Vector3(1.0, 0.01, 8.0), M["line"])
-	# terminal: long glass hall with curved (stepped) roof + concourse
+	# terminal: real walk-in hall - wave roof on tree columns, glass curtain walls, 3 landside entrances,
+	# check-in islands, departure boards, gate seating (scripts/landly_terminal.gd)
 	var t := AP_TERM
-	K.box(root, t + Vector3(0, 6.0, 0), Vector3(30.0, 12.0, 120.0), M["glass"], true)
-	K.box(root, t + Vector3(-14.9, 3.0, 0), Vector3(0.2, 6.0, 118.0), K.mat(Color(0.9, 0.95, 1.0, 0.4), 0.1, 0.3, Color(0.9, 0.95, 1.0), 0.6, true))
-	for k in 7:
-		var off := -15.0 + k * 5.0
-		K.box(root, t + Vector3(off, 12.4 + sin(PI * (k + 0.5) / 7.0) * 3.0, 0), Vector3(5.2, 0.6, 124.0), K.mat(Color(0.9, 0.92, 0.95), 0.4, 0.5))
-	for k in 12:
-		K.box(root, t + Vector3(-15.1, 6.0, -55.0 + k * 10.0), Vector3(0.3, 12.0, 0.3), M["steel"])
+	var term := BQTerminal.new(t)
+	var tglass := K.mat(Color(0.55, 0.75, 0.9, 0.35), 0.05, 0.3, Color(1.0, 0.9, 0.7), 0.3, true)
+	terminal_info = term.build(root, K.neon(Color(1.0, 0.97, 0.9), 2.2), K.neon(Color(0.4, 0.7, 1.0), 2.0), tglass)
+	for zc in [-30.0, 30.0]:
+		K.text_sign(root, t + Vector3(-1.2, 6.5, zc), "DEPARTURES", Color(1.0, 0.85, 0.2), 1.2, 90.0, 2.0, false)
+		K.box(root, t + Vector3(-1.4, 6.0, zc), Vector3(0.2, 2.2, 6.0), M["dark"])
+		K.text_sign(root, t + Vector3(-1.28, 5.6, zc), "LG104 LAGOS  ON TIME\nLG220 LONDON BOARDING", Color(0.6, 1.0, 0.6), 0.5, 90.0, 1.0, false)
+	for gz in [-45.0, -15.0, 15.0, 45.0]:
+		K.text_sign(root, t + Vector3(14.6, 4.2, gz), "GATE AREA", Color(1, 0.85, 0.2), 0.9, -90.0, 1.0, false)
 	K.text_sign(root, t + Vector3(-15.4, 10.0, 0), "LANDLY INTERNATIONAL AIRPORT", Color(0.2, 0.55, 1.0), 3.0, -90.0, 2.5, false)
 	# control tower
 	var tw := t + Vector3(-6.0, 0, -78.0)

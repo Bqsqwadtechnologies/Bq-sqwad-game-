@@ -33,7 +33,12 @@ free models that need NO login, through Godot/Python only. (Supersedes every "us
   facade with fins + blue night band, cantilevered roof ring on radial trusses with light strip, 4 walk-through
   GATE tunnels (signs GATE 1-4) and trimesh collision (rows are solid, facade closed between gates). 21.6k tris.
   Test: `tests/stadium_test.gd` 0 fail; batch3/live_city/nature/city_map/megakit 0 fail.
-- NEXT: casino podium / college library / airport terminal / villas still procedural boxes — rebuild the same
+- DONE: **real AIRPORT TERMINAL** — `scripts/landly_terminal.gd` (BQTerminal) replaces the solid glass box:
+  wave roof (continuous mesh, trimesh top so Tier 46/50 roof snipers still land on it), glass curtain walls with
+  steel mullion/transom grid, 3 walk-in landside entrances with red canopy beams, 10 branching tree columns,
+  2 check-in islands (12 desks, belts, lit logo walls), DEPARTURES boards, gate seating, ceiling light strips.
+  7.2k tris. Test `tests/terminal_test.gd` 0 fail; tier46_mission / t50_syndicate / batch3 / stadium 0 fail.
+- NEXT: casino podium / college library / villas still procedural boxes — rebuild the same
   way (continuous GDScript meshes, vertex colours, one material). Houses already have doors + interiors for all
   126 buildings (`scripts/landly_homes.gd`).
 
