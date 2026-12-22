@@ -1,7 +1,7 @@
 {
   "version": 1,
   "published_at": "",
-  "note": "Default live settings. The BQ SQWAD live server (admin page \u2192 PUBLISH TO GAME) overrides any of these; the game downloads them on start and every 5 minutes.",
+  "note": "Default live settings. The BQ SQWAD live server (admin page → PUBLISH TO GAME) overrides any of these; the game downloads them on start and every 5 minutes.",
   "ranks": [
     {
       "level": 50,
@@ -429,6 +429,8 @@
       "heli": 60,
       "lieutenant": 80
     },
-    "note": "Tier 48 Gold Rush. Live server page can change these (PUBLISH TO GAME). Promote/stay/relegate in the ladder block."
+    "note": "Tier 48 Gold Rush. Live server page can change these (PUBLISH TO GAME). Promote/stay/relegate in the ladder block.",
+    "heli_rent_coins": 600,
+    "heli_rent_max": 3
   }
 }

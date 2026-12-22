@@ -90,6 +90,11 @@ var ladder_result := {}
 var promoted_to_tier47 := false
 var ui: CanvasLayer
 var objective_label: Label
+# ---- coin helicopter rental (owner 22 Dec: coins buy vehicles inside the game) ----
+var rented_heli: BQFlyableHeli
+var heli_rentals := 0
+var rent_button: Button
+const AIR_BANK_RANGE := 18.0     # land the helicopter this close to your van to bank the crate on board
 
 func _cfg(key: String, fallback):
 	var c := get_node_or_null("/root/BQLiveConfig")
@@ -580,7 +585,7 @@ func _tick_gold() -> void:
 			drop_gold()
 			return
 		(c["node"] as Node3D).global_position = player.global_position + Vector3.UP * 1.9
-		if player.global_position.distance_to(van_spot) < BANK_RANGE:
+		if player.global_position.distance_to(van_spot) < BANK_RANGE or _landed_at_van():
 			bank_gold()
 		return
 	if player.get("defeated_state") == true:
@@ -589,6 +594,57 @@ func _tick_gold() -> void:
 		if can_take(i) and (crates[i]["node"] as Node3D).global_position.distance_to(player.global_position) < PICK_RANGE:
 			take_gold(i)
 			return
+
+# ------------------------------------------------------------------ coin helicopter rental
+## Rent a BQ helicopter at your van's pad for BQ Coins (a vehicle, so coins are allowed). Carry a crate on board,
+## fly it out over the robbers and land next to your van to bank it. One at a time, max `heli_rent_max` per match.
+func heli_rent_price() -> int:
+	return int(_cfg("heli_rent_coins", 600))
+
+func heli_pad_spot() -> Vector3:
+	var out := (van_spot - CENTRE); out.y = 0.0
+	out = out.normalized() if out.length() > 0.1 else Vector3.FORWARD
+	return _free_spot(van_spot + out * 14.0, 10.0)
+
+func can_rent_heli() -> String:
+	if state != "fight": return "match_over"
+	if is_instance_valid(rented_heli): return "already_rented"
+	if heli_rentals >= int(_cfg("heli_rent_max", 3)): return "no_more_rentals"
+	return ""
+
+func rent_heli() -> Dictionary:
+	var why := can_rent_heli()
+	if why != "":
+		return {"ok": false, "reason": why}
+	var gs := get_node_or_null("/root/BQGameState")
+	var price := heli_rent_price()
+	if gs == null or not gs.spend_coins(price):
+		_say("You need %d BQ Coins to rent a helicopter. Kill robbers and bank gold to earn coins." % price)
+		return {"ok": false, "reason": "not_enough_coins", "missing": price - (int(gs.bq_coins) if gs != null else 0)}
+	var pad := heli_pad_spot()
+	var out := (pad - CENTRE); out.y = 0.0
+	rented_heli = BQFlyableHeli.spawn(zone, pad, atan2(-out.x, -out.z))
+	rented_heli.name = "RentedHeli_Team%d" % (my_team() + 1)
+	_mark(rented_heli, Color(0.35, 0.85, 1.0), "H")
+	heli_rentals += 1
+	if gs.has_method("save_profile"):
+		gs.save_profile()
+	_send("g_heli", {"team": my_team(), "x": pad.x, "z": pad.z})
+	_say("HELICOPTER RENTED — -%d BQ Coins. It waits on the pad by your van. Carry gold on board, land by the van to bank it." % price)
+	return {"ok": true, "reason": "", "heli": rented_heli}
+
+func _landed_at_van() -> bool:
+	if not is_instance_valid(rented_heli) or rented_heli.pilot != player:
+		return false
+	var d := Vector2(rented_heli.global_position.x - van_spot.x, rented_heli.global_position.z - van_spot.z).length()
+	return d < AIR_BANK_RANGE and rented_heli.height_above_ground < 2.5 and rented_heli.mode != "flying"
+
+func _update_rent_button() -> void:
+	if rent_button == null or player == null:
+		return
+	var near := player.global_position.distance_to(van_spot) < 30.0
+	rent_button.visible = near and can_rent_heli() == ""
+	rent_button.text = "🚁 RENT HELICOPTER  •  ◎ %d BQ COINS" % heli_rent_price()
 
 func _chime(k: int) -> void:
 	var path := "res://assets/audio/sfx/coins_%d.ogg" % k
@@ -651,6 +707,9 @@ func _on_event(kind: String, d: Dictionary) -> void:
 	var i := int(d.get("crate", -1))
 	var valid := i >= 0 and i < crates.size()
 	match kind:
+		"g_heli":
+			if int(d.get("team", -1)) == my_team():
+				_say("A team-mate rented a helicopter — fly the gold out together.")
 		"g_take":
 			if valid and i != carrying:
 				crates[i]["state"] = "taken"
@@ -733,8 +792,17 @@ func _build_ui() -> void:
 	objective_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	objective_label.add_theme_constant_override("outline_size", 4)
 	ui.add_child(objective_label)
+	rent_button = Button.new()
+	rent_button.name = "RentHeliButton"
+	rent_button.position = Vector2(16, 210)
+	rent_button.custom_minimum_size = Vector2(300, 48)
+	rent_button.add_theme_font_size_override("font_size", 16)
+	rent_button.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+	rent_button.pressed.connect(func(): rent_heli())
+	ui.add_child(rent_button)
 
 func _update_ui() -> void:
+	_update_rent_button()
 	if objective_label == null:
 		return
 	var goal := "RUN TO YOUR VAN %d m" % int(player.global_position.distance_to(van_spot)) if carrying >= 0 else "BANK %d m" % int(player.global_position.distance_to(CENTRE))

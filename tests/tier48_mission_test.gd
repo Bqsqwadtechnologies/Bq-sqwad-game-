@@ -126,6 +126,35 @@ func _run() -> void:
 	check(m.my_kills["heli"] == 1, "shooting down the gunship scores")
 	for i in 100: m._tick_helis(1.0)
 	check(not m.gunship.defeated_state, "gunship comes back after 90 s")
+	# coin helicopter rental (owner 22 Dec: coins buy vehicles inside the game)
+	var k_save := int(gs.bq_coins)
+	gs.bq_coins = 100
+	var rr: Dictionary = m.rent_heli()
+	check(not rr["ok"] and rr["reason"] == "not_enough_coins", "renting a helicopter without enough BQ Coins is refused")
+	gs.bq_coins = 1000
+	rr = m.rent_heli()
+	check(rr["ok"] and int(gs.bq_coins) == 1000 - m.heli_rent_price(), "helicopter rented for %d BQ Coins" % m.heli_rent_price())
+	check(is_instance_valid(m.rented_heli) and m.rented_heli.is_in_group("flyable_helis") and m.rented_heli.is_in_group("map_markers"), "rented helicopter is flyable and on the map")
+	check(m.rented_heli.global_position.distance_to(m.van_spot) < 30.0, "it waits on a pad by the team van")
+	check(not on.last("g_heli").is_empty(), "team is told about the helicopter")
+	check(not m.rent_heli()["ok"], "one rented helicopter at a time")
+	var gi := -1
+	for i in m.crates.size():
+		if m.can_take(i): gi = i; break
+	if gi >= 0:
+		pl.global_position = m.crates[gi]["node"].global_position
+		m.step(0.1)
+		check(m.carrying >= 0, "picked up a crate to fly out")
+		var banked0 := int(m.team_gold.get(3, 0))
+		m.rented_heli.pilot = pl
+		m.rented_heli.mode = "parked"
+		m.rented_heli.height_above_ground = 0.0
+		m.rented_heli.global_position = m.van_spot + Vector3(12, 0, 0)
+		pl.global_position = m.rented_heli.global_position + Vector3(0, 1, 0)
+		m.step(0.1)
+		check(m.carrying == -1 and int(m.team_gold.get(3, 0)) == banked0 + 1, "landing the helicopter by the van banks the gold on board")
+		m.rented_heli.pilot = null
+	gs.bq_coins = k_save
 	# finish
 	gs.unlocked_features.erase("tier_47")
 	m.team_points = {3: 900, 9: 600, 1: 100}

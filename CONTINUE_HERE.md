@@ -24,7 +24,11 @@
   * Hero stores (EP, Ziking, Star, Goodshina, Arsenal) used to LABEL credits as "COINS" — now "BQ CREDITS"/"CREDITS"
     (EP's tab "COINS" -> "CREDITS"). They always charged credits; only the words changed.
   * Test `tests/coin_vehicles_test.gd` = coin-rule test, 28/28. Store/price/wallet/guard tests pass.
-- NEXT (this chat): Tier 48 helicopter rental with BQ Coins (a vehicle, so coins OK), then Tier 47 Casino Hostages,
+- DONE: TIER 48 COIN HELICOPTER RENTAL — `tier48_mission.gd` rent_heli(): gold button "🚁 RENT HELICOPTER • ◎ 600
+  BQ COINS" near your van (live_config tier48.heli_rent_coins 600, heli_rent_max 3, one at a time). Spawns a
+  BQFlyableHeli on a pad 14 m out from the van, map glyph H, msg `g_heli` to the team. Carry a crate on board,
+  land within 18 m of the van (AIR_BANK_RANGE) = banked. tier48_mission_test 39 checks, 0 fail.
+- NEXT (this chat): Tier 47 Casino Hostages,
   46 Airport Lockdown, 45 King of Landly (docs/TIERS_45_TO_49_PLAN.md).
 
 ## >>> 22 Dec 2026 morning (chat b3af5288) — LATEST <<<
