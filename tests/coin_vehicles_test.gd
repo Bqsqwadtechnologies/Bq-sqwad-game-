@@ -31,6 +31,11 @@ func _run() -> void:
 	var g0: int = int(gs.get_bodyguard_count())
 	r = gs.buy_store_item("escort", "coins")
 	check(r["ok"] and int(gs.bq_coins) == 5000 - 750 and int(gs.call("get_bodyguard_count")) == g0 + 1, "guard contract paid with 750 coins")
+	gs.bq_coins = 3000
+	var sn0 := int(gs.hired_agents.get("sniper", 0))
+	r = gs.hire_agent("hire_agent_sniper", "coins")
+	check(r.get("ok", true) != false and int(gs.bq_coins) == 1000 and int(gs.hired_agents.get("sniper", 0)) > sn0, "sniper agent hired with 2000 BQ Coins")
+	gs.hired_agents["sniper"] = sn0
 	# store UI
 	var store: Node = (load("res://scripts/ella_store.gd") as GDScript).new()
 	get_root().add_child(store)

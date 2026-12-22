@@ -2278,7 +2278,8 @@
       "price_usd": 0.0,
       "enabled": true,
       "games": 2,
-      "desc": "Sets proximity bombs along enemy paths for 2 games (200 BQ credits)"
+      "desc": "Sets proximity bombs along enemy paths for 2 games (200 BQ credits)",
+      "price_coins": 1000
     },
     {
       "id": "hire_agent_sniper",
@@ -2289,7 +2290,8 @@
       "price_usd": 0.0,
       "enabled": true,
       "games": 2,
-      "desc": "Rooftop sniper covering your area from range for 2 games (400 BQ credits)"
+      "desc": "Rooftop sniper covering your area from range for 2 games (400 BQ credits)",
+      "price_coins": 2000
     }
   ],
   "note": "One price list for the whole game. price_credits: BQ credits (-1 = coming soon, 0 = free). price_usd: real money. enabled: false hides it from sale. Rebuild with tools/build_price_list.gd; your edits are kept. price_coins: vehicles, helicopters, jet, yacht and guard contracts can also be paid in BQ Coins (owner 22 Dec: \"make coin very useful, especially vehicles\"). 5 coins = 1 credit.",

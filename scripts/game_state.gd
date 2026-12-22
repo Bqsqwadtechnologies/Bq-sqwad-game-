@@ -1051,13 +1051,18 @@ func unlock_hero(hero_id: String) -> Dictionary:
     return {"ok": true, "reason": ""}
 
 ## Hires an agent for games play (or permanent guard): "hire_guard_perm", "hire_guard_2games", "hire_convoy_5games", "hire_agent_bomber", "hire_agent_sniper".
-func hire_agent(agent_id: String) -> Dictionary:
+func hire_agent(agent_id: String, currency := "credits") -> Dictionary:
     var e := BQPriceList.entry(agent_id)
     if e.is_empty():
         return {"ok": false, "reason": "unknown_agent"}
     var cost := int(e.get("price_credits", 0))
     var usd := float(e.get("price_usd", 0.0))
-    if cost > 0:
+    var coin_cost := int(e.get("price_coins", -1))
+    if currency == "coins" and coin_cost > 0:
+        if not spend_coins(coin_cost):
+            notification_requested.emit("NOT ENOUGH BQ COINS", "%s costs %d BQ Coins" % [e.get("name", agent_id), coin_cost])
+            return {"ok": false, "reason": "not_enough_coins", "missing": coin_cost - bq_coins}
+    elif cost > 0:
         if not spend_credits(cost):
             notification_requested.emit("NOT ENOUGH CREDITS", "%s costs %d credits" % [e.get("name", agent_id), cost])
             return {"ok": false, "reason": "not_enough_credits", "missing": cost - credits}

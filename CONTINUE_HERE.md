@@ -343,13 +343,12 @@ KEEP the Landly layout — do not do the compact-grid 9a. No GPU in the sandbox:
 - Not checked: how it looks/plays on a real phone (no GPU here). Robbers do not yet drive the trucks away.
 
 **Also done and pushed: BQ COIN FOR VEHICLES.** 19 items in `data/price_list.json` now have `price_coins` (5 coins = 1 credit): all 13 cars/helicopters/jet/yacht, the 4 guard contracts, `hire_guard_2games`, `hire_convoy_5games`. `BQPriceList.coins(id)`; `BQPriceList.apply` copies `price_coins` onto catalogue items. `BQGameState.buy_store_item(id, "coins")` and `hire_bodyguards(tier, "coins")` pay with BQ Coins. Ella's store shows a gold "◎ N COINS" button next to BUY/HIRE. Test `tests/coin_vehicles_test.gd` 8/8; Ella store, agents store, price list, guard shop, wallet, store layout tests pass.
-- Not yet: agents in `bq_agents_store.gd` (`hire_agent`) are still credits only; other heroes' stores have no vehicles.
+- Agents too: `hire_agent(id, "coins")` + a gold "HIRE • ◎ N BQ COINS" button in the shared ★ AGENTS page (sniper 2000, bomber 1000 coins). Test `coin_vehicles_test.gd` 9/9, `agents_store_test` passes.
 
 **▶ NEXT STEP (in this order):**
-1. Coins for agent hires (`game_state.hire_agent`, `bq_agents_store.gd`) using the same `price_coins` pattern.
-2. Tier 48 polish: trucks try to drive off (escape route) when robbers are low; gold-crate glow/pickup sound; a players-can-rent police/robber helicopter in Tier 48 paid in coins.
-3. Live-server project (separate Lovable project): owner must republish for Tier 48 seat locking (and the Tier 50 fill-order change 9df6114).
-4. Tiers 47-45 from `docs/TIERS_45_TO_49_PLAN.md`.
+1. Tier 48 polish: trucks try to drive off (escape route) when robbers are low; gold-crate glow/pickup sound; a players-can-rent police/robber helicopter in Tier 48 paid in coins.
+2. Live-server project (separate Lovable project): owner must republish for Tier 48 seat locking (and the Tier 50 fill-order change 9df6114).
+3. Tiers 47-45 from `docs/TIERS_45_TO_49_PLAN.md`.
 
 ## ▶ STOPPING POINT — 22 Dec 2026 (after commit 4d03d98) — READ THIS FIRST
 

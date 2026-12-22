@@ -189,6 +189,10 @@ func _build() -> void:
 	hire_button.name = "HireButton"
 	hire_button.pressed.connect(func(): hire(selected_id))
 	dcol.add_child(hire_button)
+	coin_button = _button("", Color(1.0, 0.78, 0.2), Vector2(0, 48))
+	coin_button.name = "HireCoinsButton"
+	coin_button.pressed.connect(func(): hire(selected_id, "coins"))
+	dcol.add_child(coin_button)
 
 func _build_stage() -> void:
 	preview_root = Node3D.new()
@@ -319,6 +323,8 @@ func _left_text(id: String) -> String:
 	var n := int(st.hired_agents.get(key, 0))
 	return "%d game%s left" % [n, "" if n == 1 else "s"] if n > 0 else "none hired yet"
 
+var coin_button: Button   # HIRE WITH BQ COINS (agents with a price_coins)
+
 func _price_text(e: Dictionary) -> String:
 	var price := int(e.get("price_credits", 0))
 	if price > 0:
@@ -346,12 +352,17 @@ func refresh() -> void:
 		hire_button.text = "HIRE  •  " + _price_text(e2)
 		var price := int(e2.get("price_credits", 0))
 		hire_button.modulate = Color.WHITE if st == null or price <= 0 or int(st.credits) >= price else Color(0.6, 0.6, 0.6)
+		var coins := int(e2.get("price_coins", -1))
+		if coin_button != null:
+			coin_button.visible = coins > 0
+			coin_button.text = "HIRE  •  ◎ %d BQ COINS" % coins
+			coin_button.modulate = Color.WHITE if st == null or int(st.bq_coins) >= coins else Color(0.6, 0.6, 0.6)
 
-func hire(id: String) -> Dictionary:
+func hire(id: String, currency := "credits") -> Dictionary:
 	var st := _state()
 	if st == null or not rows.has(id):
 		return {"ok": false}
-	var r: Dictionary = st.hire_agent(id)
+	var r: Dictionary = st.hire_agent(id, currency)
 	refresh()
 	return r
 
