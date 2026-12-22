@@ -27,9 +27,15 @@ free models that need NO login, through Godot/Python only. (Supersedes every "us
 - Sources checked: Kenney (CC0, login-free via asset-page cookie + Referer, but toy-scale 2 m houses — not used yet);
   Poly Haven API (CC0, no login, realistic — trees are 0.3–17 M triangles, too heavy; props like street_lamp_02 OK);
   itch.io and Poly Pizza block this sandbox (403/Cloudflare).
-- NEXT: stadium / casino podium / college library / airport terminal / villas still procedural boxes — rebuild with
-  proper continuous meshes (stepped seating bowl + MultiMesh seats, roof trusses) in GDScript; houses already have
-  doors + interiors for all 126 buildings (`scripts/landly_homes.gd`).
+- DONE: **real STADIUM architecture** — `scripts/landly_stadium_bowl.gd` (BQStadiumBowl), used by
+  `landly_batch3.build_stadium()` instead of 36 rotated boxes: continuous elliptical bowl (12-row lower tier,
+  glass VIP band, 9-row upper tier; every row = tread + riser + seat strip, 2,232 crowd-tinted seat cells),
+  facade with fins + blue night band, cantilevered roof ring on radial trusses with light strip, 4 walk-through
+  GATE tunnels (signs GATE 1-4) and trimesh collision (rows are solid, facade closed between gates). 21.6k tris.
+  Test: `tests/stadium_test.gd` 0 fail; batch3/live_city/nature/city_map/megakit 0 fail.
+- NEXT: casino podium / college library / airport terminal / villas still procedural boxes — rebuild the same
+  way (continuous GDScript meshes, vertex colours, one material). Houses already have doors + interiors for all
+  126 buildings (`scripts/landly_homes.gd`).
 
 ## >>> 22 Dec 2026 afternoon (Lovable chat 3f747586) — LATEST, READ FIRST <<<
 Owner brief: make Tiers 50 + 49 (and the rest) much HARDER with many more men; tier result screen with every

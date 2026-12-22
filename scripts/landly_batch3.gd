@@ -328,6 +328,7 @@ func _carry(n: Node3D, kind: String, seed_i: int) -> void:
 const STADIUM_C := Vector3(362.0, GROUND_Y, 205.0)
 const ST_A := 44.0     # half length (x)
 const ST_B := 34.0     # half width (z)
+var stadium_info := {}  # BQStadiumBowl.build() result (seat cells, gate points, triangles)
 
 func build_stadium() -> void:
 	var root := _root("LandlyStadium")
@@ -350,43 +351,14 @@ func build_stadium() -> void:
 			K.cyl(root, Vector3(gx, GROUND_Y, c.z + gz), 0.08, 2.4, M["white"], false, -1.0, 6)
 		K.box(root, Vector3(gx, GROUND_Y + 2.4, c.z), Vector3(0.12, 0.12, 7.3), M["white"])
 		K.box(root, Vector3(gx + side * 1.0, GROUND_Y + 1.2, c.z), Vector3(0.05, 2.4, 7.3), K.mat(Color(1, 1, 1, 0.35), 0.9))
-	# tiered stands around an ellipse (3 rising tiers), coloured seats + crowd specks
-	var seg := 36
-	var seat_cols := [Color(0.1, 0.32, 0.75), Color(0.85, 0.12, 0.12), Color(0.95, 0.95, 0.95)]
-	var crowd_cols := [Color(0.9, 0.2, 0.2), Color(0.15, 0.3, 0.8), Color(0.95, 0.95, 0.9), Color(0.95, 0.8, 0.2), Color(0.2, 0.2, 0.22)]
-	var shell := K.mat(Color(0.82, 0.83, 0.86), 0.5, 0.3)
-	for i in seg:
-		var a := TAU * (float(i) + 0.5) / float(seg)
-		var tangent := Vector3(-sin(a) * ST_A, 0, cos(a) * ST_B).normalized()
-		var yaw := atan2(tangent.x, tangent.z)
-		var seg_len := TAU * sqrt((ST_A * ST_A + ST_B * ST_B) * 0.5) / float(seg) * 1.12
-		for t in 3:
-			var r := 1.0 + 0.12 * t
-			var p := c + Vector3(cos(a) * ST_A * r * 1.0, 1.6 + t * 3.4, sin(a) * ST_B * r * 1.05)
-			var tier := K.box(root, p, Vector3(seg_len * r, 3.2, 5.5), K.mat(seat_cols[t], 0.7), t == 2)
-			tier.rotation.y = yaw
-			tier.rotation.x = 0.0
-			# crowd specks on the seats (cheap: a few boxes per segment per tier)
-			for s in 3:
-				var off := (float(s) - 1.0) * seg_len * r * 0.3
-				var cp := p + tangent * off + Vector3(0, 1.75, 0) - Vector3(cos(a), 0, sin(a)) * 0.8
-				var crowd := K.box(root, cp, Vector3(seg_len * r * 0.26, 0.5, 1.6), K.mat(crowd_cols[(i + s + t) % crowd_cols.size()], 0.9))
-				crowd.rotation.y = yaw
-		# outer shell wall + roof ring segment
-		var op := c + Vector3(cos(a) * ST_A * 1.42, 6.5, sin(a) * ST_B * 1.48)
-		var wall := K.box(root, op, Vector3(seg_len * 1.42, 13.0, 0.8), shell, true)
-		wall.rotation.y = yaw
-		var rp := c + Vector3(cos(a) * ST_A * 1.3, 14.2, sin(a) * ST_B * 1.34)
-		var roof := K.box(root, rp, Vector3(seg_len * 1.38, 0.5, 9.0), K.mat(Color(0.92, 0.93, 0.95), 0.4, 0.4))
-		roof.rotation.y = yaw
-		# light strip under the roof edge (glows at night)
-		var lp := c + Vector3(cos(a) * ST_A * 1.2, 13.8, sin(a) * ST_B * 1.24)
-		var strip := K.box(root, lp, Vector3(seg_len * 1.25, 0.25, 0.4), K.neon(Color(0.95, 0.97, 1.0), 2.5))
-		strip.rotation.y = yaw
-		# blue facade band (like the photo's lit outer ring)
-		var bp := c + Vector3(cos(a) * ST_A * 1.43, 11.0, sin(a) * ST_B * 1.49)
-		var band := K.box(root, bp, Vector3(seg_len * 1.42, 0.9, 0.9), K.neon(Color(0.25, 0.55, 1.0), 2.0))
-		band.rotation.y = yaw
+	# real stadium architecture: continuous seating bowl (lower tier, glass VIP band, upper tier), facade with
+	# fins, cantilevered roof on trusses, four walk-through gate tunnels (scripts/landly_stadium_bowl.gd)
+	var bowl := BQStadiumBowl.new(c, ST_A, ST_B)
+	var glass := K.mat(Color(0.35, 0.55, 0.72, 0.5), 0.1, 0.4, Color(1.0, 0.85, 0.55), 0.6, true)
+	stadium_info = bowl.build(root, K.neon(Color(0.95, 0.97, 1.0), 2.5), K.neon(Color(0.25, 0.55, 1.0), 2.0), glass)
+	for gp: Vector3 in stadium_info["gates"]:
+		var out: Vector3 = (gp - c).normalized()
+		K.text_sign(root, gp + Vector3(0, 5.4, 0) + out * 0.4, "GATE %d" % (stadium_info["gates"].find(gp) + 1), Color(1, 1, 1), 1.6, rad_to_deg(atan2(out.x, out.z)), 2.0)
 	# floodlight masts at the four corners
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
@@ -399,10 +371,11 @@ func build_stadium() -> void:
 					var lamp := K.box(root, mp + Basis(Vector3.UP, atan2(-sx, -sz)) * Vector3(-2.6 + lx * 1.75, 32.2 + ly * 1.6, 0.35), Vector3(1.4, 1.2, 0.1), K.neon(Color(1.0, 1.0, 0.95), 3.5))
 					lamp.rotation.y = atan2(-sx, -sz)
 	# name board + giant screen
-	K.text_sign(root, c + Vector3(0, 16.0, -ST_B * 1.52), "LANDLY CITY STADIUM", Color(0.95, 0.97, 1.0), 6.0, 180.0, 3.0)
-	K.box(root, c + Vector3(-ST_A * 1.05, 18.0, 0), Vector3(0.8, 7.0, 12.0), M["dark"])
-	K.box(root, c + Vector3(-ST_A * 1.05 + 0.45, 18.0, 0), Vector3(0.1, 6.2, 11.2), K.neon(Color(0.2, 0.6, 1.0), 1.6))
-	K.text_sign(root, c + Vector3(-ST_A * 1.05 + 0.55, 18.0, 0), "LANDLY FC  2 - 1", Color(1, 1, 1), 2.4, 90.0, 2.0, false)
+	K.text_sign(root, c + Vector3(0, 13.6, -ST_B * 1.52), "LANDLY CITY STADIUM", Color(0.95, 0.97, 1.0), 6.0, 180.0, 3.0)
+	# giant screen hung from the roof's inner edge at the west end
+	K.box(root, c + Vector3(-ST_A * 1.165, 15.4, 0), Vector3(0.8, 6.0, 12.0), M["dark"])
+	K.box(root, c + Vector3(-ST_A * 1.165 + 0.45, 15.4, 0), Vector3(0.1, 5.2, 11.2), K.neon(Color(0.2, 0.6, 1.0), 1.6))
+	K.text_sign(root, c + Vector3(-ST_A * 1.165 + 0.55, 15.4, 0), "LANDLY FC  2 - 1", Color(1, 1, 1), 2.4, 90.0, 2.0, false)
 	# car park (south, between Stadium Drive and the stadium) full of cars
 	var kinds := ["sedan", "suv", "hatchback", "ev_sedan", "taxi", "pickup", "van", "ev_crossover", "luxury_suv"]
 	var n := 0
