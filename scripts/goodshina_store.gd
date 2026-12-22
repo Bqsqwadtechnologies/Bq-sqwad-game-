@@ -194,7 +194,7 @@ func buy(id: String) -> Dictionary:
 func refresh() -> void:
 	var s := _state()
 	if coins_label != null:
-		coins_label.text = "%d COINS" % (int(s.credits) if s != null else 0)
+		coins_label.text = "%d BQ CREDITS" % (int(s.credits) if s != null else 0)
 	for id in rows:
 		var lvl: int = int(s.gs_level(id)) if s != null and s.has_method("gs_level") else 0
 		var r: Dictionary = rows[id]

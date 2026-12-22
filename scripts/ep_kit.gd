@@ -805,7 +805,7 @@ func _build_hud() -> void:
     var coins_btn := _hud_button("GET COINS", Color(1.0, 0.84, 0.3))
     coins_btn.name = "ReviveCoinsButton"
     coins_btn.custom_minimum_size = Vector2(300, 44)
-    coins_btn.pressed.connect(func(): open_store("COINS"))
+    coins_btn.pressed.connect(func(): open_store("CREDITS"))
     rcol.add_child(coins_btn)
 
     help_panel = PanelContainer.new()
@@ -891,7 +891,7 @@ func refill() -> bool:
     else:
         r = s.ep_buy_ammo(String(gun_by_name(w)["id"]))
     if not r["ok"] and String(r.get("reason", "")) == "not_enough_credits":
-        open_store("COINS")
+        open_store("CREDITS")
     _refresh_hud()
     return bool(r["ok"])
 

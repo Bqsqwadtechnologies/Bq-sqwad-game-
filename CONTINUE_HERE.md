@@ -12,6 +12,21 @@
 4. **The game must not hang on phones.** Keep everything light (batched meshes, threaded loads, BQPerfGuard).
 5. Don't touch EP's model. Don't revive the old Ziking Mixamo rig work.
 
+## >>> 22 Dec 2026 midday (Lovable chat d2593ec8) — LATEST, READ FIRST <<<
+- OWNER RULE — MONEY (22 Dec, replaces the "coins for agents" change fa48e8d):
+  * **BQ COINS buy ONLY vehicles** (cars, helicopters, jet, yacht — price_list type "car") **and the 2 starter
+    weapons per hero** (Ella Pulse Pistol 1250 + Arc SMG 2250 coins, EP Volt Pistol 1250 + Twin Arc 3000 coins).
+  * **AGENTS, GUARDS, HEROES and every other weapon = BQ CREDITS ONLY.** Credits are the revenue, keep them hard to get.
+  * Enforced in code: `BQPriceList.coins_allowed()` (COIN_TYPES car/weapon; a live price override can't open coins
+    on an agent), `hire_agent` / `hire_bodyguards` refuse "coins" with reason `credits_only`, `buy_store_item` and
+    `ep_buy_gun(id, "coins")` refuse items without a coin price. Agents page coin button removed; EP store has a gold
+    "BUY GUN • ◎ N BQ COINS" button for the 2 starter guns.
+  * Hero stores (EP, Ziking, Star, Goodshina, Arsenal) used to LABEL credits as "COINS" — now "BQ CREDITS"/"CREDITS"
+    (EP's tab "COINS" -> "CREDITS"). They always charged credits; only the words changed.
+  * Test `tests/coin_vehicles_test.gd` = coin-rule test, 28/28. Store/price/wallet/guard tests pass.
+- NEXT (this chat): Tier 48 helicopter rental with BQ Coins (a vehicle, so coins OK), then Tier 47 Casino Hostages,
+  46 Airport Lockdown, 45 King of Landly (docs/TIERS_45_TO_49_PLAN.md).
+
 ## >>> 22 Dec 2026 morning (chat b3af5288) — LATEST <<<
 - FIXED the 2nd failed test-phone build (run 50989734613): only `car_gun_test` "dragging SHOOT rotates the aim to
   the other side" failed — since 3b38eb0 the driver's resting arm is his own (right) window, the test hard-coded "r".

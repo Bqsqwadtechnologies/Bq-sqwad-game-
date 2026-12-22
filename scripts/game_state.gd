@@ -246,12 +246,10 @@ func hire_bodyguards(tier_id: String, currency := "credits") -> Dictionary:
     var tier := get_bodyguard_tier(tier_id)
     if tier.is_empty(): return {"ok": false, "reason": "unknown_tier"}
     var cost := int(tier["cost"])
-    var coin_cost := BQPriceList.coins(tier_id)
-    if currency == "coins" and coin_cost > 0:
-        if not spend_coins(coin_cost):
-            notification_requested.emit("NOT ENOUGH BQ COINS", "%s costs %d BQ Coins — you have %d" % [tier["name"], coin_cost, bq_coins])
-            return {"ok": false, "reason": "not_enough_coins", "missing": coin_cost - bq_coins}
-    elif not spend_credits(cost):
+    if currency == "coins":   # owner rule 22 Dec: guards / agents are BQ Credits only
+        notification_requested.emit("BQ CREDITS ONLY", "%s can only be hired with BQ Credits" % tier["name"])
+        return {"ok": false, "reason": "credits_only"}
+    if not spend_credits(cost):
         notification_requested.emit("NOT ENOUGH CREDITS", "%s costs %d credits — you have %d" % [tier["name"], cost, credits])
         return {"ok": false, "reason": "not_enough_credits", "missing": cost - credits}
     # Owner (21 Dec): Ella hires as many guards as she can pay for — every contract ADDS its guards.
@@ -259,7 +257,7 @@ func hire_bodyguards(tier_id: String, currency := "credits") -> Dictionary:
     bodyguard_seconds_left += float(tier["minutes"]) * 60.0
     _dirty = true
     save_profile()
-    notification_requested.emit("SECURITY HIRED", "%s  •  %d guard%s  •  -%s" % [tier["name"], bodyguard_count, "" if bodyguard_count == 1 else "s", ("%d BQ Coins" % coin_cost) if currency == "coins" and coin_cost > 0 else ("%d credits" % cost)])
+    notification_requested.emit("SECURITY HIRED", "%s  •  %d guard%s  •  -%s" % [tier["name"], bodyguard_count, "" if bodyguard_count == 1 else "s", "%d credits" % cost])
     bodyguards_changed.emit(bodyguard_count, bodyguard_seconds_left)
     return {"ok": true, "reason": ""}
 
@@ -303,8 +301,11 @@ func buy_store_item(item_id: String, currency := "credits") -> Dictionary:
     if int(item["minutes"]) == 0 and item_id in owned_items:
         return {"ok": false, "reason": "already_owned", "item": item}
     var price := int(item["price"])
-    var coin_price := int(item.get("price_coins", -1))
+    var coin_price := BQPriceList.coins(item_id)
     var paid := "%d credits" % price
+    if currency == "coins" and coin_price <= 0:
+        notification_requested.emit("BQ CREDITS ONLY", "%s can only be bought with BQ Credits" % item["name"])
+        return {"ok": false, "reason": "credits_only", "item": item}
     if currency == "coins" and coin_price > 0:
         if not spend_coins(coin_price):
             notification_requested.emit("NOT ENOUGH BQ COINS", "%s costs %d BQ Coins — you have %d" % [item["name"], coin_price, bq_coins])
@@ -537,7 +538,7 @@ func get_profile() -> Dictionary:
 
 func _ep_pay(cost: int, label: String) -> Dictionary:
     if cost > 0 and not spend_credits(cost):
-        notification_requested.emit("NOT ENOUGH COINS", "%s costs %d coins — you have %d" % [label, cost, credits])
+        notification_requested.emit("NOT ENOUGH BQ CREDITS", "%s costs %d BQ Credits — you have %d" % [label, cost, credits])
         return {"ok": false, "reason": "not_enough_credits", "missing": cost - credits}
     return {"ok": true, "reason": "", "missing": 0}
 
@@ -596,12 +597,21 @@ func ep_buy_power(power_id: String) -> Dictionary:
     ep_owned.append(power_id)
     return _ep_done("POWER UNLOCKED", "%s is ready  •  button: %s" % [p["name"], p["button"]])
 
-func ep_buy_gun(gun_id: String) -> Dictionary:
+func ep_buy_gun(gun_id: String, currency := "credits") -> Dictionary:
     var g := BQEPCatalog.gun(gun_id)
     if g.is_empty(): return {"ok": false, "reason": "unknown_item", "missing": 0}
     if ep_owns(gun_id): return {"ok": false, "reason": "already_owned", "missing": 0}
-    var paid := _ep_pay(int(g["cost"]), String(g["name"]))
-    if not paid["ok"]: return paid
+    if currency == "coins":   # only EP's 2 starter guns have a coin price (owner rule 22 Dec)
+        var cc := BQPriceList.coins(gun_id)
+        if cc <= 0:
+            notification_requested.emit("BQ CREDITS ONLY", "%s can only be bought with BQ Credits" % g["name"])
+            return {"ok": false, "reason": "credits_only", "missing": 0}
+        if not spend_coins(cc):
+            notification_requested.emit("NOT ENOUGH BQ COINS", "%s costs %d BQ Coins — you have %d" % [g["name"], cc, bq_coins])
+            return {"ok": false, "reason": "not_enough_coins", "missing": cc - bq_coins}
+    else:
+        var paid := _ep_pay(int(g["cost"]), String(g["name"]))
+        if not paid["ok"]: return paid
     ep_owned.append(gun_id)
     ep_ammo[gun_id] = int(ep_ammo.get(gun_id, 0)) + int(g["ammo"])
     return _ep_done("WEAPON UNLOCKED", "%s equipped  •  %d rounds" % [g["name"], ep_ammo[gun_id]])
@@ -712,7 +722,7 @@ func zk_get_item(item_id: String) -> Dictionary:
         notification_requested.emit("COMING SOON", "%s is not on sale yet." % item["name"])
         return {"ok": false, "reason": "not_on_sale", "missing": 0}
     if cost > 0 and not spend_credits(cost):
-        notification_requested.emit("NOT ENOUGH COINS", "%s costs %d coins — you have %d" % [item["name"], cost, credits])
+        notification_requested.emit("NOT ENOUGH BQ CREDITS", "%s costs %d BQ Credits — you have %d" % [item["name"], cost, credits])
         return {"ok": false, "reason": "not_enough_credits", "missing": cost - credits}
     zk_owned.append(item_id)
     var slot := BQZikingCatalog.slot_of(item_id)
@@ -779,7 +789,7 @@ func st_get_item(item_id: String) -> Dictionary:
         notification_requested.emit("COMING SOON", "%s is not on sale yet." % item["name"])
         return {"ok": false, "reason": "not_on_sale", "missing": 0}
     if cost > 0 and not spend_credits(cost):
-        notification_requested.emit("NOT ENOUGH COINS", "%s costs %d coins — you have %d" % [item["name"], cost, credits])
+        notification_requested.emit("NOT ENOUGH BQ CREDITS", "%s costs %d BQ Credits — you have %d" % [item["name"], cost, credits])
         return {"ok": false, "reason": "not_enough_credits", "missing": cost - credits}
     st_owned.append(item_id)
     var slot := BQStarCatalog.slot_of(item_id)
@@ -836,7 +846,7 @@ func gs_upgrade(upgrade_id: String) -> Dictionary:
         notification_requested.emit("COMING SOON", "%s level %d is not on sale yet." % [u["name"], next])
         return {"ok": false, "reason": "not_on_sale", "missing": 0}
     if cost > 0 and not spend_credits(cost):
-        notification_requested.emit("NOT ENOUGH COINS", "%s level %d costs %d coins — you have %d" % [u["name"], next, cost, credits])
+        notification_requested.emit("NOT ENOUGH BQ CREDITS", "%s level %d costs %d BQ Credits — you have %d" % [u["name"], next, cost, credits])
         return {"ok": false, "reason": "not_enough_credits", "missing": cost - credits}
     gs_levels[upgrade_id] = next
     _dirty = true
@@ -892,7 +902,7 @@ func ar_get_item(item_id: String) -> Dictionary:
         notification_requested.emit("COMING SOON", "%s is not on sale yet." % item["name"])
         return {"ok": false, "reason": "not_on_sale", "missing": 0}
     if cost > 0 and not spend_credits(cost):
-        notification_requested.emit("NOT ENOUGH COINS", "%s costs %d coins — you have %d" % [item["name"], cost, credits])
+        notification_requested.emit("NOT ENOUGH BQ CREDITS", "%s costs %d BQ Credits — you have %d" % [item["name"], cost, credits])
         return {"ok": false, "reason": "not_enough_credits", "missing": cost - credits}
     ar_owned.append(item_id)
     var hero := String(item["hero"])
@@ -1057,12 +1067,10 @@ func hire_agent(agent_id: String, currency := "credits") -> Dictionary:
         return {"ok": false, "reason": "unknown_agent"}
     var cost := int(e.get("price_credits", 0))
     var usd := float(e.get("price_usd", 0.0))
-    var coin_cost := int(e.get("price_coins", -1))
-    if currency == "coins" and coin_cost > 0:
-        if not spend_coins(coin_cost):
-            notification_requested.emit("NOT ENOUGH BQ COINS", "%s costs %d BQ Coins" % [e.get("name", agent_id), coin_cost])
-            return {"ok": false, "reason": "not_enough_coins", "missing": coin_cost - bq_coins}
-    elif cost > 0:
+    if currency == "coins":   # owner rule 22 Dec: agents are BQ Credits only
+        notification_requested.emit("BQ CREDITS ONLY", "%s can only be hired with BQ Credits" % e.get("name", agent_id))
+        return {"ok": false, "reason": "credits_only"}
+    if cost > 0:
         if not spend_credits(cost):
             notification_requested.emit("NOT ENOUGH CREDITS", "%s costs %d credits" % [e.get("name", agent_id), cost])
             return {"ok": false, "reason": "not_enough_credits", "missing": cost - credits}

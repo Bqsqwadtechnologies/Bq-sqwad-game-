@@ -261,7 +261,7 @@ func status_text(item: Dictionary) -> String:
 
 func refresh() -> void:
 	var s := _state()
-	coins_label.text = "◉ %d COINS" % (int(s.credits) if s != null else 0)
+	coins_label.text = "◉ %d BQ CREDITS" % (int(s.credits) if s != null else 0)
 	for id in _cards:
 		var st := (_cards[id] as Control).get_node_or_null("Status") as Label
 		if st != null:
@@ -307,7 +307,7 @@ func _update_detail() -> void:
 	var sl := _slot(id)
 	detail_status.text = ("On button W%d — tap it in the city to use it." % (sl + 1)) if sl >= 0 else ("Yours. Put it on W1 or W2 to use it." if owned else "Price: " + BQArsenalCatalog.price_text(it))
 	buy_button.visible = not owned
-	buy_button.text = "GET IT  (%s)" % BQArsenalCatalog.price_text(it) if BQArsenalCatalog.cost(it) <= 0 else "BUY  %d COINS" % BQArsenalCatalog.cost(it)
+	buy_button.text = "GET IT  (%s)" % BQArsenalCatalog.price_text(it) if BQArsenalCatalog.cost(it) <= 0 else "BUY  %d CREDITS" % BQArsenalCatalog.cost(it)
 	w1_button.visible = owned
 	w2_button.visible = owned
 	w1_button.disabled = sl == 0

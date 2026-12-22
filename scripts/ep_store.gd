@@ -10,7 +10,7 @@ signal store_closed
 const ACCENT := Color(0.25, 0.65, 1.0)
 const GOLD := Color(1.0, 0.84, 0.3)
 const PANEL_BG := Color(0.02, 0.04, 0.09, 0.97)
-const TABS := ["BLADES", "POWERS", "WEAPONS", "DRONES", "LIFE", "COINS"]
+const TABS := ["BLADES", "POWERS", "WEAPONS", "DRONES", "LIFE", "CREDITS"]
 const EP_MODEL := "res://assets/characters/ep/ep.glb"
 
 var panel: Control
@@ -25,6 +25,7 @@ var preview_desc: Label
 var preview_status: Label
 var lock_band: Label
 var buy_button: Button
+var coin_button: Button
 var extra_box: HBoxContainer
 var message_label: Label
 var current_tab := "BLADES"
@@ -128,7 +129,7 @@ func _build() -> void:
     tabs.add_theme_constant_override("separation", 6)
     col.add_child(tabs)
     for t in TABS:
-        var tb := _button(t, GOLD if t == "COINS" else ACCENT, Vector2(118, 40))
+        var tb := _button(t, GOLD if t == "CREDITS" else ACCENT, Vector2(118, 40))
         tb.name = "Tab_" + t
         tb.toggle_mode = true
         tb.pressed.connect(show_tab.bind(t))
@@ -195,6 +196,12 @@ func _build() -> void:
     buy_button.add_theme_font_size_override("font_size", 19)
     buy_button.pressed.connect(_on_buy_pressed)
     rcol.add_child(buy_button)
+    # gold ◎ BQ COINS button — only EP's 2 starter guns can be paid in coins (owner rule 22 Dec)
+    coin_button = _button("", Color(1.0, 0.78, 0.2), Vector2(0, 46))
+    coin_button.name = "BuyCoinsButton"
+    coin_button.visible = false
+    coin_button.pressed.connect(_on_buy_coins_pressed)
+    rcol.add_child(coin_button)
     message_label = _label("", 14, Color(0.4, 1.0, 0.6))
     message_label.autowrap_mode = TextServer.AUTOWRAP_WORD
     message_label.custom_minimum_size = Vector2(400, 0)
@@ -324,12 +331,12 @@ func items_for_tab(tab: String) -> Array:
                 var d: Dictionary = l.duplicate()
                 d["type"] = "life"
                 out.append(d)
-        "COINS":
+        "CREDITS":
             for c in BQEPCatalog.COIN_PACKS:
                 var pay := get_node_or_null("/root/BQPayments")
                 var live: bool = pay != null and pay.play_available()
                 var price: String = pay.price_text(String(c["id"])) if pay != null else String(c["price"])
-                out.append({"id": c["id"], "type": "coins", "name": "%d COINS" % c["coins"], "cost": 0, "coins": c["coins"], "price": price,
+                out.append({"id": c["id"], "type": "coins", "name": "%d CREDITS" % c["coins"], "cost": 0, "coins": c["coins"], "price": price,
                     "blurb": ("Coin pack — %s through Google Play." % price) if live else ("Coin pack (%s when payments open). TEST MODE: added free while the game is being tested." % price)})
     return BQPriceList.for_sale(out)
 
@@ -362,17 +369,17 @@ func _status_short(item: Dictionary) -> String:
         "power", "gun":
             if s != null and s.ep_owns(id):
                 return "OWNED" + ("  •  %d rounds" % s.ep_gun_ammo(id) if item["type"] == "gun" else "")
-            return "LOCKED  •  %d coins" % int(item["cost"])
+            return "LOCKED  •  %d credits" % int(item["cost"])
         "drone":
             var left: float = s.ep_drone_seconds(id) if s != null else 0.0
-            return ("FLYING  •  %d:%02d left" % [int(left) / 60, int(left) % 60]) if left > 0.0 else "from %d coins" % int(item["cost"])
+            return ("FLYING  •  %d:%02d left" % [int(left) / 60, int(left) % 60]) if left > 0.0 else "from %d credits" % int(item["cost"])
         "coins":
             return "FREE (test mode)  •  %s later" % item["price"]
         "life":
             if id == "life_max_boost" and s != null:
-                return "%d coins  •  %d/%d bought" % [int(item["cost"]), s.ep_health_boosts, BQEPCatalog.MAX_HEALTH_BOOST_LIMIT]
-            return "%d coins" % int(item["cost"])
-    return "%d coins" % int(item["cost"])
+                return "%d credits  •  %d/%d bought" % [int(item["cost"]), s.ep_health_boosts, BQEPCatalog.MAX_HEALTH_BOOST_LIMIT]
+            return "%d credits" % int(item["cost"])
+    return "%d credits" % int(item["cost"])
 
 func select_item(item_id: String) -> void:
     selected = _find_item(item_id)
@@ -406,13 +413,15 @@ func _update_detail() -> void:
     for c in extra_box.get_children():
         c.queue_free()
     buy_button.disabled = false
+    if coin_button != null:
+        coin_button.visible = false
     match type:
         "blades":
             preview_status.text = "In stock: %s blades%s" % [BQEPCatalog.format_count(s.ep_blades), ("  •  BLADE PASS active (%d min left)" % (s.ep_blade_pass_seconds_left() / 60)) if s.ep_has_blade_pass() else ""]
-            buy_button.text = "BUY %s BLADES  •  %d COINS" % [BQEPCatalog.format_count(int(item["count"])), int(item["cost"])]
+            buy_button.text = "BUY %s BLADES  •  %d CREDITS" % [BQEPCatalog.format_count(int(item["count"])), int(item["cost"])]
         "blade_pass":
             preview_status.text = ("ACTIVE — %d min left. Buying again adds time." % (s.ep_blade_pass_seconds_left() / 60)) if s.ep_has_blade_pass() else "Not active."
-            buy_button.text = "SUBSCRIBE  •  %d COINS" % int(item["cost"])
+            buy_button.text = "SUBSCRIBE  •  %d CREDITS" % int(item["cost"])
         "power":
             if s.ep_owns(id):
                 preview_status.text = "OWNED — use it with the %s button." % item["button"]
@@ -420,20 +429,25 @@ func _update_detail() -> void:
                 buy_button.disabled = true
             else:
                 preview_status.text = "Locked. Button once unlocked: %s" % item["button"]
-                buy_button.text = "UNLOCK  •  %d COINS" % int(item["cost"])
+                buy_button.text = "UNLOCK  •  %d CREDITS" % int(item["cost"])
         "gun":
             var stats := "Damage %d  •  %.0f shots/s  •  Range %d m" % [int(item["damage"]) * (7 if item["kind"] == "spread" else 1), 1.0 / float(item["rate"]), int(item["range"])]
             if s.ep_owns(id):
                 preview_status.text = "OWNED  •  %d rounds\n%s\nSelect it with WEAPON, shoot with FIRE." % [s.ep_gun_ammo(id), stats]
-                buy_button.text = "BUY %d ROUNDS  •  %d COINS" % [int(item["ammo_pack"]), int(item["ammo_cost"])]
+                buy_button.text = "BUY %d ROUNDS  •  %d CREDITS" % [int(item["ammo_pack"]), int(item["ammo_cost"])]
             else:
                 preview_status.text = "Locked  •  comes with %d rounds\n%s" % [int(item["ammo"]), stats]
-                buy_button.text = "BUY GUN  •  %d COINS" % int(item["cost"])
+                buy_button.text = "BUY GUN  •  %d CREDITS" % int(item["cost"])
+                var cc := BQPriceList.coins(id)
+                if cc > 0 and coin_button != null:
+                    coin_button.visible = true
+                    coin_button.text = "BUY GUN  •  ◎ %d BQ COINS" % cc
+                    coin_button.disabled = int(s.bq_coins) < cc
         "drone":
             var left: float = s.ep_drone_seconds(id)
             preview_status.text = ("FLYING — %d:%02d of flight time left. Renting again adds time." % [int(left) / 60, int(left) % 60]) if left > 0.0 else "Rent for a length of play time. It follows EP and attacks on its own."
             var plans: Array = item["plans"]
-            buy_button.text = "RENT %d MIN  •  %d COINS" % [int(plans[0]["minutes"]), int(plans[0]["cost"])]
+            buy_button.text = "RENT %d MIN  •  %d CREDITS" % [int(plans[0]["minutes"]), int(plans[0]["cost"])]
             for i in range(1, plans.size()):
                 var pb := _button("%d MIN • %d" % [int(plans[i]["minutes"]), int(plans[i]["cost"])], ACCENT, Vector2(130, 42))
                 pb.name = "Plan_%d" % i
@@ -443,24 +457,24 @@ func _update_detail() -> void:
             match id:
                 "life_refill":
                     preview_status.text = "Heals EP to full now."
-                    buy_button.text = "HEAL NOW  •  %d COINS" % int(item["cost"])
+                    buy_button.text = "HEAL NOW  •  %d CREDITS" % int(item["cost"])
                 "life_revive":
                     preview_status.text = "Offered automatically on the defeat screen."
                     buy_button.text = "USED WHEN DEFEATED"
                     buy_button.disabled = true
                 "life_max_boost":
                     preview_status.text = "Bought %d of %d." % [s.ep_health_boosts, BQEPCatalog.MAX_HEALTH_BOOST_LIMIT]
-                    buy_button.text = "MAXED" if s.ep_health_boosts >= BQEPCatalog.MAX_HEALTH_BOOST_LIMIT else "BUY  •  %d COINS" % int(item["cost"])
+                    buy_button.text = "MAXED" if s.ep_health_boosts >= BQEPCatalog.MAX_HEALTH_BOOST_LIMIT else "BUY  •  %d CREDITS" % int(item["cost"])
                     buy_button.disabled = s.ep_health_boosts >= BQEPCatalog.MAX_HEALTH_BOOST_LIMIT
         "coins":
-            preview_status.text = "TEST MODE: real payments are not connected yet, so coins are added free."
-            buy_button.text = "ADD %d COINS (TEST)" % int(item["coins"])
+            preview_status.text = "TEST MODE: real payments are not connected yet, so credits are added free."
+            buy_button.text = "ADD %d CREDITS (TEST)" % int(item["coins"])
 
 func refresh() -> void:
     var s := _state()
     if s == null or coins_label == null:
         return
-    coins_label.text = "COINS  %d   " % int(s.credits)
+    coins_label.text = "BQ CREDITS  %d   " % int(s.credits)
     if not is_open():
         return
     for c in grid.get_children():
@@ -476,6 +490,21 @@ func _on_buy_pressed() -> void:
     if selected.is_empty():
         return
     buy(String(selected["id"]))
+
+func _on_buy_coins_pressed() -> void:
+    if not selected.is_empty():
+        buy_with_coins(String(selected["id"]))
+
+## Starter guns only: pays with BQ Coins (everything else in EP's store is BQ Credits).
+func buy_with_coins(item_id: String) -> Dictionary:
+    var s := _state()
+    if s == null:
+        return {"ok": false, "reason": "no_state"}
+    var r: Dictionary = s.ep_buy_gun(item_id, "coins")
+    _report(item_id, r)
+    if r.get("ok", false):
+        _update_detail()
+    return r
 
 func _rent_drone(id: String, plan: int) -> void:
     _report(id, _state().ep_rent_drone(id, plan))
@@ -525,16 +554,16 @@ func _report(item_id: String, r: Dictionary) -> void:
         message_label.add_theme_color_override("font_color", Color(1.0, 0.5, 0.45))
         match String(r.get("reason", "")):
             "not_enough_credits":
-                message_label.text = "You need %d more coins. Get coins in the COINS tab, or earn them by beating enemies." % int(r.get("missing", 0))
-                var cb := _button("GET COINS", GOLD, Vector2(140, 42))
+                message_label.text = "You need %d more BQ Credits. Get credits in the CREDITS tab, or earn them by beating enemies." % int(r.get("missing", 0))
+                var cb := _button("GET CREDITS", GOLD, Vector2(140, 42))
                 cb.name = "GetCoinsButton"
-                cb.pressed.connect(show_tab.bind("COINS"))
+                cb.pressed.connect(show_tab.bind("CREDITS"))
                 for c in extra_box.get_children():
                     c.queue_free()
                 extra_box.add_child(cb)
             "payment_started":
                 message_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
-                message_label.text = "Opening Google Play… your coins arrive as soon as the payment is confirmed."
+                message_label.text = "Opening Google Play… your credits arrive as soon as the payment is confirmed."
             "play_error": message_label.text = String(r.get("message", "Google Play couldn't complete the purchase."))
             "payments_not_ready": message_label.text = "Payments open soon. Coin packs can't be bought yet."
             "already_owned": message_label.text = "EP already owns this."

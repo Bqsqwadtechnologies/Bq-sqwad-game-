@@ -52,7 +52,7 @@ static func price_text(id: String, level: int) -> String:
 	var c := level_cost(id, level)
 	if c < 0:
 		return "FREE (TEST)" if TEST_MODE else "PRICE SOON"
-	return "FREE" if c == 0 else "%d COINS" % c
+	return "FREE" if c == 0 else "%d CREDITS" % c
 
 ## What one upgrade does at `level`, in plain words for the store.
 static func effect_text(id: String, level: int) -> String:

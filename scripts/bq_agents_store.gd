@@ -189,10 +189,6 @@ func _build() -> void:
 	hire_button.name = "HireButton"
 	hire_button.pressed.connect(func(): hire(selected_id))
 	dcol.add_child(hire_button)
-	coin_button = _button("", Color(1.0, 0.78, 0.2), Vector2(0, 48))
-	coin_button.name = "HireCoinsButton"
-	coin_button.pressed.connect(func(): hire(selected_id, "coins"))
-	dcol.add_child(coin_button)
 
 func _build_stage() -> void:
 	preview_root = Node3D.new()
@@ -323,7 +319,7 @@ func _left_text(id: String) -> String:
 	var n := int(st.hired_agents.get(key, 0))
 	return "%d game%s left" % [n, "" if n == 1 else "s"] if n > 0 else "none hired yet"
 
-var coin_button: Button   # HIRE WITH BQ COINS (agents with a price_coins)
+var coin_button: Button = null   # owner rule 22 Dec: agents are BQ Credits only — no coin button
 
 func _price_text(e: Dictionary) -> String:
 	var price := int(e.get("price_credits", 0))

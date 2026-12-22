@@ -199,7 +199,7 @@ static func price_text(item: Dictionary) -> String:
 		return "FREE"
 	if c < 0:
 		return "PRICE SOON"
-	return "%d COINS" % c
+	return "%d CREDITS" % c
 
 ## Short "what it does" line under the name, from the kind and the params.
 static func stat_line(item: Dictionary) -> String:

@@ -1004,7 +1004,7 @@ func _tick_meter(delta: float) -> void:
 func _offer_coins() -> void:
 	var kit := player.get_node_or_null("EPKit")
 	if kit != null and kit.has_method("is_active") and kit.is_active():
-		kit.open_store("COINS")
+		kit.open_store("CREDITS")
 
 # ------------------------------------------------------------------- talking
 const LINES := {

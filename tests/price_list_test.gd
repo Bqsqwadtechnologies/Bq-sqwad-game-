@@ -47,7 +47,7 @@ func _run() -> void:
 	_ok(BQPriceList.load_from_json(JSON.stringify(data)), "edited list loads")
 	_ok(int(BQEPCatalog.gun("gun_volt_pistol")["cost"]) == 333, "EP store price follows the list (333)")
 	_ok(int(BQZikingCatalog.find("sword_frost_edge")["cost"]) == 777, "Ziking store price follows the list (777)")
-	_ok(BQZikingCatalog.price_text(BQZikingCatalog.find("sword_frost_edge")) .to_upper() == "777 COINS", "Ziking price label shows 777 coins")
+	_ok(BQZikingCatalog.price_text(BQZikingCatalog.find("sword_frost_edge")) .to_upper() == "777 CREDITS", "Ziking price label shows 777 credits")
 	_ok(int(BQStarCatalog.find("star_aura_galaxy_bloom")["cost"]) == 450, "Star store price follows the list (450)")
 	_ok(int(BQEllaCatalog.get_item("heli_bq")["price"]) == 999, "Ella store price follows the list (999)")
 	var swords := BQZikingCatalog.list_for_tab("SWORDS").map(func(x): return x["id"])

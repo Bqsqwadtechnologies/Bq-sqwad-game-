@@ -210,7 +210,7 @@ func refresh() -> void:
 	if grid == null:
 		return
 	var s := _state()
-	coins_label.text = "COINS  %d" % (int(s.credits) if s != null else 0)
+	coins_label.text = "BQ CREDITS  %d" % (int(s.credits) if s != null else 0)
 	for c in grid.get_children():
 		c.queue_free()
 	for item in BQZikingCatalog.list_for_tab(current_tab):
@@ -294,7 +294,7 @@ func _update_detail() -> void:
 		action_button.text = "EQUIP"
 	else:
 		var c := int(item.get("cost", -1))
-		action_button.text = ("TAKE FREE (PRICE SOON)" if BQZikingCatalog.TEST_MODE else "COMING SOON") if c < 0 else ("GET FREE" if c == 0 else "BUY  %d COINS" % c)
+		action_button.text = ("TAKE FREE (PRICE SOON)" if BQZikingCatalog.TEST_MODE else "COMING SOON") if c < 0 else ("GET FREE" if c == 0 else "BUY  %d CREDITS" % c)
 		action_button.disabled = c < 0 and not BQZikingCatalog.TEST_MODE
 
 func _on_action() -> void:

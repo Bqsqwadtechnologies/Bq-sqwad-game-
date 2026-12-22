@@ -657,7 +657,8 @@
       "name": "VOLT PISTOL",
       "price_credits": 250,
       "price_usd": 0.0,
-      "type": "weapon"
+      "type": "weapon",
+      "price_coins": 1250
     },
     {
       "ammo_credits": 45,
@@ -667,7 +668,8 @@
       "name": "TWIN ARC SMGs",
       "price_credits": 600,
       "price_usd": 0.0,
-      "type": "weapon"
+      "type": "weapon",
+      "price_coins": 3000
     },
     {
       "ammo_credits": 40,
@@ -753,8 +755,7 @@
       "name": "Escort Officer",
       "price_credits": 150,
       "price_usd": 0.0,
-      "type": "bodyguard",
-      "price_coins": 750
+      "type": "bodyguard"
     },
     {
       "enabled": true,
@@ -763,8 +764,7 @@
       "name": "Close Protection",
       "price_credits": 260,
       "price_usd": 0.0,
-      "type": "bodyguard",
-      "price_coins": 1300
+      "type": "bodyguard"
     },
     {
       "enabled": true,
@@ -773,8 +773,7 @@
       "name": "Elite Detail",
       "price_credits": 600,
       "price_usd": 0.0,
-      "type": "bodyguard",
-      "price_coins": 3000
+      "type": "bodyguard"
     },
     {
       "enabled": true,
@@ -783,8 +782,7 @@
       "name": "Tactical Response Team",
       "price_credits": 950,
       "price_usd": 0.0,
-      "type": "bodyguard",
-      "price_coins": 4750
+      "type": "bodyguard"
     },
     {
       "enabled": true,
@@ -923,7 +921,8 @@
       "name": "Pulse Pistol",
       "price_credits": 250,
       "price_usd": 0.0,
-      "type": "weapon"
+      "type": "weapon",
+      "price_coins": 1250
     },
     {
       "enabled": true,
@@ -932,7 +931,8 @@
       "name": "Arc SMG",
       "price_credits": 450,
       "price_usd": 0.0,
-      "type": "weapon"
+      "type": "weapon",
+      "price_coins": 2250
     },
     {
       "enabled": true,
@@ -2254,8 +2254,7 @@
       "price_usd": 0.0,
       "enabled": true,
       "games": 2,
-      "desc": "Armed bodyguard for 2 game plays (50 BQ credits)",
-      "price_coins": 250
+      "desc": "Armed bodyguard for 2 game plays (50 BQ credits)"
     },
     {
       "id": "hire_convoy_5games",
@@ -2266,8 +2265,7 @@
       "price_usd": 0.0,
       "enabled": true,
       "games": 5,
-      "desc": "3 black cars + 8 bodyguards shooting AK-47s for 5 game plays (3000 BQ credits)",
-      "price_coins": 15000
+      "desc": "3 black cars + 8 bodyguards shooting AK-47s for 5 game plays (3000 BQ credits)"
     },
     {
       "id": "hire_agent_bomber",
@@ -2278,8 +2276,7 @@
       "price_usd": 0.0,
       "enabled": true,
       "games": 2,
-      "desc": "Sets proximity bombs along enemy paths for 2 games (200 BQ credits)",
-      "price_coins": 1000
+      "desc": "Sets proximity bombs along enemy paths for 2 games (200 BQ credits)"
     },
     {
       "id": "hire_agent_sniper",
@@ -2290,10 +2287,10 @@
       "price_usd": 0.0,
       "enabled": true,
       "games": 2,
-      "desc": "Rooftop sniper covering your area from range for 2 games (400 BQ credits)",
-      "price_coins": 2000
+      "desc": "Rooftop sniper covering your area from range for 2 games (400 BQ credits)"
     }
   ],
   "note": "One price list for the whole game. price_credits: BQ credits (-1 = coming soon, 0 = free). price_usd: real money. enabled: false hides it from sale. Rebuild with tools/build_price_list.gd; your edits are kept. price_coins: vehicles, helicopters, jet, yacht and guard contracts can also be paid in BQ Coins (owner 22 Dec: \"make coin very useful, especially vehicles\"). 5 coins = 1 credit.",
-  "version": 1
+  "version": 1,
+  "coin_rule": "Owner 22 Dec: BQ Coins buy ONLY vehicles (cars, helicopters, jet, yacht) and the 2 starter weapons per hero (Ella Pulse Pistol + Arc SMG, EP Volt Pistol + Twin Arc). Agents, guards, heroes and every other weapon are BQ Credits only (credits = revenue). 5 coins = 1 credit."
 }

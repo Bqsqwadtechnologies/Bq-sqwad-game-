@@ -121,4 +121,4 @@ static func price_text(item: Dictionary) -> String:
 	var c := int(BQPriceList.apply(item).get("cost", -1))
 	if c < 0:
 		return "PRICE SOON"
-	return "FREE" if c == 0 else "%d COINS" % c
+	return "FREE" if c == 0 else "%d CREDITS" % c

@@ -219,4 +219,4 @@ static func price_text(item: Dictionary) -> String:
 		return "FREE"
 	if c < 0:
 		return "PRICE SOON"
-	return "%d coins" % c
+	return "%d credits" % c
