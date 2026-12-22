@@ -420,6 +420,8 @@ func _reward(objective_done := true) -> void:
 	else:
 		who = "TEAM %d TOOK THE COMMANDER DOWN." % (winner_team + 1)
 	_say("%s  %s" % [who, BQLadder.describe(49, finish_place, ladder_result)])
+	BQTierResults.for_tier(self, 49, "TAKE DOWN THE COMMANDER", who, state == "won", ladder_result,
+		[["SP waves", waves], ["Commander life left", "%d%%" % int(commander_hp_pct())]])
 
 func _send(kind: String, payload: Dictionary) -> void:
 	if online != null and online.has_method("t50_send") and online.get("in_room") == true:

@@ -31,6 +31,21 @@ screen loads; check the city landmarks (stadium etc.) — real 3D, no painted fa
   crew, 6 snipers, 16 police/army, lieutenant 5x, respawn 40 s; T47 5 gunmen per room, Dealer 6x, respawn 45 s;
   T46 5 Red Wolves per bomb, 10 hijackers, Voss 6x, defuse 10 s; T45 6 Mob per zone. Enemy life/damage up on each.
   Their tests updated to the new numbers: 0 fail each; live_config_test, ladder_test 0 fail.
+  (tier49_district_test: all 6 towers now hold an SP sniper — test updated, OK.)
+- DONE: TIER RESULTS SCREEN — `scripts/bq_tier_results.gd` (BQTierResults). After every live tier (45-50, win or
+  fail) a card with every detail: mode, team, place of N, team points / damage, kills by type, time, tier extras
+  (bombs, hostages, gold, waves, Red Viper kills, road blocks…), ladder (PROMOTED / STAY / RELEGATED), coins,
+  credits, XP. Career: card after every mission + on OUT OF TIME (`mission_system.gd`).
+- DONE: REWARDED ADS — Poing Studios AdMob plugin v5.1.0 (MIT) in `addons/admob` (GDScript only; C#, samples,
+  docs removed) + Android AARs for Godot 4.7.2 in `addons/admob/android/bin`; plugin enabled in project.godot.
+  `scripts/bq_ads.gd` (autoload BQAds): UMP consent -> MobileAds.initialize -> keeps one REWARDED INTERSTITIAL
+  loaded. Results card shows "AD STARTS IN 5 — SKIP" then plays it; watched to the end = extra BQ COIN
+  (reward_coin_mult x coins earned, min 50; never credits). Live match screen: ad break while "FINDING YOUR TEAM"
+  (`online_session.gd`). Max 1 ad / 60 s. live_config "ads" block (enabled, ids, countdown, cooldown, reward).
+  !! OWNER TODO: create the AdMob app + a Rewarded Interstitial ad unit, then put the APP ID in project.godot
+  `[admob] general/android/app_id` and the AD UNIT ID in live_config ads.android_rewarded_interstitial.
+  Until then GOOGLE TEST IDs run (shows "Test ad", pays nothing). Not yet tested in a real Android build.
+  Test `tests/ads_results_test.gd` 0 fail; full tier / career / coin / wallet suite 0 fail.
 
 ## >>> 22 Dec 2026 midday (Lovable chat d2593ec8) — LATEST, READ FIRST <<<
 - OWNER RULE — MONEY (22 Dec, replaces the "coins for agents" change fa48e8d):

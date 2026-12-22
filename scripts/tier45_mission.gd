@@ -491,6 +491,7 @@ func _finish() -> void:
 			gs.add_stat("t45_crowns", 1)
 	var crown := "  ♛ KING OF LANDLY!" if crowned else ""
 	_say("KING OF LANDLY OVER — TEAM %d: %d POINTS.%s  %s" % [my_team() + 1, int(team_points.get(my_team(), 0)), crown, BQLadder.describe(45, finish_place, ladder_result)])
+	BQTierResults.for_tier(self, 45, "KING OF LANDLY", "♛ KING OF LANDLY!" if crowned else "PLACE %d" % finish_place, crowned or promoted_to_tier44, ladder_result)
 
 func _send(kind: String, payload: Dictionary) -> void:
 	if online != null and online.has_method("t50_send") and online.get("in_room") == true:

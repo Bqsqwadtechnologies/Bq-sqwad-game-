@@ -614,6 +614,8 @@ func _finish() -> void:
 			if int(my_kills[k]) > 0:
 				gs.add_stat("t47_kills_" + String(k), int(my_kills[k]))
 	_say("CASINO HOSTAGES OVER — TEAM %d: %d POINTS, %d SAVED.  %s" % [my_team() + 1, int(team_points.get(my_team(), 0)), int(team_saved.get(my_team(), 0)), BQLadder.describe(47, finish_place, ladder_result)])
+	BQTierResults.for_tier(self, 47, "CASINO HOSTAGES", "PLACE %d" % finish_place, promoted_to_tier46 or finish_place == 1, ladder_result,
+		[["Hostages saved", int(team_saved.get(my_team(), 0))]])
 
 func _send(kind: String, payload: Dictionary) -> void:
 	if online != null and online.has_method("t50_send") and online.get("in_room") == true:

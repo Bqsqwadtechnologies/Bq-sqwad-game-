@@ -280,6 +280,7 @@ func _join_tier_seat() -> void:
         _t50_listed = false
         _t50_join_ref = _push(_lobby(), "phx_join", {"config": {"broadcast": {"self": false}, "presence": {"key": player_id, "enabled": true}}})
     status_changed.emit("TIER %d — FINDING YOUR TEAM..." % live_tier)
+    BQTierResults.ad_break(self, "live_match")   # rewarded ad while the server finds your team (owner 22 Dec)
     var t := 0.0
     while not _t50_listed and t < 5.0:
         await get_tree().create_timer(0.1).timeout

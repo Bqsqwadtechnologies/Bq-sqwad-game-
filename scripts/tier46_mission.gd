@@ -563,6 +563,8 @@ func _finish() -> void:
 		if int(team_bombs.get(my_team(), 0)) > 0:
 			gs.add_stat("t46_bombs_defused", int(team_bombs.get(my_team(), 0)))
 	_say("AIRPORT LOCKDOWN OVER — TEAM %d: %d POINTS, %d BOMBS.  %s" % [my_team() + 1, int(team_points.get(my_team(), 0)), int(team_bombs.get(my_team(), 0)), BQLadder.describe(46, finish_place, ladder_result)])
+	BQTierResults.for_tier(self, 46, "AIRPORT LOCKDOWN", "PLACE %d" % finish_place, promoted_to_tier45 or finish_place == 1, ladder_result,
+		[["Bombs defused", int(team_bombs.get(my_team(), 0))]])
 
 func _send(kind: String, payload: Dictionary) -> void:
 	if online != null and online.has_method("t50_send") and online.get("in_room") == true:

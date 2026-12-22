@@ -158,6 +158,10 @@ func complete_current_mission() -> void:
 		progression.add_xp(xp_reward)
 
 	mission_completed.emit(xp_reward)
+	# CAREER RESULTS + rewarded ad break (owner 22 Dec: after every mission, win or fail)
+	BQTierResults.present(self, {"title": "CAREER — MISSION %d of %d" % [mission_index + 1, MISSIONS.size()],
+		"outcome": "MISSION COMPLETE", "good": true, "placement": "career",
+		"rows": [["Mission", mission_title], ["Tier", tier_number], ["Career XP", accumulated_xp]], "xp": xp_reward})
 	
 	# Brief delay before transitioning to next objective
 	await get_tree().create_timer(1.2).timeout
@@ -253,6 +257,9 @@ func _process(delta: float) -> void:
 		var gs := get_node_or_null("/root/BQGameState")
 		if gs != null:
 			gs.notification_requested.emit("OUT OF TIME", "The relay locked. Back to checkpoint 1, go again!")
+		BQTierResults.present(self, {"title": "CAREER — MISSION %d of %d" % [mission_index + 1, MISSIONS.size()],
+			"outcome": "OUT OF TIME", "good": false, "placement": "career",
+			"rows": [["Mission", mission_title], ["Checkpoints reached", patrol_step], ["Tier", tier_number]]})
 		patrol_step = 0
 		objective_reached = false
 		time_left = float(MISSIONS[mission_index].get("time_limit", 0))

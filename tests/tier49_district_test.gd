@@ -64,6 +64,6 @@ func _run() -> void:
 	for s in m.sp:
 		if s["kind"] == "street_drone" and (s["spot"] as Vector3).y > 8.0:
 			on_tower += 1
-	check(on_tower == 2, "both SP snipers stand on guard towers")
+	check(on_tower == 6, "HARD: all 6 SP snipers stand on the 6 guard towers (%d)" % on_tower)
 	print("RESULT %s (%d fails)" % ["OK" if fails == 0 else "FAIL", fails])
 	quit(1 if fails > 0 else 0)

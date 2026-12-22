@@ -664,6 +664,7 @@ func _win() -> void:
 		promoted_to_tier49 = true
 	online.t50_send("won", {"team": my_team(), "place": finish_place})
 	_say("MISSION COMPLETE — PRESIDENT SAFE!  %s" % BQLadder.describe(50, finish_place, got), true)
+	BQTierResults.for_tier(self, 50, "PROTECT THE PRESIDENT", "PRESIDENT SAFE — WHEELS UP!", true, got, _t50_rows())
 	state_changed.emit(state)
 
 func _fail(by: int) -> void:
@@ -675,9 +676,21 @@ func _fail(by: int) -> void:
 	var now := Time.get_ticks_msec()
 	if _last_fail_pay_ms < 0 or now - _last_fail_pay_ms > 600000:
 		_last_fail_pay_ms = now
-		BQLadder.apply(get_node_or_null("/root/BQGameState"), 50, "relegated")
+		var paid := BQLadder.apply(get_node_or_null("/root/BQGameState"), 50, "relegated")
+		BQTierResults.for_tier(self, 50, "PROTECT THE PRESIDENT", "PRESIDENT DOWN", false, paid, _t50_rows())
+	else:
+		BQTierResults.for_tier(self, 50, "PROTECT THE PRESIDENT", "PRESIDENT DOWN", false, {}, _t50_rows())
 	_say("YOUR PRESIDENT IS DOWN%s — THE TEAM STARTS AGAIN FROM THE BEGINNING" % ("" if by < 0 else " (TEAM %d)" % (by + 1)))
 	state_changed.emit(state)
+
+func _t50_rows() -> Array:
+	var rows := [["Side", "ESCORT" if is_escort() else "HUNTER"], ["Presidents escaped", presidents_escaped], ["Presidents down", presidents_down]]
+	if is_escort():
+		rows.append(["President life", "%d%%" % int(pres_hp / PRES_HP * 100.0)])
+	if syndicate != null:
+		rows.append(["Red Viper kills", syndicate.kills])
+		rows.append(["Road blocks cleared", "%d / %d" % [syndicate.cleared(), syndicate.ambushes.size()]])
+	return rows
 
 func _restart() -> void:
 	for j in [jet, ella_jet]:
