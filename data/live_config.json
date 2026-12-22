@@ -400,6 +400,26 @@
         "coins": 20,
         "xp": 500
       }
+    },
+    "47": {
+      "promote": 4,
+      "stay": 8,
+      "relegate": 3,
+      "promoted": {
+        "credits": 40,
+        "coins": 200,
+        "xp": 4500
+      },
+      "stay_reward": {
+        "credits": 15,
+        "coins": 90,
+        "xp": 2000
+      },
+      "relegated": {
+        "credits": 5,
+        "coins": 25,
+        "xp": 600
+      }
     }
   },
   "tier48": {
@@ -432,5 +452,28 @@
     "note": "Tier 48 Gold Rush. Live server page can change these (PUBLISH TO GAME). Promote/stay/relegate in the ladder block.",
     "heli_rent_coins": 600,
     "heli_rent_max": 3
+  },
+  "tier47": {
+    "name": "CASINO HOSTAGES",
+    "team_size": 4,
+    "teams": 15,
+    "hostages_per_room": 4,
+    "gunmen_per_room": 3,
+    "roof_snipers": 4,
+    "dealer_life": 3.2,
+    "gunman_respawn_seconds": 75,
+    "free_seconds": 2.0,
+    "escort_max": 2,
+    "hostage_life": 3,
+    "tier_health": 2.9,
+    "tier_damage": 2.0,
+    "match_minutes": 15,
+    "points": {
+      "saved": 120,
+      "gunman": 15,
+      "dealer": 90,
+      "hit": -50
+    },
+    "note": "Tier 47 Casino Hostages on the Neon Strip. Live server page can change these (PUBLISH TO GAME)."
   }
 }

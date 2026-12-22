@@ -28,7 +28,19 @@
   BQ COINS" near your van (live_config tier48.heli_rent_coins 600, heli_rent_max 3, one at a time). Spawns a
   BQFlyableHeli on a pad 14 m out from the van, map glyph H, msg `g_heli` to the team. Carry a crate on board,
   land within 18 m of the van (AIR_BANK_RANGE) = banked. tier48_mission_test 39 checks, 0 fail.
-- NEXT (this chat): Tier 47 Casino Hostages,
+- DONE: TIER 47 "CASINO HOSTAGES" — `scripts/live_tier47.gd` (BQTier47 seating, T47-n, unlock "tier_47"),
+  `scripts/tier47_mission.gd` (BQTier47Mission), wired in online_session (join_tier47 / is_tier47 / lobby
+  realtime:bq-t47-lobby / HUD "HOSTAGES ♠"), main.gd, home_page.gd (♠ TIER 47 button, locked until top 4 of T48),
+  live_config "tier47" block + ladder "47", BQLadder DEFAULT "47" and TOP_TIER 47.
+  Story: Black Ace gang holds 20 hostages in 5 rooms on the Neon Strip (Cash Cage, Poker Room, VIP Lounge, Slots
+  Hall, High-Roller Bar), 3 gunmen per room, 4 roof snipers, boss THE DEALER, SWAT cordon (neutral scenery).
+  Clear a room -> stand by a hostage 2 s = FREE -> max 2 follow you -> your team ambulance (green beam) = SAVED.
+  Hit a hostage = -50 (Hostage body has take_damage, groups "hostages"+"no_aim"; ability_system auto-aim skips
+  "no_aim"). 3 hits = lost. Going down leaves your hostages free for anyone. Gunmen respawn (75 s) only in rooms
+  still holding hostages. Points saved 120 / gunman 15 / Dealer 90 / hit -50. Online events h_free h_drop h_save
+  h_lost h_pts. tests/tier47_mission_test.gd 33/33; tier48/49/50, ladder, home flow, combat tests pass.
+  LIVE SERVER: like Tier 48, the separate live-server project must accept tier 47 seat locks (owner republish).
+- NEXT (this chat): Tier
   46 Airport Lockdown, 45 King of Landly (docs/TIERS_45_TO_49_PLAN.md).
 
 ## >>> 22 Dec 2026 morning (chat b3af5288) — LATEST <<<

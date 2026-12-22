@@ -39,6 +39,8 @@ const T49_LOBBY := "realtime:bq-t49-lobby"
 const T49 := preload("res://scripts/live_tier49.gd")
 const T48_LOBBY := "realtime:bq-t48-lobby"
 const T48 := preload("res://scripts/live_tier48.gd")
+const T47_LOBBY := "realtime:bq-t47-lobby"
+const T47 := preload("res://scripts/live_tier47.gd")
 ## Which live tier the seat below belongs to (50 = Protect the President, 49 = Take Down the Commander).
 ## Both use the same seating machinery; only the lobby topic, the seat rules and the mission differ.
 var live_tier := 50
@@ -177,6 +179,8 @@ func _wait_lobby_list() -> void:
 ## TIER 50 — PROTECT THE PRESIDENT. The server list decides your arena, team and side (protect / hunt);
 ## the player never picks. Arenas hold 15 teams of 4 and a new one opens whenever one is full.
 func _lobby() -> String:
+    if live_tier == 47:
+        return T47_LOBBY
     if live_tier == 48:
         return T48_LOBBY
     return T49_LOBBY if live_tier == 49 else T50_LOBBY
@@ -208,6 +212,19 @@ func join_tier48() -> bool:
     _join_tier_seat()
     return true
 
+## TIER 47 — CASINO HOSTAGES: only players promoted from Tier 48. Same seating (15 teams of 4 per arena).
+func join_tier47() -> bool:
+    if not T47.can_enter(get_node_or_null("/root/BQGameState")):
+        status_changed.emit("TIER 47 is locked — finish in the top places of Tier 48 to be promoted.")
+        return false
+    if live_tier != 47 and (in_room or not tier50_seat.is_empty()):
+        leave_room()
+    if live_tier != 47:
+        _t50_joined = false
+    live_tier = 47
+    _join_tier_seat()
+    return true
+
 func join_tier50() -> void:
     if live_tier != 50:
         if in_room or not tier50_seat.is_empty():
@@ -234,7 +251,7 @@ func _join_tier_seat() -> void:
         await get_tree().create_timer(0.1).timeout
         t += 0.1
     await get_tree().create_timer(0.4).timeout
-    if (live_tier == 50 or live_tier == 49 or live_tier == 48) and seat_lock != null:
+    if (live_tier == 50 or live_tier == 49 or live_tier == 48 or live_tier == 47) and seat_lock != null:
         var want := live_tier
         if seat_lock.has_seat() and seat_lock.tier != want:
             await seat_lock.release()
@@ -284,6 +301,9 @@ func is_tier49() -> bool:
 func is_tier48() -> bool:
     return not tier50_seat.is_empty() and live_tier == 48
 
+func is_tier47() -> bool:
+    return not tier50_seat.is_empty() and live_tier == 47
+
 ## Everyone in the Tier 50 lobby (you included) in the shape BQTier50.settle() wants.
 func _t50_list() -> Array:
     var list := []
@@ -306,7 +326,7 @@ func _t50_resettle() -> void:
         return
     if _t50_locked and live_tier == seat_lock.tier:
         return   # the server owns my seat — presence changes never move me
-    var seats: Dictionary = (T48.settle(_t50_list()) if live_tier == 48 else (T49.settle(_t50_list()) if live_tier == 49 else T50.settle(_t50_list())))
+    var seats: Dictionary = (T47.settle(_t50_list()) if live_tier == 47 else T48.settle(_t50_list()) if live_tier == 48 else (T49.settle(_t50_list()) if live_tier == 49 else T50.settle(_t50_list())))
     var mine: Dictionary = seats.get(player_id, {})
     if mine.is_empty():
         return
@@ -938,7 +958,7 @@ func _update_hud() -> void:
         return
     _hud_label.visible = in_room
     if in_room and not tier50_seat.is_empty():
-        var side := "ESCORT → GATE %d" % int(tier50_seat["gate"]) if String(tier50_seat["side"]) == "protect" else ("GOLD ◆" if live_tier == 48 else ("RAID ★" if live_tier == 49 else "HUNTER ●"))
+        var side := "ESCORT → GATE %d" % int(tier50_seat["gate"]) if String(tier50_seat["side"]) == "protect" else ("HOSTAGES ♠" if live_tier == 47 else "GOLD ◆" if live_tier == 48 else ("RAID ★" if live_tier == 49 else "HUNTER ●"))
         _hud_label.text = ("● TIER %d  ARENA" % live_tier) + " %s  •  TEAM %d  %s  •  %d HEROES" % [room_code, int(tier50_seat["team"]) + 1, side, player_count()]
     elif in_room:
         _hud_label.text = "● LIVE  SQUAD %s  •  %d/%d HEROES" % [room_code, player_count(), MAX_PLAYERS]

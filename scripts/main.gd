@@ -101,6 +101,12 @@ func _build_live_landly() -> void:
 		t48.name = "Tier48Mission"
 		add_child(t48)
 		t48.setup(player, online)
+	# TIER 47 LIVE — CASINO HOSTAGES (scripts/tier47_mission.gd); only for players promoted from Tier 48
+	if online != null and online.has_method("is_tier47") and online.is_tier47():
+		var t47 := BQTier47Mission.new()
+		t47.name = "Tier47Mission"
+		add_child(t47)
+		t47.setup(player, online)
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")

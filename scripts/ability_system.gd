@@ -652,7 +652,7 @@ func _auto_aim_target(player: CharacterBody3D, forward: Vector3) -> Node3D:
     for c in _targets_in_radius(player, fire_range):
         var offset: Vector3 = c.global_position - player.global_position
         offset.y = 0.0
-        if offset.length() < 0.1:
+        if offset.length() < 0.1 or c.is_in_group("no_aim"):   # hostages: never auto-aimed
             continue
         if forward.dot(offset.normalized()) < 0.94:
             continue
