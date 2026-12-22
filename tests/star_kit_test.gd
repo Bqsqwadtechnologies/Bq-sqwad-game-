@@ -114,6 +114,10 @@ func _run() -> void:
 	await _frames(3)
 	_check(not abilities.flying, "Star lands")
 	_check(not kit.laser_active, "dive laser stops after landing")
+	# the dive laser may already have finished off that opponent (damage is % of life since BQDamage):
+	# put a fresh one next to her for the landing blast
+	_enemies_near(player, 1, 2.0, 0.0)
+	await _frames(2)
 	var hit := kit.starfall_landing()
 	_check(hit.size() >= 1, "Starfall landing hits the opponent next to her")
 

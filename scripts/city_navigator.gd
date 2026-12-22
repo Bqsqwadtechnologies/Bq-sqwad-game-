@@ -18,7 +18,7 @@ static func current_target(tree: SceneTree) -> Dictionary:
 	var title := ""
 	var ms := tree.current_scene.get_node_or_null("MissionSystem")
 	if ms != null and "mission_title" in ms:
-		title = String(ms.get("mission_title"))
+		title = BQStr.of(ms.get("mission_title"))
 	var place := BQLandlyPlaces.nearest(pos, 30.0)
 	return {"pos": pos, "title": title, "place": String(place.get("name", "Target"))}
 

@@ -665,7 +665,7 @@ func _process(delta: float) -> void:
 	_last_pos = player.global_position
 	_idle = 0.0 if moved else _idle + delta
 	var presence := player.get_node_or_null("HeroPresence")
-	if presence != null and String(presence.get("pose")) != "":
+	if presence != null and BQStr.of(presence.get("pose")) != "":
 		_idle = 0.0   # the hero is holding a presence pose (lean, phone call ...)
 	if _idle > 7.0:
 		_idle = -6.0

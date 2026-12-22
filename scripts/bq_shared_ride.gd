@@ -64,12 +64,12 @@ static func leave_ride(remote: Node) -> void:
 
 ## Draws a rider avatar in its seat of the car it rides in (the local car when it rides with us).
 static func place_rider(remote: Node3D) -> void:
-	var rid := String(remote.get("ride_pid"))
+	var rid := BQStr.of(remote.get("ride_pid"))
 	if rid == "":
 		return
 	var o := _online(remote)
 	var car: BQCityCar = null
-	if o != null and String(o.get("player_id")) == rid:
+	if o != null and BQStr.of(o.get("player_id")) == rid:
 		var ci := _local_ci(remote)
 		if ci != null and ci.get("in_car") != null and is_instance_valid(ci.get("in_car")) and int(ci.get("car_seat")) == 0:
 			car = ci.get("in_car")
@@ -99,7 +99,7 @@ static func _resolve_clash(remote: Node, car: BQCityCar, seat: int, o: Node) -> 
 	var ci := _local_ci(remote)
 	if ci == null or ci.get("in_car") != car or int(ci.get("car_seat")) != seat or o == null:
 		return
-	if String(remote.get("pid")) >= String(o.get("player_id")):
+	if BQStr.of(remote.get("pid")) >= BQStr.of(o.get("player_id")):
 		return   # we keep the seat; they move on their phone
 	var player = ci.get("player")
 	car.leave_seat(player)

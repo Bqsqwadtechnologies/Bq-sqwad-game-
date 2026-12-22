@@ -1101,7 +1101,7 @@ func _update_approach(delta: float) -> void:
 	var bd := 16.0
 	for n in get_tree().get_nodes_in_group("citizens"):
 		var c := n as Node3D
-		if c == null or String(c.get("mode")) != "walk" or String(c.get("hold_mode")) != "":
+		if c == null or BQStr.of(c.get("mode")) != "walk" or BQStr.of(c.get("hold_mode")) != "":
 			continue
 		var k := _kind_of(c)
 		if k != "citizen" and k != "business":
@@ -1615,7 +1615,7 @@ func _unboard_guards(car: BQCityCar) -> void:
 	var k := 0
 	for g in all:
 		var guard := g as Node3D
-		if not is_instance_valid(guard) or String(guard.get("role")) != "ride":
+		if not is_instance_valid(guard) or BQStr.of(guard.get("role")) != "ride":
 			continue
 		var si := car.seat_of(guard)
 		car.leave_seat(guard)

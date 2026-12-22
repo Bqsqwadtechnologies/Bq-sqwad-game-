@@ -91,6 +91,6 @@ func _run() -> void:
 		_check(g.global_position.distance_to(car.seat_point_i(car.seat_of(g))) < 0.5, "a bodyguard sits in his seat")
 		ci.do_action("EXIT CAR")
 		await _frames(5)
-		_check(ci.riding_guards.is_empty() and String(g.get("role")) == "follow" and g.visible, "the bodyguards step out with her and follow again")
+		_check(ci.riding_guards.is_empty() and BQStr.of(g.get("role")) == "follow" and g.visible, "the bodyguards step out with her and follow again")
 	print("RESULT: %d failure(s)" % failures)
 	quit(failures)

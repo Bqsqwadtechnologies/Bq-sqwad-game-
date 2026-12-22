@@ -107,7 +107,7 @@ func on_enemy_hit(enemy: Node, amount: int) -> void:
 func _on_enemy_defeated(enemy: Node) -> void:
 	if not enabled or enemy == null:
 		return
-	var boss := String(enemy.get("enemy_type")) == "boss"
+	var boss := BQStr.of(enemy.get("enemy_type")) == "boss"
 	var others := 0
 	var es := get_node_or_null("/root/BQEnemySystem")
 	if es != null and enemy is Node3D:

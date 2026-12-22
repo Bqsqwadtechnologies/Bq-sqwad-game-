@@ -485,7 +485,7 @@ func erase_cloud_data() -> void:
 
 func request_full_deletion() -> void:
     var c := get_node_or_null("/root/BQCloud")
-    var pid := String(c.get("player_id")) if c != null else "unknown"
+    var pid := BQStr.of(c.get("player_id")) if c != null else "unknown"
     if not _erased_id.is_empty():
         pid = "%s (earlier id: %s)" % [pid, _erased_id]
     var body := "Please delete all BQ Sqwad Cloud data for my player id: %s\n" % pid

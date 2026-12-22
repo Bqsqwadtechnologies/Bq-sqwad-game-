@@ -801,7 +801,7 @@ func _hero_id() -> String:
             return String(cs.get_active_character().get("id", "ziking"))
     var gs := get_node_or_null("/root/BQGameState")
     if gs != null and gs.get("selected_character_id") != null:
-        return String(gs.get("selected_character_id"))
+        return BQStr.of(gs.get("selected_character_id"))
     return "ziking"
 
 func _send_state() -> void:

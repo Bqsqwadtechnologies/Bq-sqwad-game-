@@ -184,8 +184,8 @@ func _show_notification(title: String, message: String) -> void:
 func _on_enemy_defeated(enemy: Node) -> void:
     if enemy == null: return
     var _es2 := get_node_or_null("/root/BQEnemySystem")
-    var definition: Dictionary = _es2.get_enemy_definition(String(enemy.get("enemy_type"))) if _es2 != null else {}
-    add_enemy_defeat(int(definition.get("credits",0)), String(enemy.get("enemy_type")))
+    var definition: Dictionary = _es2.get_enemy_definition(BQStr.of(enemy.get("enemy_type"))) if _es2 != null else {}
+    add_enemy_defeat(int(definition.get("credits",0)), BQStr.of(enemy.get("enemy_type")))
 
 func _on_mission_completed(xp_reward: int) -> void: register_mission_completion(xp_reward)
 

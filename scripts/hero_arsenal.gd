@@ -297,11 +297,16 @@ func _aim_target(range_m: float) -> Node3D:
 	var list := _in_front(range_m, 50.0)
 	return list[0] as Node3D if not list.is_empty() else null
 
+## enemy_type as text, "" when the target has none (citizens, remote heroes): String(null) is an error.
+static func _etype(t: Node) -> String:
+	var e = t.get("enemy_type") if t != null else null
+	return str(e) if e != null else ""
+
 func _is_boss(t: Node) -> bool:
-	return String(t.get("enemy_type")) in ["boss", "elite_guard"] or t.is_in_group("bosses")
+	return _etype(t) in ["boss", "elite_guard"] or t.is_in_group("bosses")
 
 func _is_tech(t: Node) -> bool:
-	return String(t.get("enemy_type")) in ["street_drone", "drone", "robot"]
+	return _etype(t) in ["street_drone", "drone", "robot"]
 
 func _night() -> bool:
 	var dn := get_tree().get_first_node_in_group("bq_day_night")
@@ -561,8 +566,16 @@ func _dash(dist: float, col: Color) -> void:
 func _safe_spot(to: Vector3) -> Vector3:
 	var space := player.get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(player.global_position + Vector3.UP, to + Vector3.UP)
-	q.exclude = [player.get_rid()]
-	var hit := space.intersect_ray(q)
+	# only walls and scenery stop a portal: people (enemies, citizens, team mates) are walked through
+	var skip: Array[RID] = [player.get_rid()]
+	var hit := {}
+	for _i in 6:
+		q.exclude = skip
+		hit = space.intersect_ray(q)
+		if hit.is_empty() or not (hit.get("collider") is CharacterBody3D or hit.get("collider") is RigidBody3D):
+			break
+		skip.append(hit["rid"])
+		hit = {}
 	if not hit.is_empty():
 		to = (hit["position"] as Vector3) - (to - player.global_position).normalized() * 0.8 - Vector3.UP
 	var down := PhysicsRayQueryParameters3D.create(to + Vector3.UP * 4.0, to + Vector3.DOWN * 6.0)

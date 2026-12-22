@@ -74,8 +74,8 @@ func buy(pack_id: String) -> Dictionary:
 	if not play_available():
 		return {"ok": false, "reason": "payments_not_ready", "missing": 0}
 	var cloud := get_node_or_null("/root/BQCloud")
-	if cloud != null and String(cloud.get("player_id")) != "":
-		client.set_obfuscated_account_id(String(cloud.get("player_id")).sha256_text().left(64))
+	if cloud != null and BQStr.of(cloud.get("player_id")) != "":
+		client.set_obfuscated_account_id(BQStr.of(cloud.get("player_id")).sha256_text().left(64))
 	var r: Dictionary = client.purchase(pack_id)
 	var code := int(r.get("response_code", RC_OK)) if r is Dictionary else RC_OK
 	if code != RC_OK:

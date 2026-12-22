@@ -287,7 +287,7 @@ func apply_remote_hit(team: int, pct: float) -> void:
 	_last_hp = hp
 
 func _on_event(kind: String, d: Dictionary) -> void:
-	if online != null and String(d.get("id", "")) == String(online.get("player_id")):
+	if online != null and String(d.get("id", "")) == BQStr.of(online.get("player_id")):
 		return
 	match kind:
 		"c_hit":

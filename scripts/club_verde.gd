@@ -436,7 +436,7 @@ func _process(delta: float) -> void:
 		ball.rotate_y(delta * 0.8)
 	# dancers bounce to the beat and turn a little
 	for d in dancers:
-		if is_instance_valid(d) and String(d.get("hold_mode")) == "":
+		if is_instance_valid(d) and BQStr.of(d.get("hold_mode")) == "":
 			var ph: float = d.get_meta("dance_phase")
 			var base: Vector3 = (d.get("path") as Array)[0]
 			d.global_position = base + Vector3(sin(_t * 1.1 + ph) * 0.18, absf(sin(_t * PI * BPM / 60.0 + ph)) * 0.09, 0)

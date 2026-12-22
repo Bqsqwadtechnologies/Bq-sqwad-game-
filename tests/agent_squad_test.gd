@@ -39,7 +39,7 @@ func _run() -> void:
 	state.hire_agent("hire_convoy_5games")
 	await create_timer(2.5).timeout
 	_check(is_instance_valid(squad.sniper), "SNIPER AGENT comes to overwatch")
-	_check(is_instance_valid(squad.sniper) and String(squad.sniper.loadout.get("gun")) == "sniper", "sniper carries a sniper rifle")
+	_check(is_instance_valid(squad.sniper) and BQStr.of(squad.sniper.loadout.get("gun")) == "sniper", "sniper carries a sniper rifle")
 	_check(is_instance_valid(squad.sniper) and squad.sniper.global_position.distance_to(player.global_position) > 10.0, "sniper keeps range from the hero")
 	_check(is_instance_valid(squad.bomber), "BOMBER AGENT walks with the hero")
 	_check(squad.convoy.size() == 2, "CONVOY: two armed escorts follow (%d)" % squad.convoy.size())
