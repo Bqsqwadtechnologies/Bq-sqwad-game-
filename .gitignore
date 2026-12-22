@@ -27,3 +27,4 @@ exports/
 *.aab
 *.exe
 *.zip
+_nature_src/

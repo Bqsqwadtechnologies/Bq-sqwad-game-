@@ -12,6 +12,25 @@
 4. **The game must not hang on phones.** Keep everything light (batched meshes, threaded loads, BQPerfGuard).
 5. Don't touch EP's model. Don't revive the old Ziking Mixamo rig work.
 
+## >>> 22 Dec 2026 evening (Lovable chat a7404d28) — REAL 3D PLANTS — LATEST, READ FIRST <<<
+Owner (22 Dec evening): **NO BLENDER, ever** (it made phones hang / produced broken places). Use professional
+free models that need NO login, through Godot/Python only. (Supersedes every "use Blender" line below.)
+- DONE: **real 3D palms, trees and bushes** — `scripts/landly_nature.gd` (BQNature). Quaternius *Ultimate Stylized
+  Nature* (CC0; same artist as the Downtown MegaKit; GitHub mirror walterpalladino/godot-quaternius-ultimate-stylized-nature)
+  baked by `tools/nature/bake_nature.gd` (Godot only, FBX in an un-committed `_nature_src/`) into
+  `assets/world/landly_city/nature/*.res` with 512 px textures (1.6 MB total) and automatic distance LODs.
+  `BQKit.palm` (67 palms), `landly_batch3 tree()` (88 park trees, a bush at every third) and interior pot plants
+  now use them; old box/sphere code stays only as a fallback if the models are missing. Maple leaves re-tinted
+  tropical green. Full-detail plant triangles 233k (LODs + visibility fade cut far ones). Test: `tests/nature_test.gd`
+  (0 fail); landly_batch3 / landly_live_city / megakit_city / city_map / perf_guard tests 0 fail.
+  `tests/nature_capture.gd` takes screenshots on a machine with a GPU (this sandbox has no X11/GL libraries).
+- Sources checked: Kenney (CC0, login-free via asset-page cookie + Referer, but toy-scale 2 m houses — not used yet);
+  Poly Haven API (CC0, no login, realistic — trees are 0.3–17 M triangles, too heavy; props like street_lamp_02 OK);
+  itch.io and Poly Pizza block this sandbox (403/Cloudflare).
+- NEXT: stadium / casino podium / college library / airport terminal / villas still procedural boxes — rebuild with
+  proper continuous meshes (stepped seating bowl + MultiMesh seats, roof trusses) in GDScript; houses already have
+  doors + interiors for all 126 buildings (`scripts/landly_homes.gd`).
+
 ## >>> 22 Dec 2026 afternoon (Lovable chat 3f747586) — LATEST, READ FIRST <<<
 Owner brief: make Tiers 50 + 49 (and the rest) much HARDER with many more men; tier result screen with every
 detail after each tier; REWARDED ADS after every mission (win or fail), career too, and while the live match
@@ -340,7 +359,7 @@ Owner chats: https://lovable.dev/chats/5b25494b-08f5-4a9d-92c8-1c3794122de1 (lat
     brick/metal pieces carry baked vertex colours and are left alone). Not yet seen on a real GPU.
   - 9b Buildings (original plan): modular CC0 kits (Kenney City Kit Commercial/Suburban, Quaternius Buildings) — one style, one palette, no edited photos. 6-8 block types.
   - 9c Enterable houses: 4-6 buildings with real door → interior (lobby, apartment, shop, BQ HQ), loaded on entry.
-  - 9d Nature + props: CC0 trees/bushes (Quaternius Ultimate Nature), benches, bins, cars.
+  - 9d Nature + props: CC0 trees/bushes (Quaternius Ultimate Nature) — TREES/PALMS/BUSHES DONE 22 Dec evening (BQNature); benches, bins still to do.
   - 9e Look: one sky/sun setup, baked-style lighting, mobile LODs; check frame rate on a low phone profile.
   - 9f Camera: spring-arm collision so walls never cover the face; then home UI redesign.
 - [ ] 10 Delete unused docs/assets.

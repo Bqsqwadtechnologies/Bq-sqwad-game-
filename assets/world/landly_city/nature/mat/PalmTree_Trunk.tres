@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world/landly_city/nature/tex/PalmTree_Trunk.png" id="1_cku88"]
+
+[resource]
+resource_name = "PalmTree_Trunk"
+albedo_texture = ExtResource("1_cku88")
+roughness = 0.9

@@ -129,6 +129,8 @@ static func _label(parent: Node3D, pos: Vector3, text: String, color: Color, siz
 	return l
 
 static func palm(parent: Node3D, pos: Vector3, height := 7.0) -> void:
+	if BQNature.palm(parent, pos, height):   # real Quaternius palm model (scripts/landly_nature.gd)
+		return
 	var trunk := mat(Color(0.52, 0.4, 0.27), 0.95)
 	var leaf := mat(Color(0.16, 0.45, 0.18), 0.85)
 	cyl(parent, pos, 0.28, height, trunk, true, 0.18, 8)

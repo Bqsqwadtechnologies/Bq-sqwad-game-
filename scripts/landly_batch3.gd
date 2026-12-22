@@ -248,6 +248,8 @@ func build_walls() -> void:
 
 # ------------------------------------------------------------------ small reusable props
 func tree(parent: Node3D, p: Vector3, h := 7.0, alt := false) -> void:
+	if BQNature.tree(parent, p, h, alt):   # real Quaternius tree model (scripts/landly_nature.gd)
+		return
 	K.cyl(parent, p, 0.25, h * 0.55, M["trunk"], true, 0.18, 6)
 	var leaf: Material = M["leaf2"] if alt else M["leaf"]
 	K.sphere(parent, p + Vector3(0, h * 0.68, 0), h * 0.3, leaf, 8)

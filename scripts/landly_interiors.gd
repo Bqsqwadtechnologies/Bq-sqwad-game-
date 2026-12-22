@@ -381,6 +381,8 @@ func _table(pos: Vector3, size: Vector3, top: Color, solid := true) -> void:
 
 func _plant(pos: Vector3) -> void:
 	_cyl(room, 0.35, 0.6, pos + Vector3(0, 0.3, 0), _mat(Color(0.85, 0.85, 0.8)))
+	if BQNature.place(room, "Bush_Flowers" if int(pos.x * 10.0) % 2 == 0 else "Bush", pos + Vector3(0, 0.55, 0), 1.0, INF, 60.0) != null:
+		return
 	var leaves := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 0.6; sm.height = 1.4

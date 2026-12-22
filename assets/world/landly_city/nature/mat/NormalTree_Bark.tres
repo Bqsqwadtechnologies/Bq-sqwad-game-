@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world/landly_city/nature/tex/NormalTree_Bark.png" id="1_a07jr"]
+
+[resource]
+resource_name = "NormalTree_Bark"
+albedo_texture = ExtResource("1_a07jr")
+roughness = 0.9
