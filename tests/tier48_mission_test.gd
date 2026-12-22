@@ -60,6 +60,7 @@ func _run() -> void:
 	check(is_instance_valid(m.lieutenant) and m.lieutenant.is_in_group("boss"), "Viper Lieutenant at the vault")
 	check(m.gunship != null and m.gunship.is_in_group("enemies") and m.police_heli != null, "robber gunship + police helicopter flying")
 	check(m.zone.find_child("PoliceRoadblock_1", true, false) != null, "police roadblocks on the zone entries")
+	check(m.van.is_in_group("map_markers") and m.trucks[0]["node"].is_in_group("map_markers"), "van + gold trucks show on the map")
 	check(pl.global_position.distance_to(m.van_spot) < 8.0, "hero starts at the team getaway van")
 	# the gold is guarded
 	check(not m.can_take(0), "truck gold can't be taken while its guards stand")
@@ -95,6 +96,7 @@ func _run() -> void:
 	pl.set("defeated_state", true)
 	m.step(0.1)
 	check(m.carrying == -1 and m.crates[1]["state"] == "ground" and not on.last("g_drop").is_empty(), "dying with gold drops it")
+	check(m.crates[1]["node"].is_in_group("map_markers"), "dropped gold shows on the map")
 	pl.set("defeated_state", false)
 	# remote
 	on.tier50_event.emit("g_take", {"id": "p_x", "crate": 2, "team": 9})

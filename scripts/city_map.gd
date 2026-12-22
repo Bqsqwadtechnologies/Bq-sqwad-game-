@@ -29,6 +29,9 @@ var ground_arrow: Node3D
 var city_tex: Texture2D          # top-down picture of the real city (baked once)
 const BAKE_HALF := BQLandlyPlaces.WORLD_HALF + 20.0
 var enemies: Array = []          # nearby enemy positions (blinking red)
+## Mission markers: any Node3D in group "map_markers" with meta map_color (Color) and map_glyph (String),
+## e.g. Tier 48 gold trucks, loose gold crates and your team's getaway van. [{pos, color, glyph}]
+var markers: Array = []
 var full_zoom := 1.0
 var full_center := Vector2.ZERO  # world x,z at the centre of the full map
 var selected_place: Dictionary = {}
@@ -65,6 +68,10 @@ func _process(_delta: float) -> void:
 			var ep := (e as Node3D).global_position
 			if ep.distance_to(player_pos) < 90.0:
 				enemies.append(ep)
+	markers.clear()
+	for m in get_tree().get_nodes_in_group("map_markers"):
+		if m is Node3D and m.is_inside_tree() and (m as Node3D).is_visible_in_tree():
+			markers.append({"pos": (m as Node3D).global_position, "color": m.get_meta("map_color", Color(1, 0.8, 0.2)), "glyph": String(m.get_meta("map_glyph", "◆"))})
 	_update_nav()
 	if mini != null:
 		mini.queue_redraw()
@@ -616,6 +623,15 @@ class MiniMapView extends Control:
 			if q.distance_to(c) < rad - 6.0:
 				BQCityMap.draw_blink(self, q, 4.0, Color(1, 0.18, 0.15), float(n_e) * 0.17)
 				n_e += 1
+		# mission markers (clamped to the rim when far away)
+		for mk in map.markers:
+			var mq := map.mini_point(mk["pos"])
+			var mo := mq - c
+			if mo.length() > rad - 10.0:
+				mq = c + mo.normalized() * (rad - 10.0)
+			draw_circle(mq, 6.0, Color(0, 0, 0, 0.7))
+			draw_circle(mq, 4.5, mk["color"])
+			draw_string(ThemeDB.fallback_font, mq + Vector2(-4, 4), String(mk["glyph"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.05, 0.05, 0.05))
 		# the ONE target (clamped to the rim when far away), blinking
 		if not map.target.is_empty():
 			var t := map.mini_point(map.target["pos"])
@@ -733,6 +749,12 @@ class FullMapView extends Control:
 		for e in map.enemies:
 			BQCityMap.draw_blink(self, w2m(e), 4.5, Color(1, 0.18, 0.15), float(i_e) * 0.17)
 			i_e += 1
+		# mission markers
+		for mk in map.markers:
+			var mq := w2m(mk["pos"])
+			draw_circle(mq, 8.0, Color(0, 0, 0, 0.7))
+			draw_circle(mq, 6.5, mk["color"])
+			draw_string(font, mq + Vector2(-5, 5), String(mk["glyph"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.05, 0.05, 0.05))
 		# the one target, blinking
 		if not map.target.is_empty():
 			var t := w2m(map.target["pos"])

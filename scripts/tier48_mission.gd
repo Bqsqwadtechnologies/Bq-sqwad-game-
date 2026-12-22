@@ -184,6 +184,12 @@ func _crate_mesh() -> MeshInstance3D:
 	mi.material_override = _gold_mat
 	return mi
 
+## A dot on the minimap / city map (city_map.gd reads group "map_markers").
+func _mark(n: Node, c: Color, glyph: String) -> void:
+	n.add_to_group("map_markers")
+	n.set_meta("map_color", c)
+	n.set_meta("map_glyph", glyph)
+
 func _flasher(parent: Node3D, pos: Vector3, c: Color, phase: float) -> void:
 	var l := OmniLight3D.new()
 	l.light_color = c
@@ -207,6 +213,7 @@ func _build_van() -> void:
 	van.name = "GetawayVan_Team%d" % (my_team() + 1)
 	zone.add_child(van)
 	van.global_position = van_spot
+	_mark(van, Color(0.2, 1.0, 0.4), "V")
 	van.look_at(Vector3(CENTRE.x, van_spot.y, CENTRE.z), Vector3.UP)
 	# a tall green beacon so the team always finds its van
 	var beam := MeshInstance3D.new()
@@ -233,6 +240,7 @@ func _build_trucks() -> void:
 		zone.add_child(t)
 		t.global_position = spot
 		t.rotation.y = -a
+		_mark(t, Color(1.0, 0.75, 0.15), "$")
 		_flasher(t, Vector3(0, 2.4, 0), Color(1.0, 0.6, 0.1), 0.1 * i)
 		trucks.append({"node": t, "pos": spot, "escape": false, "dir": Vector3(cos(a), 0, sin(a)), "gone": 0.0})
 		var glow := OmniLight3D.new()   # one light per truck (not per crate) keeps it light on phones
@@ -597,6 +605,7 @@ func take_gold(i: int) -> void:
 	if carrying >= 0 or not can_take(i):
 		return
 	carrying = i
+	(crates[i]["node"] as Node).remove_from_group("map_markers")
 	crates[i]["state"] = "carried"
 	crates[i]["team"] = my_team()
 	player.set_meta("carry_speed", float(_cfg("carry_speed", 0.7)))
@@ -614,6 +623,7 @@ func drop_gold() -> void:
 	crates[i]["state"] = "ground"
 	crates[i]["team"] = -1
 	(crates[i]["node"] as Node3D).global_position = at
+	_mark(crates[i]["node"], Color(1.0, 0.9, 0.3), "◆")
 	_send("g_drop", {"crate": i, "x": at.x, "y": at.y, "z": at.z})
 	_say("YOU DROPPED THE GOLD!")
 
@@ -625,6 +635,7 @@ func bank_gold() -> void:
 	player.remove_meta("carry_speed")
 	crates[i]["state"] = "banked"
 	(crates[i]["node"] as Node3D).visible = false
+	(crates[i]["node"] as Node).remove_from_group("map_markers")
 	team_gold[my_team()] = int(team_gold.get(my_team(), 0)) + 1
 	team_points[my_team()] = int(team_points.get(my_team(), 0)) + int(POINTS["bank"])
 	_send("g_bank", {"crate": i, "team": my_team()})
@@ -643,6 +654,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"g_take":
 			if valid and i != carrying:
 				crates[i]["state"] = "taken"
+				(crates[i]["node"] as Node).remove_from_group("map_markers")
 				crates[i]["team"] = int(d.get("team", -1))
 				(crates[i]["node"] as Node3D).visible = false
 		"g_drop":
@@ -650,6 +662,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 				crates[i]["state"] = "ground"
 				crates[i]["team"] = -1
 				var n := crates[i]["node"] as Node3D
+				_mark(n, Color(1.0, 0.9, 0.3), "◆")
 				n.visible = true
 				n.global_position = Vector3(float(d.get("x", 0)), float(d.get("y", 0)), float(d.get("z", 0)))
 		"g_bank":
