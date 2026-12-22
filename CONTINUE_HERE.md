@@ -12,7 +12,28 @@
 4. **The game must not hang on phones.** Keep everything light (batched meshes, threaded loads, BQPerfGuard).
 5. Don't touch EP's model. Don't revive the old Ziking Mixamo rig work.
 
-## >>> 21 Dec 2026 late (Lovable chat e66a6327) — LATEST <<<
+## >>> 22 Dec 2026 (Lovable chat e66a6327) — LATEST <<<
+- The test-phone build (workflow test-apk.yml, run 50913682065 on f21be3a) FAILED in the full test suite, so no APK
+  was made. Fixed + pushed (680e6b2, 3b38eb0):
+  * Godot 4.7.2 (the CI version) errors on `String(null)` ("Nonexistent 'String' constructor") — `obj.get("x")`
+    is null when the property is missing. NEW `scripts/bq_str.gd` `BQStr.of(v)` ("" for null); every
+    `String(x.get("..."))` in scripts/tests now uses it. USE BQStr.of() FOR ANY NEW obj.get() TEXT.
+    This broke Ella's Portal Gun (BQHeroArsenal._is_boss/_is_tech on targets without enemy_type).
+  * Portal Gun: its ray now passes through people (CharacterBody3D/RigidBody3D) and stops only at walls, so it
+    no longer teleports you 1 m when an enemy stands in front.
+  * Car gun: with no target the arm now goes out of the hero's OWN window (driver = car local -X, right-side
+    seats +X). Before it pointed across the car to the passenger window.
+  * Map ground arrow: re-made when the scene changes (never left outside the tree / freed).
+  * Tests built before the % damage table (BQDamage) used health=100000 targets, which Star (12x) now one-shots:
+    car_window, car_combat, eye_laser, star_kit Starfall now give their targets `set_meta("tier_health", N)`.
+  * car_seats_test passed 0 failures but the engine crashed at exit (signal 11): it now frees the city first.
+- LOCAL TESTING TIP: cloud_sync pulls this machine's cloud profile (owned weapons, auras). Delete
+  ~/.local/share/godot/app_userdata/<project>/ before each test, like CI's fresh machine, or store tests
+  fail for no reason ("a bought weapon appears on W2", "Neon Pulse aura equipped").
+- Local re-runs all 0 failures: hero_weapons100, star_kit, eye_laser_life_bar, car_window, car_combat,
+  car_seats, city_map. A new test-phone build was dispatched after this push (check Actions > Build Test APK).
+
+## >>> 21 Dec 2026 late (Lovable chat e66a6327) <<<
 - DONE: TIER 49 SERVER SEAT LOCK (NEXT STEP item b).
   Server (repo bq-sqwad-live-server, commit cbcc756): SAME routes `/api/public/t50/claim|heartbeat|release` take
   `"tier": 49` (no tier = 50); `/seats?arena=N&tier=49`. 15 teams x 4 per T49 arena, side "raid", gate 0, code T49-n.
