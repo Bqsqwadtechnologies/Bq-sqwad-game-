@@ -40,6 +40,16 @@
   still holding hostages. Points saved 120 / gunman 15 / Dealer 90 / hit -50. Online events h_free h_drop h_save
   h_lost h_pts. tests/tier47_mission_test.gd 33/33; tier48/49/50, ladder, home flow, combat tests pass.
   LIVE SERVER: like Tier 48, the separate live-server project must accept tier 47 seat locks (owner republish).
+- DONE: TIER 46 "AIRPORT LOCKDOWN" — `scripts/live_tier46.gd` (BQTier46, T46-n, unlock "tier_46"),
+  `scripts/tier46_mission.gd` (BQTier46Mission); wired like Tier 47 (join_tier46 / is_tier46 / lobby
+  realtime:bq-t46-lobby / HUD "BOMB SQUAD ✈", main.gd, home ✈ button locked until top 4 of T47), live_config
+  "tier46" + ladder "46", BQLadder TOP_TIER 46. Landly International Airport apron: 5 bombs at gates A1-A5 (x 358,
+  z -380..-280), staggered countdowns (420 s + 60 s each), 3 Red Wolf guards each, 4 snipers on the terminal roof.
+  Stand by a bomb 8 s = DEFUSED; ANY damage to your hero restarts it (rivals interrupt); b_start tells the arena.
+  Bomb at 0 explodes (60 dmg within 12 m). Hijacked jet (private_jet.glb) at runway head (414,-400): 6 hijackers +
+  COLONEL VOSS; door opens when they're down, 5 s at the door = COCKPIT +400 (first team only); else it takes off at
+  600 s. Points defuse 150 / wolf 15 / Voss 90 / cockpit 400. Events b_start b_done j_take b_pts.
+  tests/tier46_mission_test.gd 26/26. Live server must accept tier 46 seat locks too (owner republish).
 - NEXT (this chat): Tier
   46 Airport Lockdown, 45 King of Landly (docs/TIERS_45_TO_49_PLAN.md).
 

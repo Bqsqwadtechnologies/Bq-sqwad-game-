@@ -107,6 +107,12 @@ func _build_live_landly() -> void:
 		t47.name = "Tier47Mission"
 		add_child(t47)
 		t47.setup(player, online)
+	# TIER 46 LIVE — AIRPORT LOCKDOWN (scripts/tier46_mission.gd); only for players promoted from Tier 47
+	if online != null and online.has_method("is_tier46") and online.is_tier46():
+		var t46 := BQTier46Mission.new()
+		t46.name = "Tier46Mission"
+		add_child(t46)
+		t46.setup(player, online)
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")

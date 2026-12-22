@@ -19,8 +19,10 @@ const DEFAULT := {
 		"promoted": {"credits": 30, "coins": 150, "xp": 3500}, "stay_reward": {"credits": 12, "coins": 70, "xp": 1600}, "relegated": {"credits": 4, "coins": 20, "xp": 500}},
 	"47": {"promote": 4, "stay": 8, "relegate": 3,
 		"promoted": {"credits": 40, "coins": 200, "xp": 4500}, "stay_reward": {"credits": 15, "coins": 90, "xp": 2000}, "relegated": {"credits": 5, "coins": 25, "xp": 600}},
+	"46": {"promote": 4, "stay": 8, "relegate": 3,
+		"promoted": {"credits": 50, "coins": 250, "xp": 5500}, "stay_reward": {"credits": 18, "coins": 110, "xp": 2400}, "relegated": {"credits": 6, "coins": 30, "xp": 700}},
 }
-const TOP_TIER := 47   # highest tier built so far; promotion out of it is kept for when Tier 46 ships
+const TOP_TIER := 46   # highest tier built so far; promotion out of it is kept for when Tier 45 ships
 
 static func rules(tier: int) -> Dictionary:
 	var out: Dictionary = DEFAULT.get(str(tier), DEFAULT["49"]).duplicate(true)

@@ -420,6 +420,26 @@
         "coins": 25,
         "xp": 600
       }
+    },
+    "46": {
+      "promote": 4,
+      "stay": 8,
+      "relegate": 3,
+      "promoted": {
+        "credits": 50,
+        "coins": 250,
+        "xp": 5500
+      },
+      "stay_reward": {
+        "credits": 18,
+        "coins": 110,
+        "xp": 2400
+      },
+      "relegated": {
+        "credits": 6,
+        "coins": 30,
+        "xp": 700
+      }
     }
   },
   "tier48": {
@@ -475,5 +495,30 @@
       "hit": -50
     },
     "note": "Tier 47 Casino Hostages on the Neon Strip. Live server page can change these (PUBLISH TO GAME)."
+  },
+  "tier46": {
+    "name": "AIRPORT LOCKDOWN",
+    "team_size": 4,
+    "teams": 15,
+    "bomb_seconds": 420,
+    "bomb_stagger_seconds": 60,
+    "defuse_seconds": 8.0,
+    "blast_damage": 60,
+    "wolves_per_bomb": 3,
+    "roof_snipers": 4,
+    "hijackers": 6,
+    "voss_life": 3.4,
+    "jet_takeoff_seconds": 600,
+    "cockpit_seconds": 5.0,
+    "tier_health": 3.1,
+    "tier_damage": 2.1,
+    "match_minutes": 15,
+    "points": {
+      "defuse": 150,
+      "wolf": 15,
+      "voss": 90,
+      "cockpit": 400
+    },
+    "note": "Tier 46 Airport Lockdown at Landly International Airport. Live server page can change these (PUBLISH TO GAME)."
   }
 }
