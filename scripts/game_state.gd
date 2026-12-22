@@ -242,11 +242,16 @@ func get_bodyguard_tier(tier_id: String) -> Dictionary:
     return {}
 
 ## Returns {"ok": bool, "reason": String}. Reasons: "unknown_tier", "not_enough_credits".
-func hire_bodyguards(tier_id: String) -> Dictionary:
+func hire_bodyguards(tier_id: String, currency := "credits") -> Dictionary:
     var tier := get_bodyguard_tier(tier_id)
     if tier.is_empty(): return {"ok": false, "reason": "unknown_tier"}
     var cost := int(tier["cost"])
-    if not spend_credits(cost):
+    var coin_cost := BQPriceList.coins(tier_id)
+    if currency == "coins" and coin_cost > 0:
+        if not spend_coins(coin_cost):
+            notification_requested.emit("NOT ENOUGH BQ COINS", "%s costs %d BQ Coins — you have %d" % [tier["name"], coin_cost, bq_coins])
+            return {"ok": false, "reason": "not_enough_coins", "missing": coin_cost - bq_coins}
+    elif not spend_credits(cost):
         notification_requested.emit("NOT ENOUGH CREDITS", "%s costs %d credits — you have %d" % [tier["name"], cost, credits])
         return {"ok": false, "reason": "not_enough_credits", "missing": cost - credits}
     # Owner (21 Dec): Ella hires as many guards as she can pay for — every contract ADDS its guards.
@@ -254,7 +259,7 @@ func hire_bodyguards(tier_id: String) -> Dictionary:
     bodyguard_seconds_left += float(tier["minutes"]) * 60.0
     _dirty = true
     save_profile()
-    notification_requested.emit("SECURITY HIRED", "%s  •  %d guard%s  •  -%d credits" % [tier["name"], bodyguard_count, "" if bodyguard_count == 1 else "s", cost])
+    notification_requested.emit("SECURITY HIRED", "%s  •  %d guard%s  •  -%s" % [tier["name"], bodyguard_count, "" if bodyguard_count == 1 else "s", ("%d BQ Coins" % coin_cost) if currency == "coins" and coin_cost > 0 else ("%d credits" % cost)])
     bodyguards_changed.emit(bodyguard_count, bodyguard_seconds_left)
     return {"ok": true, "reason": ""}
 
@@ -284,27 +289,36 @@ func consume_bodyguard_time(seconds: float) -> void:
 # ------------------------------------------------------------------ Ella's store
 ## Buys / hires a BQEllaCatalog item. Returns {"ok", "reason", "item"}. Rentals add time when bought
 ## again; owned items can't be bought twice. Guard contracts go through hire_bodyguards().
-func buy_store_item(item_id: String) -> Dictionary:
+## currency "coins": vehicles / helicopters / jet / yacht / guard contracts with a price_coins can be paid in
+## BQ Coins instead (owner 22 Dec). Everything else is credits only.
+func buy_store_item(item_id: String, currency := "credits") -> Dictionary:
     var item := BQEllaCatalog.get_item(item_id)
     if item.is_empty(): return {"ok": false, "reason": "unknown_item"}
     var kind := String(item["kind"])
     if kind == "guards":
-        var r := hire_bodyguards(String(item["tier"]))
+        var r := hire_bodyguards(String(item["tier"]), currency)
         r["item"] = item
         if r["ok"]: store_changed.emit(item_id)
         return r
     if int(item["minutes"]) == 0 and item_id in owned_items:
         return {"ok": false, "reason": "already_owned", "item": item}
     var price := int(item["price"])
-    if not spend_credits(price):
+    var coin_price := int(item.get("price_coins", -1))
+    var paid := "%d credits" % price
+    if currency == "coins" and coin_price > 0:
+        if not spend_coins(coin_price):
+            notification_requested.emit("NOT ENOUGH BQ COINS", "%s costs %d BQ Coins — you have %d" % [item["name"], coin_price, bq_coins])
+            return {"ok": false, "reason": "not_enough_coins", "missing": coin_price - bq_coins, "item": item}
+        paid = "%d BQ Coins" % coin_price
+    elif not spend_credits(price):
         notification_requested.emit("NOT ENOUGH CREDITS", "%s costs %d credits — you have %d" % [item["name"], price, credits])
         return {"ok": false, "reason": "not_enough_credits", "missing": price - credits, "item": item}
     if int(item["minutes"]) > 0:
         rentals[item_id] = float(rentals.get(item_id, 0.0)) + float(item["minutes"]) * 60.0
-        notification_requested.emit("HIRED", "%s  •  %d min  •  -%d credits" % [item["name"], item["minutes"], price])
+        notification_requested.emit("HIRED", "%s  •  %d min  •  -%s" % [item["name"], item["minutes"], paid])
     else:
         owned_items.append(item_id)
-        notification_requested.emit("PURCHASED", "%s  •  -%d credits" % [item["name"], price])
+        notification_requested.emit("PURCHASED", "%s  •  -%s" % [item["name"], paid])
     _dirty = true
     save_profile()
     store_changed.emit(item_id)

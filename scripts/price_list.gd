@@ -50,6 +50,11 @@ static func entry(id: String) -> Dictionary:
 		e["id"] = id
 	return e
 
+## BQ Coin price for an item id (vehicles, helicopters, jet, yacht, guard contracts), or -1 = credits only.
+static func coins(id: String) -> int:
+	var e := entry(id)
+	return int(e.get("price_coins", -1)) if not e.is_empty() else -1
+
 ## Live-server price: wins over data/price_list.json (BQLiveConfig "prices").
 static func set_override(id: String, values: Dictionary) -> void:
 	_overrides[id] = values.duplicate()
@@ -101,6 +106,8 @@ static func apply(item: Dictionary) -> Dictionary:
 		out["ammo_cost"] = int(e["ammo_credits"])
 	if e.has("price_usd"):
 		out["price_usd"] = float(e["price_usd"])
+	if e.has("price_coins"):
+		out["price_coins"] = int(e["price_coins"])   # can also be paid in BQ Coins
 	out["enabled"] = bool(e.get("enabled", true))
 	return out
 

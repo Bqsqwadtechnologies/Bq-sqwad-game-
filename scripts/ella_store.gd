@@ -21,6 +21,7 @@ var price_label: Label
 var status_label: Label
 var credits_label: Label
 var buy_button: Button
+var coin_button: Button   # PAY WITH BQ COINS (vehicles, helicopters, jet, yacht, guards)
 var category := "security"
 var selected_id := ""
 var _cache := {}
@@ -163,6 +164,12 @@ func _build() -> void:
 	buy_button.add_theme_font_size_override("font_size", 20)
 	buy_button.pressed.connect(buy_selected)
 	buy_row.add_child(buy_button)
+	coin_button = _button("◎ COINS", Color(1.0, 0.78, 0.2))
+	coin_button.name = "BuyCoins"
+	coin_button.custom_minimum_size = Vector2(170, 50)
+	coin_button.add_theme_font_size_override("font_size", 18)
+	coin_button.pressed.connect(buy_selected_coins)
+	buy_row.add_child(coin_button)
 
 func _build_preview_stage() -> void:
 	preview_root = Node3D.new()
@@ -349,7 +356,8 @@ func _refresh_detail() -> void:
 	stats_label.text = String(it.get("stats", ""))
 	desc_label.text = String(it.get("desc", ""))
 	var rental := int(it["minutes"]) > 0
-	price_label.text = "%d credits%s" % [it["price"], ("  /  %d min" % it["minutes"]) if rental else ""]
+	var coin_price := _coin_price(it)
+	price_label.text = "%d credits%s%s" % [it["price"], ("  or  %d BQ Coins" % coin_price) if coin_price > 0 else "", ("  /  %d min" % it["minutes"]) if rental else ""]
 	var active: bool = state != null and state.is_item_active(selected_id)
 	var owned := not rental and active
 	if active and rental:
@@ -361,6 +369,23 @@ func _refresh_detail() -> void:
 		status_label.text = ""
 	buy_button.text = "OWNED" if owned else ("ADD TIME" if active else ("HIRE" if rental else "BUY"))
 	buy_button.disabled = owned or state == null or int(state.credits) < int(it["price"])
+	if coin_button != null:
+		coin_button.visible = coin_price > 0
+		coin_button.text = "◎ %d COINS" % coin_price
+		coin_button.disabled = owned or state == null or int(state.bq_coins) < coin_price
+
+func _coin_price(it: Dictionary) -> int:
+	if it.has("price_coins"):
+		return int(it["price_coins"])
+	return BQPriceList.coins(String(it.get("tier", ""))) if String(it.get("kind", "")) == "guards" else -1
+
+func buy_selected_coins() -> Dictionary:
+	var state := _state()
+	if state == null or selected_id == "":
+		return {"ok": false, "reason": "no_state"}
+	var r: Dictionary = state.buy_store_item(selected_id, "coins")
+	_refresh_detail()
+	return r
 
 func buy_selected() -> Dictionary:
 	var state := _state()
