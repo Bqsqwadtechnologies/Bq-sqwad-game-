@@ -144,6 +144,11 @@ func tier46_value(key: String, fallback):
 	var t = data.get("tier46", {})
 	return t.get(key, fallback) if t is Dictionary else fallback
 
+## Tier 45 KING OF LANDLY settings ("tier45" block).
+func tier45_value(key: String, fallback):
+	var t = data.get("tier45", {})
+	return t.get(key, fallback) if t is Dictionary else fallback
+
 # ------------------------------------------------------------------ mission tiers
 func tiers() -> Array:
 	var t = data.get("mission_tiers", [])

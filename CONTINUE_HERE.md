@@ -50,7 +50,19 @@
   COLONEL VOSS; door opens when they're down, 5 s at the door = COCKPIT +400 (first team only); else it takes off at
   600 s. Points defuse 150 / wolf 15 / Voss 90 / cockpit 400. Events b_start b_done j_take b_pts.
   tests/tier46_mission_test.gd 26/26. Live server must accept tier 46 seat locks too (owner republish).
-- NEXT (this chat): Tier
+- DONE: TIER 45 "KING OF LANDLY" — `scripts/live_tier45.gd` (BQTier45, T45-n, unlock "tier_45"),
+  `scripts/tier45_mission.gd` (BQTier45Mission); wired like 46/47 (join_tier45 / is_tier45 / lobby
+  realtime:bq-t45-lobby / HUD "KING ♛", main.gd, home ♛ button), live_config "tier45" + ladder "45", TOP_TIER 45.
+  5 zones: HARBOUR (-150,-340), CASINO SQUARE (210,109), HOSPITAL (186,-62), STADIUM (362,205), TOWER ROOF (ray
+  from 400 m onto Landly Tower -110,24). Each neutral zone has 3 Landly Mob fighters; clear them, stand alone 5 s
+  = CAPTURE (+50, z_own). Owned zones pay 2/s (roof 3/s, x2 in the final 120 s); income is computed identically on
+  every phone from ownership (never sent). Rival heartbeat z_in (1/s, fades 2 s) = contested, no income/capture.
+  Coin helicopter rental at your start pad (600 coins, max 3). 1st place = crowned KING OF LANDLY (stat t45_crowns);
+  top 4 unlock "tier_44" (not built yet). tests/tier45_mission_test.gd 23/23.
+  ALL TIERS 50 -> 45 ARE NOW BUILT. Live server must accept seat locks for tiers 47, 46, 45 (owner republish).
+- NEXT: owner to try tiers 47-45 on a phone; then generic live_tiers.json (plan §4) or Tier 44+ ideas;
+  Tier 49 split question still open (4 up / 8 stay / 3 down).
+- (old) NEXT: Tier
   46 Airport Lockdown, 45 King of Landly (docs/TIERS_45_TO_49_PLAN.md).
 
 ## >>> 22 Dec 2026 morning (chat b3af5288) — LATEST <<<

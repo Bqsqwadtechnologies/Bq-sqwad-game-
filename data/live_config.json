@@ -440,6 +440,26 @@
         "coins": 30,
         "xp": 700
       }
+    },
+    "45": {
+      "promote": 4,
+      "stay": 8,
+      "relegate": 3,
+      "promoted": {
+        "credits": 60,
+        "coins": 300,
+        "xp": 6500
+      },
+      "stay_reward": {
+        "credits": 20,
+        "coins": 130,
+        "xp": 2800
+      },
+      "relegated": {
+        "credits": 7,
+        "coins": 35,
+        "xp": 800
+      }
     }
   },
   "tier48": {
@@ -520,5 +540,25 @@
       "cockpit": 400
     },
     "note": "Tier 46 Airport Lockdown at Landly International Airport. Live server page can change these (PUBLISH TO GAME)."
+  },
+  "tier45": {
+    "name": "KING OF LANDLY",
+    "team_size": 4,
+    "teams": 15,
+    "capture_seconds": 5.0,
+    "zone_pps": 2.0,
+    "roof_pps": 3.0,
+    "final_seconds": 120,
+    "mob_per_zone": 3,
+    "heli_rent_coins": 600,
+    "heli_rent_max": 3,
+    "tier_health": 3.3,
+    "tier_damage": 2.2,
+    "match_minutes": 15,
+    "points": {
+      "capture": 50,
+      "mob": 10
+    },
+    "note": "Tier 45 King of Landly: 5 capture zones across the city. Live server page can change these (PUBLISH TO GAME)."
   }
 }
