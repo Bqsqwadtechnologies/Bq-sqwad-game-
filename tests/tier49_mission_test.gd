@@ -97,7 +97,7 @@ func _run() -> void:
 	m.step(0.1)
 	check(m.winner_team == 4 and m.finish_place == 1, "final blow: my team wins")
 	check(not on.last("c_down").is_empty(), "the arena is told the Commander is down")
-	check(int(gs.credits) >= c0 + 400, "winner reward paid (+%d)" % (int(gs.credits) - c0))
+	check(int(gs.credits) >= c0 + 20, "winner reward paid (ladder Tier 49 promoted = 20 credits, +%d)" % (int(gs.credits) - c0))
 	check("tier_48" in gs.unlocked_features and m.promoted_to_tier48, "promoted to Tier 48")
 	# place calculation for the others
 	var m2 := BQTier49Mission.new()

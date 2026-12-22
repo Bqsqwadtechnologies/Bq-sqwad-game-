@@ -38,6 +38,9 @@ var _remote_applying := false
 var winner_team := -1
 var finish_place := 0
 var promoted_to_tier48 := false
+## Ladder (scripts/bq_ladder.gd): 4 up / 7 stay / 3 down. Time limit from tier49.match_minutes.
+var time_left := 900.0
+var ladder_result := {}
 var ui: CanvasLayer
 var objective_label: Label
 var hp_bar: ProgressBar
@@ -66,6 +69,7 @@ func setup(p: Node3D, o: Node) -> void:
 			player.global_position = base.staging_spot(my_team()) + Vector3.UP * 0.5
 	if o != null and o.has_signal("tier50_event"):
 		o.tier50_event.connect(_on_event)
+	time_left = float(_cfg("match_minutes", 15)) * 60.0
 	build_fort()
 	_spawn_commander()
 	_spawn_sp()
@@ -247,6 +251,10 @@ func step(delta: float) -> void:
 		_send("c_hit", {"team": my_team(), "pct": my_pending})
 		my_pending = 0.0
 	_respawn_sp(delta)
+	time_left -= delta
+	if time_left <= 0.0 and winner_team < 0:
+		_on_time_up()
+		return
 	_update_ui()
 	if is_instance_valid(commander) and commander.get("defeated_state") == true and winner_team < 0:
 		_on_commander_down(my_team(), true)
@@ -309,10 +317,28 @@ func _on_commander_down(team: int, mine: bool) -> void:
 	finish_place = place_of(my_team())
 	_reward()
 
-## 1 = the team that took him down; then by damage dealt.
+## TIME UP and nobody took him down: places by damage only, nobody is promoted, the bottom still relegate.
+func _on_time_up() -> void:
+	if state != "fight":
+		return
+	finish_place = place_of(my_team())
+	_reward(false)
+
+## How many teams really fought (dealt damage or won). An arena that is not full relegates fewer teams.
+func teams_present() -> int:
+	var seen := {}
+	for t in team_damage:
+		seen[int(t)] = true
+	if winner_team >= 0:
+		seen[winner_team] = true
+	seen[my_team()] = true
+	return maxi(seen.size(), 1)
+
+## 1 = the team that took him down; then by damage dealt (time up: everyone by damage).
 func place_of(team: int) -> int:
-	if team == winner_team:
+	if winner_team >= 0 and team == winner_team:
 		return 1
+	var first := 2 if winner_team >= 0 else 1
 	var ranked := []
 	for t in team_damage:
 		if int(t) != winner_team:
@@ -320,29 +346,24 @@ func place_of(team: int) -> int:
 	ranked.sort_custom(func(a, b): return a[0] > b[0])
 	for i in ranked.size():
 		if int(ranked[i][1]) == team:
-			return i + 2
-	return ranked.size() + 2
+			return i + first
+	return ranked.size() + first
 
-func _reward() -> void:
+func _reward(objective_done := true) -> void:
 	var gs := get_node_or_null("/root/BQGameState")
-	var cr_table: Dictionary = _cfg("rewards_credits", {"1": 400, "2": 250, "3": 150})
-	var coin_table: Dictionary = _cfg("rewards_coins", {"1": 200, "2": 120, "3": 80})
-	var cr := int(cr_table.get(str(finish_place), 50))
-	var coins := int(coin_table.get(str(finish_place), 20))
-	state = "won" if finish_place == 1 else "lost"
-	var promote := finish_place <= int(_cfg("promote_places", 3))
-	if gs != null:
-		gs.add_credits(cr)
-		if gs.has_method("add_coins"):
-			gs.add_coins(coins)
-		if finish_place == 1 and gs.has_method("register_mission_completion"):
-			gs.register_mission_completion(2000)
-		if promote and "unlocked_features" in gs and "tier_48" not in gs.unlocked_features:
-			gs.unlocked_features.append("tier_48")
-			gs.save_profile()
-	promoted_to_tier48 = promote
-	var who := "YOUR TEAM TOOK HIM DOWN!" if finish_place == 1 else "TEAM %d TOOK THE COMMANDER DOWN." % (winner_team + 1)
-	_say("%s  PLACE #%d  +%d CREDITS  +%d BQ COINS%s" % [who, finish_place, cr, coins, "  ★ PROMOTED TO TIER 48!" if promote else ""])
+	state = "won" if finish_place == 1 and objective_done else "lost"
+	var scored := float(team_damage.get(my_team(), 0.0)) > 0.0 or my_team() == winner_team
+	var result := BQLadder.result_for(49, finish_place, teams_present(), scored, objective_done)
+	ladder_result = BQLadder.apply(gs, 49, result)
+	promoted_to_tier48 = String(ladder_result["result"]) == "promoted"
+	var who := ""
+	if not objective_done:
+		who = "TIME UP — THE COMMANDER ESCAPED."
+	elif finish_place == 1:
+		who = "YOUR TEAM TOOK HIM DOWN!"
+	else:
+		who = "TEAM %d TOOK THE COMMANDER DOWN." % (winner_team + 1)
+	_say("%s  %s" % [who, BQLadder.describe(49, finish_place, ladder_result)])
 
 func _send(kind: String, payload: Dictionary) -> void:
 	if online != null and online.has_method("t50_send") and online.get("in_room") == true:
@@ -377,7 +398,7 @@ func _update_ui() -> void:
 	if objective_label == null:
 		return
 	var d := player.global_position.distance_to(get_meta("command_post", fort_centre)) if player != null else 0.0
-	objective_label.text = "★ TIER 49 — TAKE DOWN THE COMMANDER  •  TEAM %d\nCommander %d%%  •  SP guards %d  •  fort %d m" % [my_team() + 1, int(commander_hp_pct()), sp_alive(), int(d)]
+	objective_label.text = "★ TIER 49 — TAKE DOWN THE COMMANDER  •  TEAM %d  •  %d:%02d\nCommander %d%%  •  SP guards %d  •  fort %d m  •  TOP 4 GO UP, BOTTOM 3 GO DOWN" % [my_team() + 1, int(time_left) / 60, int(time_left) % 60, int(commander_hp_pct()), sp_alive(), int(d)]
 	hp_bar.value = commander_hp_pct()
 
 func _say(text: String) -> void:

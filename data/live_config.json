@@ -335,18 +335,71 @@
     "sp_respawn_seconds": 45,
     "enemy_health": 2.2,
     "enemy_damage": 1.6,
-    "rewards_credits": {
-      "1": 400,
-      "2": 250,
-      "3": 150
-    },
-    "rewards_coins": {
-      "1": 200,
-      "2": 120,
-      "3": 80
-    },
-    "promote_places": 3,
+    "promote_places": 4,
     "match_minutes": 15,
-    "note": "Live server page can change any of these (PUBLISH TO GAME)."
+    "note": "Rewards + promote/stay/relegate are in the \"ladder\" block. Live server page can change any of these (PUBLISH TO GAME)."
+  },
+  "ladder": {
+    "note": "Promote / stay / relegate per live tier (owner 22 Dec: Tier 49 = 4 up, 3 down; 15 teams so places 5-12 = 8 stay). Small BQ Credits on purpose, more BQ Coins + XP each tier.",
+    "50": {
+      "promote": 3,
+      "stay": 12,
+      "relegate": 0,
+      "promoted": {
+        "credits": 10,
+        "coins": 60,
+        "xp": 1500
+      },
+      "stay_reward": {
+        "credits": 5,
+        "coins": 30,
+        "xp": 800
+      },
+      "relegated": {
+        "credits": 2,
+        "coins": 10,
+        "xp": 300
+      }
+    },
+    "49": {
+      "promote": 4,
+      "stay": 8,
+      "relegate": 3,
+      "promoted": {
+        "credits": 20,
+        "coins": 100,
+        "xp": 2500
+      },
+      "stay_reward": {
+        "credits": 8,
+        "coins": 50,
+        "xp": 1200
+      },
+      "relegated": {
+        "credits": 3,
+        "coins": 15,
+        "xp": 400
+      }
+    },
+    "48": {
+      "promote": 4,
+      "stay": 8,
+      "relegate": 3,
+      "promoted": {
+        "credits": 30,
+        "coins": 150,
+        "xp": 3500
+      },
+      "stay_reward": {
+        "credits": 12,
+        "coins": 70,
+        "xp": 1600
+      },
+      "relegated": {
+        "credits": 4,
+        "coins": 20,
+        "xp": 500
+      }
+    }
   }
 }

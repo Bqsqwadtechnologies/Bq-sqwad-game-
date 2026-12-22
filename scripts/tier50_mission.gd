@@ -65,7 +65,9 @@ var finish_place := 0
 var presidents_escaped := 0
 var presidents_down := 0
 var promoted_to_tier49 := false
-const ESCORT_REWARDS := {1: 250, 2: 150, 3: 100, 4: 75, 5: 50}
+## Rewards now come from the ladder (BQLadder "50"); kept for old references only.
+const ESCORT_REWARDS := {1: 10, 2: 10, 3: 10, 4: 5, 5: 5}
+static var _last_fail_pay_ms := -1
 
 var _board_t := 0.0
 var _fly_t := 0.0
@@ -601,21 +603,14 @@ func _win() -> void:
 	_reset_t = RESET_TIME
 	presidents_escaped += 1
 	finish_place = mini(5, presidents_escaped)
-	var cr: int = int(ESCORT_REWARDS.get(finish_place, 50))
+	# LADDER (scripts/bq_ladder.gd): escort places 1-3 promoted to Tier 49, later places stay. Small BQ Credits
+	# (owner 22 Dec: Tier 50 = 10), more BQ Coins + XP.
 	var gs := get_node_or_null("/root/BQGameState")
-	if gs != null:
-		if gs.has_method("add_credits"):
-			gs.add_credits(cr)
-		if gs.has_method("register_mission_completion"):
-			gs.register_mission_completion(1500)
-		if finish_place <= 3:
-			promoted_to_tier49 = true
-			if "unlocked_features" in gs and "tier_49" not in gs.unlocked_features:
-				gs.unlocked_features.append("tier_49")
-				gs.save_profile()
+	var got := BQLadder.apply(gs, 50, "promoted" if finish_place <= int(BQLadder.rules(50).get("promote", 3)) else "stay")
+	if String(got["result"]) == "promoted":
+		promoted_to_tier49 = true
 	online.t50_send("won", {"team": my_team(), "place": finish_place})
-	var promo_msg := "  ★ PROMOTED TO TIER 49!" if finish_place <= 3 else ""
-	_say("MISSION COMPLETE (PLACE #%d) — PRESIDENT SAFE!  +%d CREDITS +1500 XP%s" % [finish_place, cr, promo_msg], true)
+	_say("MISSION COMPLETE — PRESIDENT SAFE!  %s" % BQLadder.describe(50, finish_place, got), true)
 	state_changed.emit(state)
 
 func _fail(by: int) -> void:
@@ -623,6 +618,11 @@ func _fail(by: int) -> void:
 		return
 	state = "failed"
 	_reset_t = RESET_TIME
+	# small consolation (at most once every 10 min, so dying on purpose can't farm it)
+	var now := Time.get_ticks_msec()
+	if _last_fail_pay_ms < 0 or now - _last_fail_pay_ms > 600000:
+		_last_fail_pay_ms = now
+		BQLadder.apply(get_node_or_null("/root/BQGameState"), 50, "relegated")
 	_say("YOUR PRESIDENT IS DOWN%s — THE TEAM STARTS AGAIN FROM THE BEGINNING" % ("" if by < 0 else " (TEAM %d)" % (by + 1)))
 	state_changed.emit(state)
 
@@ -793,23 +793,16 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			elif int(d.get("by", -2)) == my_team():
 				kills += 1
 				presidents_down += 1
-				var cr_earn := 0
-				if kills <= 5:
-					cr_earn += 100
-				# Bonus for killing rival escort president
-				cr_earn += 75
+				# first rival president down = promoted (ladder Tier 50 reward, once); every further one = +25 BQ Coins
 				var gs := get_node_or_null("/root/BQGameState")
-				if gs != null:
-					if gs.has_method("add_credits"):
-						gs.add_credits(cr_earn)
-					if gs.has_method("register_mission_completion"):
-						gs.register_mission_completion(600)
-					if not promoted_to_tier49:
-						promoted_to_tier49 = true
-						if "unlocked_features" in gs and "tier_49" not in gs.unlocked_features:
-							gs.unlocked_features.append("tier_49")
-							gs.save_profile()
-				_say("YOUR TEAM ELIMINATED PRESIDENT OF TEAM %d!  +%d CREDITS +600 XP  ★ PROMOTED TO TIER 49" % [team + 1, cr_earn], true)
+				if not promoted_to_tier49:
+					promoted_to_tier49 = true
+					var got := BQLadder.apply(gs, 50, "promoted")
+					_say("YOUR TEAM ELIMINATED PRESIDENT OF TEAM %d!  %s" % [team + 1, BQLadder.describe(50, 1, got)], true)
+				else:
+					if gs != null and gs.has_method("add_coins"):
+						gs.add_coins(25)
+					_say("YOUR TEAM ELIMINATED PRESIDENT OF TEAM %d!  +25 BQ COINS" % (team + 1), true)
 		"boarding":
 			if team == my_team() and is_escort():
 				_start_boarding()
