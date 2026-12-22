@@ -129,6 +129,11 @@ func tier49_value(key: String, fallback):
 	var t = data.get("tier49", {})
 	return t.get(key, fallback) if t is Dictionary else fallback
 
+## Tier 48 GOLD RUSH settings ("tier48" block).
+func tier48_value(key: String, fallback):
+	var t = data.get("tier48", {})
+	return t.get(key, fallback) if t is Dictionary else fallback
+
 # ------------------------------------------------------------------ mission tiers
 func tiers() -> Array:
 	var t = data.get("mission_tiers", [])

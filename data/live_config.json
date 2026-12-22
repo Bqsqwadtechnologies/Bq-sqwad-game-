@@ -1,7 +1,7 @@
 {
   "version": 1,
   "published_at": "",
-  "note": "Default live settings. The BQ SQWAD live server (admin page → PUBLISH TO GAME) overrides any of these; the game downloads them on start and every 5 minutes.",
+  "note": "Default live settings. The BQ SQWAD live server (admin page \u2192 PUBLISH TO GAME) overrides any of these; the game downloads them on start and every 5 minutes.",
   "ranks": [
     {
       "level": 50,
@@ -401,5 +401,34 @@
         "xp": 500
       }
     }
+  },
+  "tier48": {
+    "name": "GOLD RUSH",
+    "team_size": 4,
+    "teams": 15,
+    "trucks": 5,
+    "crates_per_truck": 4,
+    "robbers_per_truck": 4,
+    "street_robbers": 8,
+    "roof_snipers": 4,
+    "police": 10,
+    "lieutenant_life": 3.0,
+    "heli_life": 1400,
+    "heli_respawn_seconds": 90,
+    "robber_respawn_seconds": 60,
+    "police_reinforce_seconds": 30,
+    "side_war_pct": 6.0,
+    "carry_speed": 0.7,
+    "tier_health": 2.6,
+    "tier_damage": 1.8,
+    "match_minutes": 15,
+    "points": {
+      "bank": 100,
+      "robber": 10,
+      "police": 5,
+      "heli": 60,
+      "lieutenant": 80
+    },
+    "note": "Tier 48 Gold Rush. Live server page can change these (PUBLISH TO GAME). Promote/stay/relegate in the ladder block."
   }
 }

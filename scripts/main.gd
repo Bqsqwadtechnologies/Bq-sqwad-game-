@@ -95,6 +95,12 @@ func _build_live_landly() -> void:
 		t49.name = "Tier49Mission"
 		add_child(t49)
 		t49.setup(player, online)
+	# TIER 48 LIVE — GOLD RUSH (scripts/tier48_mission.gd); only for players promoted from Tier 49
+	if online != null and online.has_method("is_tier48") and online.is_tier48():
+		var t48 := BQTier48Mission.new()
+		t48.name = "Tier48Mission"
+		add_child(t48)
+		t48.setup(player, online)
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")

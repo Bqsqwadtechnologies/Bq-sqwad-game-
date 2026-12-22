@@ -318,6 +318,8 @@ func _physics_process(delta: float) -> void:
 	var star_kit := get_node_or_null("StarKit")
 	if star_kit != null and star_kit.has_method("speed_multiplier"):
 		target_speed *= star_kit.speed_multiplier()
+	if has_meta("carry_speed"):
+		target_speed *= float(get_meta("carry_speed"))   # Tier 48: carrying a gold crate
 	if String(character.get("id", "")) == "goodshina" and ability_system != null and ability_system.has_method("gs_level"):
 		target_speed *= BQGoodshinaCatalog.speed_multiplier(ability_system.gs_level("gs_up_agility"))
 	var target_velocity := direction * target_speed

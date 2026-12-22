@@ -369,6 +369,8 @@ func _style_visuals() -> void:
     var choices: Array = GANG_MODELS.get(enemy_type, GANG_MODELS["city_guard"])
     model_id = String(choices[get_instance_id() % choices.size()])
     var path := GANG_DIR + model_id + ".glb"
+    if has_meta("model_path") and ResourceLoader.exists(String(get_meta("model_path"))):
+        path = String(get_meta("model_path"))   # Tier 48 police / army officers wear their own uniforms
     var packed := load(path) as PackedScene if ResourceLoader.exists(path) else null
     if packed == null:
         _style_capsule(body)

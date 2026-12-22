@@ -551,6 +551,8 @@ func _build_live_modal() -> void:
 	var gs49 := get_node_or_null("/root/BQGameState")
 	var t49_open := BQTier49.can_enter(gs49)
 	_modal_button(vb, "★  TIER 49 — TAKE DOWN THE COMMANDER" if t49_open else "🔒  TIER 49 — TOP 3 IN TIER 50 TO UNLOCK", Color(0.85, 0.6, 0.15) if t49_open else Color(0.35, 0.38, 0.45), _on_tier49_pressed)
+	var t48_open := BQTier48.can_enter(gs49)
+	_modal_button(vb, "◆  TIER 48 — GOLD RUSH" if t48_open else "🔒  TIER 48 — TOP 4 IN TIER 49 TO UNLOCK", Color(0.95, 0.75, 0.1) if t48_open else Color(0.35, 0.38, 0.45), _on_tier48_pressed)
 	_modal_button(vb, "✉  INVITE FRIENDS TO MY SQUAD", Color(0.95, 0.6, 0.1), _on_invite_pressed)
 	var jh := HBoxContainer.new()
 	jh.add_theme_constant_override("separation", 10)
@@ -630,6 +632,17 @@ func _on_tier49_pressed() -> void:
 	_show_notice("TIER 49 — THE SERVER IS PICKING YOUR TEAM...")
 	online.join_tier49()
 
+## TIER 48 LIVE (promoted from Tier 49): GOLD RUSH in the Financial District.
+func _on_tier48_pressed() -> void:
+	var online := _online()
+	if online == null or not online.has_method("join_tier48"):
+		return
+	if not BQTier48.can_enter(get_node_or_null("/root/BQGameState")):
+		_show_notice("TIER 48 IS LOCKED — FINISH TOP 4 IN TIER 49 TO BE PROMOTED")
+		return
+	_show_notice("TIER 48 — THE SERVER IS PICKING YOUR TEAM...")
+	online.join_tier48()
+
 func _on_host_pressed() -> void:
 	var online := _online()
 	if online != null:
@@ -649,7 +662,9 @@ func _on_online_joined(code: String) -> void:
 		return
 	_refresh_squad_label()
 	var online := get_node_or_null("/root/BQOnline")
-	if online != null and online.has_method("is_tier49") and online.is_tier49():
+	if online != null and online.has_method("is_tier48") and online.is_tier48():
+		_show_notice("TIER 48 • GOLD RUSH • ARENA %s • TEAM %d — GRAB THE BANK GOLD" % [code, int(online.tier50_seat["team"]) + 1])
+	elif online != null and online.has_method("is_tier49") and online.is_tier49():
 		_show_notice("TIER 49 • ARENA %s • TEAM %d — TAKE DOWN THE COMMANDER" % [code, int(online.tier50_seat["team"]) + 1])
 	elif online != null and online.has_method("is_tier50") and online.is_tier50():
 		var s: Dictionary = online.tier50_seat

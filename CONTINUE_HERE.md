@@ -326,6 +326,28 @@ Goodshina power effects — DONE 21 Dec (BQGoodshinaFX, see top). Next: plan ite
 KEEP the Landly layout — do not do the compact-grid 9a. No GPU in the sandbox: preview with tools/city_builder/preview/.
 
 ---
+## ▶ STOPPING POINT — 22 Dec 2026 (after TIER 48 GOLD RUSH) — READ THIS FIRST
+
+**Done and pushed: TIER 48 "GOLD RUSH" is built** (plan below is now code). Owner said "forget about that 13" — ignore it.
+- `scripts/live_tier48.gd` (`BQTier48`): seating copied from Tier 49 — arenas `T48-n`, 15 teams x 4, unlock key `tier_48`, side `gold`.
+- `scripts/tier48_mission.gd` (`BQTier48Mission`): zone = Financial District (215,0,8) r 75 m.
+  - 5 armoured trucks (`ella_fleet/armored_suv.glb`, amber flashers) x 4 gold crates = 20. 4 robbers per truck, 8 street robbers, 4 roof snipers (ray from 80 m), VIPER LIEUTENANT boss at the vault (life x3).
+  - Police + army: 10 officers wearing `people/police_0x` / `soldier_0x` GLBs (new `model_path` meta in `enemy_prototype._style_visuals`), 4 police SUV roadblocks with red/blue flashers, reinforcements every 30 s.
+  - Helicopters: inner class `Heli` (AnimatableBody3D with take_damage, group "enemies") — robber gunship (35 m orbit) + police helicopter (42 m). Fire every 3 s at the hero or the other faction. Respawn 90 s.
+  - Side war: 1 s tick, police hurt nearest robber within 35 m and vice-versa; side kills get meta `side_kill` = nobody's points.
+  - Gold: truck crates free once that truck's guards (10 m) are down; walk onto a crate = pick up (player meta `carry_speed` 0.7, read in `player.gd`), reach your own getaway van (green beacon at `staging_spot(team)`, r 105 m around the bank) = banked. Die carrying = drop. Messages `g_take/g_drop/g_bank/g_pts` via `t50_send`.
+  - Points: bank 100, robber 10, police 5, heli 60, lieutenant 80. Ends at 15 min or all gold banked → rank by points → `BQLadder.apply(48, ...)`. Stats `gold_banked`, `t48_kills_*`.
+  - Numbers: `data/live_config.json → tier48` (read with `BQLiveConfig.tier48_value`).
+- Wired: `online_session.gd` (`T48_LOBBY realtime:bq-t48-lobby`, `join_tier48`, `is_tier48`, settle, HUD tag "GOLD ◆"), `main.gd` (creates mission when `is_tier48()`), `home_page.gd` (TIER 48 button + "TIER 48 • GOLD RUSH" notice).
+- Test `tests/tier48_mission_test.gd`: 31/31 pass. Ladder, Tier 49, Tier 50, T50 escort, Tier 50 assign tests still pass.
+- Not checked: how it looks/plays on a real phone (no GPU here). Robbers do not yet drive the trucks away.
+
+**▶ NEXT STEP (in this order):**
+1. BQ Coin for vehicles: add `price_coins` to every vehicle/helicopter in `data/price_list.json`; stores accept either currency (`BQGameState.spend_coins` exists).
+2. Tier 48 polish: trucks try to drive off (escape route) when robbers are low; gold-crate glow/pickup sound; a players-can-rent police/robber helicopter in Tier 48 paid in coins.
+3. Live-server project (separate Lovable project): owner must republish for Tier 48 seat locking (and the Tier 50 fill-order change 9df6114).
+4. Tiers 47-45 from `docs/TIERS_45_TO_49_PLAN.md`.
+
 ## ▶ STOPPING POINT — 22 Dec 2026 (after commit 4d03d98) — READ THIS FIRST
 
 **Done and pushed (4d03d98, parent e194e71):**
@@ -337,7 +359,7 @@ KEEP the Landly layout — do not do the compact-grid 9a. No GPU in the sandbox:
   - First match after a promotion is "safe" (can't be relegated straight away).
 - Tier 50 + Tier 49 missions call `BQLadder.apply`. Tests passing: `tests/ladder_test.gd`, `tier49_mission_test`, `tier50_mission_test`, `t50_escort_test`, `tier50_assign_test`.
 
-**NOT started yet — Tier 48 "GOLD RUSH" (owner brief 22 Dec, do this next):**
+**(NOW BUILT — see above) Tier 48 "GOLD RUSH" (owner brief 22 Dec, do this next):**
 Story: global armed robbers have already robbed Landly Central Bank and loaded the gold into armoured trucks. Landly government — police, army, military — are fighting the robbers. All 15 teams (4 players each) fight everyone to take the gold. Police fight teams AND robbers; robbers fight police AND teams. Robbers are many and strong, have snipers on roofs and a gunship helicopter; police also have a helicopter. Players can use helicopters too (Ella can buy them and her men move with her). Kills count toward promotion (owner: "the number of people you kill are those promoting").
 Planned build (my design, not yet code):
 1. `scripts/live_tier48.gd` — copy `live_tier49.gd` seating (codes `T48-n`, unlock key `tier_48`).
