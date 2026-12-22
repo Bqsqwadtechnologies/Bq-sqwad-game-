@@ -302,7 +302,12 @@ func _car_fwd() -> Vector3:
 	return f.normalized() if f.length() > 0.01 else Vector3.FORWARD
 
 func _car_left() -> Vector3:
-	return Vector3.UP.cross(_car_fwd()).normalized()   # driver's window side
+	# the window next to the hero's own seat: the driver sits on the car's local -X side, the
+	# front / back right seats on +X (BQCityCar.seat_local). With no target the arm goes out of THAT window.
+	var side := Vector3.UP.cross(_car_fwd()).normalized()   # = the car's local +X
+	if car != null and is_instance_valid(car) and player != null and car.to_local(player.global_position).x < 0.0:
+		side = -side
+	return side
 
 ## yaw of a world direction around the car, 0 = straight out of the driver's window
 func _yaw_of(dir: Vector3) -> float:

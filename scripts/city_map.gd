@@ -178,11 +178,14 @@ func _update_nav() -> void:
 	_update_ground_arrow(nxt, total)
 
 func _update_ground_arrow(nxt: Vector3, total: float) -> void:
-	if ground_arrow == null:
-		ground_arrow = _make_ground_arrow()
+	if ground_arrow == null or not is_instance_valid(ground_arrow) or not ground_arrow.is_inside_tree():
+		# (re)made when the city scene changed and freed the old one; never kept outside the tree
 		var scene := get_tree().current_scene
 		if scene == null:
 			return
+		if ground_arrow != null and is_instance_valid(ground_arrow):
+			ground_arrow.queue_free()
+		ground_arrow = _make_ground_arrow()
 		scene.add_child(ground_arrow)
 	var show := total > 8.0
 	_show_ground_arrow(show)
@@ -196,7 +199,7 @@ func _update_ground_arrow(nxt: Vector3, total: float) -> void:
 	ground_arrow.scale = Vector3.ONE * (0.6 + 0.04 * sin(Time.get_ticks_msec() * 0.006))   # slim, not shouting
 
 func _show_ground_arrow(on: bool) -> void:
-	if ground_arrow != null and ground_arrow.visible != on:
+	if ground_arrow != null and is_instance_valid(ground_arrow) and ground_arrow.visible != on:
 		ground_arrow.visible = on
 
 func _make_ground_arrow() -> Node3D:

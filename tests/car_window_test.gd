@@ -24,6 +24,7 @@ func _enemy(car: Node3D, side: Vector3, dist: float) -> Node3D:
 	e.set_physics_process(false)
 	e.health = 100000
 	e.max_health = 100000
+	e.set_meta("tier_health", 200.0)   # damage is % of life (BQDamage): a very tough target for the test
 	return e
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute("/tmp/live_shots")

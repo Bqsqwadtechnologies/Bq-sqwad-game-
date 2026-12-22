@@ -93,4 +93,9 @@ func _run() -> void:
 		await _frames(5)
 		_check(ci.riding_guards.is_empty() and BQStr.of(g.get("role")) == "follow" and g.visible, "the bodyguards step out with her and follow again")
 	print("RESULT: %d failure(s)" % failures)
+	# tear the city down before quitting: quitting with the whole city + traffic alive could crash the
+	# engine at exit on the build machine (signal 11 after RESULT: 0)
+	if current_scene != null:
+		current_scene.queue_free()
+	await _frames(5)
 	quit(failures)

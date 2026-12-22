@@ -31,6 +31,8 @@ func _run() -> void:
 		_finish(); return
 	foe.global_position = player.global_position + player.global_transform.basis.z * 6.0
 	foe.health = 4000; foe.max_health = 4000
+	# damage is % of life (BQDamage): give it a high mission-tier life so the burn can be watched without it dying
+	foe.set_meta("tier_health", 80.0)
 	lb.refresh_now()
 	await _frames(3)
 	var f0: float = lb.fill_for(foe)
