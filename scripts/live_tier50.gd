@@ -54,45 +54,21 @@ static func settle(members: Array) -> Dictionary:
 		out[String(m["id"])] = s
 	return out
 
-## Lowest arena with room. Inside it: join a team that already has players but is not full (so you get
-## teammates fast), on the side that is emptier for its size (5 protector teams vs 10 hunter teams);
-## otherwise open a fresh team on that side. The id picks between equal choices, so it is not "always team 0".
-static func place_one(seats: Dictionary, id: String) -> Dictionary:
+## FILL ORDER (owner, 22 Dec 2026): first fill one ESCORT team, then TWO HUNTER teams, then the next escort
+## team, then two more hunter teams … (escort 1, hunter 6, hunter 7, escort 2, hunter 8, hunter 9, …).
+## Each team fills to 4 before the next one opens, so a lone player gets teammates first. A seat freed by
+## someone who left is filled again in the same order. When the arena is full the next one opens.
+## (Same list on the live server: bq-sqwad-live-server src/lib/tier50.ts FILL_ORDER.)
+const FILL_ORDER := [0, 5, 6, 1, 7, 8, 2, 9, 10, 3, 11, 12, 4, 13, 14]
+
+static func place_one(seats: Dictionary, _id: String) -> Dictionary:
 	var a := 1
 	while _arena_total(seats, a) >= ARENA_SEATS:
 		a += 1
-	var prot := 0
-	var hunt := 0
-	for tm in TEAMS:
-		if tm < PROTECTOR_TEAMS: prot += _count(seats, a, tm)
-		else: hunt += _count(seats, a, tm)
-	var prot_fill := float(prot) / float(PROTECTOR_TEAMS * TEAM_SIZE)
-	var hunt_fill := float(hunt) / float(HUNTER_TEAMS * TEAM_SIZE)
-	var side := "protect"
-	if hunt_fill < prot_fill or (hunt_fill == prot_fill and (_tie(id) % 3) != 0):
-		side = "hunt"   # equal fill: 2 in 3 go hunting (twice as many hunter seats)
-	var first := 0 if side == "protect" else PROTECTOR_TEAMS
-	var last := PROTECTOR_TEAMS if side == "protect" else TEAMS
-	var best := -1
-	var best_n := -1
-	for tm in range(first, last):
-		var n := _count(seats, a, tm)
-		if n > 0 and n < TEAM_SIZE and n > best_n:
-			best = tm
-			best_n = n
-	if best < 0:
-		var empties := []
-		for tm in range(first, last):
-			if _count(seats, a, tm) == 0:
-				empties.append(tm)
-		if not empties.is_empty():
-			best = int(empties[(_tie(id) + 1) % empties.size()])
-		else:
-			for tm in TEAMS:   # this side is full: any free seat in the arena
-				if _count(seats, a, tm) < TEAM_SIZE:
-					best = tm
-					break
-	return _seat(a, best)
+	for tm in FILL_ORDER:
+		if _count(seats, a, tm) < TEAM_SIZE:
+			return _seat(a, tm)
+	return _seat(a, 0)
 
 ## Same number on every phone and on the live server page (sum of the id's character codes).
 static func _tie(id: String) -> int:

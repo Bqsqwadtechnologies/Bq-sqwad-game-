@@ -12,7 +12,18 @@
 4. **The game must not hang on phones.** Keep everything light (batched meshes, threaded loads, BQPerfGuard).
 5. Don't touch EP's model. Don't revive the old Ziking Mixamo rig work.
 
-## >>> 22 Dec 2026 (Lovable chat e66a6327) — LATEST <<<
+## >>> 22 Dec 2026 morning (chat b3af5288) — LATEST <<<
+- FIXED the 2nd failed test-phone build (run 50989734613): only `car_gun_test` "dragging SHOOT rotates the aim to
+  the other side" failed — since 3b38eb0 the driver's resting arm is his own (right) window, the test hard-coded "r".
+  Test now compares with the resting side (374e0b1). 0 failures.
+- DONE: TIER 50 FILL ORDER (owner): escort team -> 2 hunter teams -> next escort -> 2 hunters … each team fills to
+  4 first, freed seats refilled in that order. Game `live_tier50.gd` FILL_ORDER + `tests/tier50_fill_order_test.gd`;
+  live server repo `src/lib/tier50.ts` FILL_ORDER + GAME_SEQUENCE updated (identical 130-player sequence).
+  Server change needs the Live Server project REPUBLISHED (owner) to go live.
+- PLAN: Tiers 49-45 + promotion / stay / relegation + "new tier goes live with no server prompt":
+  `docs/TIERS_45_TO_49_PLAN.md`. Waiting for the owner's OK on the rules before coding.
+
+## >>> 22 Dec 2026 (Lovable chat e66a6327) <<<
 - The test-phone build (workflow test-apk.yml, run 50913682065 on f21be3a) FAILED in the full test suite, so no APK
   was made. Fixed + pushed (680e6b2, 3b38eb0):
   * Godot 4.7.2 (the CI version) errors on `String(null)` ("Nonexistent 'String' constructor") — `obj.get("x")`
