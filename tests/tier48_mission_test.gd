@@ -55,8 +55,8 @@ func _run() -> void:
 	await physics_frame
 	check(pl.get_meta("t50_team") == 3, "hero tagged with the team")
 	check(m.trucks.size() == 5 and m.crates.size() == 20, "5 armoured trucks with 20 gold crates")
-	check(m.alive_of(m.robbers) == 5 * 4 + 8 + 4, "robbers: 20 truck guards, 8 street crew, 4 roof snipers (%d)" % m.alive_of(m.robbers))
-	check(m.alive_of(m.police) == 10, "10 police + army officers")
+	check(m.alive_of(m.robbers) == 5 * 6 + 16 + 6, "HARD: robbers: 30 truck guards, 16 street crew, 6 roof snipers (%d)" % m.alive_of(m.robbers))
+	check(m.alive_of(m.police) == 16, "HARD: 16 police + army officers")
 	check(is_instance_valid(m.lieutenant) and m.lieutenant.is_in_group("boss"), "Viper Lieutenant at the vault")
 	check(m.gunship != null and m.gunship.is_in_group("enemies") and m.police_heli != null, "robber gunship + police helicopter flying")
 	check(m.zone.find_child("PoliceRoadblock_1", true, false) != null, "police roadblocks on the zone entries")
@@ -69,13 +69,13 @@ func _run() -> void:
 			s["node"].set("health", 1); s["node"].take_damage(9999)
 	m.step(0.1)
 	check(m.can_take(0), "guards down -> the truck's gold is free")
-	check(int(m.team_points.get(3, 0)) == 40, "4 robbers killed = 40 points (%d)" % int(m.team_points.get(3, 0)))
+	check(int(m.team_points.get(3, 0)) == 60, "6 robbers killed = 60 points (%d)" % int(m.team_points.get(3, 0)))
 	m.step(1.1)
 	check(not on.last("g_pts").is_empty(), "kill points are sent to the arena")
 	# truck 2 gets away when only one guard is left
 	var g := 0
 	for s in m.robbers:
-		if int(s["truck"]) == 1 and g < 3:
+		if int(s["truck"]) == 1 and g < 5:
 			s["node"].set("health", 1); s["node"].take_damage(9999); g += 1
 	var tp0: Vector3 = m.trucks[1]["node"].global_position
 	for i in 20: m.step(0.25)

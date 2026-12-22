@@ -64,7 +64,7 @@ func _run() -> void:
 	await physics_frame
 	check(m.zones.size() == 5, "5 capture zones")
 	check(m.zones[4]["roof"] and float(m.zones[4]["pos"].y) > 55.0, "the Tower roof zone sits on the roof (y %.0f)" % float(m.zones[4]["pos"].y))
-	check(m.alive_of(m.mob) == 15, "3 Landly Mob fighters per zone")
+	check(m.alive_of(m.mob) == 30, "HARD: 6 Landly Mob fighters per zone")
 	check(m.zones[0]["node"].is_in_group("map_markers"), "zones on the map")
 	# guarded zone
 	pl.global_position = m.zones[2]["pos"] + Vector3(1, 0.6, 0)
@@ -73,7 +73,7 @@ func _run() -> void:
 	for s in m.mob:
 		if int(s["zone"]) == 2: _kill(s["node"])
 	m.step(0.1)
-	check(m.my_kills["mob"] == 3 and int(m.team_points.get(4, 0)) == 30, "+10 per Mob fighter")
+	check(m.my_kills["mob"] == 6 and int(m.team_points.get(4, 0)) == 60, "+10 per Mob fighter")
 	for i in 22: m.step(0.25)
 	check(int(m.zones[2]["owner"]) == 4 and not on.last("z_own").is_empty(), "alone 5 s in the zone = CAPTURED (arena told)")
 	check(int(m.team_points.get(4, 0)) >= 80, "capture bonus +50")

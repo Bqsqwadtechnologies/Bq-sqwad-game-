@@ -23,6 +23,14 @@ screen loads; check the city landmarks (stadium etc.) — real 3D, no painted fa
   Groups spawn only when you come near; gunmen > 90 m sleep (PROCESS_MODE_DISABLED + hidden). Numbers in
   live_config "tier50" (new `BQLiveConfig.tier50_value`). Objective line shows ROADBLOCKS n/6 + VIPERS NEAR.
   Test `tests/t50_syndicate_test.gd` 19/19; tier50_mission / assign / fill_order 0 fail.
+- DONE: TIER 49 HARD MODE (`tier49_mission.gd` `_hard_mode` / `spawn_wave` / `enrage`): 24 SP + 6 snipers, SP back
+  in 28 s, reinforcement WAVES of 6 through the base gate every 75 s (first at 60 s, cap sp_max 60), the Commander
+  (12x life) calls 6 personal guards at 40 % and again at 15 % and hits 1.4x harder; SP > 100 m from you sleep.
+  tier49_mission_test 0 fail (new HARD checks).
+- DONE: TIERS 48-45 HARDER (live_config only + tier 47 rows of 3 gunmen per room): T48 6 robbers per truck, 16 street
+  crew, 6 snipers, 16 police/army, lieutenant 5x, respawn 40 s; T47 5 gunmen per room, Dealer 6x, respawn 45 s;
+  T46 5 Red Wolves per bomb, 10 hijackers, Voss 6x, defuse 10 s; T45 6 Mob per zone. Enemy life/damage up on each.
+  Their tests updated to the new numbers: 0 fail each; live_config_test, ladder_test 0 fail.
 
 ## >>> 22 Dec 2026 midday (Lovable chat d2593ec8) — LATEST, READ FIRST <<<
 - OWNER RULE — MONEY (22 Dec, replaces the "coins for agents" change fa48e8d):

@@ -314,7 +314,7 @@ func _spawn_gunmen() -> void:
 	for ri in rooms.size():
 		var rp: Vector3 = rooms[ri]["pos"]
 		for k in per:
-			var spot := rp + Vector3(-3.0 + 3.0 * k, 0.0, 2.6)
+			var spot := rp + Vector3(-3.0 + 3.0 * (k % 3), 0.0, 2.6 - 2.2 * float(k / 3))   # rows of 3
 			var kind := "elite_guard" if k == 1 else "city_guard"
 			var e := _enemy(kind, spot, "BlackAce_%s_%d" % [String(rooms[ri]["name"]).replace(" ", "").replace("-", ""), k + 1])
 			e.set("patrol_radius", 3.0)

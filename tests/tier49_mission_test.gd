@@ -72,7 +72,12 @@ func _run() -> void:
 	check(m.fort != null and m.fort.get_child_count() > 10, "Container Fort built (%d parts)" % m.fort.get_child_count())
 	check(is_instance_valid(m.commander) and m.commander.is_in_group("boss"), "THE COMMANDER stands at his command post")
 	check(int(m.commander.get("max_health")) > 1000, "the Commander is tough (%d life)" % int(m.commander.get("max_health")))
-	check(m.sp_alive() == 12, "SP unit: 10 soldiers + 2 snipers (%d)" % m.sp_alive())
+	check(m.sp_alive() == 30, "HARD: SP unit of 24 soldiers + 6 snipers (%d)" % m.sp_alive())
+	var n0: int = m.sp.size()
+	m.spawn_wave()
+	check(m.sp.size() == n0 + 6 and m.waves == 1, "HARD: a reinforcement wave of 6 comes through the gate")
+	m.enrage(1)
+	check(m.enraged == 1 and m.sp.size() == n0 + 12, "HARD: the hurt Commander calls 6 personal guards")
 	# my hit is reported to the arena
 	m.commander.take_damage(40)
 	m.step(0.6)

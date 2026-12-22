@@ -60,7 +60,7 @@ func _run() -> void:
 	await physics_frame
 	check(pl.get_meta("t50_team") == 2, "hero tagged with the team")
 	check(m.rooms.size() == 5 and m.hostages.size() == 20, "5 casino rooms holding 20 hostages")
-	check(m.alive_of(m.gunmen) == 5 * 3 + 4, "15 room gunmen + 4 roof snipers (%d)" % m.alive_of(m.gunmen))
+	check(m.alive_of(m.gunmen) == 5 * 5 + 4, "HARD: 25 room gunmen + 4 roof snipers (%d)" % m.alive_of(m.gunmen))
 	check(is_instance_valid(m.dealer) and m.dealer.is_in_group("boss"), "The Dealer guards the High-Roller Bar")
 	var h0: Node = m.hostages[0]["node"]
 	check(h0.is_in_group("hostages") and h0.is_in_group("no_aim") and not h0.is_in_group("enemies"), "hostages are never enemies or auto-aim targets")
@@ -76,7 +76,7 @@ func _run() -> void:
 		if int(s["room"]) == 0: _kill(s["node"])
 	m.step(0.1)
 	check(not m.room_guarded(0), "room 0 cleared")
-	check(int(m.team_points.get(2, 0)) == pts0 + 3 * 15 and m.my_kills["gunman"] == 3, "+15 per gunman")
+	check(int(m.team_points.get(2, 0)) == pts0 + 5 * 15 and m.my_kills["gunman"] == 5, "+15 per gunman")
 	# free by standing close
 	pl.global_position = (m.hostages[0]["node"] as Node3D).global_position + Vector3(0.6, 0.0, 0.0)
 	for i in 10: m.step(0.25)

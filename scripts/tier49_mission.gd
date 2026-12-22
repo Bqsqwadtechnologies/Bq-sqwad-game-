@@ -41,6 +41,12 @@ var promoted_to_tier48 := false
 ## Ladder (scripts/bq_ladder.gd): 4 up / 7 stay / 3 down. Time limit from tier49.match_minutes.
 var time_left := 900.0
 var ladder_result := {}
+## HARD MODE (owner 22 Dec "make Tier 49 harder, many many men"): reinforcement waves through the base gate,
+## the Commander calls his guard when hurt (40 % and 15 %), far SP sleep on phones.
+var waves := 0
+var _wave_t := 0.0
+var enraged := 0
+var _sleep_t := 0.0
 var ui: CanvasLayer
 var objective_label: Label
 var hp_bar: ProgressBar
@@ -73,6 +79,7 @@ func setup(p: Node3D, o: Node) -> void:
 	build_fort()
 	_spawn_commander()
 	_spawn_sp()
+	_wave_t = float(_cfg("wave_first_seconds", 60))
 	if DisplayServer.get_name() != "headless":
 		_build_ui()
 	_say(BQTier49.briefing(seat))
@@ -251,6 +258,7 @@ func step(delta: float) -> void:
 		_send("c_hit", {"team": my_team(), "pct": my_pending})
 		my_pending = 0.0
 	_respawn_sp(delta)
+	_hard_mode(delta)
 	time_left -= delta
 	if time_left <= 0.0 and winner_team < 0:
 		_on_time_up()
@@ -258,6 +266,54 @@ func step(delta: float) -> void:
 	_update_ui()
 	if is_instance_valid(commander) and commander.get("defeated_state") == true and winner_team < 0:
 		_on_commander_down(my_team(), true)
+
+func _hard_mode(delta: float) -> void:
+	_wave_t -= delta
+	if _wave_t <= 0.0:
+		_wave_t = float(_cfg("wave_seconds", 75))
+		if sp.size() < int(_cfg("sp_max", 60)):
+			spawn_wave()
+	var pct := commander_hp_pct()
+	if enraged == 0 and pct <= 40.0 and pct > 0.0:
+		enrage(1)
+	elif enraged == 1 and pct <= 15.0 and pct > 0.0:
+		enrage(2)
+	_sleep_t -= delta
+	if _sleep_t <= 0.0 and player != null and is_instance_valid(player):
+		_sleep_t = 0.5
+		for s in sp:
+			var n = s["node"]
+			if is_instance_valid(n):
+				var near: bool = (n as Node3D).global_position.distance_to(player.global_position) < 100.0
+				n.process_mode = Node.PROCESS_MODE_INHERIT if near else Node.PROCESS_MODE_DISABLED
+				(n as Node3D).visible = near
+
+## A truck of SP reinforcements arrives through the base gate (north wall) and heads for the fort.
+func spawn_wave() -> void:
+	waves += 1
+	var gate := Vector3(fort_centre.x, 0.0, (BQTier49District.Z_NORTH - 14.0) if use_base else fort_centre.z + 30.0)
+	for k in int(_cfg("wave_size", 6)):
+		var kind := "elite_guard" if k % 3 != 2 else "city_guard"
+		var spot := _free_spot(gate + Vector3(-6.0 + 2.4 * k, 0, -4.0), 10.0)
+		var e := _enemy(kind, spot, "SP_Wave%d_%d" % [waves, k + 1])
+		e.set("detection_range", 50.0)
+		sp.append({"node": e, "kind": kind, "spot": spot, "dead_t": 0.0})
+	_say("⚠ SP REINFORCEMENTS #%d THROUGH THE GATE — %d SOLDIERS" % [waves, int(_cfg("wave_size", 6))])
+
+## The Commander is hurt: he calls his personal guard and hits harder.
+func enrage(level: int) -> void:
+	enraged = level
+	if not is_instance_valid(commander):
+		return
+	var post := (commander as Node3D).global_position
+	for k in int(_cfg("enrage_guards", 6)):
+		var a := TAU * float(k) / 6.0
+		var spot := _free_spot(post + Vector3(cos(a) * 5.0, 0, sin(a) * 5.0), 6.0)
+		var e := _enemy("elite_guard", spot, "Commander_Guard%d_%d" % [level, k + 1])
+		e.set("detection_range", 45.0)
+		sp.append({"node": e, "kind": "elite_guard", "spot": spot, "dead_t": 0.0})
+	commander.set("damage", int(round(int(commander.get("damage")) * float(_cfg("enrage_damage_mult", 1.4)))))
+	_say("☠ THE COMMANDER IS FURIOUS — HIS PERSONAL GUARD IS OUT!" if level == 1 else "☠ LAST STAND — KADE CALLS EVERY MAN HE HAS!")
 
 ## The Commander's health went down this frame and it was not a remote hit = my hero / guards / agents.
 func _track_my_damage() -> void:

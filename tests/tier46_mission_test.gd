@@ -60,7 +60,7 @@ func _run() -> void:
 	check(pl.get_meta("t50_team") == 5, "hero tagged with the team")
 	check(m.bombs.size() == 5 and m.bombs_armed() == 5, "5 armed bombs at gates A1-A5")
 	check(float(m.bombs[4]["t_left"]) > float(m.bombs[0]["t_left"]), "bomb timers are staggered")
-	check(m.alive_of(m.wolves) == 5 * 3 + 4 + 6, "15 bomb guards + 4 roof snipers + 6 hijackers (%d)" % m.alive_of(m.wolves))
+	check(m.alive_of(m.wolves) == 5 * 5 + 4 + 10, "HARD: 25 bomb guards + 4 roof snipers + 10 hijackers (%d)" % m.alive_of(m.wolves))
 	check(is_instance_valid(m.voss) and m.voss.is_in_group("boss"), "Colonel Voss at the jet")
 	check(m.jet != null and m.jet.is_in_group("map_markers") and m.bombs[0]["node"].is_in_group("map_markers"), "jet and bombs on the map")
 	# guarded bomb can't be defused
@@ -71,7 +71,7 @@ func _run() -> void:
 	for s in m.wolves:
 		if int(s["bomb"]) == 0: _kill(s["node"])
 	m.step(0.1)
-	check(int(m.team_points.get(5, 0)) == p0 + 45 and m.my_kills["wolf"] == 3, "+15 per Red Wolf")
+	check(int(m.team_points.get(5, 0)) == p0 + 75 and m.my_kills["wolf"] == 5, "+15 per Red Wolf")
 	# defuse with an interruption
 	pl.set("health", 100)
 	pl.global_position = m.bombs[0]["pos"] + Vector3(1.0, 0.6, 0.0)
@@ -80,8 +80,8 @@ func _run() -> void:
 	pl.set("health", 80)
 	m.step(0.25)
 	check(m.defuse_t == 0.0 and m.bombs[0]["state"] == "armed", "getting hit restarts the defuse")
-	for i in 34: m.step(0.25)   # 8.5 s
-	check(m.bombs[0]["state"] == "defused" and int(m.team_bombs.get(5, 0)) == 1, "8 s by the bomb = DEFUSED")
+	for i in 42: m.step(0.25)   # 10.5 s (HARD: 10 s defuse)
+	check(m.bombs[0]["state"] == "defused" and int(m.team_bombs.get(5, 0)) == 1, "10 s by the bomb = DEFUSED")
 	check(not on.last("b_done").is_empty() and not m.bombs[0]["node"].is_in_group("map_markers"), "arena told; marker gone")
 	# explosion
 	pl.set("health", 100)
