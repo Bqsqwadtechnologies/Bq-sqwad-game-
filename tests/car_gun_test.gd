@@ -53,10 +53,12 @@ func _run() -> void:
 	gun.set_trigger(false)
 	await _frames(100)
 	check(p == null or p.aim < 0.05, "arm goes back in after shooting")
-	# swing the aim to the right (across the passenger window)
+	# swing the aim across the car (out of the other window). Since 22 Dec the resting arm is the one
+	# by the hero's OWN window (driver = car local -X = the hero's right), so compare with that side.
+	var rest_side := p.aim_side if p != null else ""
 	gun.set_trigger(true, Vector2(1.0, 0.0))
 	await _frames(30)
-	check(p == null or p.aim_side == "r", "dragging SHOOT rotates the aim to the other side")
+	check(p == null or p.aim_side != rest_side, "dragging SHOOT rotates the aim to the other side (%s -> %s)" % [rest_side, p.aim_side if p != null else ""])
 	gun.set_trigger(false)
 	ci.exit_car()
 	await _frames(5)
