@@ -324,3 +324,34 @@ service, off by default; (b) Tier 49 server seat lock — DONE late 21 Dec (need
 
 Goodshina power effects — DONE 21 Dec (BQGoodshinaFX, see top). Next: plan item 5 (one clean store layout) or step 10 (delete unused docs/assets, only when nothing references them). Then 9c-9f. Owner's latest brief says
 KEEP the Landly layout — do not do the compact-grid 9a. No GPU in the sandbox: preview with tools/city_builder/preview/.
+
+---
+## ▶ STOPPING POINT — 22 Dec 2026 (after commit 4d03d98) — READ THIS FIRST
+
+**Done and pushed (4d03d98, parent e194e71):**
+- `scripts/bq_ladder.gd` (class `BQLadder`): promote / stay / relegate for every live tier. Rules live in `data/live_config.json → ladder`.
+  - Tier 50: 3 up / 12 stay / 0 down. Tier 49: **4 up / 8 stay / 3 down** (owner said "4 up, 7 stay, 3 down" — with 15 teams that is 14, so places 5-12 stay = 8; tell the owner if he wants a different split). Tier 48 uses the same 4/8/3 for now.
+  - Arena not full → at least one team always stays (6 teams in T49: 4 up, 1 stay, 1 down).
+  - Promotion credits: **T50 = 10, T49 = 20, T48 = 30 BQ Credits** (owner). Stay / fail pay small credits on purpose (characters must stay hard to afford); BQ Coins and XP grow each tier.
+  - XP goes through ProgressionSystem.add_xp — NOT `register_mission_completion` (that also paid xp/5 credits = double pay). Agents are still charged per game (`consume_agent_game`).
+  - First match after a promotion is "safe" (can't be relegated straight away).
+- Tier 50 + Tier 49 missions call `BQLadder.apply`. Tests passing: `tests/ladder_test.gd`, `tier49_mission_test`, `tier50_mission_test`, `t50_escort_test`, `tier50_assign_test`.
+
+**NOT started yet — Tier 48 "GOLD RUSH" (owner brief 22 Dec, do this next):**
+Story: global armed robbers have already robbed Landly Central Bank and loaded the gold into armoured trucks. Landly government — police, army, military — are fighting the robbers. All 15 teams (4 players each) fight everyone to take the gold. Police fight teams AND robbers; robbers fight police AND teams. Robbers are many and strong, have snipers on roofs and a gunship helicopter; police also have a helicopter. Players can use helicopters too (Ella can buy them and her men move with her). Kills count toward promotion (owner: "the number of people you kill are those promoting").
+Planned build (my design, not yet code):
+1. `scripts/live_tier48.gd` — copy `live_tier49.gd` seating (codes `T48-n`, unlock key `tier_48`).
+2. `scripts/tier48_mission.gd` — zone centre = Financial District (215,0,8), radius ~75 m ("LANDLY CENTRAL BANK — LOCKDOWN"). 5 armoured trucks (`models/ella_fleet/armored_suv.glb`, scaled/darkened) each with 4 gold crates = 20 crates. 4 robbers per truck + Viper Lieutenant boss at the vault + 4 roof snipers (place with a downward ray from 80 m so they land on roofs). Robber gunship (`vehicles/bq_helicopter.glb`) circles at 35 m and fires bursts (put it in group "enemies", give it take_damage, respawn after 90 s). Police: officers (use bodyguard/police GLBs via a `model_path` meta override in `enemy_prototype.gd`), police SUV roadblocks with flashing lights at zone entries, police helicopter, reinforcements every 30 s. Police-vs-robber side war: a 1 s tick where each side damages the nearest enemy of the other faction (those kills are not credited to players). `BQTeams` treats every "enemies" member as one faction, so do the side war inside the mission, don't rewrite BQTeams.
+   Gold: walk up to a crate (truck crates only once its robbers within 10 m are dead) → carry it (slower), take it to your team's getaway van at your staging spot → banked. Die while carrying → it drops. Points: banked crate 100, robber 10, police 5, helicopter 60, lieutenant 80. Online messages: `g_take`, `g_drop`, `g_bank`, `g_pts` (same pattern as Tier 49 `c_hit`). Ends at 15 min or when all gold is banked → rank teams by points → `BQLadder.apply(48, ...)`.
+   Toughness: config `tier_health` ~2.6, `tier_damage` ~1.8 in `live_config.json`.
+3. Wire it: `online_session.gd` (T48 lobby `realtime:bq-t48-lobby`, `join_tier48`, `is_tier48`, settle), `main.gd` (create mission when `is_tier48()`, next to lines 87-93), `home_page.gd` (~line 540-660: Tier 48 button + notice "TIER 48 • GOLD RUSH").
+4. Test `tests/tier48_mission_test.gd`, then push.
+5. Unclear owner detail: he said "this Tier 48 there should be 13" — meaning not confirmed (maybe 13 robber squads). Ask him.
+
+**Still open after Tier 48:**
+- BQ Coin uses (owner: "make coin very useful, especially vehicles"): `data/price_list.json` vehicles are credit-only. Plan: add a `price_coins` to each vehicle/helicopter (and refills, rentals of police/robber helicopters in Tier 48) and let the store accept either currency. `BQGameState.spend_coins` already exists.
+- Server-side seat locking for Tier 48 lives in the SEPARATE live-server Lovable project — don't touch it from here; owner must republish it (the Tier 50 fill-order change 9df6114 also still needs his republish).
+- 1,000 concurrent players is unverified (biggest test 64).
+- Tiers 47-45 still only planned in `docs/TIERS_45_TO_49_PLAN.md`.
+
+Push helper: `REPO=/root/full GH_CONNECTION=<GitHub API connection> python3 tools/ai/ghpush.py "<message>" <files...>`. Never push `.git_last_push`. `.uid` files are not normally tracked.
