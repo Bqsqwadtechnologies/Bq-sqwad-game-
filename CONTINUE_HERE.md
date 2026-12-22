@@ -340,13 +340,14 @@ KEEP the Landly layout — do not do the compact-grid 9a. No GPU in the sandbox:
   - Numbers: `data/live_config.json → tier48` (read with `BQLiveConfig.tier48_value`).
 - Wired: `online_session.gd` (`T48_LOBBY realtime:bq-t48-lobby`, `join_tier48`, `is_tier48`, settle, HUD tag "GOLD ◆"), `main.gd` (creates mission when `is_tier48()`), `home_page.gd` (TIER 48 button + "TIER 48 • GOLD RUSH" notice).
 - Test `tests/tier48_mission_test.gd`: 31/31 pass. Ladder, Tier 49, Tier 50, T50 escort, Tier 50 assign tests still pass.
-- Not checked: how it looks/plays on a real phone (no GPU here). Robbers do not yet drive the trucks away.
+- Escaping trucks: when only 1 guard is left and gold is on board, the truck drives for the zone edge at 3 m/s (`truck_escape_speed`), gold + last guard ride along; kill the guard to stop it. One gold glow light per truck; coin chimes on grab/bank (`assets/audio/sfx/coins_0/1.ogg`).
+- Not checked: how it looks/plays on a real phone (no GPU here).
 
 **Also done and pushed: BQ COIN FOR VEHICLES.** 19 items in `data/price_list.json` now have `price_coins` (5 coins = 1 credit): all 13 cars/helicopters/jet/yacht, the 4 guard contracts, `hire_guard_2games`, `hire_convoy_5games`. `BQPriceList.coins(id)`; `BQPriceList.apply` copies `price_coins` onto catalogue items. `BQGameState.buy_store_item(id, "coins")` and `hire_bodyguards(tier, "coins")` pay with BQ Coins. Ella's store shows a gold "◎ N COINS" button next to BUY/HIRE. Test `tests/coin_vehicles_test.gd` 8/8; Ella store, agents store, price list, guard shop, wallet, store layout tests pass.
 - Agents too: `hire_agent(id, "coins")` + a gold "HIRE • ◎ N BQ COINS" button in the shared ★ AGENTS page (sniper 2000, bomber 1000 coins). Test `coin_vehicles_test.gd` 9/9, `agents_store_test` passes.
 
 **▶ NEXT STEP (in this order):**
-1. Tier 48 polish: trucks try to drive off (escape route) when robbers are low; gold-crate glow/pickup sound; a players-can-rent police/robber helicopter in Tier 48 paid in coins.
+1. Tier 48 polish: let players rent a helicopter inside Tier 48 for BQ Coins (fly gold out faster); minimap markers for trucks / crates / own van in `city_map.gd`.
 2. Live-server project (separate Lovable project): owner must republish for Tier 48 seat locking (and the Tier 50 fill-order change 9df6114).
 3. Tiers 47-45 from `docs/TIERS_45_TO_49_PLAN.md`.
 

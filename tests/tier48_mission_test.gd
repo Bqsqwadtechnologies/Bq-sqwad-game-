@@ -71,6 +71,15 @@ func _run() -> void:
 	check(int(m.team_points.get(3, 0)) == 40, "4 robbers killed = 40 points (%d)" % int(m.team_points.get(3, 0)))
 	m.step(1.1)
 	check(not on.last("g_pts").is_empty(), "kill points are sent to the arena")
+	# truck 2 gets away when only one guard is left
+	var g := 0
+	for s in m.robbers:
+		if int(s["truck"]) == 1 and g < 3:
+			s["node"].set("health", 1); s["node"].take_damage(9999); g += 1
+	var tp0: Vector3 = m.trucks[1]["node"].global_position
+	for i in 20: m.step(0.25)
+	check(m.trucks[1]["escape"] and m.trucks[1]["node"].global_position.distance_to(tp0) > 5.0, "last guard left: the gold truck drives off")
+	check(m.trucks[1]["node"].global_position.distance_to(m.crates[4]["node"].global_position) < 6.0, "its gold goes with it")
 	# take -> carry slower -> bank
 	pl.global_position = m.crates[0]["node"].global_position
 	m.step(0.1)

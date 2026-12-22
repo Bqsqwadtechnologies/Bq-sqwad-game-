@@ -234,7 +234,13 @@ func _build_trucks() -> void:
 		t.global_position = spot
 		t.rotation.y = -a
 		_flasher(t, Vector3(0, 2.4, 0), Color(1.0, 0.6, 0.1), 0.1 * i)
-		trucks.append({"node": t, "pos": spot})
+		trucks.append({"node": t, "pos": spot, "escape": false, "dir": Vector3(cos(a), 0, sin(a)), "gone": 0.0})
+		var glow := OmniLight3D.new()   # one light per truck (not per crate) keeps it light on phones
+		glow.light_color = Color(1.0, 0.8, 0.3)
+		glow.omni_range = 5.0
+		glow.light_energy = 1.4
+		t.add_child(glow)
+		glow.position = Vector3(0, 1.0, 3.0)
 		for k in per:
 			var c := _crate_mesh()
 			c.name = "GoldCrate_%d_%d" % [i + 1, k + 1]
@@ -358,6 +364,7 @@ func step(delta: float) -> void:
 	if _reinforce_t <= 0.0:
 		_reinforce_t = float(_cfg("police_reinforce_seconds", 30))
 		_respawn(police, 0.0, 1.0)
+	_tick_trucks(delta)
 	_tick_gold()
 	_pts_t -= delta
 	if _pts_t <= 0.0 and my_pending_pts > 0:
@@ -505,6 +512,43 @@ func gold_left() -> int:
 			n += 1
 	return n
 
+## When only one guard is left, the truck tries to GET AWAY: it drives for the zone edge at 3 m/s with its
+## gold still on board — chase it and drop the last guard to stop it. At the edge it stops (roadblock).
+func _tick_trucks(delta: float) -> void:
+	var speed := float(_cfg("truck_escape_speed", 3.0))
+	for i in trucks.size():
+		var tr: Dictionary = trucks[i]
+		var left := _guards_left(i)
+		if not tr["escape"] and left == 1 and _gold_on_truck(i) > 0:
+			tr["escape"] = true
+			_say("GOLD TRUCK %d IS GETTING AWAY — STOP IT!" % (i + 1))
+		if not tr["escape"] or left == 0 or float(tr["gone"]) >= RADIUS - 30.0:
+			continue
+		var step_v: Vector3 = tr["dir"] * speed * delta
+		tr["gone"] = float(tr["gone"]) + step_v.length()
+		tr["pos"] = (tr["pos"] as Vector3) + step_v
+		(tr["node"] as Node3D).global_position += step_v
+		for c in crates:
+			if int(c["truck"]) == i and String(c["state"]) == "truck":
+				(c["node"] as Node3D).global_position += step_v
+		for s in robbers:
+			if int(s["truck"]) == i and _alive(s["node"]):
+				(s["node"] as Node3D).global_position += step_v   # the last guard rides along
+
+func _guards_left(i: int) -> int:
+	var n := 0
+	for s in robbers:
+		if int(s["truck"]) == i and _alive(s["node"]):
+			n += 1
+	return n
+
+func _gold_on_truck(i: int) -> int:
+	var n := 0
+	for c in crates:
+		if int(c["truck"]) == i and String(c["state"]) == "truck":
+			n += 1
+	return n
+
 func truck_guarded(i: int) -> bool:
 	var tp: Vector3 = trucks[i]["pos"]
 	for s in robbers:
@@ -538,6 +582,17 @@ func _tick_gold() -> void:
 			take_gold(i)
 			return
 
+func _chime(k: int) -> void:
+	var path := "res://assets/audio/sfx/coins_%d.ogg" % k
+	if DisplayServer.get_name() == "headless" or not ResourceLoader.exists(path):
+		return
+	var a := AudioStreamPlayer.new()
+	a.stream = load(path)
+	a.volume_db = -4.0
+	add_child(a)
+	a.play()
+	a.finished.connect(a.queue_free)
+
 func take_gold(i: int) -> void:
 	if carrying >= 0 or not can_take(i):
 		return
@@ -546,6 +601,7 @@ func take_gold(i: int) -> void:
 	crates[i]["team"] = my_team()
 	player.set_meta("carry_speed", float(_cfg("carry_speed", 0.7)))
 	_send("g_take", {"crate": i, "team": my_team()})
+	_chime(0)
 	_say("YOU GRABBED A GOLD CRATE — RUN IT TO YOUR GETAWAY VAN (green beacon)!")
 
 func drop_gold() -> void:
@@ -572,6 +628,7 @@ func bank_gold() -> void:
 	team_gold[my_team()] = int(team_gold.get(my_team(), 0)) + 1
 	team_points[my_team()] = int(team_points.get(my_team(), 0)) + int(POINTS["bank"])
 	_send("g_bank", {"crate": i, "team": my_team()})
+	_chime(1)
 	_say("GOLD BANKED! +%d POINTS  •  %d CRATES LEFT" % [POINTS["bank"], gold_left()])
 	var gs := get_node_or_null("/root/BQGameState")
 	if gs != null and gs.has_method("add_stat"):
