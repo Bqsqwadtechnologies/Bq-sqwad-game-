@@ -66,6 +66,14 @@ free models that need NO login, through Godot/Python only. (Supersedes every "us
   vitrine) with HeritageLift to a parapet roof terrace around the dome (drum now solid). Hangar: open front, light
   aircraft, bench, drums, HangarLift to the roof over the runway. Landly Auto: LandlyAutoLift + parapet roof.
   Test `tests/landmarks_roof_test.gd` 0 fail. City scan list is now done (rest = walls/monorail/arch/containers).
+- DONE (23 Dec, chat b3af5288): **LIFTS + ROOFS ON THE LAST SEALED TALL BUILDINGS** — new audit `tools/ai/scan_towers.gd`
+  (rays every 3 m, tall >22 m clusters outside BQBuildingsData with no BQLift stop) found 10, all in landly_batch3:
+  Central Park edge blocks/towers and Neon Strip venues. `scripts/landly_tower_lifts.gd` (BQTowerLifts, hooked in
+  main.gd right after batch3.build) gives 13 buildings (5 park blocks, 3 park towers, Starlight Casino, Landly Grand
+  Hotel, Sky Bar, Pulse Nightclub, Royale Tower) a lit street LIFT door + "LIFT ▲ ROOF" sign, a roof lift hut
+  ("LIFT ▼ STREET"), 1 m parapet (sniper cover), roof-cap collider (park) / walkable neon crown (hotel, roof 61.3 m).
+  Two merged meshes total (park + strip). Test `tests/tower_lifts_test.gd` 0 fail (up + down on all 13);
+  tier47 / tier48 / landmarks_roof / batch3 / city_map 0 fail. Pushed 0219731. Scan now finds 0 sealed tall towers.
 - FIXED (23 Dec): Ella's helicopter arrival (`ella_entourage.gd`) left the hero frozen in mid-air with physics off if
   the helicopter vanished mid-arrival -> new `_abort_arrival()` puts her + guards on the ground. This was the real
   cause of intermittent stairs_roof_test failures ("climbed 0.00 m").
