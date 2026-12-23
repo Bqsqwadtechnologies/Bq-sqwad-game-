@@ -58,6 +58,8 @@ func _build_live_landly() -> void:
 	batch3.name = "LandlyBatch3"
 	get_node("LandlyCity").add_child(batch3)
 	batch3.build(player, get_node("LandlyCity"))
+	# 23 Dec: lifts + roofs on the last sealed tall buildings (park edge + Neon Strip) - scripts/landly_tower_lifts.gd
+	BQTowerLifts.build(get_node("LandlyCity"))
 	sounds.build_batch3(batch3.airliner, batch3.find_child("FireEngineOnCall", true, false) as Node3D)
 	# helicopters any hero can fly (scripts/flyable_helicopter.gd): airfield pad H3 and the Defence helipad
 	var heli_root := Node3D.new()
