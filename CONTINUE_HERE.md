@@ -31,8 +31,14 @@ Owner (23 Dec): "build and stop at Tier 42; every tier tougher, thicker stories 
   down = jailbreak; at minute 10 he breaks out anyway. Kovač 4-phase war boss (75/50/25 %) +500; then a 20-strong
   REVENGE wave. 6 roof snipers. Coin heli 650. Ladder 44: 70 credits / 350 coins / 7500 XP for promotion.
 - Live server project must also accept seat locks for tiers 44-42 (owner republish), like 45-47.
-- ▶ NEXT: Tier 43 "BLACKOUT PROTOCOL", then Tier 42 "WARLORD'S DAWN" (stories in the 23 Dec chat; see below
-  once pushed). Then STOP at 42 (owner). After that: the 22 Dec ▶ NEXT list below (city cars, swim, camera...).
+- DONE: TIER 43 "BLACKOUT PROTOCOL" — `scripts/live_tier43.gd`, `scripts/tier43_mission.gd`, test
+  `tests/tier43_mission_test.gd` (22/22). CIPHER and THE NULL hacked 6 relays (City Hall, Fire Station, Financial,
+  Central Park, Rail Yard, Cargo Port); 5 Null + a drone sniper each. Reboot = clear + stand 10 s (hit restarts),
+  +150, relay pays owner 1 pt/s on every phone (r_on). Every 90 s a 6-man strike team re-hacks the longest-online
+  relay (r_hack). Drone strike on you every 30 s (shell ring 2.5 s, 50 dmg). Cipher on City Hall roof in a SHIELD
+  DOME (x60 toughness) that drops only while 4+ relays online; 5-phase boss (80/60/40/20 %), each phase re-hacks 2
+  relays. +700. Coin heli 700. Ladder 43: 80 credits / 400 coins / 8500 XP.
+- ▶ NEXT: Tier 42 "WARLORD'S DAWN" (General Marrok's Iron Legion invades from the harbour). Then STOP at 42 (owner). After that: the 22 Dec ▶ NEXT list below (city cars, swim, camera...).
 
 ## >>> 22 Dec 2026 evening (Lovable chat a7404d28) — REAL 3D PLANTS — LATEST, READ FIRST <<<
 Owner (22 Dec evening): **NO BLENDER, ever** (it made phones hang / produced broken places). Use professional

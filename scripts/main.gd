@@ -127,6 +127,12 @@ func _build_live_landly() -> void:
 		t44.name = "Tier44Mission"
 		add_child(t44)
 		t44.setup(player, online)
+	# TIER 43 LIVE — BLACKOUT PROTOCOL (scripts/tier43_mission.gd); only for players promoted from Tier 44
+	if online != null and online.has_method("is_tier43") and online.is_tier43():
+		var t43 := BQTier43Mission.new()
+		t43.name = "Tier43Mission"
+		add_child(t43)
+		t43.setup(player, online)
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")

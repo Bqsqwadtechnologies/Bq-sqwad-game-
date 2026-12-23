@@ -520,6 +520,26 @@
         "coins": 40,
         "xp": 900
       }
+    },
+    "43": {
+      "promote": 4,
+      "stay": 8,
+      "relegate": 3,
+      "promoted": {
+        "credits": 80,
+        "coins": 400,
+        "xp": 8500
+      },
+      "stay_reward": {
+        "credits": 26,
+        "coins": 170,
+        "xp": 3600
+      },
+      "relegated": {
+        "credits": 9,
+        "coins": 45,
+        "xp": 1000
+      }
     }
   },
   "tier48": {
@@ -653,5 +673,39 @@
       "kovac": 500
     },
     "note": "Tier 44 Siege of Precinct 12 (Iron Wolves, warlord Grim Kovac). Live server page can change these."
+  },
+  "tier43": {
+    "name": "BLACKOUT PROTOCOL",
+    "team_size": 4,
+    "teams": 15,
+    "tier_health": 4.5,
+    "tier_damage": 3.1,
+    "foe_sight": 1.35,
+    "match_minutes": 15,
+    "relay_squad": 5,
+    "strike_size": 6,
+    "rehack_seconds": 90,
+    "drone_strike_seconds": 30,
+    "shell_damage": 50,
+    "reboot_seconds": 10.0,
+    "relay_pps": 1.0,
+    "relays_to_drop_shield": 4,
+    "shield_mult": 60.0,
+    "cipher_life": 5.0,
+    "boss_summon": 5,
+    "skin_mult": 3.0,
+    "skin_seconds": 7.0,
+    "boss_blast": 45,
+    "heli_rent_coins": 700,
+    "heli_rent_max": 3,
+    "points": {
+      "null": 18,
+      "drone": 30,
+      "strike": 25,
+      "guard": 22,
+      "reboot": 150,
+      "cipher": 700
+    },
+    "note": "Tier 43 Blackout Protocol (The Null, Cipher, 6 power relays). Live server page can change these."
   }
 }

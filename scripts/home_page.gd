@@ -561,6 +561,8 @@ func _build_live_modal() -> void:
 	_modal_button(vb, "♛  TIER 45 — KING OF LANDLY" if t45_open else "🔒  TIER 45 — TOP 4 IN TIER 46 TO UNLOCK", Color(1.0, 0.8, 0.25) if t45_open else Color(0.35, 0.38, 0.45), _on_tier45_pressed)
 	var t44_open := BQTier44.can_enter(gs49)
 	_modal_button(vb, "⚡  TIER 44 — SIEGE OF PRECINCT 12" if t44_open else "🔒  TIER 44 — TOP 4 IN TIER 45 TO UNLOCK", Color(0.45, 0.7, 1.0) if t44_open else Color(0.35, 0.38, 0.45), _on_tier44_pressed)
+	var t43_open := BQTier43.can_enter(gs49)
+	_modal_button(vb, "⌁  TIER 43 — BLACKOUT PROTOCOL" if t43_open else "🔒  TIER 43 — TOP 4 IN TIER 44 TO UNLOCK", Color(0.3, 1.0, 0.7) if t43_open else Color(0.35, 0.38, 0.45), _on_tier43_pressed)
 	_modal_button(vb, "✉  INVITE FRIENDS TO MY SQUAD", Color(0.95, 0.6, 0.1), _on_invite_pressed)
 	var jh := HBoxContainer.new()
 	jh.add_theme_constant_override("separation", 10)
@@ -695,6 +697,17 @@ func _on_tier44_pressed() -> void:
 	_show_notice("TIER 44 — THE SERVER IS PICKING YOUR TEAM...")
 	online.join_tier44()
 
+## TIER 43 LIVE (promoted from Tier 44): BLACKOUT PROTOCOL.
+func _on_tier43_pressed() -> void:
+	var online := _online()
+	if online == null or not online.has_method("join_tier43"):
+		return
+	if not BQTier43.can_enter(get_node_or_null("/root/BQGameState")):
+		_show_notice("TIER 43 IS LOCKED — FINISH TOP 4 IN TIER 44 TO BE PROMOTED")
+		return
+	_show_notice("TIER 43 — THE SERVER IS PICKING YOUR TEAM...")
+	online.join_tier43()
+
 func _on_host_pressed() -> void:
 	var online := _online()
 	if online != null:
@@ -714,7 +727,9 @@ func _on_online_joined(code: String) -> void:
 		return
 	_refresh_squad_label()
 	var online := get_node_or_null("/root/BQOnline")
-	if online != null and online.has_method("is_tier44") and online.is_tier44():
+	if online != null and online.has_method("is_tier43") and online.is_tier43():
+		_show_notice("TIER 43 • BLACKOUT PROTOCOL • ARENA %s • TEAM %d — REBOOT THE CITY" % [code, int(online.tier50_seat["team"]) + 1])
+	elif online != null and online.has_method("is_tier44") and online.is_tier44():
 		_show_notice("TIER 44 • SIEGE OF PRECINCT 12 • ARENA %s • TEAM %d — HOLD THE CELLS" % [code, int(online.tier50_seat["team"]) + 1])
 	elif online != null and online.has_method("is_tier45") and online.is_tier45():
 		_show_notice("TIER 45 • KING OF LANDLY • ARENA %s • TEAM %d — CAPTURE THE CITY" % [code, int(online.tier50_seat["team"]) + 1])
