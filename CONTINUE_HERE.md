@@ -38,6 +38,19 @@ free models that need NO login, through Godot/Python only. (Supersedes every "us
   steel mullion/transom grid, 3 walk-in landside entrances with red canopy beams, 10 branching tree columns,
   2 check-in islands (12 desks, belts, lit logo walls), DEPARTURES boards, gate seating, ceiling light strips.
   7.2k tris. Test `tests/terminal_test.gd` 0 fail; tier46_mission / t50_syndicate / batch3 / stadium 0 fail.
+- DONE (23 Dec): **real walk-in CASINO & HOTEL podium + COLLEGE LIBRARY** — `scripts/landly_casino_hotel.gd`
+  (BQCasinoHotel) and `scripts/landly_library.gd` (BQLibrary), built in GDScript with `scripts/bq_mesh_kit.gd`
+  (BQMeshKit: merged vertex-colour meshes, glow surface, box colliders). The old painted boxes from
+  landly_expansion*.glb are cut at load by `scripts/bq_plot_clear.gd` (BQPlotClear: index-buffer + concave-collision
+  rewrite inside a footprint, per material — NO Blender re-export). Hooked in `scripts/main.gd` after the expansion
+  models (node `LandlyLandmarksWalkIn`). Casino: glazed front, 3 entrances under gold valet canopy, LED facade,
+  lift lobby round the megakit hotel tower (untouched), 6 tables, 3 slot rows, round bar, cashier, walkable roof; 9.6k tris.
+  Library: plinth + ramped stair, 8-column portico + pediment, 3 doors, windows, dome; reading room with shelves full
+  of books, gallery, 10 tables + lamps, round desk; 22k tris. Old interior doors / Tier 47 (Starlight Casino, Neon
+  Strip — a different casino) untouched. Test `tests/landmarks_walkin_test.gd` 0 fail (incl. capsule walking up the
+  stair and in); interiors / live_city / megakit / tier47 / car_seats / terminal / stadium 0 fail.
+  NEXT: city-wide scan for other painted/non-enterable blocks (use BQPlotClear + BQMeshKit the same way), water
+  (ocean/pools/rivers), all parked cars drivable, camera polish, player agents vs enemy snipers look distinct.
 - NEXT: casino podium / college library / villas still procedural boxes — rebuild the same
   way (continuous GDScript meshes, vertex colours, one material). Houses already have doors + interiors for all
   126 buildings (`scripts/landly_homes.gd`).

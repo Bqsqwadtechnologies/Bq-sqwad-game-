@@ -170,6 +170,21 @@ func _build_landly_city() -> void:
 				city.add_child(exp_model)
 		# 9b-3: real CC0 road / pavement / plaza materials (Poly Haven) over the generated flat colours
 		LandlyGroundMaterials.apply(city)
+		# 23 Dec 2026: real walk-in Casino & Hotel podium and College Library replace the old painted boxes
+		# (old proxy triangles + collision cut at load, no Blender) - scripts/landly_casino_hotel.gd / landly_library.gd
+		var lm := Node3D.new()
+		lm.name = "LandlyLandmarksWalkIn"
+		city.add_child(lm)
+		var lm_glass := StandardMaterial3D.new()
+		lm_glass.albedo_color = Color(0.55, 0.72, 0.85, 0.32)
+		lm_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		lm_glass.metallic = 0.6
+		lm_glass.roughness = 0.08
+		lm_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+		BQCasinoHotel.clear_old(city)
+		BQCasinoHotel.new().build(lm, lm_glass)
+		BQLibrary.clear_old(city)
+		BQLibrary.new().build(lm, lm_glass)
 	else:
 		push_error("Landly City model missing: " + CITY_MODEL_PATH)
 		# Fallback so the level stays playable: the old procedural district
