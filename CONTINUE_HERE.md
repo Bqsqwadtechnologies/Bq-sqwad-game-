@@ -91,7 +91,15 @@ free models that need NO login, through Godot/Python only. (Supersedes every "us
   at the door the normal enter path runs (door swings, car_enter anim). Scans 4x/s only (phone-light).
   Test `tests/board_button_test.gd` 0 fail; parked_cars / city_interact 0 fail.
   To add a new vehicle type: put a node in group `bq_boardables` with `board_candidates(p, range) -> Array` of
-  {kind, label, node, pos, act:"custom"} and `board(c, player, interact)` (+ optional `board_point(c)` if it moves).
+  {kind, label, node, pos, act:"custom", provider:self} and `board(c, player, interact)` (+ optional `board_point(c)`).
+- DONE (23 Dec, chat 72acedf9): **SAIL THE MARINA BOATS** `scripts/bq_boat_ride.gd` (BQBoatRide, under CityInteract):
+  the 12 pontoon boats (batch3 "bob" movers) -> BOARD BOAT (ship picture). Stick = throttle / steer, max 11 m/s,
+  kept on water (`is_water`: x < SHORE_X, or x < QUAY_X and z < HARB). GO ASHORE pill (top) -> quay beside the boat
+  (far out at sea: boat goes back to its pontoon). **SKY-TRAIN RIDES** `scripts/bq_monorail_ride.gd` (BQMonorailRide):
+  TAKE THE TRAIN at both station lift towers (LANDLY CENTRAL x -40, DOWNTOWN x 100) -> lift up, wait, step in when
+  the train dwells, ride (hero follows the middle car), GET OFF HERE at any stop -> lift down to the street.
+  Test `tests/boats_train_test.gd` 0 fail. Not done: the bay boats / airliners / freight trains are still scenery;
+  helicopter + jet doors don't swing yet (cars do).
 - ▶ NEXT (after d145a0a): water (ocean/pools/rivers swimmable everywhere?), camera polish (wall clipping), player
   agents vs enemy snipers look distinct, cars baked inside landly_city.glb are still static meshes (not drivable).
 - FIXED (23 Dec): Ella's helicopter arrival (`ella_entourage.gd`) left the hero frozen in mid-air with physics off if

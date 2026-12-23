@@ -236,8 +236,9 @@ func _refresh_pos(c: Dictionary) -> Vector3:
 			return _side_of(n, 1.6)
 		"heli":
 			return (n as BQFlyableHeli).door_point()
-	if n != null and n.has_method("board_point"):
-		return n.board_point(c)
+	var prov = c.get("provider", n)
+	if prov != null and is_instance_valid(prov) and prov.has_method("board_point"):
+		return prov.board_point(c)
 	return c["pos"]
 
 ## Blocked (a wall, a fence, a car in the way): a short glide to the door, then in.
@@ -292,8 +293,9 @@ func board(c: Dictionary) -> void:
 				if ops.action_button.visible and lab != "":
 					ops.do_context_action()
 		_:
-			if n != null and n.has_method("board"):
-				n.board(c, player, interact)
+			var prov = c.get("provider", n)
+			if prov != null and is_instance_valid(prov) and prov.has_method("board"):
+				prov.board(c, player, interact)
 	_scan_t = 0.0
 
 # ================================================================== the button

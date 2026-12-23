@@ -118,6 +118,14 @@ func _setup() -> void:
 	board_button.name = "BoardButton"
 	add_child(board_button)
 	board_button.setup(self)
+	var boats := BQBoatRide.new()        # marina boats you can sail (scripts/bq_boat_ride.gd)
+	boats.name = "BoatRide"
+	add_child(boats)
+	boats.setup(self)
+	var sky := BQMonorailRide.new()      # sky-train rides (scripts/bq_monorail_ride.gd)
+	sky.name = "MonorailRide"
+	add_child(sky)
+	sky.setup(self)
 	club = BQClubVerde.new()
 	scene.add_child(club)
 	club.build()
