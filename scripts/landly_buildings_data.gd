@@ -128,4 +128,12 @@ const BUILDINGS := [
 	[Vector3(-205.00, 0.08, 248.00), Vector3(6.40, 18.00, 6.40), -0.0000, "apartments"],
 	[Vector3(-125.00, 0.08, 249.00), Vector3(26.00, 19.20, 26.00), -0.0000, "apartments"],
 	[Vector3(-21.00, 0.08, 249.00), Vector3(18.00, 16.00, 26.00), -0.0000, "apartments"],
+	# --- 23 Dec 2026 city audit (tools/ai/scan_sealed.gd): sealed buildings the tracer missed (GDScript-built or
+	# gaps in the boardwalk row). Kept by tools/interiors/index_buildings.py (EXTRA) on regeneration.
+	[Vector3(-138.00, 0.00, -52.00), Vector3(14.00, 46.00, 14.00), -0.0000, "office"],
+	[Vector3(-138.00, 0.00, -27.00), Vector3(12.00, 62.00, 14.00), -0.0000, "office"],
+	[Vector3(-127.00, 0.08, 200.00), Vector3(22.00, 16.00, 60.00), -0.0000, "apartments"],
+	[Vector3(-205.00, 0.08, -145.40), Vector3(18.00, 9.60, 9.00), -0.0000, "apartments"],
+	[Vector3(-205.00, 0.08, -48.40), Vector3(18.00, 9.60, 9.00), -0.0000, "apartments"],
+	[Vector3(-205.00, 0.08, 26.60), Vector3(18.00, 9.60, 9.00), -0.0000, "apartments"],
 ]

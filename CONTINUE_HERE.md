@@ -49,6 +49,14 @@ free models that need NO login, through Godot/Python only. (Supersedes every "us
   of books, gallery, 10 tables + lamps, round desk; 22k tris. Old interior doors / Tier 47 (Starlight Casino, Neon
   Strip — a different casino) untouched. Test `tests/landmarks_walkin_test.gd` 0 fail (incl. capsule walking up the
   stair and in); interiors / live_city / megakit / tier47 / car_seats / terminal / stadium 0 fail.
+- DONE (23 Dec): **CITY AUDIT** — `tools/ai/scan_sealed.gd` (godot -s) rays the whole city every 2 m and lists tall solid
+  clusters not covered by a door (BQBuildingsData), a public room door or a walk-in landmark. First run: 18 clusters.
+  Fixed now: College Towers A/B (46 m / 62 m, office lobby + LIFT TO ROOF), College Square student block (-127,200),
+  3 boardwalk houses (z -145 / -48 / 27) appended to `scripts/landly_buildings_data.gd` (+ EXTRA in
+  tools/interiors/index_buildings.py). Test `tests/audit_buildings_test.gd` 0 fail; stairs_roof / homes / home_flow 0 fail.
+  Remaining sealed: expansion airport terminal block x 30..160 z 186..214 (biggest), Heritage Hall (-136,-112),
+  Landly Auto showroom (110,-134), airfield hangar (139,122). Not buildings (leave): outer walls, monorail, Grand
+  Arch, cargo container stacks, fences.
   NEXT: city-wide scan for other painted/non-enterable blocks (use BQPlotClear + BQMeshKit the same way), water
   (ocean/pools/rivers), all parked cars drivable, camera polish, player agents vs enemy snipers look distinct.
 - NEXT: casino podium / college library / villas still procedural boxes — rebuild the same
