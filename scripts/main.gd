@@ -185,6 +185,8 @@ func _build_landly_city() -> void:
 		BQCasinoHotel.new().build(lm, lm_glass)
 		BQLibrary.clear_old(city)
 		BQLibrary.new().build(lm, lm_glass)
+		BQIntlTerminal.clear_old(city)
+		BQIntlTerminal.new().build(lm, lm_glass)
 	else:
 		push_error("Landly City model missing: " + CITY_MODEL_PATH)
 		# Fallback so the level stays playable: the old procedural district

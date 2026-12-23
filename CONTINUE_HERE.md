@@ -54,7 +54,14 @@ free models that need NO login, through Godot/Python only. (Supersedes every "us
   Fixed now: College Towers A/B (46 m / 62 m, office lobby + LIFT TO ROOF), College Square student block (-127,200),
   3 boardwalk houses (z -145 / -48 / 27) appended to `scripts/landly_buildings_data.gd` (+ EXTRA in
   tools/interiors/index_buildings.py). Test `tests/audit_buildings_test.gd` 0 fail; stairs_roof / homes / home_flow 0 fail.
-  Remaining sealed: expansion airport terminal block x 30..160 z 186..214 (biggest), Heritage Hall (-136,-112),
+- DONE (23 Dec): **AIRPORT MAIN TERMINAL WALK-IN** `scripts/landly_intl_terminal.gd` (BQIntlTerminal, ~6k tris, no Blender)
+  replaces the sealed 130x28 m expansion glass box at (95,200): 5 entrances, check-in islands, carousels, info desk,
+  cafe; DEPARTURES gallery +5 m via 2 walk stairs (x -55/+55) with 3 gates onto walkable jet bridges; walkable ROOF
+  (parapet = sniper cover) via 4-flight stair core (east end) or glass lift. NEW reusable **BQLift**
+  (`scripts/bq_lift.gd`, group "bq_lifts", hooked in city_interact _refresh_context/do_action: "LIFT TO <floor>").
+  Test `tests/intl_terminal_test.gd` 0 fail (capsule walks every route). Test walkers: use -0.5 down-velocity on floor,
+  -8 pushes a capsule nearly to a stop on 26 deg ramps.
+  Remaining sealed:
   Landly Auto showroom (110,-134), airfield hangar (139,122). Not buildings (leave): outer walls, monorail, Grand
   Arch, cargo container stacks, fences.
   NEXT: city-wide scan for other painted/non-enterable blocks (use BQPlotClear + BQMeshKit the same way), water

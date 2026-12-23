@@ -387,6 +387,12 @@ func _refresh_context() -> void:
 	if player.get("in_vehicle") == true or _ella_busy():
 		return
 	var p := player.global_position
+	# lifts in walk-in landmarks (BQLift: terminal, towers ...)
+	for lf in get_tree().get_nodes_in_group("bq_lifts"):
+		var lctx: Dictionary = lf.lift_context(p)
+		if not lctx.is_empty():
+			_set_ctx(String(lctx["label"]), lctx)
+			return
 	if homes != null:
 		var hctx := homes.context_at(p)
 		if not hctx.is_empty():
@@ -539,6 +545,11 @@ func do_action(label: String) -> void:
 	if aura != null and bool(aura.get("arriving")) and aura.has_method("finish_arrival"):
 		aura.finish_arrival()
 	_refresh_if_stale()
+	if _target is Dictionary and (_target as Dictionary).has("lift") and label == _context:
+		var lf = (_target as Dictionary)["lift"]
+		if is_instance_valid(lf):
+			lf.ride(_target, self)
+		return
 	if homes != null and _target is Dictionary and bool((_target as Dictionary).get("homes", false)) and label == _context:
 		homes.do_action(_target)
 		return
