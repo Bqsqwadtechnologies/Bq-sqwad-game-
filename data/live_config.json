@@ -540,6 +540,26 @@
         "coins": 45,
         "xp": 1000
       }
+    },
+    "42": {
+      "promote": 4,
+      "stay": 8,
+      "relegate": 3,
+      "promoted": {
+        "credits": 90,
+        "coins": 450,
+        "xp": 9500
+      },
+      "stay_reward": {
+        "credits": 30,
+        "coins": 190,
+        "xp": 4000
+      },
+      "relegated": {
+        "credits": 10,
+        "coins": 50,
+        "xp": 1100
+      }
     }
   },
   "tier48": {
@@ -707,5 +727,41 @@
       "cipher": 700
     },
     "note": "Tier 43 Blackout Protocol (The Null, Cipher, 6 power relays). Live server page can change these."
+  },
+  "tier42": {
+    "name": "WARLORD'S DAWN",
+    "team_size": 4,
+    "teams": 15,
+    "tier_health": 5.0,
+    "tier_damage": 3.4,
+    "foe_sight": 1.4,
+    "match_minutes": 15,
+    "battery_squad": 7,
+    "roof_snipers": 8,
+    "barrage_seconds": 20,
+    "shell_damage": 55,
+    "plant_seconds": 8.0,
+    "fuse_seconds": 5.0,
+    "blast_damage": 60,
+    "wave_seconds": 60,
+    "wave_cap": 24,
+    "marrok_land_seconds": 480,
+    "marrok_life": 6.0,
+    "honour_guard": 6,
+    "boss_summon": 6,
+    "skin_mult": 3.5,
+    "skin_seconds": 7.0,
+    "boss_blast": 50,
+    "doom_cut": 0.2,
+    "heli_rent_coins": 750,
+    "heli_rent_max": 3,
+    "points": {
+      "legion": 20,
+      "sniper": 35,
+      "guard": 25,
+      "charge": 250,
+      "marrok": 1000
+    },
+    "note": "Tier 42 Warlord's Dawn (General Marrok, Iron Legion beach landing). Live server page can change these."
   }
 }

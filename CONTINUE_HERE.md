@@ -38,7 +38,17 @@ Owner (23 Dec): "build and stop at Tier 42; every tier tougher, thicker stories 
   relay (r_hack). Drone strike on you every 30 s (shell ring 2.5 s, 50 dmg). Cipher on City Hall roof in a SHIELD
   DOME (x60 toughness) that drops only while 4+ relays online; 5-phase boss (80/60/40/20 %), each phase re-hacks 2
   relays. +700. Coin heli 700. Ladder 43: 80 credits / 400 coins / 8500 XP.
-- ▶ NEXT: Tier 42 "WARLORD'S DAWN" (General Marrok's Iron Legion invades from the harbour). Then STOP at 42 (owner). After that: the 22 Dec ▶ NEXT list below (city cars, swim, camera...).
+- DONE: TIER 42 "WARLORD'S DAWN" — `scripts/live_tier42.gd`, `scripts/tier42_mission.gd`, test
+  `tests/tier42_mission_test.gd` (24/24). GENERAL MARROK's IRON LEGION lands on the waterfront. ACT 1: 3 artillery
+  batteries (Harbour, Cargo Port, Beachfront), 7 Legion each; barrage = 1 shell per standing battery on you every
+  20 s; clear + plant charge 8 s (hit restarts) +250, 5 s fuse (a_plant). ACT 2: landing waves every 60 s
+  (10, 13, 16 … cap 24) + 8 waterfront snipers. ACT 3: Marrok lands when all guns fall or at minute 8; 7-phase boss
+  (85/70/55/40/25/10 %), every phase an artillery ring; +1000. DOOM: Marrok alive at time up = every team -20 %.
+  Coin heli 750. Ladder 42: 90 credits / 450 coins / 9500 XP. BQLadder.TOP_TIER = 42.
+- OWNER SAID STOP AT TIER 42. Live ladder is now 50 -> 42. Don't build 41+ unless the owner asks.
+- Live server project must accept seat locks for tiers 47-42 (owner republish).
+- ▶ NEXT (after Tier 42): the 22 Dec ▶ NEXT list below — make city-model cars drivable, swim/splash polish,
+  camera wall clipping, agents look different from enemy snipers, jet/yacht doors, board airliners/freight trains. After that: the 22 Dec ▶ NEXT list below (city cars, swim, camera...).
 
 ## >>> 22 Dec 2026 evening (Lovable chat a7404d28) — REAL 3D PLANTS — LATEST, READ FIRST <<<
 Owner (22 Dec evening): **NO BLENDER, ever** (it made phones hang / produced broken places). Use professional

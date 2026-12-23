@@ -133,6 +133,12 @@ func _build_live_landly() -> void:
 		t43.name = "Tier43Mission"
 		add_child(t43)
 		t43.setup(player, online)
+	# TIER 42 LIVE — WARLORD'S DAWN (scripts/tier42_mission.gd); only for players promoted from Tier 43
+	if online != null and online.has_method("is_tier42") and online.is_tier42():
+		var t42 := BQTier42Mission.new()
+		t42.name = "Tier42Mission"
+		add_child(t42)
+		t42.setup(player, online)
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")
