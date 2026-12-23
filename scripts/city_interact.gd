@@ -500,6 +500,11 @@ func _refresh_context() -> void:
 	if not street.is_empty():
 		_set_ctx("ENTER CAR", {"street": street})
 		return
+	# ANY parked car (Neon Strip kerb, stadium + airport car parks, fire station, park): same door button
+	var prop := nearest_parked_prop(p)
+	if prop != null:
+		_set_ctx("ENTER CAR", {"prop": prop})
+		return
 	for c in cars:
 		var car := c as BQCityCar
 		if is_instance_valid(car) and car.kind == "rental" and is_instance_valid(car.person) and _flat(p, car.person.global_position) < 2.3:
@@ -600,6 +605,10 @@ func do_action(label: String) -> void:
 				var sc := borrow_street_car((_target as Dictionary)["street"])
 				if sc != null:
 					get_in_through_door(sc)
+			elif _target is Dictionary and (_target as Dictionary).has("prop"):
+				var pc := borrow_parked_prop((_target as Dictionary)["prop"])
+				if pc != null:
+					get_in_through_door(pc)
 		"RETURN CAR":
 			return_car()
 		"FLY HELICOPTER":
@@ -1536,6 +1545,46 @@ func nearest_street_car(p: Vector3) -> Dictionary:
 			bd = absf(lp.x)
 			best = v
 	return best
+
+## A parked scenery car (group "bq_parked_props", meta car_kind - landly_batch3.parked) right beside the hero.
+func nearest_parked_prop(p: Vector3) -> Node3D:
+	var best: Node3D
+	var bd := 3.0
+	for n in get_tree().get_nodes_in_group("bq_parked_props"):
+		var car := n as Node3D
+		if car == null or not car.is_inside_tree() or not car.visible:
+			continue
+		if absf(car.global_position.y - p.y) > 3.0 or car.global_position.distance_squared_to(p) > 64.0:
+			continue
+		var lp := car.to_local(p)
+		if absf(lp.z) > 2.7 or absf(lp.x) > 2.9:
+			continue
+		if absf(lp.x) < bd:
+			bd = absf(lp.x)
+			best = car
+	return best
+
+## Swaps a parked scenery car for a drivable BQCityCar on the same spot (same model); it stays where the hero leaves it.
+func borrow_parked_prop(n: Node3D) -> BQCityCar:
+	if not is_instance_valid(n):
+		return null
+	var kind := String(n.get_meta("car_kind", ""))
+	var root := get_tree().current_scene.get_node_or_null("CityCars")
+	var path := VEHICLE_DIR + kind + ".glb"
+	if kind == "" or root == null or not ResourceLoader.exists(path):
+		return null
+	var packed := load(path) as PackedScene
+	if packed == null:
+		return null
+	var car := BQCityCar.new()
+	car.name = "parked_%s_%d" % [kind, cars.size()]
+	root.add_child(car)
+	car.setup(packed, kind.replace("_", " ").to_upper(), "street", 0)
+	car.global_transform = Transform3D(Basis(Vector3.UP, n.global_rotation.y), n.global_position)
+	n.remove_from_group("bq_parked_props")
+	n.queue_free()
+	cars.append(car)
+	return car
 
 ## Turns the street car into a drivable BQCityCar in the same spot (same model + paint) and takes it out of
 ## the traffic loop. The car stays parked where the hero leaves it.

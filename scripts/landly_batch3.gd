@@ -294,6 +294,10 @@ func parked(parent: Node3D, kind: String, p: Vector3, yaw_deg: float) -> Node3D:
 	car.position = p
 	car.rotation_degrees.y = yaw_deg
 	parent.add_child(car)
+	if kind != "bus":
+		# 23 Dec: every parked car can be driven - city_interact offers ENTER CAR and swaps it for a BQCityCar
+		car.add_to_group("bq_parked_props")
+		car.set_meta("car_kind", kind)
 	return car
 
 func walker(parent: Node3D, pts: Array, seed_i: int, carry := "") -> Node3D:
