@@ -121,6 +121,12 @@ func _build_live_landly() -> void:
 		t45.name = "Tier45Mission"
 		add_child(t45)
 		t45.setup(player, online)
+	# TIER 44 LIVE — SIEGE OF PRECINCT 12 (scripts/tier44_mission.gd); only for players promoted from Tier 45
+	if online != null and online.has_method("is_tier44") and online.is_tier44():
+		var t44 := BQTier44Mission.new()
+		t44.name = "Tier44Mission"
+		add_child(t44)
+		t44.setup(player, online)
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")

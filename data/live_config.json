@@ -500,6 +500,26 @@
         "coins": 35,
         "xp": 800
       }
+    },
+    "44": {
+      "promote": 4,
+      "stay": 8,
+      "relegate": 3,
+      "promoted": {
+        "credits": 70,
+        "coins": 350,
+        "xp": 7500
+      },
+      "stay_reward": {
+        "credits": 23,
+        "coins": 150,
+        "xp": 3200
+      },
+      "relegated": {
+        "credits": 8,
+        "coins": 40,
+        "xp": 900
+      }
     }
   },
   "tier48": {
@@ -600,5 +620,38 @@
       "mob": 10
     },
     "note": "Tier 45 King of Landly: 5 capture zones across the city. Live server page can change these (PUBLISH TO GAME)."
+  },
+  "tier44": {
+    "name": "SIEGE OF PRECINCT 12",
+    "team_size": 4,
+    "teams": 15,
+    "tier_health": 4.0,
+    "tier_damage": 2.8,
+    "foe_sight": 1.3,
+    "match_minutes": 15,
+    "wave_seconds": 75,
+    "wave_cap": 18,
+    "revenge_size": 20,
+    "first_squad": 6,
+    "roof_snipers": 6,
+    "sap_seconds": 12.0,
+    "repair_seconds": 6.0,
+    "kovac_release_seconds": 600,
+    "kovac_life": 4.5,
+    "boss_summon": 4,
+    "skin_mult": 3.0,
+    "skin_seconds": 6.0,
+    "boss_blast": 40,
+    "heli_rent_coins": 650,
+    "heli_rent_max": 3,
+    "points": {
+      "wolf": 15,
+      "sapper": 30,
+      "sniper": 25,
+      "guard": 20,
+      "repair": 120,
+      "kovac": 500
+    },
+    "note": "Tier 44 Siege of Precinct 12 (Iron Wolves, warlord Grim Kovac). Live server page can change these."
   }
 }

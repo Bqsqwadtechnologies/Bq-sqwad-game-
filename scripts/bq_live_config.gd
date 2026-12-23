@@ -149,6 +149,11 @@ func tier46_value(key: String, fallback):
 	var t = data.get("tier46", {})
 	return t.get(key, fallback) if t is Dictionary else fallback
 
+## Any tier's settings by number ("tier44", "tier43" ... blocks) — used by BQTierMission (Tier 44 and up).
+func tier_value(t: int, key: String, fallback):
+	var b = data.get("tier%d" % t, {})
+	return b.get(key, fallback) if b is Dictionary else fallback
+
 ## Tier 45 KING OF LANDLY settings ("tier45" block).
 func tier45_value(key: String, fallback):
 	var t = data.get("tier45", {})

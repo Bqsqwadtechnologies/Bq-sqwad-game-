@@ -12,6 +12,28 @@
 4. **The game must not hang on phones.** Keep everything light (batched meshes, threaded loads, BQPerfGuard).
 5. Don't touch EP's model. Don't revive the old Ziking Mixamo rig work.
 
+## >>> 23 Dec 2026 evening (Lovable chat d2593ec8) — TIERS 44 → 42, LATEST, READ FIRST <<<
+Owner (23 Dec): "build and stop at Tier 42; every tier tougher, thicker stories than the one below. No Blender."
+- NEW SHARED ENGINE: `scripts/bq_tier_mission.gd` (class BQTierMission). Tier 44 and up EXTEND it and only write
+  their story (_build / _tick / _channel_spots / _on_channel_done / _on_tier_event / HUD text). It gives: foes
+  registry + kill points (foe/sniper/squad), WAR BOSSES with phases (boss(): at each threshold IRON SKIN = x3
+  toughness for 6 s, a blast near him and a growing reinforcement squad), CHANNELLED actions (any hit restarts),
+  artillery SHELLS (warning ring then blast), coin helicopter rental, x_pts/x_boss events, ladder + results.
+  Config per tier: `BQLiveConfig.tier_value(N, key, fallback)` reads data/live_config.json "tierN".
+- NEW WIRING TOOL: `python3 tools/ai/wire_tier.py N "TITLE" GLYPH "r,g,b" "HUD TAG" "notice" '<tier json>' '<ladder json>'`
+  wires tier N into online_session / main / home_page / bq_ladder (DEFAULT + TOP_TIER) / live_config in one go.
+  Then write scripts/live_tierN.gd (copy live_tier44.gd, change numbers/briefing) + scripts/tierN_mission.gd + test.
+- TOUGHNESS LADDER (enemy life x / damage x): T45 3.6/2.5, T44 4.0/2.8, T43 4.5/3.1, T42 5.0/3.4.
+- DONE: TIER 44 "SIEGE OF PRECINCT 12" — `scripts/live_tier44.gd`, `scripts/tier44_mission.gd`, test
+  `tests/tier44_mission_test.gd` (28/28). Iron Wolves break warlord GRIM KOVAČ out of Precinct 12 (226,-113):
+  4 generators keep the cells locked; waves every 75 s from N/E/S/W streets (6+2·wave, cap 18) with SAPPERS that
+  blow a generator if alive 12 s near it; repair = stand 6 s (hit restarts), +120 (p_down / p_fix events). All 4
+  down = jailbreak; at minute 10 he breaks out anyway. Kovač 4-phase war boss (75/50/25 %) +500; then a 20-strong
+  REVENGE wave. 6 roof snipers. Coin heli 650. Ladder 44: 70 credits / 350 coins / 7500 XP for promotion.
+- Live server project must also accept seat locks for tiers 44-42 (owner republish), like 45-47.
+- ▶ NEXT: Tier 43 "BLACKOUT PROTOCOL", then Tier 42 "WARLORD'S DAWN" (stories in the 23 Dec chat; see below
+  once pushed). Then STOP at 42 (owner). After that: the 22 Dec ▶ NEXT list below (city cars, swim, camera...).
+
 ## >>> 22 Dec 2026 evening (Lovable chat a7404d28) — REAL 3D PLANTS — LATEST, READ FIRST <<<
 Owner (22 Dec evening): **NO BLENDER, ever** (it made phones hang / produced broken places). Use professional
 free models that need NO login, through Godot/Python only. (Supersedes every "use Blender" line below.)
