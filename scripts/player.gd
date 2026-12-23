@@ -303,6 +303,14 @@ func _physics_process(delta: float) -> void:
 		var forward := -Vector3(sin(cam_yaw), 0.0, cos(cam_yaw))
 		var right := Vector3(cos(cam_yaw), 0.0, -sin(cam_yaw))
 		direction = (right * input_vector.x - forward * input_vector.y).normalized()
+		if has_meta("auto_walk"):
+			remove_meta("auto_walk")   # the stick takes over from a tap-to-board walk
+	elif has_meta("auto_walk"):
+		# TAP-TO-BOARD (scripts/bq_board_button.gd): walk by itself to a vehicle door
+		var aw: Vector3 = get_meta("auto_walk")
+		var to_aw := Vector3(aw.x - global_position.x, 0.0, aw.z - global_position.z)
+		if to_aw.length() > 0.35:
+			direction = to_aw.normalized()
 
 	var character_system := get_node_or_null("CharacterSystem") as BQCharacterSystem
 	var character := character_system.get_active_character() if character_system != null else {}
@@ -322,6 +330,10 @@ func _physics_process(delta: float) -> void:
 		target_speed *= float(get_meta("carry_speed"))   # Tier 48: carrying a gold crate
 	if String(character.get("id", "")) == "goodshina" and ability_system != null and ability_system.has_method("gs_level"):
 		target_speed *= BQGoodshinaCatalog.speed_multiplier(ability_system.gs_level("gs_up_agility"))
+	if has_meta("auto_walk") and input_vector.length_squared() <= 0.01:
+		var aw2: Vector3 = get_meta("auto_walk")
+		if Vector2(aw2.x - global_position.x, aw2.z - global_position.z).length() > 6.0:
+			target_speed *= sprint_multiplier   # jog when the vehicle is still far away
 	var target_velocity := direction * target_speed
 
 	# Smooth Acceleration and Inertial Deceleration

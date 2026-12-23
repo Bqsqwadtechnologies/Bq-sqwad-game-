@@ -114,6 +114,10 @@ func _setup() -> void:
 	state = get_node_or_null("/root/BQGameState")
 	enabled = true
 	_build_ui()
+	board_button = BQBoardButton.new()   # TAP-TO-BOARD: door button at the top for any vehicle nearby
+	board_button.name = "BoardButton"
+	add_child(board_button)
+	board_button.setup(self)
 	club = BQClubVerde.new()
 	scene.add_child(club)
 	club.build()
@@ -354,6 +358,7 @@ func _refresh_if_stale(max_age_ms := 120) -> void:
 		_refresh_context()
 
 var _ella_ops: Node
+var board_button: BQBoardButton   # scripts/bq_board_button.gd
 
 func _ella_busy() -> bool:
 	if not is_instance_valid(_ella_ops) and Engine.get_process_frames() % 60 == 0 and get_tree().current_scene != null:

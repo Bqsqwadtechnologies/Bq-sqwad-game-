@@ -81,6 +81,17 @@ free models that need NO login, through Godot/Python only. (Supersedes every "us
   of 12 kinds). city_interact / car_gun / batch3 / t50_syndicate 0 fail. Pushed d145a0a.
   KNOWN FLAKY (also on old code): car_seats_test "the button says GET IN with a car-door picture" and
   "a bodyguard sits in his seat" fail on some runs (moving traffic timing) — fix the test's wait, not the game.
+- DONE (23 Dec, Lovable chat 72acedf9): **TAP-TO-BOARD DOOR BUTTON** — `scripts/bq_board_button.gd` (BQBoardButton,
+  built by CityInteract._setup as child "BoardButton"). A pill near the TOP-centre of the screen (y 118 px, under the
+  top bar) pops up whenever ANY vehicle is within 24 m: rental cars, taxis (HIRE TAXI), stopped street traffic,
+  parked scenery cars, flyable helicopters, Ella's convoy car / helicopter / jet / yacht (via EllaOps
+  `_update_context_button` + `do_context_action`), and anything in group `bq_boardables` (boats, sky-train — see
+  below). Vector pictures (car / van / taxi / heli / plane / ship / train, no emoji font). ONE TAP: player.gd meta
+  `auto_walk` makes the hero walk (jogs > 6 m) to the door; the stick cancels; no progress for 1.6 s -> short glide;
+  at the door the normal enter path runs (door swings, car_enter anim). Scans 4x/s only (phone-light).
+  Test `tests/board_button_test.gd` 0 fail; parked_cars / city_interact 0 fail.
+  To add a new vehicle type: put a node in group `bq_boardables` with `board_candidates(p, range) -> Array` of
+  {kind, label, node, pos, act:"custom"} and `board(c, player, interact)` (+ optional `board_point(c)` if it moves).
 - ▶ NEXT (after d145a0a): water (ocean/pools/rivers swimmable everywhere?), camera polish (wall clipping), player
   agents vs enemy snipers look distinct, cars baked inside landly_city.glb are still static meshes (not drivable).
 - FIXED (23 Dec): Ella's helicopter arrival (`ella_entourage.gd`) left the hero frozen in mid-air with physics off if
