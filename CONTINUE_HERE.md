@@ -74,6 +74,15 @@ free models that need NO login, through Godot/Python only. (Supersedes every "us
   ("LIFT ▼ STREET"), 1 m parapet (sniper cover), roof-cap collider (park) / walkable neon crown (hotel, roof 61.3 m).
   Two merged meshes total (park + strip). Test `tests/tower_lifts_test.gd` 0 fail (up + down on all 13);
   tier47 / tier48 / landmarks_roof / batch3 / city_map 0 fail. Pushed 0219731. Scan now finds 0 sealed tall towers.
+- DONE (23 Dec, chat b3af5288): **ALL PARKED CARS DRIVABLE** — the 99 scenery cars from `landly_batch3.parked()` (Neon
+  Strip kerb, stadium + airport car parks, fire-station ambulance, park vans/pickups; buses excluded) join group
+  `bq_parked_props` (meta `car_kind`). `city_interact.nearest_parked_prop()` shows ENTER CAR beside one;
+  `borrow_parked_prop()` swaps it for a BQCityCar on the same spot. Test `tests/parked_cars_test.gd` 0 fail (one of each
+  of 12 kinds). city_interact / car_gun / batch3 / t50_syndicate 0 fail. Pushed d145a0a.
+  KNOWN FLAKY (also on old code): car_seats_test "the button says GET IN with a car-door picture" and
+  "a bodyguard sits in his seat" fail on some runs (moving traffic timing) — fix the test's wait, not the game.
+- ▶ NEXT (after d145a0a): water (ocean/pools/rivers swimmable everywhere?), camera polish (wall clipping), player
+  agents vs enemy snipers look distinct, cars baked inside landly_city.glb are still static meshes (not drivable).
 - FIXED (23 Dec): Ella's helicopter arrival (`ella_entourage.gd`) left the hero frozen in mid-air with physics off if
   the helicopter vanished mid-arrival -> new `_abort_arrival()` puts her + guards on the ground. This was the real
   cause of intermittent stairs_roof_test failures ("climbed 0.00 m").
