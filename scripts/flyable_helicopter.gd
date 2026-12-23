@@ -76,6 +76,52 @@ func _ready() -> void:
 	_sign.pixel_size = 0.01
 	add_child(_sign)
 	_yaw = rotation.y
+	_build_door()
+
+# ---------------------------------------------------------------- cabin door (swings open to board / get out)
+var _door: Node3D
+func _build_door() -> void:
+	_door = Node3D.new()
+	_door.name = "CabinDoor"
+	_door.position = Vector3(_size.x * 0.5 + 0.03, _size.y * 0.18, 1.15)   # hinge at the door's front edge
+	add_child(_door)
+	var panel := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.06, minf(_size.y * 0.5, 1.3), 1.15)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.12, 0.14, 0.17)
+	m.metallic = 0.5
+	m.roughness = 0.35
+	bm.material = m
+	panel.mesh = bm
+	panel.position = Vector3(0, bm.size.y * 0.5, -bm.size.z * 0.5)
+	_door.add_child(panel)
+	var win := MeshInstance3D.new()
+	var wm := BoxMesh.new()
+	wm.size = Vector3(0.07, bm.size.y * 0.4, bm.size.z * 0.7)
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(0.25, 0.4, 0.55, 0.7)
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gm.metallic = 0.6
+	gm.roughness = 0.1
+	wm.material = gm
+	win.mesh = wm
+	win.position = panel.position + Vector3(0, bm.size.y * 0.2, 0)
+	_door.add_child(win)
+
+## Opens (swings out ~80 deg) or closes the cabin door; returns the tween.
+func swing_door(open: bool) -> Tween:
+	if _door == null:
+		return null
+	var t := create_tween()
+	t.tween_property(_door, "rotation:y", deg_to_rad(80.0) if open else 0.0, 0.35).set_trans(Tween.TRANS_SINE)
+	return t
+
+func door_open_close() -> void:
+	var t := swing_door(true)
+	if t != null:
+		t.tween_interval(0.5)
+		t.tween_property(_door, "rotation:y", 0.0, 0.35).set_trans(Tween.TRANS_SINE)
 
 static func _aabb(root: Node) -> AABB:
 	var out := AABB()
@@ -143,6 +189,7 @@ func action_text() -> String:
 func board(hero: CharacterBody3D, by: Node) -> void:
 	pilot = hero
 	interact = by
+	door_open_close()
 	mode = "flying"
 	flights += 1
 	_spin_t = 0.0
@@ -161,6 +208,7 @@ func land() -> void:
 		mode = "landing"
 
 func leave() -> Vector3:
+	door_open_close()
 	mode = "parked"
 	velocity = Vector3.ZERO
 	_body.process_mode = Node.PROCESS_MODE_INHERIT

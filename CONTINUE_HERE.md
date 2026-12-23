@@ -99,7 +99,12 @@ free models that need NO login, through Godot/Python only. (Supersedes every "us
   TAKE THE TRAIN at both station lift towers (LANDLY CENTRAL x -40, DOWNTOWN x 100) -> lift up, wait, step in when
   the train dwells, ride (hero follows the middle car), GET OFF HERE at any stop -> lift down to the street.
   Test `tests/boats_train_test.gd` 0 fail. Not done: the bay boats / airliners / freight trains are still scenery;
-  helicopter + jet doors don't swing yet (cars do).
+  jet / yacht doors don't swing yet. DONE: flyable helicopters now have a cabin door (`BQFlyableHeli.swing_door`,
+  `door_open_close`) that swings open + shut on board and on GET OUT (helicopter_flight_test 0 fail).
+- ▶ NEXT (after this push): 1) cars baked into the main city model still static, 2) water swim/splash polish,
+  3) camera clipping through walls (CameraRig SpringArm3D collision mask), 4) your hired agents vs enemy snipers
+  look (outline colour / uniform), 5) live tiers 44 -> 1 (BQLadder.TOP_TIER=45; docs/TIERS_45_TO_49_PLAN.md generic
+  tier config), 6) Ella jet/yacht door swing, airliner + freight train boarding via `bq_boardables`.
 - ▶ NEXT (after d145a0a): water (ocean/pools/rivers swimmable everywhere?), camera polish (wall clipping), player
   agents vs enemy snipers look distinct, cars baked inside landly_city.glb are still static meshes (not drivable).
 - FIXED (23 Dec): Ella's helicopter arrival (`ella_entourage.gd`) left the hero frozen in mid-air with physics off if
