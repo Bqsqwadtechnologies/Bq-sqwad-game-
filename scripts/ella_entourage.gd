@@ -182,6 +182,7 @@ func start_arrival() -> void:
     player.visible = false
     await t0.finished
     if not _alive():
+        _abort_arrival(ground, rope)
         return
     # rappel down
     player.visible = true
@@ -207,6 +208,7 @@ func start_arrival() -> void:
             tg.tween_callback((g as BQEllaGuard).crack_gun)
     await t1.finished
     if not _alive():
+        _abort_arrival(ground, rope)
         return
     if pres != null and pres.has_method("play_action_animation"):
         pres.play_action_animation("hero_landing")
@@ -219,6 +221,25 @@ func start_arrival() -> void:
     t2.tween_property(_heli, "global_position", _heli.global_position + Vector3.UP * 25.0 + _heli.global_transform.basis.z * 60.0, 4.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
     t2.tween_callback(_heli.queue_free)
     _arriving = false
+
+## The helicopter went away mid-arrival (shot down, scene change, test cleanup): never leave the hero frozen
+## in the air - put her and the guards on the ground and give control back.
+func _abort_arrival(ground: Vector3, rope: Node) -> void:
+    if is_instance_valid(rope):
+        rope.queue_free()
+    _rope = null
+    _arriving = false
+    if not is_instance_valid(player):
+        return
+    player.global_position = ground
+    player.velocity = Vector3.ZERO
+    player.visible = true
+    player.set_physics_process(true)
+    for i in guards.size():
+        var g := guards[i] as Node3D
+        if is_instance_valid(g):
+            g.global_position = _guard_goal(i)
+            g.visible = true
 
 var _rope: MeshInstance3D
 var _rope_top := Vector3.ZERO

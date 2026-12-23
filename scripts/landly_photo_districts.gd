@@ -403,17 +403,17 @@ func build_grand_arch_waterfront() -> void:
 	var hx := -136.0
 	var hz := -112.0
 	K.box(root, Vector3(hx, 0.6, hz), Vector3(20, 1.2, 26), stone_dark, true)
-	K.box(root, Vector3(hx, 6.2, hz), Vector3(16, 10, 22), stone, true)
+	_heritage_interior(root, hx, hz, stone, stone_dark, gold)
 	for k in 6:
 		K.cyl(root, Vector3(hx + 9.0, 1.2, hz - 8.75 + k * 3.5), 0.55, 9.0, stone, true, -1.0, 10)
 	K.box(root, Vector3(hx + 9.0, 10.8, hz), Vector3(2.4, 1.2, 22.0), stone_dark)
 	K.text_sign(root, Vector3(hx + 10.25, 10.8, hz), "HERITAGE HALL", Color(0.35, 0.25, 0.12), 1.2, 90.0, 0.0, false)
-	K.cyl(root, Vector3(hx, 11.2, hz), 6.5, 3.0, stone, false, -1.0, 20)
+	K.cyl(root, Vector3(hx, 11.2, hz), 6.5, 3.0, stone, true, -1.0, 20)
 	var dome := K.sphere(root, Vector3(hx, 14.2, hz), 6.6, K.mat(Color(0.35, 0.62, 0.58), 0.4, 0.5), 20)
 	dome.scale = Vector3(1, 0.8, 1)
 	K.cyl(root, Vector3(hx, 19.2, hz), 0.9, 2.2, gold, false, 0.5, 10)
 	K.sphere(root, Vector3(hx, 21.7, hz), 0.45, K.neon(Color(1.0, 0.85, 0.4), 2.0), 8)
-	K.box(root, Vector3(hx + 8.05, 4.0, hz), Vector3(0.1, 5.0, 3.6), K.mat(Color(0.3, 0.2, 0.1), 0.2, 0.0, Color(1.0, 0.75, 0.45), 0.6, true))
+	K.box(root, Vector3(hx + 8.05, 6.45, hz), Vector3(0.12, 0.25, 3.8), K.neon(Color(1.0, 0.8, 0.5), 1.5))
 	var water := K.mat(Color(0.12, 0.42, 0.62, 0.92), 0.04, 0.4, Color(0.05, 0.15, 0.25), 0.3)
 	K.box(root, Vector3(-112, 0.1, -144.5), Vector3(76, 0.1, 11), water, false, "Water")
 	K.box(root, Vector3(-112, 0.3, -134.5), Vector3(76, 0.45, 7), K.mat(Color(0.62, 0.5, 0.38), 0.85), true)
@@ -573,6 +573,17 @@ func build_landly_auto() -> void:
 		l.light_energy = 1.2
 		l.light_color = Color(1.0, 0.75, 0.95)
 		root.add_child(l)
+	# roof access (owner 23 Dec: rooftops for snipers): service lift in the back corner + parapet
+	var alift := BQLift.new()
+	alift.name = "LandlyAutoLift"
+	alift.stops = [[root.position + Vector3(-W * 0.5 + 2.0, 0.17, -D * 0.5 + 2.6), "SHOWROOM"], [root.position + Vector3(-W * 0.5 + 4.0, H + 0.3, -D * 0.5 + 3.0), "ROOF"]]
+	root.add_child(alift)
+	K.box(root, Vector3(-W * 0.5 + 2.0, H * 0.5, -D * 0.5 + 1.0), Vector3(2.4, H, 1.6), K.mat(Color(0.2, 0.2, 0.24), 0.3, 0.6), true)
+	K.box(root, Vector3(-W * 0.5 + 2.0, 2.6, -D * 0.5 + 1.82), Vector3(1.4, 0.2, 0.05), K.neon(Color(0.3, 1.0, 0.5), 2.5))
+	K.box(root, Vector3(-W * 0.5 + 2.0, H + 1.5, -D * 0.5 + 1.0), Vector3(2.6, 2.6, 2.0), dark, true)
+	for pz in [-1.0, 1.0]:
+		K.box(root, Vector3(0, H + 0.75, pz * (D * 0.5 + 0.15)), Vector3(W + 0.6, 1.0, 0.3), dark, true)
+		K.box(root, Vector3(pz * (W * 0.5 + 0.15), H + 0.75, 0), Vector3(0.3, 1.0, D + 0.6), dark, true)
 	# supercars on glowing turntables (they slowly rotate)
 	var showcase := [["emerald_coupe", Vector3(-8.5, 0.2, -2.5)], ["executive_sedan", Vector3(0, 0.2, -4)], ["emerald_coupe", Vector3(8.5, 0.2, -2.5)], ["armored_suv", Vector3(0, 0.2, 3.5)]]
 	turntables.clear()
@@ -639,7 +650,7 @@ func build_airfield() -> void:
 			var a := TAU * k / 8.0
 			K.box(root, pad + Vector3(cos(a) * 4.3, 0.2, sin(a) * 4.3), Vector3(0.25, 0.12, 0.25), K.neon(Color(0.3, 1.0, 0.5), 2.5))
 	# hangar + control tower
-	K.box(root, Vector3(139, 3.5, 122), Vector3(14, 7, 8), K.mat(Color(0.85, 0.87, 0.9), 0.5, 0.3), true)
+	_hangar_interior(root, K.mat(Color(0.85, 0.87, 0.9), 0.5, 0.3))
 	K.text_sign(root, Vector3(139, 5.6, 126.1), "BQ AIR", Color(0.2, 0.55, 0.95), 1.6, 0.0, 1.0, false)
 	K.cyl(root, Vector3(76, 0.1, 122), 1.6, 14.0, white, true, 1.3, 12)
 	K.cyl(root, Vector3(76, 14.0, 122), 3.0, 3.0, K.glass(Color(0.3, 0.6, 0.8, 0.6)), false, 3.4, 12)
@@ -774,3 +785,123 @@ func _cull_people() -> void:
 	for r in riders:
 		var b: Node3D = r["node"]
 		b.visible = b.global_position.distance_squared_to(pp) < LIVE_CULL * LIVE_CULL
+
+
+## sloped walk-on collider from a (low) to b (high); width across
+static func _ramp(parent: Node3D, a: Vector3, b: Vector3, width: float) -> void:
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	var d := b - a
+	var flat := Vector2(d.x, d.z).length()
+	sh.size = Vector3(width, 0.24, d.length())
+	cs.shape = sh
+	body.add_child(cs)
+	parent.add_child(body)
+	var yaw := atan2(d.x, d.z)
+	var pitch := -atan2(d.y, flat)
+	body.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch), (a + b) * 0.5 - Vector3(0, 0.12, 0))
+
+## HERITAGE HALL (owner 23 Dec: no painted buildings): hollow museum hall on its plinth - doors on the plaza side
+## (north, with a ramp) and between the colonnade (east), exhibits, paintings, benches, and a lift to the roof
+## terrace around the dome (sniper parapet).
+func _heritage_interior(root: Node3D, hx: float, hz: float, stone: Material, stone_dark: Material, gold: Material) -> void:
+	var y0 := 1.2
+	var top := 11.2
+	var hw := 8.0
+	var hd := 11.0
+	var wh := top - y0
+	# west + south walls full; east + north walls with a 3.6 x 5 m doorway
+	K.box(root, Vector3(hx - hw + 0.25, y0 + wh * 0.5, hz), Vector3(0.5, wh, hd * 2.0), stone, true)
+	K.box(root, Vector3(hx, y0 + wh * 0.5, hz - hd + 0.25), Vector3(hw * 2.0, wh, 0.5), stone, true)
+	for sd in [-1.0, 1.0]:
+		K.box(root, Vector3(hx + hw - 0.25, y0 + wh * 0.5, hz + sd * (1.8 + (hd - 1.8) * 0.5)), Vector3(0.5, wh, hd - 1.8), stone, true)
+		K.box(root, Vector3(hx + sd * (1.8 + (hw - 1.8) * 0.5), y0 + wh * 0.5, hz + hd - 0.25), Vector3(hw - 1.8, wh, 0.5), stone, true)
+	K.box(root, Vector3(hx + hw - 0.25, y0 + 5.0 + (wh - 5.0) * 0.5, hz), Vector3(0.5, wh - 5.0, 3.6), stone, true)
+	K.box(root, Vector3(hx, y0 + 5.0 + (wh - 5.0) * 0.5, hz + hd - 0.25), Vector3(3.6, wh - 5.0, 0.5), stone, true)
+	K.box(root, Vector3(hx, top - 0.25, hz), Vector3(hw * 2.0, 0.5, hd * 2.0), stone, true)
+	K.box(root, Vector3(hx, y0 + 5.2, hz + hd + 0.06), Vector3(4.0, 0.25, 0.1), K.neon(Color(1.0, 0.8, 0.5), 1.5))
+	K.text_sign(root, Vector3(hx, y0 + 6.4, hz + hd + 0.08), "HERITAGE HALL  •  MUSEUM", Color(0.35, 0.25, 0.12), 0.8, 0.0, 0.0, false)
+	# plaza ramp up to the north door
+	for st in 4:
+		K.box(root, Vector3(hx, 0.15 * (st + 1), hz + 16.0 - st * 0.75 - 0.375), Vector3(4.4, 0.3 * (st + 1), 0.75), stone_dark)
+	_ramp(root, Vector3(hx, 0.0, hz + 16.0), Vector3(hx, y0, hz + 13.0), 4.4)
+	# interior: marble floor, exhibits, paintings, benches, chandelier
+	K.box(root, Vector3(hx, y0 + 0.03, hz), Vector3(hw * 2.0 - 1.0, 0.06, hd * 2.0 - 1.0), K.mat(Color(0.93, 0.9, 0.84), 0.25, 0.1))
+	var bronze := K.mat(Color(0.55, 0.38, 0.2), 0.4, 0.7)
+	for e in [Vector3(-3.5, 0, -6), Vector3(3.5, 0, -6), Vector3(-3.5, 0, 5), Vector3(3.5, 0, 5)]:
+		K.box(root, Vector3(hx + e.x, y0 + 0.5, hz + e.z), Vector3(1.4, 1.0, 1.4), stone_dark, true)
+		K.cyl(root, Vector3(hx + e.x, y0 + 1.0, hz + e.z), 0.28, 1.3, bronze, false, 0.2, 10)
+		K.sphere(root, Vector3(hx + e.x, y0 + 2.55, hz + e.z), 0.3, bronze, 8)
+	K.box(root, Vector3(hx, y0 + 0.6, hz - 0.5), Vector3(2.4, 1.2, 4.0), K.glass(Color(0.6, 0.8, 0.9, 0.35)), true)
+	K.box(root, Vector3(hx, y0 + 0.9, hz - 0.5), Vector3(1.2, 0.3, 2.6), gold)
+	var frames := [Color(0.85, 0.45, 0.25), Color(0.25, 0.5, 0.8), Color(0.35, 0.65, 0.35), Color(0.8, 0.7, 0.3)]
+	for k in 4:
+		var pz := hz - 8.0 + k * 4.5
+		K.box(root, Vector3(hx - hw + 0.55, y0 + 3.2, pz), Vector3(0.08, 2.0, 2.8), gold)
+		K.box(root, Vector3(hx - hw + 0.6, y0 + 3.2, pz), Vector3(0.05, 1.7, 2.5), K.mat(frames[k], 0.8, 0.0, frames[k], 0.35, false))
+	for bz in [-2.5, 2.5]:
+		K.box(root, Vector3(hx + 4.5, y0 + 0.45, hz + bz), Vector3(0.7, 0.12, 2.6), K.mat(Color(0.35, 0.22, 0.12), 0.6), true)
+	K.sphere(root, Vector3(hx, top - 1.6, hz), 0.7, K.neon(Color(1.0, 0.85, 0.6), 1.8), 10)
+	var l := OmniLight3D.new()
+	l.position = Vector3(hx, top - 2.5, hz)
+	l.omni_range = 16.0
+	l.light_energy = 1.2
+	l.light_color = Color(1.0, 0.88, 0.7)
+	root.add_child(l)
+	# lift (south-west corner) to the roof terrace + parapet + lift hut
+	K.box(root, Vector3(hx - hw + 1.8, y0 + wh * 0.5, hz - hd + 1.6), Vector3(2.4, wh, 2.2), K.mat(Color(0.3, 0.32, 0.35), 0.3, 0.7), true)
+	K.box(root, Vector3(hx - hw + 1.8, y0 + 2.6, hz - hd + 2.75), Vector3(1.4, 0.2, 0.05), K.neon(Color(0.3, 1.0, 0.5), 2.5))
+	K.box(root, Vector3(hx - hw + 1.8, top + 1.3, hz - hd + 1.6), Vector3(2.6, 2.6, 2.4), stone, true)
+	for sd in [-1.0, 1.0]:
+		K.box(root, Vector3(hx, top + 0.5, hz + sd * (hd - 0.15)), Vector3(hw * 2.0, 1.0, 0.3), stone_dark, true)
+		K.box(root, Vector3(hx + sd * (hw - 0.15), top + 0.5, hz), Vector3(0.3, 1.0, hd * 2.0), stone_dark, true)
+	var lift := BQLift.new()
+	lift.name = "HeritageLift"
+	lift.stops = [[Vector3(hx - hw + 1.8, y0 + 0.05, hz - hd + 3.8), "HALL"], [Vector3(hx - hw + 4.2, top + 0.05, hz - hd + 2.0), "ROOF"]]
+	root.add_child(lift)
+
+## BQ AIR HANGAR (airfield): open-front walk-in hangar with a light aircraft, workbench, drums, and a service
+## lift to the roof (parapet, overlooks the runway).
+func _hangar_interior(root: Node3D, metal: Material) -> void:
+	var c := Vector3(139, 0, 122)
+	var hw := 7.0
+	var hd := 4.0
+	var h := 7.0
+	K.box(root, c + Vector3(0, h * 0.5, -hd + 0.15), Vector3(hw * 2.0, h, 0.3), metal, true)
+	for sd in [-1.0, 1.0]:
+		K.box(root, c + Vector3(sd * (hw - 0.15), h * 0.5, 0), Vector3(0.3, h, hd * 2.0), metal, true)
+		K.box(root, c + Vector3(sd * (hw - 1.0), h * 0.5, hd - 0.15), Vector3(2.0, h, 0.3), metal, true)
+	K.box(root, c + Vector3(0, 5.5 + (h - 5.5) * 0.5, hd - 0.15), Vector3(10.0, h - 5.5, 0.3), metal, true)
+	K.box(root, c + Vector3(0, h - 0.15, 0), Vector3(hw * 2.0, 0.3, hd * 2.0), metal, true)
+	K.box(root, c + Vector3(0, 0.13, 0), Vector3(hw * 2.0 - 0.6, 0.04, hd * 2.0 - 0.6), K.mat(Color(0.35, 0.37, 0.4), 0.6))
+	for x in [-4.0, 0.0, 4.0]:
+		K.box(root, c + Vector3(x, h - 0.4, 0), Vector3(0.2, 0.06, hd * 2.0 - 1.0), K.neon(Color(0.9, 0.95, 1.0), 2.0))
+	# light aircraft
+	var white := K.mat(Color(0.95, 0.95, 0.97), 0.4, 0.2)
+	var blue := K.mat(Color(0.2, 0.5, 0.95), 0.4, 0.3)
+	var fus := K.cyl(root, c + Vector3(0, 1.2, -2.6), 0.55, 5.2, white, false, 0.3, 12)
+	fus.rotation_degrees.x = 90.0
+	K.box(root, c + Vector3(0, 1.35, 0.2), Vector3(8.0, 0.12, 1.2), white)
+	K.box(root, c + Vector3(0, 1.25, 0.2), Vector3(8.0, 0.04, 1.25), blue)
+	K._collider(root, c + Vector3(0, 1.0, 0), Vector3(1.4, 2.0, 5.4))
+	# workbench + drums
+	K.box(root, c + Vector3(-5.6, 0.5, -2.8), Vector3(2.4, 1.0, 1.0), K.mat(Color(0.45, 0.3, 0.15), 0.7), true)
+	K.box(root, c + Vector3(-5.6, 2.0, -3.75), Vector3(2.4, 1.6, 0.08), K.mat(Color(0.25, 0.25, 0.28), 0.6, 0.5))
+	for k in 3:
+		K.cyl(root, c + Vector3(2.8 + k * 0.9, 0.1, -3.3), 0.38, 1.0, K.mat([Color(0.85, 0.2, 0.15), Color(0.2, 0.5, 0.9), Color(0.95, 0.75, 0.2)][k], 0.5, 0.4), true, -1.0, 10)
+	var l := OmniLight3D.new()
+	l.position = c + Vector3(0, 5.5, 0)
+	l.omni_range = 12.0
+	l.light_energy = 1.0
+	root.add_child(l)
+	# lift to the roof + parapet
+	K.box(root, c + Vector3(hw - 1.4, h * 0.5, -hd + 1.0), Vector3(2.0, h, 1.6), K.mat(Color(0.3, 0.32, 0.35), 0.3, 0.7), true)
+	K.box(root, c + Vector3(hw - 1.4, 2.6, -hd + 1.82), Vector3(1.2, 0.2, 0.05), K.neon(Color(0.3, 1.0, 0.5), 2.5))
+	for sd in [-1.0, 1.0]:
+		K.box(root, c + Vector3(0, h + 0.5, sd * (hd - 0.15)), Vector3(hw * 2.0, 1.0, 0.3), metal, true)
+		K.box(root, c + Vector3(sd * (hw - 0.15), h + 0.5, 0), Vector3(0.3, 1.0, hd * 2.0), metal, true)
+	var lift := BQLift.new()
+	lift.name = "HangarLift"
+	lift.stops = [[c + Vector3(hw - 1.4, 0.17, -hd + 2.8), "HANGAR"], [c + Vector3(0, h + 0.05, 0), "ROOF"]]
+	root.add_child(lift)

@@ -61,9 +61,14 @@ free models that need NO login, through Godot/Python only. (Supersedes every "us
   (`scripts/bq_lift.gd`, group "bq_lifts", hooked in city_interact _refresh_context/do_action: "LIFT TO <floor>").
   Test `tests/intl_terminal_test.gd` 0 fail (capsule walks every route). Test walkers: use -0.5 down-velocity on floor,
   -8 pushes a capsule nearly to a stop on 26 deg ramps.
-  Remaining sealed:
-  Landly Auto showroom (110,-134), airfield hangar (139,122). Not buildings (leave): outer walls, monorail, Grand
-  Arch, cargo container stacks, fences.
+- DONE (23 Dec): **HERITAGE HALL / BQ AIR HANGAR walk-in, LANDLY AUTO roof** (scripts/landly_photo_districts.gd):
+  Heritage Hall is a hollow museum (north door + plaza ramp, east door in the colonnade, statues, paintings, bench,
+  vitrine) with HeritageLift to a parapet roof terrace around the dome (drum now solid). Hangar: open front, light
+  aircraft, bench, drums, HangarLift to the roof over the runway. Landly Auto: LandlyAutoLift + parapet roof.
+  Test `tests/landmarks_roof_test.gd` 0 fail. City scan list is now done (rest = walls/monorail/arch/containers).
+- FIXED (23 Dec): Ella's helicopter arrival (`ella_entourage.gd`) left the hero frozen in mid-air with physics off if
+  the helicopter vanished mid-arrival -> new `_abort_arrival()` puts her + guards on the ground. This was the real
+  cause of intermittent stairs_roof_test failures ("climbed 0.00 m").
   NEXT: city-wide scan for other painted/non-enterable blocks (use BQPlotClear + BQMeshKit the same way), water
   (ocean/pools/rivers), all parked cars drivable, camera polish, player agents vs enemy snipers look distinct.
 - NEXT: casino podium / college library / villas still procedural boxes — rebuild the same
