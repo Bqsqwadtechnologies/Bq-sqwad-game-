@@ -12,6 +12,49 @@ const DATA := "res://data/city_glb_parked_cars.json"
 const TRIMMED := "res://assets/world/landly_city/models/parked_cars_kept.res"
 const K := preload("res://scripts/landly_build_kit.gd")
 
+## The two 6-wheel army trucks on display at the military base (City_0_-1 "military" / "tire" / "car_glass"
+## meshes, cabs facing -X). Their triangles are cut at load (256 tris, ~0 ms) and an army pickup you can drive
+## parks in each spot. Same keys as the JSON cars: footprint x0..z1, spawn p, yaw, kind.
+const MILITARY := [
+	{"p": [53.0, 0.08, -44.5], "yaw": -1.5708, "x0": 49.3, "x1": 56.4, "z0": -46.6, "z1": -42.6, "kind": "pickup", "army": true},
+	{"p": [53.0, 0.08, -40.5], "yaw": -1.5708, "x0": 49.3, "x1": 56.4, "z0": -42.5, "z1": -38.6, "kind": "pickup", "army": true},
+]
+const MILITARY_MESHES := ["City_0_-1_military", "City_0_-1_tire", "City_0_-1_car_glass"]
+
+## Cut the given city meshes' triangles inside the footprints (index rewrite); returns removed triangles.
+static func _cut_meshes(model: Node, names: Array, boxes: Array) -> int:
+	var removed := 0
+	for nm in names:
+		var mi := model.find_child(String(nm), true, false) as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var xf := mi.transform
+		var nd := mi.get_parent()
+		while nd != null and nd is Node3D:
+			xf = (nd as Node3D).transform * xf
+			nd = nd.get_parent()
+		var out := ArrayMesh.new()
+		for si in mi.mesh.get_surface_count():
+			var arr: Array = mi.mesh.surface_get_arrays(si)
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(verts.size()))
+			var keep := PackedInt32Array()
+			for t in range(0, idx.size(), 3):
+				if _inside(boxes, xf * ((verts[idx[t]] + verts[idx[t + 1]] + verts[idx[t + 2]]) / 3.0)):
+					removed += 1
+				else:
+					keep.append(idx[t]); keep.append(idx[t + 1]); keep.append(idx[t + 2])
+			if keep.is_empty():
+				continue
+			arr[Mesh.ARRAY_INDEX] = keep
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			out.surface_set_material(out.get_surface_count() - 1, mi.mesh.surface_get_material(si))
+		if out.get_surface_count() == 0:
+			mi.visible = false
+		else:
+			mi.mesh = out
+	return removed
+
 static func load_cars() -> Array:
 	var f := FileAccess.open(DATA, FileAccess.READ)
 	if f == null:
@@ -30,7 +73,7 @@ static func _inside(cars: Array, p: Vector3) -> bool:
 ## Returns {"tris", "faces", "spawned"}.
 static func apply(model: Node, parent: Node3D) -> Dictionary:
 	var cars := load_cars()
-	var res := {"tris": 0, "faces": 0, "spawned": 0}
+	var res := {"tris": 0, "faces": 0, "spawned": 0, "army": 0}
 	if cars.is_empty() or model == null:
 		return res
 	var pc := model.find_child("ParkedCars", true, false) as MeshInstance3D
@@ -64,6 +107,8 @@ static func apply(model: Node, parent: Node3D) -> Dictionary:
 			pc.visible = false
 		else:
 			pc.mesh = out
+	res["army"] = _cut_meshes(model, MILITARY_MESHES, MILITARY)
+	cars = cars + MILITARY
 	# collision faces of those cars (the city collision is one concave shape per chunk)
 	for n in model.find_children("*", "CollisionShape3D", true, false):
 		var cs := n as CollisionShape3D
@@ -103,5 +148,18 @@ static func apply(model: Node, parent: Node3D) -> Dictionary:
 		root.add_child(car)
 		car.add_to_group("bq_parked_props")
 		car.set_meta("car_kind", String(c["kind"]))
+		if bool(c.get("army", false)):
+			car.name = "ArmyPickup"
+			car.set_meta("army", true)
+			_paint_army(car)
 		res["spawned"] += 1
 	return res
+
+## Olive-drab paint for the army pickups (overlay keeps the model's own glass/lights readable).
+static func _paint_army(car: Node) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.29, 0.33, 0.2, 0.55)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.85
+	for n in car.find_children("*", "MeshInstance3D", true, false):
+		(n as MeshInstance3D).material_overlay = m

@@ -21,7 +21,8 @@ func _run() -> void:
 	var r := BQCityGlbCars.apply(model, holder)
 	var ms := Time.get_ticks_msec() - t0
 	ok(int(r["tris"]) > 1000 or int(r["tris"]) == -1, "baked car triangles cut (%d of %d; -1 = pre-cut file)" % [r["tris"], before])
-	ok(int(r["spawned"]) == 18, "18 real parked cars placed")
+	ok(int(r["spawned"]) == 20, "18 real parked cars + 2 army pickups placed (%d)" % r["spawned"])
+	ok(int(r["army"]) >= 150, "military-base display trucks cut out of the city mesh (%d tris)" % r["army"])
 	print("note  collision faces cut: %d, %d ms" % [r["faces"], ms])
 	holder.queue_free()
 	await process_frame
@@ -34,10 +35,14 @@ func _run() -> void:
 	for i in 30: await process_frame
 	var ci = player.get_node("CityInteract")
 	var gp := current_scene.find_child("CityGlbParkedCars", true, false)
-	ok(gp != null and gp.get_child_count() == 18, "game: 18 driveable city cars in the scene")
+	ok(gp != null and gp.get_child_count() == 20, "game: 18 driveable city cars + 2 army pickups in the scene")
+	var army := 0
+	for c in gp.get_children():
+		if c.has_meta("army") and c.is_in_group("bq_parked_props"): army += 1
+	ok(army == 2, "the military base's 2 display trucks are now driveable army pickups (%d)" % army)
 	var space := player.get_world_3d().direct_space_state
 	var ghosts := 0
-	for c in cars:
+	for c in cars + BQCityGlbCars.MILITARY:
 		var p: Array = c["p"]
 		var q := PhysicsRayQueryParameters3D.create(Vector3(float(c["x0"]) + 0.4, 1.0, float(c["z0"]) + 0.4), Vector3(float(c["x1"]) - 0.4, 1.0, float(c["z1"]) - 0.4))
 		q.exclude = [player.get_rid()]

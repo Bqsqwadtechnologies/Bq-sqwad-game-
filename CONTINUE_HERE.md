@@ -14,7 +14,11 @@
   when LandlyAirliner holds (first 18 s of its 200 s shared cycle) -> fly the loop -> GET OFF AT GATE once it is on
   the ground. Rail yard: HOP ON FREIGHT beside any of the 3 moving trains -> ride the middle wagon roof -> JUMP OFF.
   Test `tests/transit_ride_test.gd` 0 fail; boats_train + board_button 0 fail.
-- NEXT from this chat: military-base display truck drivable, swim/splash polish.
+- [x] MILITARY-BASE DISPLAY TRUCKS: they were TWO 6-wheel army trucks (City_0_-1 military/tire/car_glass, cabs
+  facing -X, x 49-56, z -46.6..-38.6). `BQCityGlbCars.MILITARY` cuts their 162 tris + collision at load and parks
+  two olive army pickups (bq_parked_props -> ENTER CAR). Once you get in it becomes a normal pickup BQCityCar
+  (paint not carried over yet - small TODO). Test `tests/city_glb_cars_test.gd` 0 fail.
+- NEXT from this chat: swim/splash polish; carry the army paint into BQCityCar.
 
 ## ▶ LATEST STOP POINT — 24 Dec 2026 (read this first)
 Owner brief: fix build failures first; every tier harder, getting harder as tiers go up; some tiers split into PART 1..6;
