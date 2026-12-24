@@ -59,6 +59,10 @@ func _run() -> void:
 		visual = player.get_node_or_null("CharacterVisual") as Node3D
 	if visual != null:
 		_ok(swim.tilt() > 0.9 and visual.transform.basis.get_euler().x > 0.9, "hero lies flat on the water while crawling")
+	_ok(swim.spray_puffs >= 2, "spray puffs at the hands while crawling (%d)" % swim.spray_puffs)
+	var sprays := 0
+	for n in player.find_children("SwimSpray", "CPUParticles3D", true, false): sprays += 1
+	_ok(sprays == 1, "one reused spray emitter, no node per stroke (%d)" % sprays)
 	Input.action_release("move_forward")
 	await _frames(90)
 	if visual != null:

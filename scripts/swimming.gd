@@ -34,6 +34,12 @@ var _climb_to := Vector3.ZERO
 var _ripples: Node3D
 var _ripple_rings: Array[MeshInstance3D] = []
 var _ripple_t := 0.0
+## SPLASH POLISH (24 Dec): ONE reused spray emitter (no new nodes per stroke - phone friendly) puffs at the
+## leading hand on every stroke, a sprint leaves a white wake behind, and climbing out drips water.
+## Skipped while BQPerfGuard has cut quality (scale < 0.6).
+var _spray: CPUParticles3D
+var spray_puffs := 0
+static var _drop_mesh: SphereMesh
 
 @onready var player: CharacterBody3D = get_parent() as CharacterBody3D
 
@@ -147,6 +153,7 @@ func _try_climb_out(lvl: float, fwd: Vector3) -> bool:
 	_climb_to = (top.position as Vector3) + Vector3.UP * 0.05
 	_climb_t = 0.0
 	climb_outs += 1
+	_puff(player.global_position, 0.5, Vector3.UP)   # water streaming off as the hero pulls out
 	swimming = false
 	player.velocity = Vector3.ZERO
 	player.rotation.y = atan2(fwd.x, fwd.z)
@@ -207,6 +214,12 @@ func _stroke_sounds(delta: float, sprint: bool) -> void:
 	if _stroke_t >= every:
 		_stroke_t = 0.0
 		_play("swim_stroke", -4.0)
+		var fwd := player.global_transform.basis.z
+		if sprint and spray_puffs % 3 == 2:   # every 3rd sprint stroke: white wake kicked up behind
+			_puff(player.global_position - fwd * 0.9, 0.8, -fwd)
+		else:   # spray at the leading hand, left / right in turn
+			var side := player.global_transform.basis.x * (0.35 if spray_puffs % 2 == 0 else -0.35)
+			_puff(player.global_position + fwd * 0.9 + side, 1.0 if sprint else 0.6, Vector3.UP)
 
 func _splash(at: Vector3, strength: float) -> void:
 	_play("splash", lerpf(-6.0, 2.0, clampf(strength, 0.0, 1.0)))
@@ -227,18 +240,57 @@ func _splash(at: Vector3, strength: float) -> void:
 	p.gravity = Vector3(0, -12, 0)
 	p.scale_amount_min = 0.08
 	p.scale_amount_max = 0.22
-	var m := SphereMesh.new()
-	m.radius = 0.5; m.height = 1.0; m.radial_segments = 6; m.rings = 3
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.92, 0.97, 1.0, 0.85)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.material = mat
-	p.mesh = m
+	p.mesh = drop_mesh()
 	scene.add_child(p)
 	p.global_position = at
 	p.emitting = true
 	p.get_tree().create_timer(1.6).timeout.connect(p.queue_free)
+
+## Shared water-drop mesh (built once for every splash / spray).
+static func drop_mesh() -> SphereMesh:
+	if _drop_mesh == null:
+		_drop_mesh = SphereMesh.new()
+		_drop_mesh.radius = 0.5; _drop_mesh.height = 1.0; _drop_mesh.radial_segments = 6; _drop_mesh.rings = 3
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.92, 0.97, 1.0, 0.85)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_drop_mesh.material = mat
+	return _drop_mesh
+
+func _low_perf() -> bool:
+	var guard := get_node_or_null("/root/BQPerfGuard")
+	return guard != null and "scale" in guard and float(guard.scale) < 0.6
+
+## A small spray puff at `at` (water level), reusing one emitter. Returns false when skipped.
+func _puff(at: Vector3, strength: float, dir: Vector3) -> bool:
+	if _low_perf():
+		return false
+	if _spray == null or not is_instance_valid(_spray):
+		_spray = CPUParticles3D.new()
+		_spray.name = "SwimSpray"
+		_spray.top_level = true
+		_spray.one_shot = true
+		_spray.emitting = false
+		_spray.amount = 14
+		_spray.lifetime = 0.6
+		_spray.explosiveness = 0.9
+		_spray.spread = 30.0
+		_spray.gravity = Vector3(0, -12, 0)
+		_spray.scale_amount_min = 0.05
+		_spray.scale_amount_max = 0.13
+		_spray.mesh = drop_mesh()
+		_spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		player.add_child(_spray)
+	var lvl := water_level_at(at)
+	_spray.global_position = Vector3(at.x, (SEA_Y if is_nan(lvl) else lvl) + 0.05, at.z)
+	_spray.direction = (dir.normalized() + Vector3.UP * 1.5).normalized()
+	_spray.initial_velocity_min = 1.2 * strength
+	_spray.initial_velocity_max = 3.2 * strength
+	_spray.restart()
+	_spray.emitting = true
+	spray_puffs += 1
+	return true
 
 func _update_ripples(delta: float, lvl: float) -> void:
 	if _ripples == null or not is_instance_valid(_ripples):

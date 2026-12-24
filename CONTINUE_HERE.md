@@ -18,7 +18,13 @@
   facing -X, x 49-56, z -46.6..-38.6). `BQCityGlbCars.MILITARY` cuts their 162 tris + collision at load and parks
   two olive army pickups (bq_parked_props -> ENTER CAR). Once you get in it becomes a normal pickup BQCityCar
   (paint kept: city_interact.borrow_parked_prop). Test `tests/city_glb_cars_test.gd` 0 fail.
-- NEXT from this chat: swim/splash polish; (army paint now kept when you get in).
+- [x] SWIM SPLASH POLISH (scripts/swimming.gd): spray at the leading hand on every stroke (left/right), a white
+  wake behind on every 3rd sprint stroke, drips when climbing out. ONE reused CPUParticles3D ("SwimSpray") +
+  one shared drop mesh for all splashes (entry splash used to build a new mesh+material each time); skipped when
+  BQPerfGuard.scale < 0.6. tests/swimming_test.gd 0 fail (2 new checks).
+- Phone build: Test APK run 51603090803 on 22df7e0 = SUCCESS.
+- NEXT ideas (not started): Central Park lake is a flat disc at ground level - swimming there needs a dug basin
+  + water_level_at() entry; paddle boats rideable via bq_boardables; airliner cabin seat view.
 
 ## ▶ LATEST STOP POINT — 24 Dec 2026 (read this first)
 Owner brief: fix build failures first; every tier harder, getting harder as tiers go up; some tiers split into PART 1..6;
