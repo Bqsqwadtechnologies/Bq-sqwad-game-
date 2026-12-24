@@ -69,6 +69,13 @@ NEXT (in order)
   the centre AND from the shoulder offset (the thin ray slipped past wall edges), looks through people/cars,
   snaps in at once and eases back out. Test `tests/camera_wall_test.gd` 0 fail, camera_test 0 fail.
 
+- [x] AGENTS vs ENEMY SNIPERS (24 Dec): `scripts/bq_team_marker.gd` — hired agents (BQAgentSquad) and Ella's
+  bodyguards get a cyan "▼ ALLY SNIPER/BOMBER/ESCORT/BODYGUARD" tag + cyan foot ring; every tier enemy sniper
+  (`BQTierMission.sniper`) gets a red "◆ SNIPER" tag. Tests team_marker / agent_squad / tier41 0 fail.
+- NEXT for the next AI (in order): Amazon run check + Amazon IAP; all-15-team start check for the other tiers;
+  phone-hang profile of a full tier match; military-base display truck drivable; jet/yacht door swing;
+  airliner + freight-train boarding (group bq_boardables); swim/splash polish; republish Live Server.
+
 ## !!! RULES FOR EVERY AI (owner, 21 Dec 2026) — READ BEFORE ANYTHING !!!
 1. **Push through the GitHub connector** (Lovable GitHub connection, Git Data API — `tools/ai/ghpush.py`) to `main`.
    Push EACH finished, tested piece AT ONCE, one by one. Never wait to finish everything first. Credits can end any time.

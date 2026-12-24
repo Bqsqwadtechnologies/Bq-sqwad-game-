@@ -315,6 +315,7 @@ func _spawn_guards(count: int = 2) -> void:
         if g == null:
             continue
         scene.add_child(g)
+        BQTeamMarker.attach(g, true, "bodyguard")
         g.global_position = _guard_goal(i)
         guards.append(g)
         if not _arriving:

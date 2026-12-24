@@ -238,6 +238,7 @@ func sniper(pos: Vector3, nm: String, tag := "", pts_key := "") -> Node:
 	e.set("detection_range", 60.0)
 	e.set("attack_range", 55.0)
 	e.set("patrol_radius", 1.5)
+	BQTeamMarker.attach(e as Node3D, false, "sniper")
 	return e
 
 func squad(at: Vector3, n: int, nm: String, tag := "", elite_every := 3, pts_key := "") -> Array:

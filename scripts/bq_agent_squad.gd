@@ -104,6 +104,7 @@ func _spawn(model_path: String, idx: int, loadout: Dictionary, nm: String) -> BQ
 	g.setup(packed, idx, loadout)
 	g.add_to_group("bq_agents")
 	scene.add_child(g)
+	BQTeamMarker.attach(g, true, "sniper" if nm.to_lower().contains("sniper") else ("bomber" if nm.to_lower().contains("bomber") else "escort"))
 	g.crack_gun.call_deferred()
 	return g
 
