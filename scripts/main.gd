@@ -145,6 +145,12 @@ func _build_live_landly() -> void:
 		t41.name = "Tier41Mission"
 		add_child(t41)
 		t41.setup(player, online)
+	# TIER 40 LIVE — HARBOUR OF GHOSTS (scripts/tier40_mission.gd); only for players promoted from Tier 41
+	if online != null and online.has_method("is_tier40") and online.is_tier40():
+		var t40 := BQTier40Mission.new()
+		t40.name = "Tier40Mission"
+		add_child(t40)
+		t40.setup(player, online)
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")

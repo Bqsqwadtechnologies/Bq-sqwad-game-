@@ -35,8 +35,17 @@ Agreed plan (one tier = one push, each tougher; ladder top moves down as each sh
 - DONE: LIVE SERVER seat locks for Tiers 41-35 pushed in one go (server repo bq-sqwad-live-server: RAID_TIERS + zod
   tier literals; Tier t arena n stored as (50-t)*100000+n; server tests 33/33, tsc clean). Game
   `t50_seat_lock.gd` reads T35-T49 seats; raid_seat_lock_test 0 fail. OWNER MUST REPUBLISH the Live Server project.
-- ▶ NEXT: Tier 40 HARBOUR OF GHOSTS (copy tier41 pattern: live_tier40.gd via sed, tier40_mission.gd, test, then
-  `REPO=/tmp/game python3 tools/ai/wire_tier.py 40 ...`, change older test's TOP_TIER check to <=).
+- DONE: TIER 40 "HARBOUR OF GHOSTS" — `scripts/live_tier40.gd`, `scripts/tier40_mission.gd`, test
+  `tests/tier40_mission_test.gd` (27/27). Captain MARA SILT's smugglers, REAL FOG (WorldEnvironment fog_density 0.045,
+  restored on finish/_exit_tree). 3 yachts at the quay x -176 (z -235/-295/-355), 7 crew each; clear crew + CRACK SAFE
+  7 s (hit restarts) = LAUNCH KEY +280 (h_key). 2 LIGHTHOUSE FLARES (4 s, +50) burn the fog off 60 s (45 s cooldown).
+  Container maze gangs every 70 s (8+2w, cap 20), FROGMEN 4 every 50 s at the quay nearest you, 8 crane snipers.
+  Silt boards on the first key or minute 5: 4-phase boss x7.6, JUMPS SHIP each phase (+5 crew); last phase the SUB
+  surfaces: torpedo line of 6 shells every 9 s. Last key ABORTS the launch (+200); else minute 12 missile = every
+  team -15 % at once. Coin heli 850. Ladder 40: 110 credits / 550 coins / 11500 XP. TOP_TIER = 40.
+- ▶ NEXT: Tier 39 RED QUARANTINE (Dr. Venn; infected; shrinking poison zones; carry antidote to 4 clinics; Venn
+  mutates: armour, speed, split into 3, giant). Same pattern: live_tier39.gd via sed from 40, tier39_mission.gd, test
+  (copy tier40 test head), `REPO=/tmp/game python3 tools/ai/wire_tier.py 39 ...`.
 
 ## >>> 23 Dec 2026 evening (Lovable chat d2593ec8) — TIERS 44 → 42, LATEST, READ FIRST <<<
 Owner (23 Dec): "build and stop at Tier 42; every tier tougher, thicker stories than the one below. No Blender."

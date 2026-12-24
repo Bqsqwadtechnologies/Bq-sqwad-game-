@@ -580,6 +580,26 @@
         "coins": 55,
         "xp": 1200
       }
+    },
+    "40": {
+      "promote": 4,
+      "stay": 8,
+      "relegate": 3,
+      "promoted": {
+        "credits": 110,
+        "coins": 550,
+        "xp": 11500
+      },
+      "stay_reward": {
+        "credits": 38,
+        "coins": 230,
+        "xp": 4800
+      },
+      "relegated": {
+        "credits": 12,
+        "coins": 60,
+        "xp": 1300
+      }
     }
   },
   "tier48": {
@@ -828,5 +848,50 @@
       "rook": 1200
     },
     "note": "Tier 41 Iron Convoy (Rook the Road King, EMP warhead convoy on the ring road). Live server page can change these."
+  },
+  "tier40": {
+    "name": "HARBOUR OF GHOSTS",
+    "team_size": 4,
+    "teams": 15,
+    "tier_health": 6.0,
+    "tier_damage": 4.0,
+    "foe_sight": 1.5,
+    "match_minutes": 15,
+    "yacht_crew": 7,
+    "crane_snipers": 8,
+    "fog_density": 0.045,
+    "flare_seconds": 60.0,
+    "flare_cooldown": 45.0,
+    "flare_light_seconds": 4.0,
+    "safe_seconds": 7.0,
+    "wave_seconds": 70,
+    "wave_cap": 20,
+    "diver_seconds": 50,
+    "divers": 4,
+    "silt_seconds": 300,
+    "silt_life": 7.6,
+    "jump_crew": 5,
+    "boss_summon": 7,
+    "torpedo_seconds": 9.0,
+    "launch_seconds": 720,
+    "missile_cut": 0.15,
+    "shell_damage": 65,
+    "skin_mult": 3.7,
+    "skin_seconds": 7.0,
+    "boss_blast": 60,
+    "car_rent_coins": 250,
+    "heli_rent_coins": 850,
+    "heli_rent_max": 3,
+    "points": {
+      "smuggler": 24,
+      "sniper": 40,
+      "diver": 30,
+      "guard": 30,
+      "key": 280,
+      "flare": 50,
+      "abort": 200,
+      "silt": 1400
+    },
+    "note": "Tier 40 Harbour of Ghosts (Captain Mara Silt, night fog, 3 yachts, launch keys, sub torpedoes). Live server page can change these."
   }
 }
