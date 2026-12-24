@@ -66,9 +66,16 @@ Agreed plan (one tier = one push, each tougher; ladder top moves down as each sh
   a MIRROR SHARD (hold 2 s, +120, yours). PRIME MIRROR at minute 5 or 3 broken: x9.2, armour x(1 + 0.6 per missing
   shard); each phase STEALS a broken mirror's power and uses it at 0.8x the period. Minute 11 MIRROR TAX: -4 % per
   mirror standing. Coin heli 1000. Ladder 37: 140 credits / 700 coins / 14500 XP. TOP_TIER = 37.
-- ▶ NEXT: Tier 36 JUDGMENT NIGHT (Syndicate purge night: a random city event every 2 min — blackout, convoy, plague
-  cloud, airship pod, mirror — old bosses Rook/Silt/Venn/Queen return weaker; BOUNTY on the leading team). Same
-  pattern (sed live_tier37 -> 36, mission, test head copy, wire_tier.py 36).
+- DONE: TIER 36 "JUDGMENT NIGHT" — `scripts/live_tier36.gd`, `scripts/tier36_mission.gd`, test
+  `tests/tier36_mission_test.gd` (26/26). A night event every 120 s (first at 1:00): order = night_plan(arena code),
+  6-event shuffled decks, same on every phone in the arena. Events: BLACKOUT (maps dark 60 s), CASH DROP (4 spots,
+  hold 4 s, +250, first team only, j_cash), PLAGUE (2 clouds, 16 dps), DROP-PODS (2), NIGHT MIRROR (x2.8 chrome, +400),
+  OLD BOSS (Rook -> Silt -> Venn -> Queen "(RETURNED)", x4.2, +600). BOUNTY: leader gets hunter squads every 75 s;
+  chasers +25 % per kill (_on_foe_down). HIGH JUDGE minute 9, x9.8, each phase fires the next event. PURGE minute 13
+  if he stands: -12 %. Coin heli 1050. Ladder 36: 150 credits / 750 coins / 15500 XP. TOP_TIER = 36.
+- ▶ NEXT: Tier 35 CROWN OF LANDLY — THE FINALE (The Sovereign at City Hall; 3 acts: breach the gates / 4 lieutenant
+  halls reached by lifts (NO STAIRS) / 7-phase Sovereign reusing 41-36 mechanics; doom -30 %). Same pattern
+  (sed live_tier36 -> 35, mission, test head copy, wire_tier.py 35). After 35: stop; ladder top = 35.
 
 ## >>> 23 Dec 2026 evening (Lovable chat d2593ec8) — TIERS 44 → 42, LATEST, READ FIRST <<<
 Owner (23 Dec): "build and stop at Tier 42; every tier tougher, thicker stories than the one below. No Blender."

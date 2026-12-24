@@ -660,6 +660,26 @@
         "coins": 75,
         "xp": 1600
       }
+    },
+    "36": {
+      "promote": 4,
+      "stay": 8,
+      "relegate": 3,
+      "promoted": {
+        "credits": 150,
+        "coins": 750,
+        "xp": 15500
+      },
+      "stay_reward": {
+        "credits": 48,
+        "coins": 270,
+        "xp": 6400
+      },
+      "relegated": {
+        "credits": 16,
+        "coins": 80,
+        "xp": 1700
+      }
     }
   },
   "tier48": {
@@ -1074,5 +1094,52 @@
       "prime": 1800
     },
     "note": "Tier 37 Mirror Sqwad (5 hero clones with copied powers, adapt, shards crack the Prime Mirror armour, mirror tax). Live server page can change these."
+  },
+  "tier36": {
+    "name": "JUDGMENT NIGHT",
+    "team_size": 4,
+    "teams": 15,
+    "tier_health": 8.0,
+    "tier_damage": 5.2,
+    "foe_sight": 1.7,
+    "match_minutes": 15,
+    "purge_squads": 4,
+    "purge_size": 7,
+    "rooftop_snipers": 10,
+    "event_seconds": 120,
+    "blackout_seconds": 60.0,
+    "cash_seconds": 4.0,
+    "cloud_start_r": 6.0,
+    "cloud_grow": 0.4,
+    "cloud_max_r": 22.0,
+    "poison_dps": 16.0,
+    "mirror_life": 2.8,
+    "oldboss_life": 4.2,
+    "bounty_bonus": 0.25,
+    "hunt_seconds": 75,
+    "hunt_cap": 12,
+    "judge_seconds": 540,
+    "judge_life": 9.8,
+    "boss_summon": 7,
+    "purge_seconds": 780,
+    "purge_cut": 0.12,
+    "shell_damage": 85,
+    "skin_mult": 4.1,
+    "skin_seconds": 7.0,
+    "boss_blast": 80,
+    "heli_rent_coins": 1050,
+    "heli_rent_max": 3,
+    "points": {
+      "purger": 26,
+      "hunter": 34,
+      "sniper": 40,
+      "guard": 30,
+      "trooper": 26,
+      "cash": 250,
+      "mirror": 400,
+      "oldboss": 600,
+      "judge": 2000
+    },
+    "note": "Tier 36 Judgment Night (random night event every 2 min fixed per arena, bounty on the leader, old bosses return, High Judge, purge). Live server page can change these."
   }
 }
