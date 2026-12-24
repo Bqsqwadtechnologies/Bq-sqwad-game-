@@ -42,6 +42,23 @@ NEXT (in order)
 4. Still pending from before: republish the separate Live Server project (seat lock), real two-phone online test.
 
 
+## ▶ 24 Dec 2026 (Lovable chat 72acedf9) — OWNER ADDITIONS, part of the plan (do them, tick them here)
+- [x] AMAZON APPSTORE BUILD: `.github/workflows/amazon-release.yml` "Build Amazon Appstore Release". GitHub ->
+  Actions -> Run workflow -> type version code + name -> Run. Gives a signed `.aab` + `.apk` (artifact
+  BQ-SQWAD-amazon-appstore-<code>). NO Google Play Billing inside (checked by the run). Writes
+  `data/store_target.json` {"store":"amazon"}; `BQPayments.store_target()` then never loads Play Billing.
+  Secrets: AMAZON_KEYSTORE_BASE64 / AMAZON_KEYSTORE_PASSWORD / AMAZON_KEY_ALIAS (fall back to the Play key),
+  optional AMAZON_APPSTORE_PEM (AppstoreAuthenticationKey.pem from Amazon Developer Console -> copied to assets).
+  First time: set AMAZON_KEYSTORE_PASSWORD, run with make_new_key = true, download artifact "amazon-upload-key"
+  (1 day), save its base64 as AMAZON_KEYSTORE_BASE64, alias bqsqwad-amazon, delete the artifact.
+  TODO next AI: (a) dispatch one run and fix any failing step; (b) Amazon In-App Purchasing plugin for coin packs
+  (until then Amazon builds keep the TEST MODE pack behaviour, like test APKs); (c) optional in-game "build info"
+  line in Settings showing version code + store.
+- [ ] MAKE EVERY CAR DRIVABLE / everything in the city active: street traffic ✔, parked props ✔ (d145a0a), rentals ✔,
+  boats ✔, sky-train ✔ (5892960). Still static: cars baked into the main city GLB -> swap them for real BQCityCar
+  parked cars (or hide the baked mesh and spawn a driveable one in its place). Anything that can't be made to work:
+  replace it with a free CC0 model (Kenney / Quaternius / Poly Haven) rather than leaving dead scenery.
+
 ## !!! RULES FOR EVERY AI (owner, 21 Dec 2026) — READ BEFORE ANYTHING !!!
 1. **Push through the GitHub connector** (Lovable GitHub connection, Git Data API — `tools/ai/ghpush.py`) to `main`.
    Push EACH finished, tested piece AT ONCE, one by one. Never wait to finish everything first. Credits can end any time.

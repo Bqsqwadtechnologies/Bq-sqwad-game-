@@ -30,7 +30,7 @@ func _ready() -> void:
 	if cfg.load(LEDGER) == OK:
 		for t in cfg.get_section_keys("paid") if cfg.has_section("paid") else []:
 			_paid_tokens[t] = cfg.get_value("paid", t, "")
-	if OS.get_name() == "Android" and ResourceLoader.exists(ADDON_CLIENT):
+	if OS.get_name() == "Android" and store_target() != "amazon" and ResourceLoader.exists(ADDON_CLIENT):
 		var script: Script = load(ADDON_CLIENT)
 		client = script.new()
 		client.connected.connect(_on_connected)
@@ -41,6 +41,15 @@ func _ready() -> void:
 		client.on_purchase_updated.connect(_on_purchases)
 		client.consume_purchase_response.connect(_on_consumed)
 		client.start_connection()
+
+## Which store this build is for: "amazon" in the Amazon Appstore build (.github/workflows/amazon-release.yml
+## writes res://data/store_target.json), otherwise "play". Amazon builds never load Google Play Billing.
+static func store_target() -> String:
+	var f := FileAccess.open("res://data/store_target.json", FileAccess.READ)
+	if f == null:
+		return "play"
+	var d = JSON.parse_string(f.get_as_text())
+	return String(d.get("store", "play")) if d is Dictionary else "play"
 
 ## True when real Google Play payments are live on this device.
 func play_available() -> bool:
