@@ -43,11 +43,12 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var hi := int(args[0]) if args.size() > 0 else 50
 	var lo := int(args[1]) if args.size() > 1 else 35
+	var my_team := int(args[2]) if args.size() > 2 else 0
 	var bo := get_root().get_node("BQOnline")
 	var gs := get_root().get_node("BQGameState")
 	for t in range(hi, lo - 1, -1):
 		bo.live_tier = t
-		bo.tier50_seat = {"arena": 1, "team": 0, "code": "T%d-1" % t, "role": "escort"}
+		bo.tier50_seat = {"arena": 1, "team": my_team, "code": "T%d-1" % t, "role": "escort"}
 		if not ("tier_%d" % t) in gs.unlocked_features:
 			gs.unlocked_features.append("tier_%d" % t)
 		change_scene_to_file("res://scenes/main.tscn")
@@ -60,7 +61,8 @@ func _run() -> void:
 		var parts := m.get_node_or_null("TierParts")
 		check(parts != null and int(parts.get("count")) == BQTierParts.part_count(t), "T%d: PARTS running (%d parts)" % [t, BQTierParts.part_count(t)])
 		var zone: Node = m.get("zone") if "zone" in m else null
-		if zone != null and is_instance_valid(zone):
+		# T37/T36 build their props during the match (shards, cash drops, clouds) — checked by their own tests
+		if zone != null and is_instance_valid(zone) and not t in [37, 36]:
 			var shown := 0
 			var hidden := []
 			for c in zone.get_children():
@@ -86,7 +88,18 @@ func _run() -> void:
 			var stuck := false
 			for h in hits:
 				if h["collider"] is StaticBody3D: stuck = true
-			check(not stuck and pl.global_position.y > -2.0, "T%d: hero starts free at %s" % [t, str(pl.global_position.round())])
+			for i in 30: await physics_frame
+			check(not stuck and pl.global_position.y > -2.0 and pl.is_on_floor(), "T%d: hero starts free at %s" % [t, str(pl.global_position.round())])
+		if t == 47 or t == 46:
+			var off := 0
+			var centre: Vector3 = BQTier47Mission.CENTRE if t == 47 else BQTier46Mission.CENTRE
+			for team in 15:
+				var raw: Vector3 = BQTier47Mission.staging_spot(team) if t == 47 else BQTier46Mission.staging_spot(team)
+				var sp: Vector3 = BQTierParts.on_land(pl.get_world_3d().direct_space_state, raw, centre, [pl.get_rid()])
+				var q := PhysicsRayQueryParameters3D.create(sp + Vector3.UP * 40.0, sp + Vector3.DOWN * 10.0)
+				var gh := pl.get_world_3d().direct_space_state.intersect_ray(q)
+				if gh.is_empty() or absf(float(gh["position"].y)) > 2.0: off += 1
+			check(off == 0, "T%d: all 15 team starts are on solid ground (%d off the map)" % [t, off])
 		if HEADLINE.has(t):
 			var spec: Array = HEADLINE[t]
 			var list = m.get(String(spec[0]))

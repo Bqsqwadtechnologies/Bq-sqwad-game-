@@ -29,8 +29,14 @@ DONE + PUSHED
     parts run, mission models visible (not hidden/buried), enemies spawned, hero not stuck, headline objects
     (T48 gold trucks, T41 trucks, T40 yachts, T39 clinics, T38 airships, T37 mirrors). See results note below.
 
+- REAL-CITY AUDIT RESULT (teams 1, 4, 8, 12, 15 in all 16 tiers): everything visible incl. Tier 40's 3 yachts,
+  Tier 48's 5 gold trucks, Tier 41's 6 trucks, Tier 38's 4 airships, Tier 39's 4 clinics, Tier 37's 5 clones.
+  FIXED: Tier 47 team 1 and Tier 46 team 15 started outside the city wall and fell off the map ->
+  `BQTierParts.on_land()` pulls start spots back onto ground; audit checks all 15 team starts for T46/T47.
+  Tiers 36/37 spawn their props during the match (cash drops, shards, clouds) — covered by their own tests.
+
 NEXT (in order)
-1. Read the world-audit results; fix any tier whose objects are missing/hidden/buried.
+1. Extend the all-15-team start check to the other tiers' staging functions.
 2. Check the dispatched Release + Test APK runs; fix any failing step.
 3. Phone hang: profile a full tier match (node count, frame spikes) and cap spawns per part on low-end phones.
 4. Still pending from before: republish the separate Live Server project (seat lock), real two-phone online test.

@@ -159,3 +159,19 @@ func _banner(text: String) -> void:
 	var tw := create_tween()
 	tw.tween_interval(3.5)
 	tw.tween_property(banner, "modulate:a", 0.0, 1.0)
+
+
+## Shared safety for team start spots (real-city audit 24 Dec: Tier 47 team 1 and Tier 46 team 15 started past the
+## city wall and fell off the map). Walks `at` towards `centre` until a ray finds flat ground (not a wall top),
+## then 10 m further in.
+static func on_land(space: PhysicsDirectSpaceState3D, at: Vector3, centre: Vector3, exclude: Array[RID] = []) -> Vector3:
+	var goal := Vector3(centre.x, at.y, centre.z)
+	var p := at
+	for i in 40:
+		var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 40.0, p + Vector3.DOWN * 10.0)
+		q.exclude = exclude
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty() and absf(float(hit["position"].y)) < 2.0:
+			return p if i == 0 else p.move_toward(goal, 10.0)
+		p = p.move_toward(goal, 8.0)
+	return goal

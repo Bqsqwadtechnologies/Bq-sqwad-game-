@@ -92,7 +92,7 @@ func setup(p: Node3D, o: Node) -> void:
 	if seat.is_empty():
 		seat = BQTier47.seat(1, 0)
 	player.set_meta("t50_team", my_team())
-	amb_spot = _free_spot(staging_spot(my_team()), 20.0)
+	amb_spot = _free_spot(_on_land(staging_spot(my_team())), 20.0)
 	player.global_position = amb_spot + Vector3(3.0, 0.6, 0.0)
 	if o != null and o.has_signal("tier50_event"):
 		o.tier50_event.connect(_on_event)
@@ -119,6 +119,13 @@ func _ground(at: Vector3, from_h := 40.0) -> Vector3:
 	q.exclude = ex
 	var hit := space.intersect_ray(q)
 	return hit["position"] if not hit.is_empty() else Vector3(at.x, 0.0, at.z)
+
+## A staging spot past the city wall has no ground: pull it back onto land (BQTierParts.on_land).
+func _on_land(at: Vector3) -> Vector3:
+	var ex: Array[RID] = []
+	if player is CollisionObject3D:
+		ex.append((player as CollisionObject3D).get_rid())
+	return BQTierParts.on_land(player.get_world_3d().direct_space_state, at, CENTRE, ex)
 
 func _free_spot(near: Vector3, max_r := 30.0) -> Vector3:
 	var space := player.get_world_3d().direct_space_state
