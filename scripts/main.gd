@@ -227,6 +227,8 @@ func _build_landly_city() -> void:
 		var model := city_scene.instantiate()
 		model.name = "LandlyCityModel"
 		city.add_child(model)
+		# 24 Dec 2026: the 18 cars baked into the city model become real parked cars you can drive
+		BQCityGlbCars.apply(model, city)
 		# 20 Dec 2026: the apartment blocks and glass towers are built from the Quaternius Downtown City
 		# MegaKit (CC0) on the same plots — see scripts/landly_megakit_city.gd / data/landly_city_plots.json.
 		var kit_city := LandlyMegakitCity.new()

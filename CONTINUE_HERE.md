@@ -54,9 +54,15 @@ NEXT (in order)
   TODO next AI: (a) dispatch one run and fix any failing step; (b) Amazon In-App Purchasing plugin for coin packs
   (until then Amazon builds keep the TEST MODE pack behaviour, like test APKs); (c) optional in-game "build info"
   line in Settings showing version code + store.
-- [ ] MAKE EVERY CAR DRIVABLE / everything in the city active: street traffic ✔, parked props ✔ (d145a0a), rentals ✔,
-  boats ✔, sky-train ✔ (5892960). Still static: cars baked into the main city GLB -> swap them for real BQCityCar
-  parked cars (or hide the baked mesh and spawn a driveable one in its place). Anything that can't be made to work:
+- [~] MAKE EVERY CAR DRIVABLE / everything in the city active: street traffic ✔, parked props ✔ (d145a0a), rentals ✔,
+  boats ✔, sky-train ✔ (5892960), **the 18 cars baked into landly_city.glb "ParkedCars" ✔ (24 Dec)**:
+  `scripts/bq_city_glb_cars.gd` (BQCityGlbCars.apply, called in main.gd right after the city model) swaps the
+  pre-cut mesh `assets/world/landly_city/models/parked_cars_kept.res` in, cuts their collision faces and parks a
+  real vehicle model in each spot (group bq_parked_props -> ENTER CAR / tap-to-board). Car list
+  `data/city_glb_parked_cars.json` from `tools/city_cars/dump_glb_cars.gd`; re-bake the .res with
+  `tools/city_cars/bake_trimmed.gd` if the city GLB changes. Test `tests/city_glb_cars_test.gd` 0 fail.
+  Still static: the military-base display truck (City_0_-1 tire/military meshes ~ x 50..55, z -45..-39) and any
+  "car_glass" bits in landly_expansion*.glb (they look like window strips, not cars - check in a real render). Anything that can't be made to work:
   replace it with a free CC0 model (Kenney / Quaternius / Poly Haven) rather than leaving dead scenery.
 
 ## !!! RULES FOR EVERY AI (owner, 21 Dec 2026) — READ BEFORE ANYTHING !!!
