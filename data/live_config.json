@@ -620,6 +620,26 @@
         "coins": 65,
         "xp": 1400
       }
+    },
+    "38": {
+      "promote": 4,
+      "stay": 8,
+      "relegate": 3,
+      "promoted": {
+        "credits": 130,
+        "coins": 650,
+        "xp": 13500
+      },
+      "stay_reward": {
+        "credits": 42,
+        "coins": 250,
+        "xp": 5600
+      },
+      "relegated": {
+        "credits": 14,
+        "coins": 70,
+        "xp": 1500
+      }
     }
   },
   "tier48": {
@@ -959,5 +979,42 @@
       "venn": 1500
     },
     "note": "Tier 39 Red Quarantine (Dr. Venn, antidote runs to 4 clinics, poison clouds, outbreak meter, 4 mutations). Live server page can change these."
+  },
+  "tier38": {
+    "name": "SKYFALL",
+    "team_size": 4,
+    "teams": 15,
+    "tier_health": 7.0,
+    "tier_damage": 4.6,
+    "foe_sight": 1.6,
+    "match_minutes": 15,
+    "orbit_speed": 0.05,
+    "rooftop_snipers": 9,
+    "start_troopers": 8,
+    "pod_seconds": 40,
+    "pod_cap": 9,
+    "gun_seconds": 4.0,
+    "gun_reload": 20.0,
+    "flagship_seconds": 360,
+    "climb_seconds": 3.0,
+    "queen_life": 8.8,
+    "boss_summon": 6,
+    "bomb_seconds": 600,
+    "bomb_cut": 0.05,
+    "shell_damage": 75,
+    "skin_mult": 3.9,
+    "skin_seconds": 7.0,
+    "boss_blast": 70,
+    "heli_rent_coins": 950,
+    "heli_rent_max": 3,
+    "points": {
+      "trooper": 24,
+      "sniper": 40,
+      "guard": 30,
+      "flak": 60,
+      "airship": 350,
+      "queen": 1600
+    },
+    "note": "Tier 38 Skyfall (Vulture Queen, 4 airships, AA guns, drop-pods, boardable flagship, bombing runs). Live server page can change these."
   }
 }

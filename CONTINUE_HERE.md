@@ -51,8 +51,17 @@ Agreed plan (one tier = one push, each tougher; ladder top moves down as each sh
   clinic); 100 % = CITY FALLS: every team -20 % + poison everywhere. Venn out at minute 5 or 2 cures: x8.2, 4
   MUTATIONS at 80/60/40/20 %: armour (skin x2 time), speed x1.8, split (2 VENN SPAWNS +300), giant x1.7 + cloud.
   Coin heli 900. Ladder 39: 120 credits / 600 coins / 12500 XP. TOP_TIER = 39.
-- ▶ NEXT: Tier 38 SKYFALL (Vulture Queen; airship fleet over the city; rooftop AA guns to man; drop-pods; board the
-  flagship by helicopter). Same pattern as 39 (sed live_tier39 -> 38, mission, test head copy, wire_tier.py 38).
+- DONE: TIER 38 "SKYFALL" — `scripts/live_tier38.gd`, `scripts/tier38_mission.gd`, test `tests/tier38_mission_test.gd`
+  (23/23). The VULTURE QUEEN. 4 airships (CARRION/TALON/GRIM WING/BLACK SKY) orbit r 95 at 62 m — position is a pure
+  function of elapsed() so every phone agrees. 5 AA GUNS (ring road): 4 s = flak into the nearest airship (+60), 20 s
+  reload; 4 hits = down (+350 to the finishing team). s_hit carries the sender's hull reading so the same hit from two
+  phones counts once. Drop-pods every 40 s per airship (ring + 4..9 troopers). 3 down or minute 6: FLAGSHIP deck at
+  (-153,70,153) + yellow BOARDING CABLE at (-153,0,145): 3 s = teleported on deck; below deck-12 m = fell off. Queen
+  x8.8, every phase WING STORM (5 rings around you). Minute 10 BOMBING RUN: -5 % per airship still up. Coin heli
+  950. Ladder 38: 130 credits / 650 coins / 13500 XP. TOP_TIER = 38.
+- ▶ NEXT: Tier 37 MIRROR SQWAD (evil clones of Ziking/EP/Goodshina/Star/Ella — each copies a hero power, adapts to
+  your most-used attack; Prime Mirror boss). Same pattern (sed live_tier38 -> 37, mission, test head copy,
+  wire_tier.py 37).
 
 ## >>> 23 Dec 2026 evening (Lovable chat d2593ec8) — TIERS 44 → 42, LATEST, READ FIRST <<<
 Owner (23 Dec): "build and stop at Tier 42; every tier tougher, thicker stories than the one below. No Blender."

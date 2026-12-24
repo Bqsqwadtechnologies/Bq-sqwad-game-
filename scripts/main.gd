@@ -157,6 +157,12 @@ func _build_live_landly() -> void:
 		t39.name = "Tier39Mission"
 		add_child(t39)
 		t39.setup(player, online)
+	# TIER 38 LIVE — SKYFALL (scripts/tier38_mission.gd); only for players promoted from Tier 39
+	if online != null and online.has_method("is_tier38") and online.is_tier38():
+		var t38 := BQTier38Mission.new()
+		t38.name = "Tier38Mission"
+		add_child(t38)
+		t38.setup(player, online)
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")
