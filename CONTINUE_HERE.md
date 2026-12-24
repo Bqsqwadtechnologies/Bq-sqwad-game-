@@ -17,8 +17,8 @@
 - [x] MILITARY-BASE DISPLAY TRUCKS: they were TWO 6-wheel army trucks (City_0_-1 military/tire/car_glass, cabs
   facing -X, x 49-56, z -46.6..-38.6). `BQCityGlbCars.MILITARY` cuts their 162 tris + collision at load and parks
   two olive army pickups (bq_parked_props -> ENTER CAR). Once you get in it becomes a normal pickup BQCityCar
-  (paint not carried over yet - small TODO). Test `tests/city_glb_cars_test.gd` 0 fail.
-- NEXT from this chat: swim/splash polish; carry the army paint into BQCityCar.
+  (paint kept: city_interact.borrow_parked_prop). Test `tests/city_glb_cars_test.gd` 0 fail.
+- NEXT from this chat: swim/splash polish; (army paint now kept when you get in).
 
 ## ▶ LATEST STOP POINT — 24 Dec 2026 (read this first)
 Owner brief: fix build failures first; every tier harder, getting harder as tiers go up; some tiers split into PART 1..6;

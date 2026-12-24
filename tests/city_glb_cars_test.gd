@@ -40,6 +40,16 @@ func _run() -> void:
 	for c in gp.get_children():
 		if c.has_meta("army") and c.is_in_group("bq_parked_props"): army += 1
 	ok(army == 2, "the military base's 2 display trucks are now driveable army pickups (%d)" % army)
+	for c in gp.get_children():
+		if c.has_meta("army"):
+			var bc = ci.borrow_parked_prop(c)
+			var painted := false
+			if bc != null:
+				for m in bc.find_children("*", "MeshInstance3D", true, false):
+					if (m as MeshInstance3D).material_overlay != null: painted = true; break
+			ok(bc != null and bc.display_name == "ARMY PICKUP" and painted, "getting into an army pickup keeps its olive paint")
+			break
+	await process_frame
 	var space := player.get_world_3d().direct_space_state
 	var ghosts := 0
 	for c in cars + BQCityGlbCars.MILITARY:
@@ -53,6 +63,7 @@ func _run() -> void:
 	var tried := 0
 	for car in gp.get_children():
 		if tried >= 2: break
+		if not car.is_in_group("bq_parked_props"): continue
 		var at: Vector3 = car.global_position
 		var side: Vector3 = car.global_transform.basis.x.normalized()
 		player.global_position = at + side * 2.6 + Vector3(0, 0.6, 0)

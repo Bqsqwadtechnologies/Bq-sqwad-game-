@@ -1598,6 +1598,10 @@ func borrow_parked_prop(n: Node3D) -> BQCityCar:
 	root.add_child(car)
 	car.setup(packed, kind.replace("_", " ").to_upper(), "street", 0)
 	car.global_transform = Transform3D(Basis(Vector3.UP, n.global_rotation.y), n.global_position)
+	if n.has_meta("army"):   # military-base army pickup keeps its olive paint (BQCityGlbCars._paint_army)
+		car.name = "army_pickup_%d" % cars.size()
+		car.display_name = "ARMY PICKUP"
+		BQCityGlbCars._paint_army(car)
 	n.remove_from_group("bq_parked_props")
 	n.queue_free()
 	cars.append(car)
