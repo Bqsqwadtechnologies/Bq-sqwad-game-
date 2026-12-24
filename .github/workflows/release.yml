@@ -128,7 +128,21 @@ jobs:
           unzip -q /tmp/billing.zip -d /tmp/billing
           cp -R "$(dirname "$(find /tmp/billing -name plugin.cfg -print -quit)")" addons/GodotGooglePlayBilling
           test -f addons/GodotGooglePlayBilling/BillingClient.gd
-          grep -q '^\[editor_plugins\]' project.godot || printf '\n[editor_plugins]\n\nenabled=PackedStringArray("res://addons/GodotGooglePlayBilling/plugin.cfg")\n' >> project.godot
+          # Enable billing alongside any plugin already listed (e.g. AdMob) instead of skipping it.
+          python3 - <<'PY'
+          import re
+          p = "project.godot"
+          s = open(p).read()
+          plug = '"res://addons/GodotGooglePlayBilling/plugin.cfg"'
+          if plug not in s:
+              m = re.search(r'^enabled=PackedStringArray\((.*)\)$', s, re.M)
+              if "[editor_plugins]" in s and m:
+                  inner = m.group(1).strip()
+                  s = s[:m.start()] + "enabled=PackedStringArray(" + (inner + ", " if inner else "") + plug + ")" + s[m.end():]
+              else:
+                  s += "\n[editor_plugins]\n\nenabled=PackedStringArray(" + plug + ")\n"
+              open(p, "w").write(s)
+          PY
           grep -n "GodotGooglePlayBilling" project.godot
 
       - name: Set release version and Gradle build
