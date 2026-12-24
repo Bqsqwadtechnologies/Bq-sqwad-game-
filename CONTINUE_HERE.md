@@ -65,6 +65,10 @@ NEXT (in order)
   "car_glass" bits in landly_expansion*.glb (they look like window strips, not cars - check in a real render). Anything that can't be made to work:
   replace it with a free CC0 model (Kenney / Quaternius / Poly Haven) rather than leaving dead scenery.
 
+- [x] CAMERA THROUGH WALLS (24 Dec): `player.gd _camera_guard` now also sweeps a 0.25 m ball along the arm from
+  the centre AND from the shoulder offset (the thin ray slipped past wall edges), looks through people/cars,
+  snaps in at once and eases back out. Test `tests/camera_wall_test.gd` 0 fail, camera_test 0 fail.
+
 ## !!! RULES FOR EVERY AI (owner, 21 Dec 2026) — READ BEFORE ANYTHING !!!
 1. **Push through the GitHub connector** (Lovable GitHub connection, Git Data API — `tools/ai/ghpush.py`) to `main`.
    Push EACH finished, tested piece AT ONCE, one by one. Never wait to finish everything first. Credits can end any time.

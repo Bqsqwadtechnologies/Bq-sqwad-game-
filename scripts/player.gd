@@ -213,6 +213,39 @@ func _camera_guard() -> void:
 			continue
 		want = maxf(0.35, from.distance_to(hit["position"]) - 0.3)
 		break
+	# 24 Dec: a thin ray slipped past wall edges and the shoulder offset put the lens inside walls. Sweep a
+	# 0.25 m ball along the arm, from the centre AND from the shoulder side, and keep the shorter length.
+	if _cam_ball == null:
+		_cam_ball = SphereShape3D.new()
+		_cam_ball.radius = 0.25
+	var side := camera_rig.global_transform.basis.x.normalized() * (camera_3d.h_offset if camera_3d != null else 0.0)
+	for start in [from, from + side]:
+		var sq := PhysicsShapeQueryParameters3D.new()
+		sq.shape = _cam_ball
+		sq.transform = Transform3D(Basis(), start)
+		sq.motion = dir * want
+		sq.collision_mask = 1
+		sq.exclude = excl
+		for tries in 3:
+			var frac := space.cast_motion(sq)
+			if frac.size() == 0 or frac[0] >= 1.0:
+				break
+			sq.transform = Transform3D(Basis(), start + dir * want * frac[1])
+			var info := space.get_rest_info(sq)
+			var who := instance_from_id(int(info.get("collider_id", 0))) if not info.is_empty() else null
+			sq.transform = Transform3D(Basis(), start)
+			if who is CharacterBody3D or who is RigidBody3D or who is Area3D:
+				excl.append(info["rid"])   # people / cars passing by: look through them
+				sq.exclude = excl
+				continue
+			want = maxf(0.35, want * frac[0] - 0.05)
+			break
+	# ease back out after an obstacle (snapping out made the view jump); snap in at once
+	if want < _cam_len:
+		_cam_len = want
+	else:
+		_cam_len = lerpf(_cam_len, want, 0.12)
+	want = _cam_len
 	# floor: keep the lens at least 0.4 m above whatever ground is under it
 	var cam := from + dir * want
 	var dq := PhysicsRayQueryParameters3D.create(Vector3(cam.x, from.y, cam.z), Vector3(cam.x, cam.y - 1.0, cam.z), 1, excl)
@@ -224,6 +257,8 @@ func _camera_guard() -> void:
 	camera_rig.spring_length = want
 
 var _head_cache := 1.55
+var _cam_ball: SphereShape3D
+var _cam_len := 5.0
 var _head_cache_at := -1.0
 
 ## Eye level of the current hero's model (falls back to 1.55 m). Measured twice a second, not every
