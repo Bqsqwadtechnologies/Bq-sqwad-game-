@@ -26,8 +26,9 @@ var player_token := ""
 var seat: Dictionary = {}       # {arena, team, slot, side, gate, code} while held
 var last_error := ""
 var enabled := true             # tests may switch the network off
-## Which live tier the seat is for (50 or 49). The server keeps both in one table; an old server that
-## does not know `tier` answers with a T50 seat, which claim() hands back and reports as "no_t49".
+## Which live tier the seat is for (50, or a raid tier 49 … 42). The server keeps them all in one table; an
+## old server that does not know `tier` answers with a T50 seat (claim() hands it back, "no_t49") and a server
+## without that tier answers 400 (claim() returns {}); either way the game falls back to presence seating.
 var tier := 50
 var _beat := 0.0
 var _beating := false
@@ -81,7 +82,7 @@ func claim() -> Dictionary:
 		var code := int(r["code"])
 		var body = r["body"]
 		if code == 200 and typeof(body) == TYPE_DICTIONARY and body.has("arena") and body.has("team"):
-			if tier == 49 and not String(body.get("code", "")).begins_with("T49"):
+			if tier != 50 and not String(body.get("code", "")).begins_with("T%d-" % tier):
 				# server without Tier 49 seats gave a Tier 50 seat: give it back, use presence seating
 				await _call("release", {"player_id": player_id, "player_token": player_token})
 				last_error = "no_t49"
@@ -144,9 +145,13 @@ func _process(delta: float) -> void:
 static func normalize(b: Dictionary) -> Dictionary:
 	var a := int(b.get("arena", 1))
 	var tm := int(b.get("team", 0))
-	if int(b.get("tier", 50)) == 49 or String(b.get("code", "")).begins_with("T49"):
+	var code := String(b.get("code", ""))
+	var t := int(b.get("tier", 50))
+	if t == 50 and code.begins_with("T") and not code.begins_with("T50") and code.contains("-"):
+		t = int(code.substr(1, code.find("-") - 1))   # an older server answer with only the code
+	if t >= 42 and t <= 49:
 		return {"arena": a, "team": tm, "slot": int(b.get("slot", 0)), "side": "raid", "gate": 0,
-			"code": String(b.get("code", "T49-%d" % a)), "tier": 49}
+			"code": code if not code.is_empty() else "T%d-%d" % [t, a], "tier": t}
 	return {"arena": a, "team": tm, "slot": int(b.get("slot", 0)),
 		"side": String(b.get("side", "protect" if tm < 5 else "hunt")),
 		"gate": int(b.get("gate", tm + 1 if tm < 5 else 0)),

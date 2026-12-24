@@ -30,7 +30,7 @@ Owner (23 Dec): "build and stop at Tier 42; every tier tougher, thicker stories 
   blow a generator if alive 12 s near it; repair = stand 6 s (hit restarts), +120 (p_down / p_fix events). All 4
   down = jailbreak; at minute 10 he breaks out anyway. Kovač 4-phase war boss (75/50/25 %) +500; then a 20-strong
   REVENGE wave. 6 roof snipers. Coin heli 650. Ladder 44: 70 credits / 350 coins / 7500 XP for promotion.
-- Live server project must also accept seat locks for tiers 44-42 (owner republish), like 45-47.
+- Live server seat locks for tiers 48-42: code pushed 24 Dec (server 033265f); owner must republish.
 - DONE: TIER 43 "BLACKOUT PROTOCOL" — `scripts/live_tier43.gd`, `scripts/tier43_mission.gd`, test
   `tests/tier43_mission_test.gd` (22/22). CIPHER and THE NULL hacked 6 relays (City Hall, Fire Station, Financial,
   Central Park, Rail Yard, Cargo Port); 5 Null + a drone sniper each. Reboot = clear + stand 10 s (hit restarts),
@@ -46,7 +46,14 @@ Owner (23 Dec): "build and stop at Tier 42; every tier tougher, thicker stories 
   (85/70/55/40/25/10 %), every phase an artillery ring; +1000. DOOM: Marrok alive at time up = every team -20 %.
   Coin heli 750. Ladder 42: 90 credits / 450 coins / 9500 XP. BQLadder.TOP_TIER = 42.
 - OWNER SAID STOP AT TIER 42. Live ladder is now 50 -> 42. Don't build 41+ unless the owner asks.
-- Live server project must accept seat locks for tiers 47-42 (owner republish).
+- DONE (24 Dec): LIVE SERVER SEAT LOCKS FOR TIERS 48-42. Server repo bq-sqwad-live-server commit 033265f: same
+  `/api/public/t50/*` routes accept `tier: 48 … 42` (15 teams of 4, codes T48-n … T42-n); Tier t stores arena n as
+  (50 - t) * 100000 + n in `t50_seats`. It ALSO FIXES TIER 49: the published server answered every tier-49 claim
+  with 500 server_error (upper filter Number.MAX_SAFE_INTEGER overflowed the integer column), so T49 was on presence
+  seating. Game: `scripts/t50_seat_lock.gd` reads any T42-T49 answer as a raid seat of that tier and hands back a
+  seat from the wrong tier; test `tests/raid_seat_lock_test.gd` 11/11. Goes live only when the owner REPUBLISHES the
+  Live Server project (https://bq-sqwad-open-arena.lovable.app). `tests/t49_seat_lock_test.gd` hits the live server:
+  its "older server" branch fails while the 500 bug is live, and passes once the server is republished.
 - ▶ NEXT (after Tier 42): the 22 Dec ▶ NEXT list below — make city-model cars drivable, swim/splash polish,
   camera wall clipping, agents look different from enemy snipers, jet/yacht doors, board airliners/freight trains. After that: the 22 Dec ▶ NEXT list below (city cars, swim, camera...).
 
