@@ -43,9 +43,16 @@ Agreed plan (one tier = one push, each tougher; ladder top moves down as each sh
   Silt boards on the first key or minute 5: 4-phase boss x7.6, JUMPS SHIP each phase (+5 crew); last phase the SUB
   surfaces: torpedo line of 6 shells every 9 s. Last key ABORTS the launch (+200); else minute 12 missile = every
   team -15 % at once. Coin heli 850. Ladder 40: 110 credits / 550 coins / 11500 XP. TOP_TIER = 40.
-- ▶ NEXT: Tier 39 RED QUARANTINE (Dr. Venn; infected; shrinking poison zones; carry antidote to 4 clinics; Venn
-  mutates: armour, speed, split into 3, giant). Same pattern: live_tier39.gd via sed from 40, tier39_mission.gd, test
-  (copy tier40 test head), `REPO=/tmp/game python3 tools/ai/wire_tier.py 39 ...`.
+- DONE: TIER 39 "RED QUARANTINE" — `scripts/live_tier39.gd`, `scripts/tier39_mission.gd`, test
+  `tests/tier39_mission_test.gd` (29/29). Dr. VENN's plague. BIOLAB (153,-153): 3 s = carry 1 ANTIDOTE dose (+40).
+  4 CLINICS on the ring road mid-points (0,-153)/(153,0)/(0,153)/(-153,0), 6 infected each; clear + 5 s with a dose =
+  CURED +260 (q_cure), burns poison within 40 m, outbreak -15 %. POISON CLOUDS (green cylinders) every 55 s near you,
+  grow 6->26 m, 14 dps inside. OUTBREAK meter +0.09 %/s, +4 % per outbreak wave (65 s, 6+2w cap 20, from a sick
+  clinic); 100 % = CITY FALLS: every team -20 % + poison everywhere. Venn out at minute 5 or 2 cures: x8.2, 4
+  MUTATIONS at 80/60/40/20 %: armour (skin x2 time), speed x1.8, split (2 VENN SPAWNS +300), giant x1.7 + cloud.
+  Coin heli 900. Ladder 39: 120 credits / 600 coins / 12500 XP. TOP_TIER = 39.
+- ▶ NEXT: Tier 38 SKYFALL (Vulture Queen; airship fleet over the city; rooftop AA guns to man; drop-pods; board the
+  flagship by helicopter). Same pattern as 39 (sed live_tier39 -> 38, mission, test head copy, wire_tier.py 38).
 
 ## >>> 23 Dec 2026 evening (Lovable chat d2593ec8) — TIERS 44 → 42, LATEST, READ FIRST <<<
 Owner (23 Dec): "build and stop at Tier 42; every tier tougher, thicker stories than the one below. No Blender."

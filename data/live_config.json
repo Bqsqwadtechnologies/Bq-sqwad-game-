@@ -600,6 +600,26 @@
         "coins": 60,
         "xp": 1300
       }
+    },
+    "39": {
+      "promote": 4,
+      "stay": 8,
+      "relegate": 3,
+      "promoted": {
+        "credits": 120,
+        "coins": 600,
+        "xp": 12500
+      },
+      "stay_reward": {
+        "credits": 40,
+        "coins": 240,
+        "xp": 5200
+      },
+      "relegated": {
+        "credits": 13,
+        "coins": 65,
+        "xp": 1400
+      }
     }
   },
   "tier48": {
@@ -893,5 +913,51 @@
       "silt": 1400
     },
     "note": "Tier 40 Harbour of Ghosts (Captain Mara Silt, night fog, 3 yachts, launch keys, sub torpedoes). Live server page can change these."
+  },
+  "tier39": {
+    "name": "RED QUARANTINE",
+    "team_size": 4,
+    "teams": 15,
+    "tier_health": 6.5,
+    "tier_damage": 4.3,
+    "foe_sight": 1.55,
+    "match_minutes": 15,
+    "clinic_infected": 6,
+    "rooftop_snipers": 8,
+    "dose_seconds": 3.0,
+    "cure_seconds": 5.0,
+    "cure_drop": 15.0,
+    "outbreak_per_second": 0.09,
+    "outbreak_per_wave": 4.0,
+    "fall_cut": 0.2,
+    "cloud_seconds": 55,
+    "cloud_start_r": 6.0,
+    "cloud_grow": 0.4,
+    "cloud_max_r": 26.0,
+    "poison_dps": 14.0,
+    "wave_seconds": 65,
+    "wave_cap": 20,
+    "venn_seconds": 300,
+    "venn_life": 8.2,
+    "venn_speed": 1.8,
+    "venn_giant": 1.7,
+    "spawn_life": 2.6,
+    "boss_summon": 7,
+    "shell_damage": 70,
+    "skin_mult": 3.8,
+    "skin_seconds": 7.0,
+    "boss_blast": 65,
+    "heli_rent_coins": 900,
+    "heli_rent_max": 3,
+    "points": {
+      "infected": 24,
+      "sniper": 40,
+      "guard": 30,
+      "dose": 40,
+      "cure": 260,
+      "spawn": 300,
+      "venn": 1500
+    },
+    "note": "Tier 39 Red Quarantine (Dr. Venn, antidote runs to 4 clinics, poison clouds, outbreak meter, 4 mutations). Live server page can change these."
   }
 }

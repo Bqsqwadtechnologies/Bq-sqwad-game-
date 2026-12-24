@@ -151,6 +151,12 @@ func _build_live_landly() -> void:
 		t40.name = "Tier40Mission"
 		add_child(t40)
 		t40.setup(player, online)
+	# TIER 39 LIVE — RED QUARANTINE (scripts/tier39_mission.gd); only for players promoted from Tier 40
+	if online != null and online.has_method("is_tier39") and online.is_tier39():
+		var t39 := BQTier39Mission.new()
+		t39.name = "Tier39Mission"
+		add_child(t39)
+		t39.setup(player, online)
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")
