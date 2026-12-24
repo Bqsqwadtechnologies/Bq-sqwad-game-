@@ -126,6 +126,10 @@ func _setup() -> void:
 	sky.name = "MonorailRide"
 	add_child(sky)
 	sky.setup(self)
+	var transit := BQTransitRide.new()   # airliner flights + freight-train rides (scripts/bq_transit_ride.gd)
+	transit.name = "TransitRide"
+	add_child(transit)
+	transit.setup(self)
 	club = BQClubVerde.new()
 	scene.add_child(club)
 	club.build()

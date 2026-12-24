@@ -9,8 +9,12 @@
 - Earlier from this chat (22 Dec): 680e6b2 / 3b38eb0 (BQStr.of null-safe text, Portal Gun, car gun window side,
   map ground arrow) — Test APK on d84c356 then only failed tier_world_audit_test, fixed by c1cc1ce. New Test APK
   dispatched on 22df7e0 (24 Dec) — check its result.
-- NEXT from this chat: airliner + freight-train boarding (group bq_boardables), military-base display truck drivable,
-  swim/splash polish.
+- [x] AIRLINER + FREIGHT TRAINS RIDEABLE: `scripts/bq_transit_ride.gd` (BQTransitRide, built in city_interact.gd
+  next to the sky-train, group bq_boardables). Airport gates 1-4: BOARD FLIGHT -> wait in the jet bridge -> aboard
+  when LandlyAirliner holds (first 18 s of its 200 s shared cycle) -> fly the loop -> GET OFF AT GATE once it is on
+  the ground. Rail yard: HOP ON FREIGHT beside any of the 3 moving trains -> ride the middle wagon roof -> JUMP OFF.
+  Test `tests/transit_ride_test.gd` 0 fail; boats_train + board_button 0 fail.
+- NEXT from this chat: military-base display truck drivable, swim/splash polish.
 
 ## ▶ LATEST STOP POINT — 24 Dec 2026 (read this first)
 Owner brief: fix build failures first; every tier harder, getting harder as tiers go up; some tiers split into PART 1..6;
