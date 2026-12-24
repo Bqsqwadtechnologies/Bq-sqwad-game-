@@ -98,6 +98,9 @@ static func apply(gs: Node, tier: int, result: String) -> Dictionary:
 	var out := {"result": result, "credits": int(pay.get("credits", 0)), "coins": int(pay.get("coins", 0)), "xp": int(pay.get("xp", 0)), "new_tier": tier, "safe_used": false}
 	if gs == null:
 		return out
+	var stats: Node = gs.get_node_or_null("/root/BQStats") if gs.is_inside_tree() else null
+	if stats != null:
+		stats.record_tier_result(tier, "stayed" if result == "stay" else result)
 	if out["credits"] > 0 and gs.has_method("add_credits"):
 		gs.add_credits(out["credits"])
 	if out["coins"] > 0 and gs.has_method("add_coins"):

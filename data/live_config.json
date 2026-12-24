@@ -1,7 +1,7 @@
 {
   "version": 1,
   "published_at": "",
-  "note": "Default live settings. The BQ SQWAD live server (admin page → PUBLISH TO GAME) overrides any of these; the game downloads them on start and every 5 minutes.",
+  "note": "Default live settings. The BQ SQWAD live server (admin page → PUBLISH TO GAME) overrides any of these; the game downloads them on start and every 5 minutes. | 24 Dec: all tiers harder (floor 3.2+0.55/tier life, 2.2+0.33/tier damage) + \"parts\" per tier (BQTierParts).",
   "ranks": [
     {
       "level": 50,
@@ -350,13 +350,14 @@
     "hit_squad_seconds": 55,
     "hit_squad_size": 5,
     "hit_squad_cap": 15,
-    "enemy_health": 2.6,
-    "enemy_damage": 1.9,
+    "enemy_health": 3.2,
+    "enemy_damage": 2.2,
     "enemy_life_mult": 1.5,
     "president_dps_per_gunman": 0.45,
     "president_threat_range": 16.0,
     "siege_trigger_range": 220.0,
-    "ambush_trigger_range": 140.0
+    "ambush_trigger_range": 140.0,
+    "parts": 2
   },
   "tier49": {
     "name": "TAKE DOWN THE COMMANDER",
@@ -366,8 +367,8 @@
     "sp_soldiers": 24,
     "sp_snipers": 6,
     "sp_respawn_seconds": 28,
-    "enemy_health": 3.0,
-    "enemy_damage": 2.1,
+    "enemy_health": 3.75,
+    "enemy_damage": 2.53,
     "wave_first_seconds": 60,
     "wave_seconds": 75,
     "wave_size": 6,
@@ -377,7 +378,8 @@
     "hard_note": "HARD MODE (owner 22 Dec): 24 SP + 6 snipers, waves of 6 every 75 s through the gate (max 60), Commander 12x life calls 6 guards at 40 % and 15 %.",
     "promote_places": 4,
     "match_minutes": 15,
-    "note": "Rewards + promote/stay/relegate are in the \"ladder\" block. Live server page can change any of these (PUBLISH TO GAME)."
+    "note": "Rewards + promote/stay/relegate are in the \"ladder\" block. Live server page can change any of these (PUBLISH TO GAME).",
+    "parts": 2
   },
   "ladder": {
     "note": "Promote / stay / relegate per live tier (owner 22 Dec: Tier 49 = 4 up, 3 down; 15 teams so places 5-12 = 8 stay). Small BQ Credits on purpose, more BQ Coins + XP each tier.",
@@ -719,8 +721,8 @@
     "police_reinforce_seconds": 30,
     "side_war_pct": 6.0,
     "carry_speed": 0.7,
-    "tier_health": 3.0,
-    "tier_damage": 2.1,
+    "tier_health": 4.3,
+    "tier_damage": 2.86,
     "match_minutes": 15,
     "points": {
       "bank": 100,
@@ -731,7 +733,8 @@
     },
     "note": "Tier 48 Gold Rush. Live server page can change these (PUBLISH TO GAME). Promote/stay/relegate in the ladder block.",
     "heli_rent_coins": 600,
-    "heli_rent_max": 3
+    "heli_rent_max": 3,
+    "parts": 3
   },
   "tier47": {
     "name": "CASINO HOSTAGES",
@@ -745,8 +748,8 @@
     "free_seconds": 2.0,
     "escort_max": 2,
     "hostage_life": 3,
-    "tier_health": 3.2,
-    "tier_damage": 2.3,
+    "tier_health": 4.85,
+    "tier_damage": 3.19,
     "match_minutes": 15,
     "points": {
       "saved": 120,
@@ -754,7 +757,8 @@
       "dealer": 90,
       "hit": -50
     },
-    "note": "Tier 47 Casino Hostages on the Neon Strip. Live server page can change these (PUBLISH TO GAME)."
+    "note": "Tier 47 Casino Hostages on the Neon Strip. Live server page can change these (PUBLISH TO GAME).",
+    "parts": 2
   },
   "tier46": {
     "name": "AIRPORT LOCKDOWN",
@@ -770,8 +774,8 @@
     "voss_life": 6.0,
     "jet_takeoff_seconds": 600,
     "cockpit_seconds": 5.0,
-    "tier_health": 3.4,
-    "tier_damage": 2.4,
+    "tier_health": 5.4,
+    "tier_damage": 3.52,
     "match_minutes": 15,
     "points": {
       "defuse": 150,
@@ -779,7 +783,8 @@
       "voss": 90,
       "cockpit": 400
     },
-    "note": "Tier 46 Airport Lockdown at Landly International Airport. Live server page can change these (PUBLISH TO GAME)."
+    "note": "Tier 46 Airport Lockdown at Landly International Airport. Live server page can change these (PUBLISH TO GAME).",
+    "parts": 3
   },
   "tier45": {
     "name": "KING OF LANDLY",
@@ -792,22 +797,23 @@
     "mob_per_zone": 6,
     "heli_rent_coins": 600,
     "heli_rent_max": 3,
-    "tier_health": 3.6,
-    "tier_damage": 2.5,
+    "tier_health": 5.95,
+    "tier_damage": 3.85,
     "match_minutes": 15,
     "points": {
       "capture": 50,
       "mob": 10
     },
-    "note": "Tier 45 King of Landly: 5 capture zones across the city. Live server page can change these (PUBLISH TO GAME)."
+    "note": "Tier 45 King of Landly: 5 capture zones across the city. Live server page can change these (PUBLISH TO GAME).",
+    "parts": 4
   },
   "tier44": {
     "name": "SIEGE OF PRECINCT 12",
     "team_size": 4,
     "teams": 15,
-    "tier_health": 4.0,
-    "tier_damage": 2.8,
-    "foe_sight": 1.3,
+    "tier_health": 6.5,
+    "tier_damage": 4.18,
+    "foe_sight": 1.46,
     "match_minutes": 15,
     "wave_seconds": 75,
     "wave_cap": 18,
@@ -832,15 +838,16 @@
       "repair": 120,
       "kovac": 500
     },
-    "note": "Tier 44 Siege of Precinct 12 (Iron Wolves, warlord Grim Kovac). Live server page can change these."
+    "note": "Tier 44 Siege of Precinct 12 (Iron Wolves, warlord Grim Kovac). Live server page can change these.",
+    "parts": 3
   },
   "tier43": {
     "name": "BLACKOUT PROTOCOL",
     "team_size": 4,
     "teams": 15,
-    "tier_health": 4.5,
-    "tier_damage": 3.1,
-    "foe_sight": 1.35,
+    "tier_health": 7.05,
+    "tier_damage": 4.51,
+    "foe_sight": 1.495,
     "match_minutes": 15,
     "relay_squad": 5,
     "strike_size": 6,
@@ -866,15 +873,16 @@
       "reboot": 150,
       "cipher": 700
     },
-    "note": "Tier 43 Blackout Protocol (The Null, Cipher, 6 power relays). Live server page can change these."
+    "note": "Tier 43 Blackout Protocol (The Null, Cipher, 6 power relays). Live server page can change these.",
+    "parts": 2
   },
   "tier42": {
     "name": "WARLORD'S DAWN",
     "team_size": 4,
     "teams": 15,
-    "tier_health": 5.0,
-    "tier_damage": 3.4,
-    "foe_sight": 1.4,
+    "tier_health": 7.6,
+    "tier_damage": 4.84,
+    "foe_sight": 1.53,
     "match_minutes": 15,
     "battery_squad": 7,
     "roof_snipers": 8,
@@ -902,15 +910,16 @@
       "charge": 250,
       "marrok": 1000
     },
-    "note": "Tier 42 Warlord's Dawn (General Marrok, Iron Legion beach landing). Live server page can change these."
+    "note": "Tier 42 Warlord's Dawn (General Marrok, Iron Legion beach landing). Live server page can change these.",
+    "parts": 4
   },
   "tier41": {
     "name": "IRON CONVOY",
     "team_size": 4,
     "teams": 15,
-    "tier_health": 5.5,
-    "tier_damage": 3.7,
-    "foe_sight": 1.45,
+    "tier_health": 8.15,
+    "tier_damage": 5.17,
+    "foe_sight": 1.565,
     "match_minutes": 15,
     "trucks": 6,
     "riders": 4,
@@ -947,15 +956,16 @@
       "decoy": 80,
       "rook": 1200
     },
-    "note": "Tier 41 Iron Convoy (Rook the Road King, EMP warhead convoy on the ring road). Live server page can change these."
+    "note": "Tier 41 Iron Convoy (Rook the Road King, EMP warhead convoy on the ring road). Live server page can change these.",
+    "parts": 3
   },
   "tier40": {
     "name": "HARBOUR OF GHOSTS",
     "team_size": 4,
     "teams": 15,
-    "tier_health": 6.0,
-    "tier_damage": 4.0,
-    "foe_sight": 1.5,
+    "tier_health": 8.7,
+    "tier_damage": 5.5,
+    "foe_sight": 1.6,
     "match_minutes": 15,
     "yacht_crew": 7,
     "crane_snipers": 8,
@@ -992,15 +1002,16 @@
       "abort": 200,
       "silt": 1400
     },
-    "note": "Tier 40 Harbour of Ghosts (Captain Mara Silt, night fog, 3 yachts, launch keys, sub torpedoes). Live server page can change these."
+    "note": "Tier 40 Harbour of Ghosts (Captain Mara Silt, night fog, 3 yachts, launch keys, sub torpedoes). Live server page can change these.",
+    "parts": 4
   },
   "tier39": {
     "name": "RED QUARANTINE",
     "team_size": 4,
     "teams": 15,
-    "tier_health": 6.5,
-    "tier_damage": 4.3,
-    "foe_sight": 1.55,
+    "tier_health": 9.25,
+    "tier_damage": 5.83,
+    "foe_sight": 1.635,
     "match_minutes": 15,
     "clinic_infected": 6,
     "rooftop_snipers": 8,
@@ -1038,15 +1049,16 @@
       "spawn": 300,
       "venn": 1500
     },
-    "note": "Tier 39 Red Quarantine (Dr. Venn, antidote runs to 4 clinics, poison clouds, outbreak meter, 4 mutations). Live server page can change these."
+    "note": "Tier 39 Red Quarantine (Dr. Venn, antidote runs to 4 clinics, poison clouds, outbreak meter, 4 mutations). Live server page can change these.",
+    "parts": 5
   },
   "tier38": {
     "name": "SKYFALL",
     "team_size": 4,
     "teams": 15,
-    "tier_health": 7.0,
-    "tier_damage": 4.6,
-    "foe_sight": 1.6,
+    "tier_health": 9.8,
+    "tier_damage": 6.16,
+    "foe_sight": 1.67,
     "match_minutes": 15,
     "orbit_speed": 0.05,
     "rooftop_snipers": 9,
@@ -1075,15 +1087,16 @@
       "airship": 350,
       "queen": 1600
     },
-    "note": "Tier 38 Skyfall (Vulture Queen, 4 airships, AA guns, drop-pods, boardable flagship, bombing runs). Live server page can change these."
+    "note": "Tier 38 Skyfall (Vulture Queen, 4 airships, AA guns, drop-pods, boardable flagship, bombing runs). Live server page can change these.",
+    "parts": 3
   },
   "tier37": {
     "name": "MIRROR SQWAD",
     "team_size": 4,
     "teams": 15,
-    "tier_health": 7.5,
-    "tier_damage": 4.9,
-    "foe_sight": 1.65,
+    "tier_health": 10.35,
+    "tier_damage": 6.49,
+    "foe_sight": 1.705,
     "match_minutes": 15,
     "mirror_life": 2.6,
     "reflections": 5,
@@ -1113,15 +1126,16 @@
       "shard": 120,
       "prime": 1800
     },
-    "note": "Tier 37 Mirror Sqwad (5 hero clones with copied powers, adapt, shards crack the Prime Mirror armour, mirror tax). Live server page can change these."
+    "note": "Tier 37 Mirror Sqwad (5 hero clones with copied powers, adapt, shards crack the Prime Mirror armour, mirror tax). Live server page can change these.",
+    "parts": 4
   },
   "tier36": {
     "name": "JUDGMENT NIGHT",
     "team_size": 4,
     "teams": 15,
-    "tier_health": 8.0,
-    "tier_damage": 5.2,
-    "foe_sight": 1.7,
+    "tier_health": 10.9,
+    "tier_damage": 6.82,
+    "foe_sight": 1.74,
     "match_minutes": 15,
     "purge_squads": 4,
     "purge_size": 7,
@@ -1160,15 +1174,16 @@
       "oldboss": 600,
       "judge": 2000
     },
-    "note": "Tier 36 Judgment Night (random night event every 2 min fixed per arena, bounty on the leader, old bosses return, High Judge, purge). Live server page can change these."
+    "note": "Tier 36 Judgment Night (random night event every 2 min fixed per arena, bounty on the leader, old bosses return, High Judge, purge). Live server page can change these.",
+    "parts": 6
   },
   "tier35": {
     "name": "CROWN OF LANDLY",
     "team_size": 4,
     "teams": 15,
-    "tier_health": 8.5,
-    "tier_damage": 5.5,
-    "foe_sight": 1.75,
+    "tier_health": 11.45,
+    "tier_damage": 7.15,
+    "foe_sight": 1.775,
     "match_minutes": 15,
     "gate_squad": 7,
     "charge_seconds": 5.0,
@@ -1203,6 +1218,7 @@
       "mirror": 400,
       "sovereign": 2500
     },
-    "note": "Tier 35 Crown of Landly finale (3 acts: gates, lift-reached lieutenant halls, 7-phase Sovereign). Live server page can change these."
+    "note": "Tier 35 Crown of Landly finale (3 acts: gates, lift-reached lieutenant halls, 7-phase Sovereign). Live server page can change these.",
+    "parts": 6
   }
 }

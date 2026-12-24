@@ -127,37 +127,38 @@ func live_value(key: String, fallback):
 ## Tier 50 PROTECT THE PRESIDENT settings ("tier50" block: Red Viper Syndicate numbers).
 func tier50_value(key: String, fallback):
 	var t = data.get("tier50", {})
-	return t.get(key, fallback) if t is Dictionary else fallback
+	return BQTierParts.harden(50, key, t.get(key, fallback) if t is Dictionary else fallback)
 
 ## Tier 49 live settings ("tier49" block; the live server page can change them).
 func tier49_value(key: String, fallback):
 	var t = data.get("tier49", {})
-	return t.get(key, fallback) if t is Dictionary else fallback
+	return BQTierParts.harden(49, key, t.get(key, fallback) if t is Dictionary else fallback)
 
 ## Tier 48 GOLD RUSH settings ("tier48" block).
 func tier48_value(key: String, fallback):
 	var t = data.get("tier48", {})
-	return t.get(key, fallback) if t is Dictionary else fallback
+	return BQTierParts.harden(48, key, t.get(key, fallback) if t is Dictionary else fallback)
 
 ## Tier 47 CASINO HOSTAGES settings ("tier47" block).
 func tier47_value(key: String, fallback):
 	var t = data.get("tier47", {})
-	return t.get(key, fallback) if t is Dictionary else fallback
+	return BQTierParts.harden(47, key, t.get(key, fallback) if t is Dictionary else fallback)
 
 ## Tier 46 AIRPORT LOCKDOWN settings ("tier46" block).
 func tier46_value(key: String, fallback):
 	var t = data.get("tier46", {})
-	return t.get(key, fallback) if t is Dictionary else fallback
+	return BQTierParts.harden(46, key, t.get(key, fallback) if t is Dictionary else fallback)
 
 ## Any tier's settings by number ("tier44", "tier43" ... blocks) — used by BQTierMission (Tier 44 and up).
 func tier_value(t: int, key: String, fallback):
 	var b = data.get("tier%d" % t, {})
-	return b.get(key, fallback) if b is Dictionary else fallback
+	# HARDER TIERS + PARTS (BQTierParts): never softer than the hard floor, tougher each PART of a match
+	return BQTierParts.harden(t, key, b.get(key, fallback) if b is Dictionary else fallback)
 
 ## Tier 45 KING OF LANDLY settings ("tier45" block).
 func tier45_value(key: String, fallback):
 	var t = data.get("tier45", {})
-	return t.get(key, fallback) if t is Dictionary else fallback
+	return BQTierParts.harden(45, key, t.get(key, fallback) if t is Dictionary else fallback)
 
 # ------------------------------------------------------------------ mission tiers
 func tiers() -> Array:

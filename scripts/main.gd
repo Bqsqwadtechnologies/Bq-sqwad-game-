@@ -181,6 +181,17 @@ func _build_live_landly() -> void:
 		t35.name = "Tier35Mission"
 		add_child(t35)
 		t35.setup(player, online)
+	# TIER PARTS (scripts/bq_tier_parts.gd): every live tier is split into 2-6 PARTS that get harder;
+	# the first live match also opens HOW TIERS WORK (scripts/bq_tier_guide.gd).
+	for t in range(50, 34, -1):
+		var tm := get_node_or_null("Tier%dMission" % t)
+		if tm != null:
+			var parts := BQTierParts.new()
+			parts.name = "TierParts"
+			tm.add_child(parts)
+			parts.setup(t, tm)
+			if not BQTierGuide.seen() and DisplayServer.get_name() != "headless":
+				add_child(BQTierGuide.new())
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")

@@ -114,6 +114,8 @@ func _build_ui() -> void:
 	_add_button(grid, "agents", "★  HIRE AGENTS", open_agents)
 	_add_button(grid, "settings", "⚙  SETTINGS", open_settings)
 	_add_button(grid, "tutorial", "?  HOW TO PLAY", open_tutorial)
+	_add_button(grid, "tier_guide", "🏆  HOW TIERS WORK", open_tier_guide)
+	_add_button(grid, "recap", "📊  MY RECAP", open_recap)
 	_add_button(grid, "invite", "✉  INVITE TO SQUAD", invite_to_squad)
 	_add_button(column, "home", "⌂  HOMEPAGE", go_home)
 	# BACKGROUND SOUND  [−]  [NOISE 100%]  [+]
@@ -245,6 +247,20 @@ func open_settings() -> void:
 	panel.visible = false
 	if not settings.settings_open:
 		settings.toggle_settings()
+
+## HOW TIERS WORK guide (scripts/bq_tier_guide.gd) over the pause menu.
+func open_tier_guide() -> void:
+	get_tree().root.add_child(BQTierGuide.new())
+
+## MY RECAP: this month's stats so far (scripts/bq_stats.gd); in December, the whole year.
+func open_recap() -> void:
+	var st := get_node_or_null("/root/BQStats")
+	if st != null:
+		var d := Time.get_date_dict_from_system()
+		var r: Node = st.open_recap("year" if int(d["month"]) == 12 else "month")
+		if r is CanvasLayer:
+			(r as CanvasLayer).layer = 120
+			r.process_mode = Node.PROCESS_MODE_ALWAYS
 
 func open_tutorial() -> void:
 	var tutorial := get_tree().get_first_node_in_group("bq_tutorial")
