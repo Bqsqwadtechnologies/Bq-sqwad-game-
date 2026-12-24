@@ -58,6 +58,9 @@ var trip_area := ""               # "" | airstrip | island
 var return_point := Vector3.ZERO
 var jet: Node3D
 var yacht: Node3D
+var jet_stair: BQSwingDoor      # airstair door: folds down to board, up for take-off
+var yacht_gangway: BQSwingDoor  # gangway: lowers onto the pier to board / go ashore
+var _boarding := false          # a door is swinging -> ignore repeat taps
 var _areas := {}
 # teammates
 var teammates := {}               # id -> Node3D
@@ -625,15 +628,40 @@ func do_context_action() -> String:
 		return board_helicopter("hq")
 	if label.begins_with("ENTER"):
 		return enter_car()
-	if label == "BOARD JET":
-		return _jet_takeoff()
-	if label == "BOARD YACHT":
-		player.global_position = _yacht_deck()
-		return "Welcome aboard, ma'am."
-	if label == "GO ASHORE":
-		player.global_position = _areas["pier_end"] + Vector3(0, 0.3, -3.0)
-		return "Back on the pier."
+	if label == "BOARD JET" or label == "BOARD YACHT" or label == "GO ASHORE":
+		return _board_with_door(label)
 	return ""
+
+## Doors first: the jet's airstair folds down / the yacht's gangway lowers, THEN the hero steps through and the
+## door closes behind them (jet) or stays down while moored (yacht). Repeat taps during the swing are ignored.
+func _board_with_door(label: String) -> String:
+	if _boarding:
+		return ""
+	var door: BQSwingDoor = jet_stair if label == "BOARD JET" else yacht_gangway
+	if door == null or not is_instance_valid(door) or door.is_open:
+		return _board_now(label)
+	_boarding = true
+	door.swing(true).tween_callback(_board_now.bind(label))
+	match label:
+		"BOARD JET": return "Pilot: \"Stairs down, ma'am.\""
+		"BOARD YACHT": return "Captain: \"Gangway down, ma'am.\""
+	return "Gangway down."
+
+func _board_now(label: String) -> String:
+	_boarding = false
+	match label:
+		"BOARD JET":
+			if is_instance_valid(jet_stair):
+				jet_stair.swing(false, 0.8)   # airstair folds up while the jet starts to roll
+			var r := _jet_takeoff()
+			say("PILOT", r)
+			return r
+		"BOARD YACHT":
+			player.global_position = _yacht_deck()
+			return "Welcome aboard, ma'am."
+		_:
+			player.global_position = _areas["pier_end"] + Vector3(0, 0.3, -3.0)
+			return "Back on the pier."
 
 func _flat_dist(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x, a.z).distance_to(Vector2(b.x, b.z))
@@ -1088,6 +1116,8 @@ func _build_airstrip() -> void:
 		jet = packed.instantiate() as Node3D
 		root.add_child(jet)
 		jet.position = Vector3(0, 0, 0)
+		jet_stair = BQSwingDoor.jet_airstair(Vector3(-1.15, 1.25, 5.6), 1.25)
+		jet.add_child(jet_stair)
 	_areas["airstrip"] = root
 
 func _build_island() -> void:
@@ -1131,6 +1161,9 @@ func _build_island() -> void:
 		# walkable decks
 		_static_box(yacht, Vector3(0, 2.25, -1.0), Vector3(5.2, 0.2, 22.0), Color.WHITE, false)
 		_static_box(yacht, Vector3(0, 2.95, -1.5), Vector3(4.6, 1.2, 12.6), Color.WHITE, false)
+		# yacht +X side faces the pier (rotated 90 deg): gangway from the deck edge down onto the planks
+		yacht_gangway = BQSwingDoor.yacht_gangway(Vector3(2.9, 2.35, 5.0), 1.7, 1.75)
+		yacht.add_child(yacht_gangway)
 	_areas["island"] = root
 
 ## Standing spot on the yacht's bow deck (the "Deck" marker in superyacht.glb).

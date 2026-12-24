@@ -1,5 +1,17 @@
 # CONTINUE HERE — BQ SQWAD handover (read this first)
 
+## ▶ 24 Dec 2026 late (Lovable chat e66a6327, runs IN PARALLEL with chat 72acedf9 — pull main before each push)
+- [x] JET + YACHT DOORS: `scripts/bq_swing_door.gd` (BQSwingDoor, 4-10 boxes, no lights/physics). Private jet has an
+  AIRSTAIR on its left side that folds down to the tarmac on BOARD JET, then folds up as the jet rolls. The superyacht
+  has a GANGWAY that lowers onto the pier on GO ASHORE / BOARD YACHT (stays down while moored). `ella_ops.gd`
+  `_board_with_door()` -> tween -> `_board_now()`; repeat taps while swinging are ignored. Test
+  `tests/ella_store_ops_test.gd` 0 fail (+6 door checks), board_button_test 0 fail.
+- Earlier from this chat (22 Dec): 680e6b2 / 3b38eb0 (BQStr.of null-safe text, Portal Gun, car gun window side,
+  map ground arrow) — Test APK on d84c356 then only failed tier_world_audit_test, fixed by c1cc1ce. New Test APK
+  dispatched on 22df7e0 (24 Dec) — check its result.
+- NEXT from this chat: airliner + freight-train boarding (group bq_boardables), military-base display truck drivable,
+  swim/splash polish.
+
 ## ▶ LATEST STOP POINT — 24 Dec 2026 (read this first)
 Owner brief: fix build failures first; every tier harder, getting harder as tiers go up; some tiers split into PART 1..6;
 everything advertised must really be visible/working (e.g. Tier 40 yachts); phones must not hang; teach the player;

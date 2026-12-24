@@ -223,12 +223,28 @@ func _run() -> void:
 	player.global_position = ops.jet.global_position + Vector3(-1.6, 0.2, 5.6)
 	await create_timer(0.2).timeout
 	_check(ops.action_button.text == "BOARD JET", "button says BOARD JET")
+	_check(ops.jet_stair != null and not ops.jet_stair.is_open, "the jet's airstair door starts closed")
 	ops.do_context_action()
+	await create_timer(0.3).timeout
+	_check(ops.jet_stair.is_open and absf(ops.jet_stair.rotation.z) > 0.3, "the airstair folds down before boarding (rot %.2f)" % ops.jet_stair.rotation.z)
+	ops.do_context_action()   # a second tap while the stair swings must not double-board
 	var island: bool = await _wait_until(func(): return ops.trip_area == "island" and player.get("in_vehicle") == false, 15.0)
 	_check(island, "jet flies Ella to her island")
 	ops.execute_command("take me to my yacht")
 	await create_timer(1.0).timeout
 	_check(player.global_position.y > 1.5 and ops._flat_dist(player.global_position, ops.yacht.global_position) < 16.0, "Ella stands on the yacht deck (y %.1f)" % player.global_position.y)
+	# go ashore by the gangway, then board again by it
+	ops._update_context_button()
+	_check(ops.action_button.text == "GO ASHORE", "on deck the button says GO ASHORE (%s)" % ops.action_button.text)
+	_check(ops.yacht_gangway != null, "the yacht has a gangway")
+	ops.do_context_action()
+	var ashore: bool = await _wait_until(func(): return player.global_position.y < 1.5, 3.0)
+	_check(ashore and ops.yacht_gangway.is_open, "the gangway lowers onto the pier and Ella walks ashore")
+	ops._update_context_button()
+	_check(ops.action_button.text == "BOARD YACHT", "on the pier the button says BOARD YACHT (%s)" % ops.action_button.text)
+	ops.do_context_action()
+	await create_timer(0.3).timeout
+	_check(player.global_position.y > 1.5, "boarding over the lowered gangway is instant")
 	ops.execute_command("return to the city")
 	_check(ops.trip_area == "" and player.global_position.distance_to(city_point) < 1.0, "back in the city")
 
