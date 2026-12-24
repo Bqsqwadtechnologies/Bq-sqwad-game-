@@ -1,5 +1,41 @@
 # CONTINUE HERE — BQ SQWAD handover (read this first)
 
+## ▶ LATEST STOP POINT — 24 Dec 2026 (read this first)
+Owner brief: fix build failures first; every tier harder, getting harder as tiers go up; some tiers split into PART 1..6;
+everything advertised must really be visible/working (e.g. Tier 40 yachts); phones must not hang; teach the player;
+monthly recap around the 14th, yearly recap around 14 December (highest money, biggest purchase, best gun, longest
+sniper shot, kills...). Push every finished slice.
+
+DONE + PUSHED
+- `f9acfc9` Play Store workflow: Google Play Billing plugin is now ADDED to the existing `[editor_plugins]` list (the old
+  grep saw AdMob's section and skipped billing). Release + Test APK runs were dispatched on 24 Dec — check their result
+  in GitHub Actions first.
+- Full local suite (127 tests, Godot 4.7.2 headless) passed before the slice below.
+- `d84c356` HARDER TIERS + PARTS + RECAP + GUIDE:
+  - `scripts/bq_tier_parts.gd` (BQTierParts): hard floor life 3.2+0.55/tier, damage 2.2+0.33/tier above T50
+    (T35 = x11.45 life, x7.15 damage); every tier strictly tougher than the one below. Parts per tier (config key
+    `parts` in `data/live_config.json` / live server): 50:2 49:2 48:3 47:2 46:3 45:4 44:3 43:2 42:4 41:3 40:4 39:5
+    38:3 37:4 36:6 35:6. Each part: +12% enemy life, +10% damage (live enemies + new spawns), +50 survive points,
+    banner "PART n OF N". Parts follow the mission clock (`elapsed()`/`match_seconds`) so all phones agree. Boost is
+    cleared when the match ends. Attached in `scripts/main.gd` after the tier setups (node "TierParts").
+  - `scripts/bq_live_config.gd`: `tier_value` and `tier50..45_value` pass through `BQTierParts.harden`.
+  - `scripts/bq_stats.gd` (autoload BQStats, `user://bq_stats.json`): month/year buckets — kills, boss/sniper kills,
+    longest kill + weapon, best gun, best hero, highest credits/coins, biggest purchase, spent, tier promotions/best
+    tier. `recap_due()` shows monthly from the 14th, yearly from 14 Dec, each once. `scripts/bq_recap.gd` = card.
+  - `scripts/bq_tier_guide.gd` HOW TIERS WORK pages (first live match + pause menu). Pause menu has HOW TIERS WORK and
+    MY RECAP buttons. `scripts/bq_ladder.gd` records tier results into BQStats.
+  - Tests: `tests/tier_parts_test.gd` (26 checks pass); all tier35..50 mission tests pass with the harder numbers.
+  - `tests/tier_world_audit_test.gd -- 50 43` / `-- 42 35`: loads the REAL city per tier and checks mission starts,
+    parts run, mission models visible (not hidden/buried), enemies spawned, hero not stuck, headline objects
+    (T48 gold trucks, T41 trucks, T40 yachts, T39 clinics, T38 airships, T37 mirrors). See results note below.
+
+NEXT (in order)
+1. Read the world-audit results; fix any tier whose objects are missing/hidden/buried.
+2. Check the dispatched Release + Test APK runs; fix any failing step.
+3. Phone hang: profile a full tier match (node count, frame spikes) and cap spawns per part on low-end phones.
+4. Still pending from before: republish the separate Live Server project (seat lock), real two-phone online test.
+
+
 ## !!! RULES FOR EVERY AI (owner, 21 Dec 2026) — READ BEFORE ANYTHING !!!
 1. **Push through the GitHub connector** (Lovable GitHub connection, Git Data API — `tools/ai/ghpush.py`) to `main`.
    Push EACH finished, tested piece AT ONCE, one by one. Never wait to finish everything first. Credits can end any time.
