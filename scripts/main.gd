@@ -163,6 +163,12 @@ func _build_live_landly() -> void:
 		t38.name = "Tier38Mission"
 		add_child(t38)
 		t38.setup(player, online)
+	# TIER 37 LIVE — MIRROR SQWAD (scripts/tier37_mission.gd); only for players promoted from Tier 38
+	if online != null and online.has_method("is_tier37") and online.is_tier37():
+		var t37 := BQTier37Mission.new()
+		t37.name = "Tier37Mission"
+		add_child(t37)
+		t37.setup(player, online)
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")

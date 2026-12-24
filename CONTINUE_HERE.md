@@ -59,9 +59,16 @@ Agreed plan (one tier = one push, each tougher; ladder top moves down as each sh
   (-153,70,153) + yellow BOARDING CABLE at (-153,0,145): 3 s = teleported on deck; below deck-12 m = fell off. Queen
   x8.8, every phase WING STORM (5 rings around you). Minute 10 BOMBING RUN: -5 % per airship still up. Coin heli
   950. Ladder 38: 130 credits / 650 coins / 13500 XP. TOP_TIER = 38.
-- ▶ NEXT: Tier 37 MIRROR SQWAD (evil clones of Ziking/EP/Goodshina/Star/Ella — each copies a hero power, adapts to
-  your most-used attack; Prime Mirror boss). Same pattern (sed live_tier38 -> 37, mission, test head copy,
-  wire_tier.py 37).
+- DONE: TIER 37 "MIRROR SQWAD" — `scripts/live_tier37.gd`, `scripts/tier37_mission.gd`, test
+  `tests/tier37_mission_test.gd` (24/24). 5 chrome clones (material_overlay, no model edits), mini-bosses x2.6 with 5
+  reflections each: ZIKING shield (12 s / 4 s skin), EP speed x2, GOODSHINA storm (9 s, 3 rings on you <45 m), STAR
+  blink (8 s, behind you <45 m), ELLA guards (20 s, +2). ADAPT every 120 s: +15 % damage per level. Broken mirror drops
+  a MIRROR SHARD (hold 2 s, +120, yours). PRIME MIRROR at minute 5 or 3 broken: x9.2, armour x(1 + 0.6 per missing
+  shard); each phase STEALS a broken mirror's power and uses it at 0.8x the period. Minute 11 MIRROR TAX: -4 % per
+  mirror standing. Coin heli 1000. Ladder 37: 140 credits / 700 coins / 14500 XP. TOP_TIER = 37.
+- ▶ NEXT: Tier 36 JUDGMENT NIGHT (Syndicate purge night: a random city event every 2 min — blackout, convoy, plague
+  cloud, airship pod, mirror — old bosses Rook/Silt/Venn/Queen return weaker; BOUNTY on the leading team). Same
+  pattern (sed live_tier37 -> 36, mission, test head copy, wire_tier.py 36).
 
 ## >>> 23 Dec 2026 evening (Lovable chat d2593ec8) — TIERS 44 → 42, LATEST, READ FIRST <<<
 Owner (23 Dec): "build and stop at Tier 42; every tier tougher, thicker stories than the one below. No Blender."

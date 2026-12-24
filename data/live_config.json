@@ -640,6 +640,26 @@
         "coins": 70,
         "xp": 1500
       }
+    },
+    "37": {
+      "promote": 4,
+      "stay": 8,
+      "relegate": 3,
+      "promoted": {
+        "credits": 140,
+        "coins": 700,
+        "xp": 14500
+      },
+      "stay_reward": {
+        "credits": 45,
+        "coins": 260,
+        "xp": 6000
+      },
+      "relegated": {
+        "credits": 15,
+        "coins": 75,
+        "xp": 1600
+      }
     }
   },
   "tier48": {
@@ -1016,5 +1036,43 @@
       "queen": 1600
     },
     "note": "Tier 38 Skyfall (Vulture Queen, 4 airships, AA guns, drop-pods, boardable flagship, bombing runs). Live server page can change these."
+  },
+  "tier37": {
+    "name": "MIRROR SQWAD",
+    "team_size": 4,
+    "teams": 15,
+    "tier_health": 7.5,
+    "tier_damage": 4.9,
+    "foe_sight": 1.65,
+    "match_minutes": 15,
+    "mirror_life": 2.6,
+    "reflections": 5,
+    "rooftop_snipers": 9,
+    "ep_speed": 2.0,
+    "shield_seconds": 4.0,
+    "adapt_seconds": 120,
+    "adapt_step": 0.15,
+    "shard_seconds": 2.0,
+    "shard_armour": 0.6,
+    "prime_seconds": 300,
+    "prime_life": 9.2,
+    "boss_summon": 6,
+    "tax_seconds": 660,
+    "tax_cut": 0.04,
+    "shell_damage": 80,
+    "skin_mult": 4.0,
+    "skin_seconds": 7.0,
+    "boss_blast": 75,
+    "heli_rent_coins": 1000,
+    "heli_rent_max": 3,
+    "points": {
+      "reflection": 26,
+      "sniper": 40,
+      "guard": 30,
+      "mirror": 400,
+      "shard": 120,
+      "prime": 1800
+    },
+    "note": "Tier 37 Mirror Sqwad (5 hero clones with copied powers, adapt, shards crack the Prime Mirror armour, mirror tax). Live server page can change these."
   }
 }
