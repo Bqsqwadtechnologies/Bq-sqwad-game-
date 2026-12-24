@@ -139,6 +139,12 @@ func _build_live_landly() -> void:
 		t42.name = "Tier42Mission"
 		add_child(t42)
 		t42.setup(player, online)
+	# TIER 41 LIVE — IRON CONVOY (scripts/tier41_mission.gd); only for players promoted from Tier 42
+	if online != null and online.has_method("is_tier41") and online.is_tier41():
+		var t41 := BQTier41Mission.new()
+		t41.name = "Tier41Mission"
+		add_child(t41)
+		t41.setup(player, online)
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")

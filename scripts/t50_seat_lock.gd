@@ -26,7 +26,7 @@ var player_token := ""
 var seat: Dictionary = {}       # {arena, team, slot, side, gate, code} while held
 var last_error := ""
 var enabled := true             # tests may switch the network off
-## Which live tier the seat is for (50, or a raid tier 49 … 42). The server keeps them all in one table; an
+## Which live tier the seat is for (50, or a raid tier 49 … 35). The server keeps them all in one table; an
 ## old server that does not know `tier` answers with a T50 seat (claim() hands it back, "no_t49") and a server
 ## without that tier answers 400 (claim() returns {}); either way the game falls back to presence seating.
 var tier := 50
@@ -149,7 +149,7 @@ static func normalize(b: Dictionary) -> Dictionary:
 	var t := int(b.get("tier", 50))
 	if t == 50 and code.begins_with("T") and not code.begins_with("T50") and code.contains("-"):
 		t = int(code.substr(1, code.find("-") - 1))   # an older server answer with only the code
-	if t >= 42 and t <= 49:
+	if t >= 35 and t <= 49:
 		return {"arena": a, "team": tm, "slot": int(b.get("slot", 0)), "side": "raid", "gate": 0,
 			"code": code if not code.is_empty() else "T%d-%d" % [t, a], "tier": t}
 	return {"arena": a, "team": tm, "slot": int(b.get("slot", 0)),

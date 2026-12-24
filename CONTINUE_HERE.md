@@ -12,6 +12,32 @@
 4. **The game must not hang on phones.** Keep everything light (batched meshes, threaded loads, BQPerfGuard).
 5. Don't touch EP's model. Don't revive the old Ziking Mixamo rig work.
 
+## >>> 24 Dec 2026 (Lovable chat d2593ec8) — TIERS 41 → 35, LATEST, READ FIRST <<<
+Owner (24 Dec): "plan 42 -> 35, stronger, more diverse, addictive; build each, push, do the live server, then the next".
+Agreed plan (one tier = one push, each tougher; ladder top moves down as each ships):
+  41 IRON CONVOY (Rook the Road King, moving EMP convoy)  •  40 HARBOUR OF GHOSTS (Captain Mara Silt, night fog,
+  smuggler yachts + sub)  •  39 RED QUARANTINE (Dr. Venn, infected, shrinking poison zones, 4 clinics)  •
+  38 SKYFALL (Vulture Queen, airship fleet, rooftop AA guns, boardable flagship)  •  37 MIRROR SQWAD (evil clones of
+  Ziking/EP/Goodshina/Star/Ella, adapt to spam, Prime Mirror)  •  36 JUDGMENT NIGHT (Syndicate purge, random event
+  every 2 min, old bosses return, BOUNTY on the leading team)  •  35 CROWN OF LANDLY (The Sovereign at City Hall,
+  3 acts: breach / 4 lieutenant halls via lifts (NO STAIRS) / 7-phase boss reusing 41-36 mechanics; -30 % doom).
+  Economy unchanged: coins only buy vehicles in a match; agents/weapons = BQ Credits.
+- TOUGHNESS LADDER continues: T41 5.5/3.7, then about +0.5 life / +0.3 damage per tier.
+- DONE: TIER 41 "IRON CONVOY" — `scripts/live_tier41.gd`, `scripts/tier41_mission.gd`, test
+  `tests/tier41_mission_test.gd` (32/32). 6 armoured vans (real BQCityCar, mode "convoy") driven by the mission along
+  the Landly Ring Road (square ±153, clockwise, route_at(s) = same spot on every phone), 9 m/s. cargo_plan(arena code)
+  hides 3 EMP warheads + 3 decoys (same per arena). 4 riders per roof jump down within 28 m; all riders dead OR truck
+  wrecked = HALTED; cut cargo 6 s (hit restarts): warhead +300 (c_cut event), decoy +80 + 8-man ambush. Warhead that
+  finishes 3 laps = EMP: all BQCityMap minimaps hidden 120 s, end of match -8 % per delivered warhead. ROOK THE ROAD
+  KING at minute 6 or 2 warheads secured: 4-phase boss (x6.8), RAMS (red ring on you, he lands there), every phase
+  rams 2 s sooner. 8 overpass snipers. NEW: coin INTERCEPTOR car rental (250 coins, button under the heli one) —
+  vehicles only. Coin heli 800. Ladder 41: 100 credits / 500 coins / 10500 XP. TOP_TIER = 41.
+- DONE: LIVE SERVER seat locks for Tiers 41-35 pushed in one go (server repo bq-sqwad-live-server: RAID_TIERS + zod
+  tier literals; Tier t arena n stored as (50-t)*100000+n; server tests 33/33, tsc clean). Game
+  `t50_seat_lock.gd` reads T35-T49 seats; raid_seat_lock_test 0 fail. OWNER MUST REPUBLISH the Live Server project.
+- ▶ NEXT: Tier 40 HARBOUR OF GHOSTS (copy tier41 pattern: live_tier40.gd via sed, tier40_mission.gd, test, then
+  `REPO=/tmp/game python3 tools/ai/wire_tier.py 40 ...`, change older test's TOP_TIER check to <=).
+
 ## >>> 23 Dec 2026 evening (Lovable chat d2593ec8) — TIERS 44 → 42, LATEST, READ FIRST <<<
 Owner (23 Dec): "build and stop at Tier 42; every tier tougher, thicker stories than the one below. No Blender."
 - NEW SHARED ENGINE: `scripts/bq_tier_mission.gd` (class BQTierMission). Tier 44 and up EXTEND it and only write
@@ -45,7 +71,7 @@ Owner (23 Dec): "build and stop at Tier 42; every tier tougher, thicker stories 
   (10, 13, 16 … cap 24) + 8 waterfront snipers. ACT 3: Marrok lands when all guns fall or at minute 8; 7-phase boss
   (85/70/55/40/25/10 %), every phase an artillery ring; +1000. DOOM: Marrok alive at time up = every team -20 %.
   Coin heli 750. Ladder 42: 90 credits / 450 coins / 9500 XP. BQLadder.TOP_TIER = 42.
-- OWNER SAID STOP AT TIER 42. Live ladder is now 50 -> 42. Don't build 41+ unless the owner asks.
+- (Superseded 24 Dec: owner asked for Tiers 41-35 — see the 24 Dec section above.)
 - DONE (24 Dec): LIVE SERVER SEAT LOCKS FOR TIERS 48-42. Server repo bq-sqwad-live-server commit 033265f: same
   `/api/public/t50/*` routes accept `tier: 48 … 42` (15 teams of 4, codes T48-n … T42-n); Tier t stores arena n as
   (50 - t) * 100000 + n in `t50_seats`. It ALSO FIXES TIER 49: the published server answered every tier-49 claim

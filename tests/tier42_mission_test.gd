@@ -50,7 +50,7 @@ func _run() -> void:
 	check(BQTier42.can_enter(gs), "promoted players can enter")
 	var cfg := get_root().get_node("BQLiveConfig")
 	check(float(cfg.tier_value(42, "tier_health", 0)) > float(cfg.tier_value(43, "tier_health", 9)) and float(cfg.tier_value(42, "tier_damage", 0)) > float(cfg.tier_value(43, "tier_damage", 9)), "Tier 42 enemies tougher than Tier 43")
-	check(BQLadder.TOP_TIER == 42, "ladder now tops out at Tier 42")
+	check(BQLadder.TOP_TIER <= 42, "ladder reaches Tier 42")
 	var bo := get_root().get_node_or_null("BQOnline")
 	if bo != null:
 		bo.live_tier = 42

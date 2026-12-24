@@ -565,6 +565,8 @@ func _build_live_modal() -> void:
 	_modal_button(vb, "⌁  TIER 43 — BLACKOUT PROTOCOL" if t43_open else "🔒  TIER 43 — TOP 4 IN TIER 44 TO UNLOCK", Color(0.3, 1.0, 0.7) if t43_open else Color(0.35, 0.38, 0.45), _on_tier43_pressed)
 	var t42_open := BQTier42.can_enter(gs49)
 	_modal_button(vb, "☄  TIER 42 — WARLORD'S DAWN" if t42_open else "🔒  TIER 42 — TOP 4 IN TIER 43 TO UNLOCK", Color(1.0, 0.3, 0.2) if t42_open else Color(0.35, 0.38, 0.45), _on_tier42_pressed)
+	var t41_open := BQTier41.can_enter(gs49)
+	_modal_button(vb, "⛟  TIER 41 — IRON CONVOY" if t41_open else "🔒  TIER 41 — TOP 4 IN TIER 42 TO UNLOCK", Color(1.0, 0.6, 0.18) if t41_open else Color(0.35, 0.38, 0.45), _on_tier41_pressed)
 	_modal_button(vb, "✉  INVITE FRIENDS TO MY SQUAD", Color(0.95, 0.6, 0.1), _on_invite_pressed)
 	var jh := HBoxContainer.new()
 	jh.add_theme_constant_override("separation", 10)
@@ -721,6 +723,17 @@ func _on_tier42_pressed() -> void:
 	_show_notice("TIER 42 — THE SERVER IS PICKING YOUR TEAM...")
 	online.join_tier42()
 
+## TIER 41 LIVE (promoted from Tier 42): IRON CONVOY.
+func _on_tier41_pressed() -> void:
+	var online := _online()
+	if online == null or not online.has_method("join_tier41"):
+		return
+	if not BQTier41.can_enter(get_node_or_null("/root/BQGameState")):
+		_show_notice("TIER 41 IS LOCKED — FINISH TOP 4 IN TIER 42 TO BE PROMOTED")
+		return
+	_show_notice("TIER 41 — THE SERVER IS PICKING YOUR TEAM...")
+	online.join_tier41()
+
 func _on_host_pressed() -> void:
 	var online := _online()
 	if online != null:
@@ -740,7 +753,9 @@ func _on_online_joined(code: String) -> void:
 		return
 	_refresh_squad_label()
 	var online := get_node_or_null("/root/BQOnline")
-	if online != null and online.has_method("is_tier42") and online.is_tier42():
+	if online != null and online.has_method("is_tier41") and online.is_tier41():
+		_show_notice("TIER 41 • IRON CONVOY • ARENA %s • TEAM %d — STOP THE SIX ARMOURED TRUCKS ON THE RING ROAD" % [code, int(online.tier50_seat["team"]) + 1])
+	elif online != null and online.has_method("is_tier42") and online.is_tier42():
 		_show_notice("TIER 42 • WARLORD'S DAWN • ARENA %s • TEAM %d — STOP THE IRON LEGION" % [code, int(online.tier50_seat["team"]) + 1])
 	elif online != null and online.has_method("is_tier43") and online.is_tier43():
 		_show_notice("TIER 43 • BLACKOUT PROTOCOL • ARENA %s • TEAM %d — REBOOT THE CITY" % [code, int(online.tier50_seat["team"]) + 1])

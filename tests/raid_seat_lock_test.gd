@@ -1,5 +1,5 @@
 extends SceneTree
-## Raid tiers 49 … 42 on the live server's seat lock: the game reads every T4x seat answer as a raid seat of
+## Raid tiers 49 … 35 on the live server's seat lock: the game reads every T4x seat answer as a raid seat of
 ## that tier, and refuses a seat from the wrong tier (falls back to presence seating).
 var failures := 0
 func check(ok: bool, what: String) -> void:
@@ -7,7 +7,7 @@ func check(ok: bool, what: String) -> void:
 	if not ok: failures += 1
 
 func _initialize() -> void:
-	for t in [49, 48, 47, 46, 45, 44, 43, 42]:
+	for t in [49, 48, 47, 46, 45, 44, 43, 42, 41, 40, 39, 38, 37, 36, 35]:
 		var s := BQT50SeatLock.normalize({"arena": 2, "team": 7, "slot": 3, "side": "raid", "gate": 0, "code": "T%d-2" % t, "tier": t})
 		check(int(s["tier"]) == t and String(s["code"]) == "T%d-2" % t and String(s["side"]) == "raid" and int(s["slot"]) == 3 and int(s["team"]) == 7, "Tier %d server seat read as a T%d raid seat" % [t, t])
 	var c := BQT50SeatLock.normalize({"arena": 1, "team": 4, "slot": 0, "code": "T45-1"})

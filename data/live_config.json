@@ -560,6 +560,26 @@
         "coins": 50,
         "xp": 1100
       }
+    },
+    "41": {
+      "promote": 4,
+      "stay": 8,
+      "relegate": 3,
+      "promoted": {
+        "credits": 100,
+        "coins": 500,
+        "xp": 10500
+      },
+      "stay_reward": {
+        "credits": 34,
+        "coins": 210,
+        "xp": 4400
+      },
+      "relegated": {
+        "credits": 11,
+        "coins": 55,
+        "xp": 1200
+      }
     }
   },
   "tier48": {
@@ -763,5 +783,50 @@
       "marrok": 1000
     },
     "note": "Tier 42 Warlord's Dawn (General Marrok, Iron Legion beach landing). Live server page can change these."
+  },
+  "tier41": {
+    "name": "IRON CONVOY",
+    "team_size": 4,
+    "teams": 15,
+    "tier_health": 5.5,
+    "tier_damage": 3.7,
+    "foe_sight": 1.45,
+    "match_minutes": 15,
+    "trucks": 6,
+    "riders": 4,
+    "overpass_snipers": 8,
+    "convoy_speed": 9.0,
+    "laps_to_deliver": 3.0,
+    "dismount_range": 28.0,
+    "cut_seconds": 6.0,
+    "ambush": 8,
+    "blackout_seconds": 120.0,
+    "emp_cut": 0.08,
+    "rook_seconds": 360,
+    "rook_life": 6.8,
+    "rook_crew": 6,
+    "boss_summon": 7,
+    "ram_seconds": 12.0,
+    "ram_faster": 2.0,
+    "ram_warn": 1.6,
+    "ram_range": 45.0,
+    "shell_damage": 60,
+    "skin_mult": 3.6,
+    "skin_seconds": 7.0,
+    "boss_blast": 55,
+    "car_rent_coins": 250,
+    "car_rent_max": 4,
+    "heli_rent_coins": 800,
+    "heli_rent_max": 3,
+    "points": {
+      "rider": 22,
+      "sniper": 38,
+      "ambush": 25,
+      "guard": 28,
+      "warhead": 300,
+      "decoy": 80,
+      "rook": 1200
+    },
+    "note": "Tier 41 Iron Convoy (Rook the Road King, EMP warhead convoy on the ring road). Live server page can change these."
   }
 }
