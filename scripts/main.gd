@@ -175,6 +175,12 @@ func _build_live_landly() -> void:
 		t36.name = "Tier36Mission"
 		add_child(t36)
 		t36.setup(player, online)
+	# TIER 35 LIVE — CROWN OF LANDLY (scripts/tier35_mission.gd); only for players promoted from Tier 36
+	if online != null and online.has_method("is_tier35") and online.is_tier35():
+		var t35 := BQTier35Mission.new()
+		t35.name = "Tier35Mission"
+		add_child(t35)
+		t35.setup(player, online)
 
 func _physics_process(_delta: float) -> void:
 	var mission_system := get_node_or_null("MissionSystem")

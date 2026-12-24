@@ -680,6 +680,26 @@
         "coins": 80,
         "xp": 1700
       }
+    },
+    "35": {
+      "promote": 4,
+      "stay": 8,
+      "relegate": 3,
+      "promoted": {
+        "credits": 200,
+        "coins": 1000,
+        "xp": 20000
+      },
+      "stay_reward": {
+        "credits": 50,
+        "coins": 280,
+        "xp": 6800
+      },
+      "relegated": {
+        "credits": 17,
+        "coins": 85,
+        "xp": 1800
+      }
     }
   },
   "tier48": {
@@ -1141,5 +1161,48 @@
       "judge": 2000
     },
     "note": "Tier 36 Judgment Night (random night event every 2 min fixed per arena, bounty on the leader, old bosses return, High Judge, purge). Live server page can change these."
+  },
+  "tier35": {
+    "name": "CROWN OF LANDLY",
+    "team_size": 4,
+    "teams": 15,
+    "tier_health": 8.5,
+    "tier_damage": 5.5,
+    "foe_sight": 1.75,
+    "match_minutes": 15,
+    "gate_squad": 7,
+    "charge_seconds": 5.0,
+    "lieutenant_life": 3.6,
+    "hall_guards": 4,
+    "lift_seconds": 2.0,
+    "trick_seconds": 8.0,
+    "rooftop_snipers": 10,
+    "sovereign_seconds": 540,
+    "sovereign_life": 10.5,
+    "sovereign_power_seconds": 10.0,
+    "boss_summon": 7,
+    "mirror_life": 2.8,
+    "blackout_seconds": 45.0,
+    "fog_density": 0.04,
+    "cloud_max_r": 18.0,
+    "poison_dps": 18.0,
+    "doom_seconds": 840,
+    "doom_cut": 0.3,
+    "shell_damage": 90,
+    "skin_mult": 4.2,
+    "skin_seconds": 7.0,
+    "boss_blast": 85,
+    "heli_rent_coins": 1100,
+    "heli_rent_max": 3,
+    "points": {
+      "royal": 28,
+      "sniper": 42,
+      "guard": 32,
+      "gate": 300,
+      "lieutenant": 500,
+      "mirror": 400,
+      "sovereign": 2500
+    },
+    "note": "Tier 35 Crown of Landly finale (3 acts: gates, lift-reached lieutenant halls, 7-phase Sovereign). Live server page can change these."
   }
 }

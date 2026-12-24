@@ -12,7 +12,7 @@
 4. **The game must not hang on phones.** Keep everything light (batched meshes, threaded loads, BQPerfGuard).
 5. Don't touch EP's model. Don't revive the old Ziking Mixamo rig work.
 
-## >>> 24 Dec 2026 (Lovable chat d2593ec8) — TIERS 41 → 35, LATEST, READ FIRST <<<
+## >>> 24 Dec 2026 (Lovable chat d2593ec8) — TIERS 41 → 35 ALL DONE, LATEST, READ FIRST <<<
 Owner (24 Dec): "plan 42 -> 35, stronger, more diverse, addictive; build each, push, do the live server, then the next".
 Agreed plan (one tier = one push, each tougher; ladder top moves down as each ships):
   41 IRON CONVOY (Rook the Road King, moving EMP convoy)  •  40 HARBOUR OF GHOSTS (Captain Mara Silt, night fog,
@@ -73,9 +73,20 @@ Agreed plan (one tier = one push, each tougher; ladder top moves down as each sh
   OLD BOSS (Rook -> Silt -> Venn -> Queen "(RETURNED)", x4.2, +600). BOUNTY: leader gets hunter squads every 75 s;
   chasers +25 % per kill (_on_foe_down). HIGH JUDGE minute 9, x9.8, each phase fires the next event. PURGE minute 13
   if he stands: -12 %. Coin heli 1050. Ladder 36: 150 credits / 750 coins / 15500 XP. TOP_TIER = 36.
-- ▶ NEXT: Tier 35 CROWN OF LANDLY — THE FINALE (The Sovereign at City Hall; 3 acts: breach the gates / 4 lieutenant
-  halls reached by lifts (NO STAIRS) / 7-phase Sovereign reusing 41-36 mechanics; doom -30 %). Same pattern
-  (sed live_tier36 -> 35, mission, test head copy, wire_tier.py 35). After 35: stop; ladder top = 35.
+- DONE: TIER 35 "CROWN OF LANDLY" (FINALE) — `scripts/live_tier35.gd`, `scripts/tier35_mission.gd`, test
+  `tests/tier35_mission_test.gd` (26/26). Around City Hall (363,0,72). ACT 1: 3 GATES (x 322-326), 7 guards each;
+  clear + 5 s charge = blown +300 (c_gate). ACT 2: 4 LIEUTENANT HALLS = 20x20 platforms 28 m up at (300|270, 40|104),
+  reached by LIFT PADS (2 s up / 2 s down pad on top — NO STAIRS); falling below top-10 m leaves the hall. Lieutenants
+  x3.6 (+500) with a trick every 8 s while you're in their hall: ROAD WARDEN ram ring, FOG ADMIRAL real fog, PLAGUE
+  DOCTOR poison cloud, SKY MARSHAL wing storm. ACT 3: 3 lieutenants down or minute 9 -> THE SOVEREIGN x10.5 (scale
+  1.35), 6 thresholds = 7 phases; each change ADDS a power (ram, fog, poison, storm, mirror x2 clones, sentence =
+  blackout + pod) used every 10 s; last change = LAST STAND (skin x2 + all powers at once). Minute 14 on the throne:
+  every team -30 %. Coin heli 1100. Ladder 35: 200 credits / 1000 coins / 20000 XP. TOP_TIER = 35.
+- 41-35 ARC COMPLETE (owner's request). Full regression 24 Dec: tiers 36-44, ladder, home_flow, live_config,
+  coin_vehicles, raid_seat_lock all 0 failures.
+- OUTSTANDING for the owner: republish the Live Server project (seat locks 41-35 are pushed in its repo, 04baa38) so
+  real phones get locked seats; then a 2-phone online playtest of each new tier. Next work only if the owner asks
+  (Tier 34+ or polish).
 
 ## >>> 23 Dec 2026 evening (Lovable chat d2593ec8) — TIERS 44 → 42, LATEST, READ FIRST <<<
 Owner (23 Dec): "build and stop at Tier 42; every tier tougher, thicker stories than the one below. No Blender."
