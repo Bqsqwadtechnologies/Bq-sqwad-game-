@@ -26,6 +26,11 @@ const FLAT_PITCH := deg_to_rad(78.0)
 const CLIMB_OUT_MAX := 2.3        # highest quay edge (above the water) the hero can pull up onto
 const CLIMB_TIME := 0.55
 const LAKE_Y := 0.18              # Central Park lake surface (landly_batch3 lake discs)
+## VILLA POOLS (25 Dec): the 9 villa pools (BQPhotoDistricts.VILLAS, glowing water at local (4.5, -6), 7.4 x 3.4 m)
+## swim the same way as the lake: body on the flat ground, model sunk in, climb out over the nearest edge.
+const POOL_Y := 0.26
+const POOL_C := Vector2(4.5, -6.0)
+const POOL_HALF := Vector2(3.7, 1.7)
 const LAKE_IN := 0.9              # this far inside the rim = deep enough to swim
 const LAKE_OUT := 0.35            # swimming closer than this to the rim = climb out onto the bank
 
@@ -50,6 +55,7 @@ static var _drop_mesh: SphereMesh
 ## lake swimming: how far the model is lowered below the body (m), and whether we swim in the park lake
 var in_lake := false
 var lake_entries := 0
+var pool_entries := 0
 var _sink := 0.0
 var _sink_from := 0.0
 
@@ -62,7 +68,43 @@ static func water_level_at(p: Vector3) -> float:
 		return SEA_Y
 	if is_lake(p):
 		return LAKE_Y
+	if pool_at(p) >= 0:
+		return POOL_Y
 	return NAN
+
+## Index of the villa pool at p (margin > 0 = that far in from its edge), or -1.
+static func pool_at(p: Vector3, margin := 0.0) -> int:
+	if p.x > -70.0 or p.x < -132.0 or p.z < 15.0 or p.z > 145.0:
+		return -1
+	for i in BQPhotoDistricts.VILLAS.size():
+		var lp := _pool_local(BQPhotoDistricts.VILLAS[i], p)
+		if absf(lp.x) <= POOL_HALF.x - margin and absf(lp.y) <= POOL_HALF.y - margin:
+			return i
+	return -1
+
+static func _pool_local(v: Array, p: Vector3) -> Vector2:
+	var l := Basis(Vector3.UP, -deg_to_rad(float(v[2]))) * (p - Vector3(float(v[0]), 0.0, float(v[1])))
+	return Vector2(l.x - POOL_C.x, l.z - POOL_C.y)
+
+## A spot on the deck just outside the nearest pool edge.
+static func pool_exit(p: Vector3) -> Vector3:
+	var i := pool_at(p, -0.5)
+	if i < 0:
+		return p
+	var v: Array = BQPhotoDistricts.VILLAS[i]
+	var lp := _pool_local(v, p)
+	var dx := POOL_HALF.x - absf(lp.x)
+	var dz := POOL_HALF.y - absf(lp.y)
+	if dx < dz:
+		lp.x = signf(lp.x if lp.x != 0.0 else 1.0) * (POOL_HALF.x + 0.7)
+	else:
+		lp.y = signf(lp.y if lp.y != 0.0 else 1.0) * (POOL_HALF.y + 0.7)
+	var w: Vector3 = BQPhotoDistricts.villa_point(v, Vector3(lp.x + POOL_C.x, 0.0, lp.y + POOL_C.y))
+	return Vector3(w.x, p.y, w.z)
+
+## Lake or pool (the "shallow" waters where the body stays on the ground).
+static func _in_shallow(p: Vector3, margin: float, lvl: float) -> bool:
+	return is_lake(p, margin) if lvl == LAKE_Y else pool_at(p, margin) >= 0
 
 ## Inside the Central Park lake ovals (margin > 0 = that far in from the rim).
 static func is_lake(p: Vector3, margin := 0.0) -> bool:
@@ -93,8 +135,8 @@ func handles(delta: float) -> bool:
 		if swimming:
 			_leave()
 		return false
-	if lvl == LAKE_Y:
-		return _lake_handles(delta, pos)
+	if lvl == LAKE_Y or lvl == POOL_Y:
+		return _lake_handles(delta, pos, lvl)
 	var depth := lvl - pos.y
 	if not swimming:
 		if depth < ENTER_DEPTH:
@@ -126,13 +168,14 @@ func handles(delta: float) -> bool:
 	return true
 
 ## Park lake: body walks the lake bed, the model sinks in. Returns false while still in the shallow rim.
-func _lake_handles(delta: float, pos: Vector3) -> bool:
+func _lake_handles(delta: float, pos: Vector3, lvl := LAKE_Y) -> bool:
 	if not swimming:
-		if not is_lake(pos, LAKE_IN) or not player.is_on_floor():
+		if not _in_shallow(pos, LAKE_IN, lvl) or not player.is_on_floor():
 			return false
 		in_lake = true
-		lake_entries += 1
-		_enter(LAKE_Y)
+		if lvl == POOL_Y: pool_entries += 1
+		else: lake_entries += 1
+		_enter(lvl)
 	var dir: Vector3 = player.get_move_direction() if player.has_method("get_move_direction") else Vector3.ZERO
 	moving = dir.length_squared() > 0.01
 	var sprint := Input.is_action_pressed("sprint")
@@ -146,21 +189,21 @@ func _lake_handles(delta: float, pos: Vector3) -> bool:
 	# reaching the rim (or JUMP close to it) = climb out onto the bank
 	var ahead := pos + Vector3(player.velocity.x, 0.0, player.velocity.z) * delta * 3.0
 	var jump := Input.is_action_just_pressed("jump")
-	if (moving and not is_lake(ahead, LAKE_OUT)) or (jump and not is_lake(pos, 2.5)):
-		_lake_climb_out(pos)
+	if (moving and not _in_shallow(ahead, LAKE_OUT, lvl)) or (jump and not _in_shallow(pos, 2.5 if lvl == LAKE_Y else 1.0, lvl)):
+		_lake_climb_out(pos, lvl)
 		return true
 	player.move_and_slide()
 	# the model sinks in: feet TREAD / SWIM depth under the surface (a short drop on entry)
-	var want := player.global_position.y - (LAKE_Y - (SWIM_DEPTH if moving else TREAD_DEPTH))
+	var want := player.global_position.y - (lvl - (SWIM_DEPTH if moving else TREAD_DEPTH))
 	want += sin(Time.get_ticks_msec() * 0.0021) * 0.04
 	_sink = lerpf(_sink, want, minf(1.0, delta * 4.0))
 	_stroke_sounds(delta, sprint)
 	_update_visual(delta)
-	_update_ripples(delta, LAKE_Y)
+	_update_ripples(delta, lvl)
 	return true
 
-func _lake_climb_out(pos: Vector3) -> void:
-	var to := BQPaddleRide.shore_point(pos)
+func _lake_climb_out(pos: Vector3, lvl := LAKE_Y) -> void:
+	var to := BQPaddleRide.shore_point(pos) if lvl == LAKE_Y else pool_exit(pos)
 	if not to.is_finite():
 		to = pos
 	_climb_from = pos

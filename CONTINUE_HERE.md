@@ -1,5 +1,15 @@
 # CONTINUE HERE — BQ SQWAD handover (read this first)
 
+## ▶ 25 Dec 2026 (Lovable chat 72acedf9, runs IN PARALLEL with other chats — pull main before each push)
+- [x] VILLA POOLS SWIMMABLE: `scripts/swimming.gd` — `water_level_at()` returns `POOL_Y` (0.26) inside any of the 9
+  villa pools (`pool_at(p, margin)`: BQPhotoDistricts.VILLAS, pool centre local (4.5,-6), half 3.7 x 1.7 m,
+  rotated by the villa yaw). Same "shallow water" path as the park lake (`_lake_handles(delta, pos, lvl)`): body on
+  the flat ground, model sunk in, climbs out over the nearest pool edge (`pool_exit`). `pool_entries` counter.
+  Test `tests/pool_swim_test.gd` 0 fail; lake_swim_test + swimming_test 0 fail.
+- Also from this chat on 24 Dec: 5aed1a5 baked city cars drivable, b57b169 camera wall ball-sweep, 22df7e0 ALLY/SNIPER tags.
+- NEXT (this chat): Amazon IAP (needs a Godot Android plugin wrapping the Amazon Appstore SDK — `bq_payments.gd`
+  store_target()=="amazon" already skips Play Billing), hotel/rooftop pools if any, then the 25 Dec NEXT list below.
+
 ## ▶ 25 Dec 2026 later (Lovable chat b3af5288, owner Isaac) — LATEST, READ FIRST
 - Test APK on ac3b652 = SUCCESS (run 51692222099).
 - [x] CENTRAL PARK LAKE SWIMMING (the 3f747586 chat built one but never pushed it — rebuilt here):
