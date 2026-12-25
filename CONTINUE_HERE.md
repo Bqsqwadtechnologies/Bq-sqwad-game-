@@ -7,8 +7,17 @@
   the flat ground, model sunk in, climbs out over the nearest pool edge (`pool_exit`). `pool_entries` counter.
   Test `tests/pool_swim_test.gd` 0 fail; lake_swim_test + swimming_test 0 fail.
 - Also from this chat on 24 Dec: 5aed1a5 baked city cars drivable, b57b169 camera wall ball-sweep, 22df7e0 ALLY/SNIPER tags.
-- NEXT (this chat): Amazon IAP (needs a Godot Android plugin wrapping the Amazon Appstore SDK — `bq_payments.gd`
-  store_target()=="amazon" already skips Play Billing), hotel/rooftop pools if any, then the 25 Dec NEXT list below.
+- [~] AMAZON IAP (coin packs): Java v2 Godot plugin `android_plugins/amazon_iap/AmazonIAP.java` (Appstore SDK
+  3.0.9: registerListener/getUserData/getProductData/purchase/getPurchaseUpdates/notifyFulfillment, JSON-string
+  signals user_data/product_data/purchase_response/purchase_updates). `addons/bq_amazon_iap` (export plugin: adds
+  the Maven SDK dependency + `org.godotengine.plugin.v2.AmazonIAP` manifest meta-data) is enabled ONLY by
+  `amazon-release.yml`, which also copies the .java into android/build/src and fails if the meta-data is missing.
+  Game side `bq_payments.gd`: `attach_amazon()`, prices from Amazon, `buy()` -> Amazon sheet, receipts paid once
+  (ledger token "amz:<receiptId>") then fulfilled. Test `tests/amazon_iap_test.gd` (fake plugin) 0 fail,
+  payments_test 0 fail. NOT YET PROVEN: the Java compile in GitHub Actions (see the run result below) and a real
+  purchase on a Fire tablet with Amazon App Tester. OWNER: create the 4 consumable IAP items in the Amazon
+  Developer Console with SKUs coins_500, coins_1200, coins_3000, coins_10000; add AMAZON_APPSTORE_PEM secret.
+- NEXT (this chat): check the Amazon workflow run, then the 25 Dec NEXT list below.
 
 ## ▶ 25 Dec 2026 later (Lovable chat b3af5288, owner Isaac) — LATEST, READ FIRST
 - Test APK on ac3b652 = SUCCESS (run 51692222099).

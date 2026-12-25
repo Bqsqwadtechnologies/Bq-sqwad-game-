@@ -138,6 +138,9 @@ jobs:
           rm -rf addons/GodotGooglePlayBilling
           sed -i 's#, *"res://addons/GodotGooglePlayBilling/plugin.cfg"##; s#"res://addons/GodotGooglePlayBilling/plugin.cfg", *##' project.godot
           ! grep -q GodotGooglePlayBilling project.godot
+          # Amazon In-App Purchasing: switch on the export addon (adds the Appstore SDK + plugin manifest entry)
+          sed -i 's#^enabled=PackedStringArray(\(.*\))#enabled=PackedStringArray(\1, "res://addons/bq_amazon_iap/plugin.cfg")#' project.godot
+          grep -q 'bq_amazon_iap/plugin.cfg' project.godot
 
       - name: Set release version and Gradle build
         env:
@@ -216,6 +219,10 @@ jobs:
           touch android/build/.gdignore
           test -f android/build/build.gradle
           ls android/build | head
+          # Amazon IAP Java plugin source (android_plugins/amazon_iap/AmazonIAP.java) goes into the gradle java src dir
+          grep -n "srcDirs" android/build/build.gradle | head -5
+          mkdir -p android/build/src/com/bqsquad/amazoniap
+          cp android_plugins/amazon_iap/AmazonIAP.java android/build/src/com/bqsquad/amazoniap/
 
       - name: Amazon Appstore SDK key (AppstoreAuthenticationKey.pem)
         env:
@@ -244,6 +251,10 @@ jobs:
           BT="$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)"
           "$BT/apksigner" verify --print-certs build/amazon/BQ-SQWAD-amazon-${VERSION_CODE}.apk | head -3
           if "$BT/aapt2" dump permissions build/amazon/BQ-SQWAD-amazon-${VERSION_CODE}.apk | grep -q "com.android.vending.BILLING"; then echo "::error::Google Play Billing permission found in the Amazon build"; exit 1; fi
+          # Amazon IAP must be inside: the plugin class + the SDK's purchasing receiver
+          "$BT/aapt2" dump xmltree --file AndroidManifest.xml build/amazon/BQ-SQWAD-amazon-${VERSION_CODE}.apk > /tmp/manifest.txt
+          grep -q "org.godotengine.plugin.v2.AmazonIAP" /tmp/manifest.txt || { echo "::error::AmazonIAP plugin meta-data missing from the manifest"; exit 1; }
+          grep -q "com.amazon.device.iap" /tmp/manifest.txt && echo "Amazon IAP receiver inside" || echo "::warning::Amazon IAP ResponseReceiver not found in the manifest"
           unzip -l build/amazon/BQ-SQWAD-amazon-${VERSION_CODE}.apk | grep -q "AppstoreAuthenticationKey.pem" && echo "Appstore SDK key inside" || echo "no Appstore SDK key"
           if [ "$STORE_READY" = "yes" ]; then echo "READY FOR THE AMAZON APPSTORE (upload the .apk or .aab in the Amazon Developer Console)" > build/amazon/README.txt; else echo "BUILD CHECK ONLY - throw-away key. Add the AMAZON_KEYSTORE_* secrets (or run with make_new_key) and run again." > build/amazon/README.txt; fi
 

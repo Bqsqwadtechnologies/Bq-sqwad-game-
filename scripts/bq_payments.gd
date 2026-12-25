@@ -1,5 +1,5 @@
 extends Node
-## Real-money coin packs through Google Play Billing (Phase 3).
+## Real-money coin packs through Google Play Billing (Phase 3), or the Amazon Appstore IAP plugin in the Amazon build.
 ## The Play Billing plugin (addons/GodotGooglePlayBilling) is added by the Play Store release build only.
 ## When it isn't there (test APKs, desktop, tests) the game keeps its TEST MODE behaviour: packs are free.
 ##
@@ -24,6 +24,10 @@ var connected := false
 var play_prices: Dictionary = {}       # pack id -> "₦1,500" etc. from Google Play
 var _paid_tokens: Dictionary = {}      # purchase token -> pack id
 var _consuming: Dictionary = {}        # purchase token -> pack id
+## AMAZON APPSTORE IAP (Amazon build only): Engine singleton "AmazonIAP" from android_plugins/amazon_iap.
+## Receipt ids are used as purchase tokens in the same ledger, so a receipt is never paid out twice.
+var amazon: Object = null
+var amazon_ready := false
 
 func _ready() -> void:
 	var cfg := ConfigFile.new()
@@ -41,6 +45,18 @@ func _ready() -> void:
 		client.on_purchase_updated.connect(_on_purchases)
 		client.consume_purchase_response.connect(_on_consumed)
 		client.start_connection()
+	elif OS.get_name() == "Android" and store_target() == "amazon" and Engine.has_singleton("AmazonIAP"):
+		amazon = Engine.get_singleton("AmazonIAP")
+		attach_amazon(amazon)
+
+## Hooks up the Amazon plugin (or a test double with the same signals/methods).
+func attach_amazon(a: Object) -> void:
+	amazon = a
+	a.connect("user_data", _on_amazon_user)
+	a.connect("product_data", _on_amazon_products)
+	a.connect("purchase_response", _on_amazon_purchase)
+	a.connect("purchase_updates", _on_amazon_updates)
+	a.call("init")
 
 ## Which store this build is for: "amazon" in the Amazon Appstore build (.github/workflows/amazon-release.yml
 ## writes res://data/store_target.json), otherwise "play". Amazon builds never load Google Play Billing.
@@ -53,7 +69,7 @@ static func store_target() -> String:
 
 ## True when real Google Play payments are live on this device.
 func play_available() -> bool:
-	return client != null and connected
+	return (client != null and connected) or (amazon != null and amazon_ready)
 
 static func pack_ids() -> PackedStringArray:
 	var out := PackedStringArray()
@@ -82,6 +98,9 @@ func buy(pack_id: String) -> Dictionary:
 		return {"ok": false, "reason": "unknown_item", "missing": 0}
 	if not play_available():
 		return {"ok": false, "reason": "payments_not_ready", "missing": 0}
+	if amazon != null:
+		amazon.call("purchase", pack_id)
+		return {"ok": false, "reason": "payment_started", "missing": 0}
 	var cloud := get_node_or_null("/root/BQCloud")
 	if cloud != null and BQStr.of(cloud.get("player_id")) != "":
 		client.set_obfuscated_account_id(BQStr.of(cloud.get("player_id")).sha256_text().left(64))
@@ -176,3 +195,60 @@ func _code_message(code: int) -> String:
 		4: return "This coin pack isn't on sale yet."
 		RC_ALREADY_OWNED: return "Finishing your earlier purchase first. Try again in a moment."
 	return "Google Play couldn't complete the purchase (code %d)." % code
+
+# ------------------------------------------------------------------ Amazon Appstore
+func _on_amazon_user(json: String) -> void:
+	var d = JSON.parse_string(json)
+	amazon_ready = d is Dictionary and String(d.get("status", "")) == "SUCCESSFUL"
+	if amazon_ready:
+		amazon.call("getProductData", pack_ids())
+		amazon.call("getPurchaseUpdates", false)   # pay out anything finished while the app was closed
+
+func _on_amazon_products(json: String) -> void:
+	var d = JSON.parse_string(json)
+	if not (d is Dictionary) or String(d.get("status", "")) != "SUCCESSFUL":
+		return
+	var prices = d.get("prices", {})
+	if prices is Dictionary:
+		for k in prices:
+			play_prices[String(k)] = String(prices[k])
+	prices_updated.emit()
+
+func _on_amazon_purchase(json: String) -> void:
+	var d = JSON.parse_string(json)
+	if not (d is Dictionary):
+		return
+	match String(d.get("status", "")):
+		"SUCCESSFUL":
+			var r = d.get("receipt", {})
+			if r is Dictionary:
+				handle_amazon_receipt(r)
+		"ALREADY_PURCHASED":
+			amazon.call("getPurchaseUpdates", false)
+			purchase_finished.emit("", false, "Finishing your earlier purchase first. Try again in a moment.")
+		"INVALID_SKU":
+			purchase_finished.emit("", false, "This coin pack isn't on sale yet.")
+		"NOT_SUPPORTED":
+			purchase_finished.emit("", false, "Amazon payments aren't available on this device.")
+		_:
+			purchase_finished.emit("", false, "Purchase cancelled or Amazon couldn't complete it.")
+
+func _on_amazon_updates(json: String) -> void:
+	var d = JSON.parse_string(json)
+	if not (d is Dictionary) or String(d.get("status", "")) != "SUCCESSFUL":
+		return
+	for r in Array(d.get("receipts", [])):
+		if r is Dictionary:
+			handle_amazon_receipt(r)
+
+## One Amazon receipt (consumable coin pack): pay out once, then tell Amazon it is fulfilled. Public for tests.
+func handle_amazon_receipt(r: Dictionary) -> void:
+	var rid := String(r.get("receipt_id", ""))
+	var pack_id := String(r.get("sku", ""))
+	if rid.is_empty() or pack_coins(pack_id) <= 0 or bool(r.get("canceled", false)):
+		return
+	var token := "amz:" + rid
+	if not _paid_tokens.has(token):
+		_pay_out(token, pack_id)
+	if amazon != null:
+		amazon.call("notifyFulfillment", rid)   # also re-sent for already-paid receipts Amazon still lists
