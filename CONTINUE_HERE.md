@@ -1,5 +1,17 @@
 # CONTINUE HERE — BQ SQWAD handover (read this first)
 
+## ▶ 25 Dec 2026 later (Lovable chat b3af5288, owner Isaac) — LATEST, READ FIRST
+- Test APK on ac3b652 = SUCCESS (run 51692222099).
+- [x] CENTRAL PARK LAKE SWIMMING (the 3f747586 chat built one but never pushed it — rebuilt here):
+  `scripts/swimming.gd` — `water_level_at()` now also returns `LAKE_Y` (0.18) inside the lake ovals
+  (`is_lake(p, margin)` = `BQPaddleRide.on_lake`). `_lake_handles()`: 0.9 m in from the rim the hero starts
+  swimming; the BODY stays on the lake bed (no dug basin, cars/people/bullets unchanged) and the MODEL is lowered
+  (`_sink`, applied in `_apply_pitch`) so only head + shoulders show. Crawl / tread / spray / ripples as in the sea.
+  Swimming into the rim (or JUMP within 2.5 m of it) climbs out to `BQPaddleRide.shore_point()` and the model
+  rises back. Test `tests/lake_swim_test.gd` 18/18; swimming_test, paddle_ride_test, camera_test pass.
+- NEXT: airliner cabin seat view, phone-hang profile of a full tier match, Amazon IAP, rebuild stadium / casino
+  podium / college library / villas with kit models, enterable houses. OWNER: republish Live Server; AdMob IDs.
+
 ## ▶ 25 Dec 2026 (Lovable chat 3f747586) — LATEST, READ FIRST
 - FIXED Test APK run 51606294649 (bb70195, 2 failing tests):
   - parked_cars_test: the new army pickups at the military base (53,-45) said FLY HELICOPTER — the helipad is

@@ -7,6 +7,10 @@ class_name BQSwimming
 ## - swimming into a quay, pier or low wall: the hero pulls themself out onto it (or press JUMP there)
 ## Splash on entry, stroke sounds, ripples around the hero. A sea floor stops anything (cars, props)
 ## from falling forever.
+## CENTRAL PARK LAKE (25 Dec): walk off the bank into the lake and the hero sinks in and swims too. The lake
+## floor stays solid for cars, people and bullets (no dug basin, no new collision): the hero's BODY stays on
+## the lake bed while the MODEL is lowered ("sink") so only head and shoulders show above the water. Swimming
+## into the rim (or JUMP near it) climbs out onto the nearest bank (BQPaddleRide.shore_point).
 
 signal entered_water
 signal left_water
@@ -21,6 +25,9 @@ const PIVOT := Vector3(0, 1.0, 0) # the body tips forward around the hips
 const FLAT_PITCH := deg_to_rad(78.0)
 const CLIMB_OUT_MAX := 2.3        # highest quay edge (above the water) the hero can pull up onto
 const CLIMB_TIME := 0.55
+const LAKE_Y := 0.18              # Central Park lake surface (landly_batch3 lake discs)
+const LAKE_IN := 0.9              # this far inside the rim = deep enough to swim
+const LAKE_OUT := 0.35            # swimming closer than this to the rim = climb out onto the bank
 
 var swimming := false
 var moving := false
@@ -40,6 +47,11 @@ var _ripple_t := 0.0
 var _spray: CPUParticles3D
 var spray_puffs := 0
 static var _drop_mesh: SphereMesh
+## lake swimming: how far the model is lowered below the body (m), and whether we swim in the park lake
+var in_lake := false
+var lake_entries := 0
+var _sink := 0.0
+var _sink_from := 0.0
 
 @onready var player: CharacterBody3D = get_parent() as CharacterBody3D
 
@@ -48,7 +60,13 @@ static var _drop_mesh: SphereMesh
 static func water_level_at(p: Vector3) -> float:
 	if p.x < -240.0 or (p.x < -165.0 and p.z < -165.0):
 		return SEA_Y
+	if is_lake(p):
+		return LAKE_Y
 	return NAN
+
+## Inside the Central Park lake ovals (margin > 0 = that far in from the rim).
+static func is_lake(p: Vector3, margin := 0.0) -> bool:
+	return BQPaddleRide.on_lake(p.x, p.z, margin)
 
 static func is_water(p: Vector3) -> bool:
 	return not is_nan(water_level_at(p))
@@ -75,6 +93,8 @@ func handles(delta: float) -> bool:
 		if swimming:
 			_leave()
 		return false
+	if lvl == LAKE_Y:
+		return _lake_handles(delta, pos)
 	var depth := lvl - pos.y
 	if not swimming:
 		if depth < ENTER_DEPTH:
@@ -105,6 +125,60 @@ func handles(delta: float) -> bool:
 	_update_ripples(delta, lvl)
 	return true
 
+## Park lake: body walks the lake bed, the model sinks in. Returns false while still in the shallow rim.
+func _lake_handles(delta: float, pos: Vector3) -> bool:
+	if not swimming:
+		if not is_lake(pos, LAKE_IN) or not player.is_on_floor():
+			return false
+		in_lake = true
+		lake_entries += 1
+		_enter(LAKE_Y)
+	var dir: Vector3 = player.get_move_direction() if player.has_method("get_move_direction") else Vector3.ZERO
+	moving = dir.length_squared() > 0.01
+	var sprint := Input.is_action_pressed("sprint")
+	var speed := (SPRINT_SWIM_SPEED if sprint else SWIM_SPEED) if moving else 0.0
+	var drag := minf(1.0, delta * (2.2 if moving else 1.4))
+	player.velocity.x = lerpf(player.velocity.x, dir.x * speed, drag)
+	player.velocity.z = lerpf(player.velocity.z, dir.z * speed, drag)
+	player.velocity.y = -4.0
+	if moving:
+		player.rotation.y = lerp_angle(player.rotation.y, atan2(dir.x, dir.z), minf(1.0, delta * 5.0))
+	# reaching the rim (or JUMP close to it) = climb out onto the bank
+	var ahead := pos + Vector3(player.velocity.x, 0.0, player.velocity.z) * delta * 3.0
+	var jump := Input.is_action_just_pressed("jump")
+	if (moving and not is_lake(ahead, LAKE_OUT)) or (jump and not is_lake(pos, 2.5)):
+		_lake_climb_out(pos)
+		return true
+	player.move_and_slide()
+	# the model sinks in: feet TREAD / SWIM depth under the surface (a short drop on entry)
+	var want := player.global_position.y - (LAKE_Y - (SWIM_DEPTH if moving else TREAD_DEPTH))
+	want += sin(Time.get_ticks_msec() * 0.0021) * 0.04
+	_sink = lerpf(_sink, want, minf(1.0, delta * 4.0))
+	_stroke_sounds(delta, sprint)
+	_update_visual(delta)
+	_update_ripples(delta, LAKE_Y)
+	return true
+
+func _lake_climb_out(pos: Vector3) -> void:
+	var to := BQPaddleRide.shore_point(pos)
+	if not to.is_finite():
+		to = pos
+	_climb_from = pos
+	_climb_to = Vector3(to.x, maxf(to.y, pos.y), to.z) + Vector3.UP * 0.05
+	_sink_from = _sink
+	_climb_t = 0.0
+	climb_outs += 1
+	_puff(pos, 0.5, Vector3.UP)
+	swimming = false
+	player.velocity = Vector3.ZERO
+	var fwd := to - pos
+	if Vector2(fwd.x, fwd.z).length() > 0.1:
+		player.rotation.y = atan2(fwd.x, fwd.z)
+	var pres := player.get_node_or_null("CharacterPresentation")
+	if pres != null and pres.has_method("play_action_animation"):
+		pres.play_action_animation("hero_landing", CLIMB_TIME + 0.3)
+	_play("swim_stroke", 2.0)
+
 func _enter(lvl: float) -> void:
 	swimming = true
 	times_entered += 1
@@ -119,6 +193,8 @@ func _enter(lvl: float) -> void:
 func _leave() -> void:
 	swimming = false
 	moving = false
+	in_lake = false
+	_sink = 0.0
 	_pitch = 0.0
 	_apply_pitch(0.0)
 	if _ripples != null:
@@ -175,6 +251,8 @@ func _climb_step(delta: float) -> void:
 	p.z = lerpf(_climb_from.z, _climb_to.z, over)
 	player.global_position = p
 	player.velocity = Vector3.ZERO
+	if in_lake:   # the model rises back out of the lake as the hero steps onto the bank
+		_sink = lerpf(_sink_from, 0.0, up)
 	_pitch = lerpf(_pitch, 0.0, minf(1.0, delta * 10.0))
 	_apply_pitch(_pitch)
 	if u >= 1.0:
@@ -190,7 +268,7 @@ func _update_visual(delta: float) -> void:
 ## Tips the hero model (imported GLB or the simple fallback body) forward around the hips.
 func _apply_pitch(p: float) -> void:
 	var b := Basis(Vector3.RIGHT, p)
-	var tilt := Transform3D(b, PIVOT - b * PIVOT)
+	var tilt := Transform3D(b, PIVOT - b * PIVOT + Vector3.DOWN * _sink)
 	for n in ["ImportedCharacterModel", "CharacterVisual"]:
 		var visual := player.get_node_or_null(n) as Node3D
 		if visual == null:
@@ -199,7 +277,7 @@ func _apply_pitch(p: float) -> void:
 			visual.set_meta("bq_swim_base", visual.transform)
 		var base: Transform3D = visual.get_meta("bq_swim_base")
 		visual.transform = tilt * base
-		if p == 0.0:
+		if p == 0.0 and _sink == 0.0:
 			visual.remove_meta("bq_swim_base")
 
 func tilt() -> float:
