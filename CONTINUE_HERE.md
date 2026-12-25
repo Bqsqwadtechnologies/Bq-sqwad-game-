@@ -14,10 +14,11 @@
   `amazon-release.yml`, which also copies the .java into android/build/src and fails if the meta-data is missing.
   Game side `bq_payments.gd`: `attach_amazon()`, prices from Amazon, `buy()` -> Amazon sheet, receipts paid once
   (ledger token "amz:<receiptId>") then fulfilled. Test `tests/amazon_iap_test.gd` (fake plugin) 0 fail,
-  payments_test 0 fail. NOT YET PROVEN: the Java compile in GitHub Actions (see the run result below) and a real
-  purchase on a Fire tablet with Amazon App Tester. OWNER: create the 4 consumable IAP items in the Amazon
+  payments_test 0 fail. Amazon workflow run 51762427353 on 7c8d1a2 = SUCCESS (Java compiled, AmazonIAP
+  meta-data found in the APK manifest, AAB+APK artifact). NOT YET PROVEN: a real purchase on a Fire tablet with
+  Amazon App Tester. OWNER: create the 4 consumable IAP items in the Amazon
   Developer Console with SKUs coins_500, coins_1200, coins_3000, coins_10000; add AMAZON_APPSTORE_PEM secret.
-- NEXT (this chat): check the Amazon workflow run, then the 25 Dec NEXT list below.
+- NEXT (this chat): the 25 Dec NEXT list below (base-city 25 ms frame cost, real-phone check, Live Server).
 
 ## ▶ 25 Dec 2026 later (Lovable chat b3af5288, owner Isaac) — LATEST, READ FIRST
 - Test APK on ac3b652 = SUCCESS (run 51692222099).
