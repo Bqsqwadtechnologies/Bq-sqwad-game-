@@ -9,6 +9,9 @@ class_name BQTransitRide
 ##  - FREIGHT RAIL YARD: next to one of the 3 moving freight trains the button says HOP ON FREIGHT; the hero rides
 ##    on the middle wagon's roof (stand-up ride, like the films) and JUMP OFF puts him beside the track.
 ## No physics while riding (player physics off, position follows the mover) -> nothing to slow phones down.
+## CABIN SEAT VIEW (25 Dec): aboard the airliner you sit at a left WINDOW SEAT over the wing — a camera on the
+## plane looks out of an oval cabin window (one shader ColorRect frame, no extra meshes or lights). The round
+## VIEW button swaps between WINDOW SEAT and OUTSIDE (the normal hero camera following the plane).
 
 const AIR_CYCLE := 200.0
 const GATES := 4
@@ -21,10 +24,35 @@ var gate := 0
 var train: Node3D
 var offset := Vector3.ZERO
 var pill: Control
+var seat_cam: Camera3D
+var window_frame: ColorRect
+var view_button: Button
+var window_view := false
+const SEAT_EYE := Vector3(-2.15, 3.95, 4.5)       # just outside the hull at a left window, ahead of the wing
+const SEAT_LOOK := Vector3(-14.0, 1.2, -3.0)      # out over the wing tip and the city below
+const WINDOW_SHADER := """
+shader_type canvas_item;
+uniform vec2 px = vec2(1280.0, 720.0);
+float rbox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + vec2(r); return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+void fragment() {
+	vec2 p = (UV - 0.5) * px / px.y;          // y in -0.5..0.5, x scaled by aspect
+	float d = rbox(p, vec2(0.25, 0.36), 0.2);
+	vec3 wall = vec3(0.86, 0.86, 0.83) * (1.0 - 0.18 * length(p));
+	vec3 rim = vec3(0.62, 0.63, 0.64);
+	if (d < 0.0) {
+		COLOR = vec4(0.75, 0.86, 1.0, 0.06 + 0.25 * smoothstep(-0.05, 0.0, d));   // glass, a little haze at the edge
+	} else if (d < 0.035) {
+		COLOR = vec4(rim * (0.8 + 4.0 * d), 1.0);
+	} else {
+		COLOR = vec4(wall, 1.0);
+	}
+}
+"""
 
 func setup(p_interact: Node) -> void:
 	interact = p_interact
 	player = interact.get("player")
+	process_priority = 50             # after LandlyBatch3 moved the plane / trains: no one-frame lag
 	add_to_group("bq_boardables")
 	add_to_group("bq_boat_rides")      # the board button hides while we ride (is_riding)
 	var layer := CanvasLayer.new()
@@ -34,7 +62,36 @@ func setup(p_interact: Node) -> void:
 	pill.name = "TransitButton"
 	pill.visible = false
 	pill.tapped.connect(_pill_tap)
-	layer.add_child(pill)
+	window_frame = ColorRect.new()
+	window_frame.name = "CabinWindow"
+	window_frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	window_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sm := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = WINDOW_SHADER
+	sm.shader = sh
+	window_frame.material = sm
+	window_frame.visible = false
+	layer.add_child(window_frame)
+	layer.add_child(pill)          # pill above the window frame
+	view_button = Button.new()
+	view_button.name = "SeatViewButton"
+	view_button.text = "VIEW"
+	view_button.custom_minimum_size = Vector2(72, 72)
+	view_button.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	view_button.position = Vector2(140, 114)
+	view_button.focus_mode = Control.FOCUS_NONE
+	for st in ["normal", "hover", "pressed"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.08, 0.32, 0.62, 0.92) if st != "pressed" else Color(0.2, 0.55, 0.95, 0.95)
+		sb.set_corner_radius_all(36)
+		sb.set_border_width_all(3)
+		sb.border_color = Color(0.75, 0.9, 1.0)
+		view_button.add_theme_stylebox_override(st, sb)
+	view_button.add_theme_font_size_override("font_size", 15)
+	view_button.visible = false
+	view_button.pressed.connect(toggle_view)
+	layer.add_child(view_button)
 
 func _batch3() -> Node:
 	if batch3 == null or not is_instance_valid(batch3):
@@ -134,9 +191,7 @@ func _process(_delta: float) -> void:
 	match state:
 		"gate_wait":
 			if plane_boarding(t):
-				state = "flying"
-				_hold(true)
-				player.visible = false        # seated inside the cabin
+				take_seat()
 			else:
 				pill.set_info("plane", "LEAVE GATE  •  BOARDING IN %ds" % int(AIR_CYCLE - air_phase(t)), 0.0)
 		"flying":
@@ -145,6 +200,8 @@ func _process(_delta: float) -> void:
 				leave()
 				return
 			player.global_position = plane.global_position + Vector3.UP * 2.0
+			if window_frame.visible:
+				(window_frame.material as ShaderMaterial).set_shader_parameter("px", window_frame.size)
 			if plane_on_ground(t) and air_phase(t) >= 168.0:
 				pill.set_info("plane", "GET OFF AT GATE %d" % (gate + 1), 0.0)
 			elif plane_boarding(t):
@@ -158,6 +215,39 @@ func _process(_delta: float) -> void:
 			player.global_position = train.global_position + offset
 			pill.set_info("train", "JUMP OFF", 0.0)
 
+## Aboard: hero hidden in the cabin, window-seat camera on.
+func take_seat() -> void:
+	state = "flying"
+	_hold(true)
+	player.visible = false
+	view_button.visible = true
+	set_window_view(true)
+
+func toggle_view() -> void:
+	set_window_view(not window_view)
+
+func set_window_view(on: bool) -> void:
+	var plane := _batch3().get("airliner") as Node3D if _batch3() != null else null
+	if on and (plane == null or not is_instance_valid(plane)):
+		on = false
+	window_view = on
+	if on:
+		if seat_cam == null or not is_instance_valid(seat_cam):
+			seat_cam = Camera3D.new()
+			seat_cam.name = "CabinSeatCamera"
+			seat_cam.fov = 62.0
+			seat_cam.near = 0.1
+			plane.add_child(seat_cam)
+			seat_cam.position = SEAT_EYE
+			seat_cam.transform = Transform3D(Basis.looking_at(SEAT_LOOK - SEAT_EYE, Vector3.UP), SEAT_EYE)
+		seat_cam.make_current()
+	else:
+		var pc = player.get("camera_3d")
+		if pc is Camera3D and is_instance_valid(pc):
+			(pc as Camera3D).make_current()
+	window_frame.visible = on
+	view_button.text = "OUTSIDE" if on else "WINDOW"
+
 func _pill_tap() -> void:
 	match state:
 		"gate_wait", "freight":
@@ -170,6 +260,12 @@ func _pill_tap() -> void:
 func leave() -> void:
 	var was := state
 	state = ""
+	if window_view or (seat_cam != null and is_instance_valid(seat_cam)):
+		set_window_view(false)
+	if seat_cam != null and is_instance_valid(seat_cam):
+		seat_cam.queue_free()
+	seat_cam = null
+	view_button.visible = false
 	_hold(false)
 	player.visible = true
 	if was == "freight" and train != null and is_instance_valid(train):

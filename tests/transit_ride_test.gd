@@ -35,12 +35,28 @@ func _run() -> void:
 	if not air.is_empty():
 		tr.board(air, player, ci)
 		ok(tr.state == "gate_wait" and tr.gate == 1, "boarded the jet bridge, waiting for the plane")
-		tr.state = "flying"; tr._hold(true); player.visible = false
+		tr.take_seat()
 		for i in 6: await process_frame
 		var plane: Node3D = tr._batch3().get("airliner")
-		ok(plane != null and player.global_position.distance_to(plane.global_position + Vector3.UP * 2.0) < 0.5, "flying: the hero moves with the airliner")
+		ok(plane != null and player.global_position.distance_to(plane.global_position + Vector3.UP * 2.0) < 0.5, "flying: the hero moves with the airliner (%.2f)" % player.global_position.distance_to(plane.global_position + Vector3.UP * 2.0))
 		ok(not bb.button.visible and tr.pill.visible, "board button hidden, ride pill shown")
+		var vp := root.get_viewport()
+		ok(tr.window_view and tr.seat_cam != null and vp.get_camera_3d() == tr.seat_cam, "aboard: window-seat camera is the view")
+		ok(tr.seat_cam != null and tr.seat_cam.get_parent() == plane, "the seat camera rides on the airliner")
+		ok(tr.window_frame.visible and tr.view_button.visible, "cabin window frame + round VIEW button shown")
+		if tr.seat_cam != null:
+			var fwd: Vector3 = -tr.seat_cam.global_transform.basis.z
+			var left: Vector3 = -plane.global_transform.basis.x
+			ok(fwd.dot(left) > 0.6, "looking out of the left window (%.2f)" % fwd.dot(left))
+		tr.toggle_view()
+		await process_frame
+		ok(not tr.window_view and vp.get_camera_3d() == player.get("camera_3d") and not tr.window_frame.visible, "VIEW -> outside, the hero camera again")
+		tr.toggle_view()
+		await process_frame
+		ok(tr.window_view and vp.get_camera_3d() == tr.seat_cam, "VIEW again -> back at the window seat")
 		tr.leave()
+		await process_frame
+		ok(vp.get_camera_3d() == player.get("camera_3d") and not tr.window_frame.visible and not tr.view_button.visible, "off the plane: hero camera back, no window frame")
 		await physics_frame
 		ok(tr.state == "" and player.visible and Vector2(player.global_position.x - gp.x, player.global_position.z - gp.z).length() < 3.0, "GET OFF -> back at gate 2")
 	# --- freight train

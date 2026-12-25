@@ -9,7 +9,13 @@
   (`_sink`, applied in `_apply_pitch`) so only head + shoulders show. Crawl / tread / spray / ripples as in the sea.
   Swimming into the rim (or JUMP within 2.5 m of it) climbs out to `BQPaddleRide.shore_point()` and the model
   rises back. Test `tests/lake_swim_test.gd` 18/18; swimming_test, paddle_ride_test, camera_test pass.
-- NEXT: airliner cabin seat view, phone-hang profile of a full tier match, Amazon IAP, rebuild stadium / casino
+- [x] AIRLINER WINDOW SEAT: `scripts/bq_transit_ride.gd` `take_seat()` (when the plane picks you up at the gate):
+  a `CabinSeatCamera` on the LandlyAirliner at a left window ahead of the wing looks out over the wing tip; a
+  full-screen shader ColorRect `CabinWindow` draws the cabin wall + oval window (no meshes/lights). Round VIEW
+  button (`SeatViewButton`) swaps WINDOW SEAT / OUTSIDE; leaving restores the hero camera. Also
+  `process_priority = 50` so the rider follows the plane/train after it moved (was 1 frame behind, 0.8 m).
+  Test `tests/transit_ride_test.gd` 0 fail (2 runs, +7 checks).
+- NEXT: phone-hang profile of a full tier match, Amazon IAP, rebuild stadium / casino
   podium / college library / villas with kit models, enterable houses. OWNER: republish Live Server; AdMob IDs.
 
 ## ▶ 25 Dec 2026 (Lovable chat 3f747586) — LATEST, READ FIRST
