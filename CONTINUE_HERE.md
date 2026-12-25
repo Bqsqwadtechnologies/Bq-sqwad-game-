@@ -15,7 +15,16 @@
   button (`SeatViewButton`) swaps WINDOW SEAT / OUTSIDE; leaving restores the hero camera. Also
   `process_priority = 50` so the rider follows the plane/train after it moved (was 1 frame behind, 0.8 m).
   Test `tests/transit_ride_test.gd` 0 fail (2 runs, +7 checks).
-- NEXT: phone-hang profile of a full tier match, Amazon IAP, rebuild stadium / casino
+- [x] PHONE-HANG PROFILE (first pass): `tools/ai/profile_tier.gd -- <tier> <minutes> <time_scale>` runs a real tier
+  match (hero kept alive) and prints nodes / foes / frame CPU every 30 game-s. Tier 48, 8 min: NO node leak
+  (16.1k -> 15.5k), 45-75 enemies alive. Found + FIXED: `tier48_mission._respawn` threw "previously freed
+  instance" EVERY FRAME once a fallen officer's body was freed, and respawned freed POLICE as ROBBERS (side + model
+  now cached on the slot). Enemy FAR LOD in `enemy_prototype.gd`: >70 m from the hero, not fighting, detection
+  range < 70 -> AI + animation tick 1 frame in 4 (staggered); measured enemy physics cost 6.5 -> 2.3 ms/frame
+  in T48 (≈51 of 62 foes far). Headless timings are noisy (±10 ms) — compare A/B runs twice. Tests tier48, tier44,
+  agent_squad pass. The empty city alone is ~25 ms CPU headless — next: find what in the base city costs that
+  (use the Godot editor profiler on a desktop; headless "disable a node" timing was too noisy), cap T48 foes.
+- NEXT: Amazon IAP, rebuild stadium / casino
   podium / college library / villas with kit models, enterable houses. OWNER: republish Live Server; AdMob IDs.
 
 ## ▶ 25 Dec 2026 (Lovable chat 3f747586) — LATEST, READ FIRST

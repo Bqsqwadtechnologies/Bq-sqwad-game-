@@ -428,11 +428,16 @@ func _respawn(list: Array, wait: float, delta: float) -> void:
 			continue
 		s["dead_t"] = float(s["dead_t"]) + delta
 		if float(s["dead_t"]) >= wait:
-			var old: Node = s["node"]
-			var faction := String(old.get_meta("t48_faction", "robbers")) if is_instance_valid(old) else "robbers"
-			var model := String(old.get_meta("model_path", "")) if is_instance_valid(old) else ""
-			if is_instance_valid(old):
+			# the fallen body may already be freed (corpse clean-up): untyped + cached side/model, so a freed
+			# police officer is not respawned as a robber (and no "previously freed instance" error every frame)
+			var old = s["node"]
+			var valid := is_instance_valid(old)
+			var faction := String(old.get_meta("t48_faction", "robbers")) if valid else String(s.get("faction", "police" if is_same(list, police) else "robbers"))
+			var model := String(old.get_meta("model_path", "")) if valid else String(s.get("model", ""))
+			if valid:
 				old.queue_free()
+			s["faction"] = faction
+			s["model"] = model
 			s["node"] = _enemy(String(s["kind"]), s["spot"], "%s_Reinforcement_%d" % [faction.capitalize(), i + 1], faction, model)
 			s["dead_t"] = 0.0
 			s["counted"] = false

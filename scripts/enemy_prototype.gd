@@ -85,9 +85,48 @@ func _ready() -> void:
     _update_status_label()
     strafe_sign = 1.0 if (get_instance_id() % 2) == 0 else -1.0
 
+## PHONE-HANG FIX (25 Dec, tools/ai/profile_tier.gd): a Tier 48 match has 50-75 enemies and their AI was ~20 ms
+## of every frame. FAR LOD: an enemy more than LOD_FAR from the hero that is not fighting thinks on 1 physics
+## frame in LOD_EVERY (staggered by instance id, with the summed delta) and its animation runs at that rate too
+## (AnimationPlayer in manual mode, advanced on its ticks). Anything close, hurt, dashing or stunned = every frame.
+const LOD_FAR := 70.0
+const LOD_EVERY := 4
+var lod_far := false
+var _lod_acc := 0.0
+var _lod_frame := 0
+var _lod_check := 0.0
+
+func _lod_wants_far() -> bool:
+    if not is_instance_valid(target) or detection_range >= LOD_FAR or dash_time > 0.0 or control_time_remaining > 0.0 or pending_hit_time >= 0.0 or hit_flash_time > 0.0:
+        return false
+    return global_position.distance_squared_to(target.global_position) > LOD_FAR * LOD_FAR
+
+func _set_lod(far: bool) -> void:
+    if far == lod_far:
+        return
+    lod_far = far
+    _lod_acc = 0.0
+    if anim != null and is_instance_valid(anim):
+        anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if far else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+
 func _physics_process(delta: float) -> void:
     if defeated_state:
+        if lod_far:
+            _set_lod(false)
         return
+    _lod_check -= delta
+    if _lod_check <= 0.0 or (lod_far and hit_flash_time > 0.0):
+        _lod_check = 0.4
+        _set_lod(_lod_wants_far())
+    if lod_far:
+        _lod_acc += delta
+        _lod_frame += 1
+        if (_lod_frame + get_instance_id()) % LOD_EVERY != 0:
+            return
+        delta = minf(_lod_acc, 0.25)
+        _lod_acc = 0.0
+        if anim != null and is_instance_valid(anim):
+            anim.advance(delta)
     attack_cooldown = max(0.0, attack_cooldown - delta)
     ranged_cooldown = max(0.0, ranged_cooldown - delta)
     hit_flash_time = max(0.0, hit_flash_time - delta)
