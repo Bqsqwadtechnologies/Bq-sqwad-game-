@@ -928,13 +928,15 @@ static func train_state(t: float, phase: float, speed: float) -> float:
 # people, joggers and families, apartment blocks around the park, towers on the skyline.
 # =====================================================================================
 const PARK_C := Vector3(218.0, GROUND_Y, -362.0)
+## Central Park lake: three overlapping ovals [offset from PARK_C, radius, x stretch] (paddle boats: bq_paddle_ride.gd)
+const LAKE_PARTS := [[Vector3(-14, 0, 6), 20.0, 1.4], [Vector3(10, 0, -4), 17.0, 1.2], [Vector3(-2, 0, 18), 12.0, 1.6]]
 
 func build_central_park() -> void:
 	var root := _root("CentralPark")
 	var c := PARK_C
 	K.box(root, c + Vector3(0, 0.01, 0), Vector3(124, 0.03, 120), M["grass"])
 	# lake (three overlapping ovals) + rim + footbridge
-	var lake_parts := [[Vector3(-14, 0, 6), 20.0, 1.4], [Vector3(10, 0, -4), 17.0, 1.2], [Vector3(-2, 0, 18), 12.0, 1.6]]
+	var lake_parts := LAKE_PARTS
 	for lp in lake_parts:
 		var rim := K.cyl(root, c + lp[0] + Vector3(0, 0.02, 0), float(lp[1]) + 0.6, 0.06, M["stone"], false, -1.0, 28)
 		rim.scale = Vector3(float(lp[2]), 1, 1)

@@ -104,6 +104,9 @@ func board_point(c: Dictionary) -> Vector3:
 
 func board(c: Dictionary, _player: Node, _interact: Node) -> void:
 	player.velocity = Vector3.ZERO
+	var bb = _interact.get("board_button") if _interact != null else null
+	if bb != null and bb.has_method("hide_now"):
+		bb.hide_now()
 	if String(c.get("ride", "")) == "freight":
 		train = c["node"] as Node3D
 		offset = FREIGHT_ROOF

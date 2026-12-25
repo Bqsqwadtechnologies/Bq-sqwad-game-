@@ -1,5 +1,27 @@
 # CONTINUE HERE — BQ SQWAD handover (read this first)
 
+## ▶ 25 Dec 2026 (Lovable chat 3f747586) — LATEST, READ FIRST
+- FIXED Test APK run 51606294649 (bb70195, 2 failing tests):
+  - parked_cars_test: the new army pickups at the military base (53,-45) said FLY HELICOPTER — the helipad is
+    beside them. `city_interact._refresh_context`: a hero standing right at a parked car's door
+    (nearest_parked_prop) gets ENTER CAR unless he is within 1.5 m of the helicopter door.
+  - transit_ride_test: the board button stayed up for one scan after BOARD FLIGHT. `BQBoardButton.hide_now()`
+    (called by BQTransitRide.board) + `_busy()` now also true while TransitRide / PaddleRide is riding.
+- [x] ALL-15-TEAM START CHECK for every tier 35-48: each tier has `team_start(team)` (BQTierMission base for
+  35-44 = on_land(staging(team), staging_centre()); 45-48 = on_land(staging_spot(team), CENTRE)) and the game
+  spawns from it. `tests/tier_world_audit_test.gd` checks all 15 starts on every tier -> found T43 teams 6 + 10
+  ending on a ROOF: `BQTierParts.on_land` stepped 10 m further in without checking -> now only if that is
+  ground level too. Audit 0 fail (T35-T48 all 15/15).
+- [x] PADDLE BOATS (handover idea): `scripts/bq_paddle_ride.gd` (BQPaddleRide, group bq_boardables, built in
+  city_interact next to TransitRide). The 4 Central Park paddle boats: PADDLE BOAT button on the bank -> boat
+  glides to the bank, noses out, left rider steps off, hero pedals (stick), never leaves the lake ovals
+  (`BQLandlyBatch3.LAKE_PARTS`, now a const) -> GET OUT pill puts him on the nearest bank, boat circles again.
+  Test `tests/paddle_ride_test.gd` 0 fail (4 runs).
+- Local tip: with 8 tests in parallel some long city tests hit the 420 s timeout (exit 124) — rerun them alone.
+- NEXT: Central Park lake swimming (needs a dug basin + water_level_at entry), airliner cabin seat view, phone-hang
+  profile of a full tier match, Amazon IAP, rebuild stadium / casino podium / college library / villas with kit
+  models, enterable houses. OWNER: republish the Live Server project; real AdMob IDs.
+
 ## ▶ 24 Dec 2026 late (Lovable chat e66a6327, runs IN PARALLEL with chat 72acedf9 — pull main before each push)
 - [x] JET + YACHT DOORS: `scripts/bq_swing_door.gd` (BQSwingDoor, 4-10 boxes, no lights/physics). Private jet has an
   AIRSTAIR on its left side that folds down to the tarmac on BOARD JET, then folds up as the jet rolls. The superyacht

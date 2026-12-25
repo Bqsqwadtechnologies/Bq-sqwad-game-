@@ -78,7 +78,7 @@ func setup(p: Node3D, o: Node) -> void:
 	if seat.is_empty():
 		seat = BQTier45.seat(1, 0)
 	player.set_meta("t50_team", my_team())
-	start_spot = _free_spot(staging_spot(my_team()), 20.0)
+	start_spot = _free_spot(team_start(my_team()), 20.0)
 	player.global_position = start_spot + Vector3(3.0, 0.6, 0.0)
 	if o != null and o.has_signal("tier50_event"):
 		o.tier50_event.connect(_on_event)
@@ -544,3 +544,10 @@ func _say(text: String) -> void:
 	if gs != null:
 		gs.notification_requested.emit("TIER 45", text)
 	print("[T45] ", text)
+
+## Team start for any of the 15 teams, pulled back onto land if the spot is past the city wall.
+func team_start(team: int) -> Vector3:
+	var ex: Array[RID] = []
+	if player is CollisionObject3D:
+		ex.append((player as CollisionObject3D).get_rid())
+	return BQTierParts.on_land(player.get_world_3d().direct_space_state, staging_spot(team), CENTRE, ex)

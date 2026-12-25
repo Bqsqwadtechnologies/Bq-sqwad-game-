@@ -90,16 +90,19 @@ func _run() -> void:
 				if h["collider"] is StaticBody3D: stuck = true
 			for i in 30: await physics_frame
 			check(not stuck and pl.global_position.y > -2.0 and pl.is_on_floor(), "T%d: hero starts free at %s" % [t, str(pl.global_position.round())])
-		if t == 47 or t == 46:
+		if m.has_method("team_start") and pl != null:
+			# every one of the 15 team starts (not just mine) must be on solid ground inside the city
 			var off := 0
-			var centre: Vector3 = BQTier47Mission.CENTRE if t == 47 else BQTier46Mission.CENTRE
+			var bad := []
 			for team in 15:
-				var raw: Vector3 = BQTier47Mission.staging_spot(team) if t == 47 else BQTier46Mission.staging_spot(team)
-				var sp: Vector3 = BQTierParts.on_land(pl.get_world_3d().direct_space_state, raw, centre, [pl.get_rid()])
+				var sp: Vector3 = m.team_start(team)
 				var q := PhysicsRayQueryParameters3D.create(sp + Vector3.UP * 40.0, sp + Vector3.DOWN * 10.0)
+				q.exclude = [pl.get_rid()]
 				var gh := pl.get_world_3d().direct_space_state.intersect_ray(q)
-				if gh.is_empty() or absf(float(gh["position"].y)) > 2.0: off += 1
-			check(off == 0, "T%d: all 15 team starts are on solid ground (%d off the map)" % [t, off])
+				if gh.is_empty() or absf(float(gh["position"].y)) > 2.0:
+					off += 1
+					bad.append(team + 1)
+			check(off == 0, "T%d: all 15 team starts are on solid ground (%d off the map%s)" % [t, off, (": teams %s" % str(bad)) if off > 0 else ""])
 		if HEADLINE.has(t):
 			var spec: Array = HEADLINE[t]
 			var list = m.get(String(spec[0]))

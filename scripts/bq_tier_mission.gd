@@ -49,6 +49,19 @@ func seat_default() -> Dictionary: return {"arena": 1, "team": 0, "code": "T%d-1
 func briefing() -> String: return title()
 func staging(team: int) -> Vector3: return Vector3(float(team) * 6.0, 0.0, 0.0)
 func hud_color() -> Color: return Color(1.0, 0.5, 0.3)
+## Middle of the 15 team starts: where an off-map start is pulled back to.
+func staging_centre() -> Vector3:
+	var c := Vector3.ZERO
+	for t in 15:
+		c += staging(t)
+	return c / 15.0
+
+## Team start for any of the 15 teams, pulled back onto land if the spot is past the city wall.
+func team_start(team: int) -> Vector3:
+	var ex: Array[RID] = []
+	if player is CollisionObject3D:
+		ex.append((player as CollisionObject3D).get_rid())
+	return BQTierParts.on_land(player.get_world_3d().direct_space_state, staging(team), staging_centre(), ex)
 func _build() -> void: pass
 func _tick(_delta: float) -> void: pass
 func _on_foe_down(_f: Dictionary) -> void: pass
@@ -92,7 +105,7 @@ func setup(p: Node3D, o: Node) -> void:
 	zone = Node3D.new()
 	zone.name = "Tier%dZone" % tier()
 	get_tree().current_scene.add_child(zone)
-	start_spot = _free_spot(staging(my_team()), 20.0)
+	start_spot = _free_spot(team_start(my_team()), 20.0)
 	player.global_position = start_spot + Vector3(3.0, 0.6, 0.0)
 	_build()
 	if DisplayServer.get_name() != "headless":

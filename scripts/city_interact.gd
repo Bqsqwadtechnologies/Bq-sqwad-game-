@@ -130,6 +130,10 @@ func _setup() -> void:
 	transit.name = "TransitRide"
 	add_child(transit)
 	transit.setup(self)
+	var paddle := BQPaddleRide.new()     # Central Park lake paddle boats (scripts/bq_paddle_ride.gd)
+	paddle.name = "PaddleRide"
+	add_child(paddle)
+	paddle.setup(self)
 	club = BQClubVerde.new()
 	scene.add_child(club)
 	club.build()
@@ -483,9 +487,14 @@ func _refresh_context() -> void:
 		if _flat(p, atrium.entrance_point()) < 3.0:
 			_set_ctx("ENTER COLLEGE", "atrium")
 			return
+	# a hero standing right at a parked car's door gets that car, even with a helicopter parked
+	# nearby (military base: the army pickups stand beside the helipad)
+	var at_prop := nearest_parked_prop(p)
 	for h in get_tree().get_nodes_in_group("flyable_helis"):
 		var heli := h as BQFlyableHeli
 		if heli != null and heli.is_parked() and _flat(p, heli.door_point()) < 3.6:
+			if at_prop != null and _flat(p, heli.door_point()) > 1.5:
+				continue
 			_set_ctx("FLY HELICOPTER", heli)
 			return
 	# SHARED ONLINE CARS: a team mate's car with a free seat (BQSharedRide)

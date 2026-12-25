@@ -172,6 +172,13 @@ static func on_land(space: PhysicsDirectSpaceState3D, at: Vector3, centre: Vecto
 		q.exclude = exclude
 		var hit := space.intersect_ray(q)
 		if not hit.is_empty() and absf(float(hit["position"].y)) < 2.0:
-			return p if i == 0 else p.move_toward(goal, 10.0)
+			if i == 0:
+				return p
+			# step 10 m further in, away from the edge, but only if that is ground level too (not a roof)
+			var p2 := p.move_toward(goal, 10.0)
+			var q2 := PhysicsRayQueryParameters3D.create(p2 + Vector3.UP * 40.0, p2 + Vector3.DOWN * 10.0)
+			q2.exclude = exclude
+			var hit2 := space.intersect_ray(q2)
+			return p2 if not hit2.is_empty() and absf(float(hit2["position"].y)) < 2.0 else p
 		p = p.move_toward(goal, 8.0)
 	return goal

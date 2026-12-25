@@ -618,3 +618,10 @@ func _say(text: String) -> void:
 	if gs != null:
 		gs.notification_requested.emit("TIER 46", text)
 	print("[T46] ", text)
+
+## Team start for any of the 15 teams, pulled back onto land if the spot is past the city wall.
+func team_start(team: int) -> Vector3:
+	var ex: Array[RID] = []
+	if player is CollisionObject3D:
+		ex.append((player as CollisionObject3D).get_rid())
+	return BQTierParts.on_land(player.get_world_3d().direct_space_state, staging_spot(team), CENTRE, ex)

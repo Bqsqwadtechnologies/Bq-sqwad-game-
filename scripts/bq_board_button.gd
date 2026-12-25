@@ -59,6 +59,12 @@ func _show() -> void:
 		button.pop()
 	button.visible = vis
 
+## Hide at once (a ride just started) instead of waiting for the next scan.
+func hide_now() -> void:
+	cand = {}
+	if button != null:
+		button.visible = false
+
 ## The hero can't board right now (already inside, sitting, in a menu, defeated ...)
 func _busy() -> bool:
 	if not bool(interact.get("enabled")) or bool(player.get("defeated_state")):
@@ -66,6 +72,12 @@ func _busy() -> bool:
 	if player.get("in_vehicle") == true or interact.get("in_car") != null or interact.get("in_heli") != null:
 		return true
 	if bool(interact.get("entering")) or not (interact.get("seated") as Dictionary).is_empty():
+		return true
+	var tr = interact.get_node_or_null("TransitRide")
+	if tr != null and tr.has_method("is_riding") and tr.is_riding():
+		return true   # waiting at the jet bridge / on the airliner / on a freight wagon
+	var pr = interact.get_node_or_null("PaddleRide")
+	if pr != null and pr.has_method("is_riding") and pr.is_riding():
 		return true
 	var hm = interact.get("homes")
 	if hm != null and hm.has_method("is_inside") and hm.is_inside(player.global_position):
