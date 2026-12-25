@@ -7,7 +7,6 @@
 [ext_resource type="PackedScene" path="res://scenes/enemy_prototype.tscn" id="5_enemy"]
 [ext_resource type="PackedScene" path="res://scenes/mobile_controls.tscn" id="7_mobile"]
 [ext_resource type="Script" path="res://scripts/progression_system.gd" id="8_progression"]
-[ext_resource type="Script" path="res://scripts/city_map.gd" id="9_map"]
 [ext_resource type="Script" path="res://scripts/game_settings.gd" id="10_settings"]
 [ext_resource type="Script" path="res://scripts/character_select.gd" id="11_character_select"]
 [ext_resource type="Script" path="res://scripts/gameplay_hud.gd" id="12_gameplay_hud"]
@@ -47,7 +46,7 @@ content_margin_top = 14.0
 content_margin_right = 18.0
 content_margin_bottom = 14.0
 
-[node name="LandlyCity" type="Node3D"]
+[node name="BQGame" type="Node3D"]
 script = ExtResource("1_main")
 
 [node name="Environment" type="WorldEnvironment" parent="."]
@@ -152,9 +151,6 @@ text = "ACTIVE"
 
 [node name="GameplayHUD" type="CanvasLayer" parent="."]
 script = ExtResource("12_gameplay_hud")
-
-[node name="CityMap" type="CanvasLayer" parent="."]
-script = ExtResource("9_map")
 
 [node name="FloorMarker" type="StaticBody3D" parent="."]
 position = Vector3(0, -0.05, -34)

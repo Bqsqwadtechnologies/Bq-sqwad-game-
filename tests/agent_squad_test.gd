@@ -21,7 +21,7 @@ func _run() -> void:
 	state.credits = 5000
 	state.hired_agents = {"bomber": 0, "sniper": 0, "convoy": 0, "guards": 0}
 	var world := Node3D.new(); world.name = "World"; root.add_child(world); current_scene = world
-	var city := Node3D.new(); city.name = "LandlyCity"; world.add_child(city)
+	var city := Node3D.new(); city.name = "World"; world.add_child(city)
 	var fb := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new()
 	bx.size = Vector3(200, 1, 200); cs.shape = bx; cs.position = Vector3(0, -0.5, 0); fb.add_child(cs); world.add_child(fb)
 	var player := (load("res://scenes/player.tscn") as PackedScene).instantiate() as CharacterBody3D

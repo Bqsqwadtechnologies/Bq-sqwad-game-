@@ -24,18 +24,18 @@ func _run() -> void:
 	var ci := player.get_node("CityInteract")
 	player.get_node("CharacterSystem").select_character("ziking")
 	await _frames(10)
-	var life := current_scene.find_child("CityLifeManager", true, false)
-	_check(life != null and life.vehicle_pool.size() > 5, "street traffic is running")
-	var v := _street_car(life)
-	var n := v["node"] as Node3D
-	var pool_before: int = life.vehicle_pool.size()
-	# stand at the car's left (driver's) door; the car brakes for the hero beside it
-	player.global_position = n.global_position + n.global_transform.basis.x * -2.0 + Vector3(0, 1.0, 0)
+	# (Landly City street traffic was removed 25 Dec 2026: use a parked car on the open ground)
+	var parked: BQCityCar = null
+	for c in ci.cars:
+		if is_instance_valid(c) and c.kind == "rental" and c.mode == "parked":
+			parked = c
+			break
+	_check(parked != null, "a parked car stands on the open ground")
 	for i in 60:
-		player.global_position = n.global_position + n.global_transform.basis.x * -2.0 + Vector3(0, 1.0, 0)
+		player.global_position = parked.door_point() + Vector3(0, 1.0, 0)
 		await _frames(1)
 		if ci.action_label() == "ENTER CAR": break
-	_check(ci.action_label() == "ENTER CAR", "next to a car driving on the street, the door button pops out (got %s)" % ci.action_label())
+	_check(ci.action_label() == "ENTER CAR", "next to the car the door button pops out (got %s)" % ci.action_label())
 	var mobile := current_scene.find_child("MobileControls", true, false)
 	if mobile != null and mobile.has_method("button_caption"):
 		await _frames(3)
@@ -45,7 +45,6 @@ func _run() -> void:
 		await _frames(1)
 		if ci.in_car != null: break
 	_check(ci.in_car != null and ci.car_seat == 0, "the hero opened the door and sat in the DRIVER seat")
-	_check(life.vehicle_pool.size() == pool_before - 1, "that car left the traffic loop (now the hero's)")
 	var car: BQCityCar = ci.in_car
 	_check(car != null and car.seat_of(player) == 0, "seat 0 is taken by the hero")
 	_check(car != null and car.free_seat(0) == 1, "three more seats are free (next free = front seat)")

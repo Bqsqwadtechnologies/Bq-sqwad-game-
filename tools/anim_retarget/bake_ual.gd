@@ -95,7 +95,7 @@ func _initialize() -> void:
 	var s_hip_h: float = (s_rest[src.find_bone("DEF-hips")] as Transform3D).origin.y
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var files: Array = []
-	for d in ["res://assets/characters/ziking/", "res://assets/characters/ep/", "res://assets/characters/star/", "res://assets/characters/ella/", "res://assets/characters/goodshina/", "res://assets/world/landly_city/models/people/", "res://assets/world/landly_city/models/enemies/"]:
+	for d in ["res://assets/characters/ziking/", "res://assets/characters/ep/", "res://assets/characters/star/", "res://assets/characters/ella/", "res://assets/characters/goodshina/", "res://assets/cast/people/", "res://assets/cast/enemies/"]:
 		for f in DirAccess.get_files_at(d):
 			if f.ends_with(".glb"): files.append(d + f)
 	var only := OS.get_environment("BAKE_ONLY")

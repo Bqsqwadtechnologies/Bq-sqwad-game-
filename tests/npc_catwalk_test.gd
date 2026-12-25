@@ -12,7 +12,7 @@ func _run() -> void:
 	for n in ["citizen_02", "citizen_04", "citizen_06", "citizen_08", "citizen_01", "citizen_03"]:
 		var p := CharacterBody3D.new()
 		p.set_script(load("res://scripts/landly_human_npc.gd"))
-		p.set_meta("npc_model", load("res://assets/world/landly_city/models/people/%s.glb" % n))
+		p.set_meta("npc_model", load("res://assets/cast/people/%s.glb" % n))
 		p.set_meta("npc_path", [Vector3.ZERO, Vector3(0, 0, 20)])
 		p.set_meta("npc_mode", "walk")
 		root3d.add_child(p)

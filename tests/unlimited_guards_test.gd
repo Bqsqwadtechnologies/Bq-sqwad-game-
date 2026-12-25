@@ -15,7 +15,7 @@ func _run() -> void:
 	state.permanent_guards = 0
 	state.hired_agents["guards"] = 0
 	var world := Node3D.new(); world.name = "World"; root.add_child(world); current_scene = world
-	var city := Node3D.new(); city.name = "LandlyCity"; world.add_child(city)
+	var city := Node3D.new(); city.name = "World"; world.add_child(city)
 	var floor_body := StaticBody3D.new(); var shape := CollisionShape3D.new(); var box := BoxShape3D.new()
 	box.size = Vector3(160, 1, 160); shape.shape = box; shape.position = Vector3(0, -0.5, 0)
 	floor_body.add_child(shape); world.add_child(floor_body)

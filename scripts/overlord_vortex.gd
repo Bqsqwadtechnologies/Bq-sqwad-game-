@@ -47,7 +47,7 @@ var left_cannon: MeshInstance3D
 var right_cannon: MeshInstance3D
 ## Real rigged villain body (owner: no block / capsule villains). The old mech primitives stay as hidden
 ## "drivers" for the tweens; the model is what the player sees.
-const VILLAIN_MODEL := "res://assets/world/landly_city/models/enemies/thug_boss_01.glb"
+const VILLAIN_MODEL := "res://assets/cast/enemies/thug_boss_01.glb"
 const VILLAIN_SCALE := 2.2
 var villain: Node3D
 var vanim: AnimationPlayer

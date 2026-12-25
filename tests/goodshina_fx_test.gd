@@ -38,7 +38,8 @@ func _run() -> void:
 	await _frames(3)
 	# Electric Strike through her real power
 	ab._yellow_electric_strike(player, 10)
-	_check(await _peak("GoodshinaArc", 6) >= 3, "Electric Strike: sword hand charges with yellow arcs")
+	var arcs_now := _count("GoodshinaArc")   # the charge arcs live 0.1 s: count them as they appear too
+	_check(maxi(arcs_now, await _peak("GoodshinaArc", 6)) >= 3, "Electric Strike: sword hand charges with yellow arcs")
 	# zap straight from the library
 	BQGoodshinaFX.zap(player, player.global_position + Vector3(0, 1, 3))
 	_check(await _peak("GoodshinaArc", 4) >= 2, "zap crackles on the target")

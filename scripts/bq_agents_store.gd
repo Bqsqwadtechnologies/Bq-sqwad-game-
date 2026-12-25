@@ -9,15 +9,15 @@ const ACCENT := Color(0.35, 0.75, 1.0)
 const GOLD := Color(1.0, 0.82, 0.3)
 const PANEL_BG := Color(0.02, 0.04, 0.08, 0.97)
 const AGENTS := [
-	{"id": "hire_agent_sniper", "key": "sniper", "role": "OVERWATCH", "model": "res://assets/world/landly_city/models/people/bodyguard_03.glb",
+	{"id": "hire_agent_sniper", "key": "sniper", "role": "OVERWATCH", "model": "res://assets/cast/people/bodyguard_03.glb",
 		"does": "Takes a rooftop spot with a sniper rifle and picks off anyone who comes for you from long range."},
-	{"id": "hire_agent_bomber", "key": "bomber", "role": "DEMOLITION", "model": "res://assets/world/landly_city/models/people/bodyguard_02.glb",
+	{"id": "hire_agent_bomber", "key": "bomber", "role": "DEMOLITION", "model": "res://assets/cast/people/bodyguard_02.glb",
 		"does": "Lays proximity bombs on the path ahead; enemies who walk over them are blown back."},
-	{"id": "hire_convoy_5games", "key": "convoy", "role": "CONVOY", "model": "res://assets/world/landly_city/models/ella_fleet/convoy_suv.glb",
+	{"id": "hire_convoy_5games", "key": "convoy", "role": "CONVOY", "model": "res://assets/cast/ella_fleet/convoy_suv.glb",
 		"does": "Black escort cars with AK-armed guards follow you through the city."},
-	{"id": "hire_guard_2games", "key": "guards", "role": "BODYGUARD", "model": "res://assets/world/landly_city/models/people/bodyguard_01.glb",
+	{"id": "hire_guard_2games", "key": "guards", "role": "BODYGUARD", "model": "res://assets/cast/people/bodyguard_01.glb",
 		"does": "An armed bodyguard walks with you and shoots anyone who attacks you."},
-	{"id": "hire_guard_perm", "key": "", "role": "BODYGUARD • FOREVER", "model": "res://assets/world/landly_city/models/people/bodyguard_04.glb",
+	{"id": "hire_guard_perm", "key": "", "role": "BODYGUARD • FOREVER", "model": "res://assets/cast/people/bodyguard_04.glb",
 		"does": "A bodyguard who stays with you for every game. Buy more to grow your detail — there is no limit."},
 ]
 

@@ -9,7 +9,7 @@ class_name BQFlyableHeli
 ## It bumps off buildings instead of flying through them, can't go below the ground or above 180 m,
 ## and turns back at the edge of the map. Parked helicopters sit on a pad with a FLY sign.
 
-const MODEL := "res://assets/world/landly_city/models/vehicles/bq_helicopter.glb"
+const MODEL := "res://assets/cast/vehicles/bq_helicopter.glb"
 const ROTOR_SOUND := "res://assets/audio/vehicles/heli_rotor_loop.ogg"
 const CRUISE := 22.0
 const FULL := 38.0
@@ -345,6 +345,5 @@ func _ground_y(space: PhysicsDirectSpaceState3D, p: Vector3) -> float:
 	q.exclude = _excl()
 	var hit := space.intersect_ray(q)
 	var gy := -400.0 if hit.is_empty() else (hit.position as Vector3).y
-	if BQSwimming.is_water(p):
-		gy = maxf(gy, BQSwimming.SEA_Y)
+	pass  # no sea since Landly City was removed
 	return gy

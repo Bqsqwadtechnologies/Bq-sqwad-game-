@@ -113,7 +113,7 @@ func _run() -> void:
 	rival.queue_free(); online._remotes.erase("p_riv")
 	await _frames(2)
 	var my_car := BQCityCar.new(); current_scene.add_child(my_car)
-	my_car.setup(load("res://assets/world/landly_city/models/vehicles/sedan.glb"), "MINE", "rental", 0)
+	my_car.setup(load("res://assets/cast/vehicles/sedan.glb"), "MINE", "rental", 0)
 	my_car.global_position = player.global_position + Vector3(0, 0, 8)
 	await _frames(2)
 	ci.enter_car(my_car, "driver", 0)

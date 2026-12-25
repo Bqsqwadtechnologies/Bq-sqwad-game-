@@ -120,7 +120,7 @@ func _build_stage() -> void:
 		var d := Node3D.new()
 		d.position = Vector3(-1.1 + 2.2 * i, 0, 2.6)
 		# sparring partners: real gang models (no more capsule dummies)
-		var spar_path := "res://assets/world/landly_city/models/enemies/thug_brawler_0%d.glb" % (2 + i)
+		var spar_path := "res://assets/cast/enemies/thug_brawler_0%d.glb" % (2 + i)
 		var spar := load(spar_path) as PackedScene if ResourceLoader.exists(spar_path) else null
 		if spar != null:
 			var body := spar.instantiate() as Node3D

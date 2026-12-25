@@ -13,10 +13,10 @@ class_name BQEllaEntourage
 ## contract clock only runs while the guards are deployed. Hiring mid-mission sends the new guards
 ## jogging in; when the contract runs out they stand down.
 
-const HELICOPTER_PATH := "res://assets/world/landly_city/models/vehicles/bq_helicopter.glb"
+const HELICOPTER_PATH := "res://assets/cast/vehicles/bq_helicopter.glb"
 ## Six suited agents, men and women alternating (tools/city_builder/guards_pro.py).
-const GUARD_MODELS := ["res://assets/world/landly_city/models/people/bodyguard_01.glb", "res://assets/world/landly_city/models/people/bodyguard_04.glb", "res://assets/world/landly_city/models/people/bodyguard_02.glb",
-    "res://assets/world/landly_city/models/people/bodyguard_05.glb", "res://assets/world/landly_city/models/people/bodyguard_03.glb", "res://assets/world/landly_city/models/people/bodyguard_06.glb"]
+const GUARD_MODELS := ["res://assets/cast/people/bodyguard_01.glb", "res://assets/cast/people/bodyguard_04.glb", "res://assets/cast/people/bodyguard_02.glb",
+    "res://assets/cast/people/bodyguard_05.glb", "res://assets/cast/people/bodyguard_03.glb", "res://assets/cast/people/bodyguard_06.glb"]
 const MELEE_RANGE := 1.9
 const MELEE_DAMAGE := 14
 const GUARD_SCRIPT := preload("res://scripts/ella_guard.gd")
@@ -98,7 +98,7 @@ func reserves_left() -> int:
 
 func _in_city() -> bool:
     var scene := get_tree().current_scene
-    return scene != null and scene.get_node_or_null("LandlyCity") != null and player.is_inside_tree()
+    return scene != null and scene.get_node_or_null("World") != null and player.is_inside_tree()
 
 func bodyguards_available() -> bool:
     return hired_count() > 0

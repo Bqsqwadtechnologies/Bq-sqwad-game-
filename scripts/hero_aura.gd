@@ -30,7 +30,7 @@ const SIGNATURE := {
 }
 ## What each hero does after landing in a MISSION DROP (play_mission_drop)
 const DROP_READY := {"ziking": "war_ready", "ep": "neck_crack", "goodshina": "war_ready", "star": "war_ready", "ella": "gun_check"}
-const HELI_MODEL := "res://assets/world/landly_city/models/vehicles/bq_helicopter.glb"
+const HELI_MODEL := "res://assets/cast/vehicles/bq_helicopter.glb"
 const ARRIVAL_SECONDS := 4.6
 static var auto_play := DisplayServer.get_name() != "headless"
 
@@ -811,7 +811,7 @@ func _show_title() -> void:
 	tw.tween_property(_title, "position:x", 70.0, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_sub, "modulate:a", 1.0, 0.3).set_delay(0.25)
 
-const CAR_MODEL := "res://assets/world/landly_city/models/ella_fleet/executive_sedan.glb"
+const CAR_MODEL := "res://assets/cast/ella_fleet/executive_sedan.glb"
 
 func _make_car() -> Node3D:
 	if ResourceLoader.exists(CAR_MODEL):

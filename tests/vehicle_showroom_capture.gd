@@ -34,7 +34,7 @@ func _init() -> void:
 	var paints := [Color(0.75, 0.05, 0.08), Color(0.1, 0.3, 0.75), Color(0.95, 0.6, 0.05), Color(0.08, 0.08, 0.09),
 		Color(0.9, 0.9, 0.92), Color(1, 1, 1), Color(1, 1, 1), Color(0.2, 0.5, 0.3), Color(0.5, 0.5, 0.55), Color(1, 1, 1)]
 	for i in KINDS.size():
-		var ps: PackedScene = load("res://assets/world/landly_city/models/vehicles/%s.glb" % KINDS[i])
+		var ps: PackedScene = load("res://assets/cast/vehicles/%s.glb" % KINDS[i])
 		if ps == null:
 			push_error("missing " + KINDS[i]); continue
 		var car: Node3D = ps.instantiate()

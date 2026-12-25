@@ -209,8 +209,8 @@ func _set_maps(on: bool) -> void:
 	var stack: Array = [sc]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
-		if n is BQCityMap:
-			var mp = (n as BQCityMap).map_panel
+		if n.get("map_panel") != null:
+			var mp = n.get("map_panel")
 			if mp != null:
 				mp.visible = on
 		stack.append_array(n.get_children())

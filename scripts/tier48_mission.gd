@@ -21,10 +21,10 @@ class_name BQTier48Mission
 const CENTRE := Vector3(215.0, 0.0, 8.0)       # Financial District — Landly Central Bank
 const RADIUS := 75.0
 const STAGING_RADIUS := 105.0
-const TRUCK_MODEL := "res://assets/world/landly_city/models/ella_fleet/armored_suv.glb"
-const VAN_MODEL := "res://assets/world/landly_city/models/ella_fleet/escort_van.glb"
-const HELI_MODEL := "res://assets/world/landly_city/models/vehicles/bq_helicopter.glb"
-const PEOPLE := "res://assets/world/landly_city/models/people/"
+const TRUCK_MODEL := "res://assets/cast/ella_fleet/armored_suv.glb"
+const VAN_MODEL := "res://assets/cast/ella_fleet/escort_van.glb"
+const HELI_MODEL := "res://assets/cast/vehicles/bq_helicopter.glb"
+const PEOPLE := "res://assets/cast/people/"
 const POINTS := {"bank": 100, "robber": 10, "police": 5, "heli": 60, "lieutenant": 80}
 const PICK_RANGE := 2.6
 const BANK_RANGE := 5.0

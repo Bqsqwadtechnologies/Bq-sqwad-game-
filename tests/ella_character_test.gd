@@ -22,7 +22,7 @@ func _run() -> void:
 	root.add_child(world)
 	current_scene = world
 	var city := Node3D.new()
-	city.name = "LandlyCity"   # lets Ella's helicopter arrival run, as in the real city
+	city.name = "World"   # lets Ella's helicopter arrival run, as in the real city
 	world.add_child(city)
 	var floor_body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
@@ -150,7 +150,7 @@ func _run() -> void:
 	# City people: every uniformed NPC loads with its animations
 	for n in ["citizen_01", "citizen_05", "citizen_08", "police_01", "police_02", "soldier_01", "soldier_02", "pilot_01",
 			"bodyguard_01", "bodyguard_02", "paramedic_01", "business_01"]:
-		var p := load("res://assets/world/landly_city/models/people/%s.glb" % n) as PackedScene
+		var p := load("res://assets/cast/people/%s.glb" % n) as PackedScene
 		_check(p != null, "NPC model loads: " + n)
 		if p == null:
 			continue
@@ -159,7 +159,7 @@ func _run() -> void:
 		var clips: Array = Array(aps[0].get_animation_list()) if not aps.is_empty() else []
 		_check(clips.has("walk") and clips.has("idle") and clips.has("salute") and clips.has("guard"), "%s has walk/idle/salute/guard (%d clips)" % [n, clips.size()])
 		inst.free()
-	var heli := load("res://assets/world/landly_city/models/vehicles/bq_helicopter.glb") as PackedScene
+	var heli := load("res://assets/cast/vehicles/bq_helicopter.glb") as PackedScene
 	_check(heli != null, "helicopter model loads")
 	if heli != null:
 		var h := heli.instantiate()

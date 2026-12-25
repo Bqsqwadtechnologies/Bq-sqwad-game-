@@ -14,8 +14,8 @@ class_name BQT50Motorcade
 ## Everything stays on this phone; online_session sends the guards and the cars so other phones see them.
 
 const GUARD_SCRIPT := preload("res://scripts/ella_guard.gd")
-const PEOPLE := "res://assets/world/landly_city/models/people/"
-const VEHICLES := "res://assets/world/landly_city/models/vehicles/"
+const PEOPLE := "res://assets/cast/people/"
+const VEHICLES := "res://assets/cast/vehicles/"
 const GUARD_MODELS := ["bodyguard_01", "bodyguard_04", "bodyguard_02", "bodyguard_05"]
 const OWN_CAR := {
 	"ella": ["luxury_suv", "ELLA ONE • ARMOURED"], "ziking": ["suv", "ZIKING'S SUV"],

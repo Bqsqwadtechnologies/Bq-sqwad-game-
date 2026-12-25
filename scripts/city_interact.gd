@@ -16,8 +16,8 @@ class_name BQCityInteract
 signal car_entered(car: Node3D, seat: int)
 signal car_left(car: Node3D, seat: int)
 
-const PEOPLE_DIR := "res://assets/world/landly_city/models/people/"
-const VEHICLE_DIR := "res://assets/world/landly_city/models/vehicles/"
+const PEOPLE_DIR := "res://assets/cast/people/"
+const VEHICLE_DIR := "res://assets/cast/vehicles/"
 const HUMAN_NPC := preload("res://scripts/landly_human_npc.gd")
 
 ## model, name, position, facing (rad), owner model, price per minute
@@ -47,10 +47,10 @@ const DRINKS := [
 
 var player: CharacterBody3D
 var state: Node
-var club: BQClubVerde
-var atrium: BQCollegeAtrium
-var interiors: BQInteriors
-var homes: BQHomes             # every other building's door + home/office interiors (scripts/landly_homes.gd)
+var club = null        # Club Verde removed with Landly City
+var atrium = null
+var interiors = null
+var homes = null        # city homes removed with Landly City
 var cars: Array = []
 var enabled := false
 
@@ -118,34 +118,7 @@ func _setup() -> void:
 	board_button.name = "BoardButton"
 	add_child(board_button)
 	board_button.setup(self)
-	var boats := BQBoatRide.new()        # marina boats you can sail (scripts/bq_boat_ride.gd)
-	boats.name = "BoatRide"
-	add_child(boats)
-	boats.setup(self)
-	var sky := BQMonorailRide.new()      # sky-train rides (scripts/bq_monorail_ride.gd)
-	sky.name = "MonorailRide"
-	add_child(sky)
-	sky.setup(self)
-	var transit := BQTransitRide.new()   # airliner flights + freight-train rides (scripts/bq_transit_ride.gd)
-	transit.name = "TransitRide"
-	add_child(transit)
-	transit.setup(self)
-	var paddle := BQPaddleRide.new()     # Central Park lake paddle boats (scripts/bq_paddle_ride.gd)
-	paddle.name = "PaddleRide"
-	add_child(paddle)
-	paddle.setup(self)
-	club = BQClubVerde.new()
-	scene.add_child(club)
-	club.build()
-	atrium = BQCollegeAtrium.new()
-	scene.add_child(atrium)
-	atrium.build()
-	interiors = BQInteriors.new()
-	scene.add_child(interiors)
-	interiors.build()
-	homes = BQHomes.new()
-	scene.add_child(homes)
-	homes.build(self)
+	# (Landly City rides, club, college, interiors and homes were removed 25 Dec 2026)
 	var root := Node3D.new()
 	root.name = "CityCars"
 	scene.add_child(root)
@@ -415,7 +388,7 @@ func _refresh_context() -> void:
 			_set_ctx(String(lctx["label"]), lctx)
 			return
 	if homes != null:
-		var hctx := homes.context_at(p)
+		var hctx = homes.context_at(p)
 		if not hctx.is_empty():
 			_set_ctx(String(hctx["label"]), hctx)
 			return
@@ -430,7 +403,7 @@ func _refresh_context() -> void:
 				_set_ctx("TALK", resident)
 			return
 	if interiors != null:
-		var ictx := interiors.context_at(p)
+		var ictx = interiors.context_at(p)
 		if not ictx.is_empty():
 			_set_ctx(String(ictx["label"]), String(ictx["id"]))
 			return
@@ -445,7 +418,7 @@ func _refresh_context() -> void:
 			if guest != null:
 				_set_ctx("TALK", guest)
 			return
-	if club.is_inside(p):
+	if club != null and club.is_inside(p):
 		if _flat(p, club.exit_point()) < 2.6:
 			_set_ctx("LEAVE CLUB", "exit")
 			return
@@ -458,7 +431,7 @@ func _refresh_context() -> void:
 				if not bool(s["taken"]) and d < seat_d:
 					seat_d = d
 					near_seat = s
-		var bar_d := _flat(p, club.bar_point())
+		var bar_d = _flat(p, club.bar_point())
 		if near_seat != null and seat_d < bar_d:
 			_set_ctx("SIT", near_seat)
 			return
@@ -472,7 +445,7 @@ func _refresh_context() -> void:
 		if npc != null:
 			_set_ctx("TALK", npc)
 		return
-	if _flat(p, club.entrance_point()) < 2.8:
+	if club != null and _flat(p, club.entrance_point()) < 2.8:
 		_set_ctx("ENTER CLUB", "club")
 		return
 	if atrium != null:
@@ -585,7 +558,7 @@ func do_action(label: String) -> void:
 		homes.do_action(_target)
 		return
 	if interiors != null and (label.begins_with("ENTER ") or label.begins_with("LEAVE ")):
-		var iid := BQInteriors.id_for_label(label)
+		var iid = String(interiors.call("id_for_label", label))
 		if iid != "":
 			if label.begins_with("ENTER "):
 				enter_interior(iid)
@@ -1130,7 +1103,7 @@ func _release_later(npc: Node3D, after := 3.5) -> void:
 
 ## Now and then a passer-by walks up to the hero with a question.
 func _update_approach(delta: float) -> void:
-	if in_car != null or not seated.is_empty() or dialog.visible or club.is_inside(player.global_position):
+	if in_car != null or not seated.is_empty() or dialog.visible or (club != null and club.is_inside(player.global_position)):
 		return
 	if is_instance_valid(_approach_npc):
 		if bool(_approach_npc.get("reached_target")) and _approach_q.is_empty():
@@ -1206,7 +1179,7 @@ func enter_interior(id: String) -> void:
 	if _bq_sfx != null:
 		_bq_sfx.play("door_open", null, -4.0)
 	await _fade(true)
-	var spawn := interiors.open_room(id)
+	var spawn = interiors.open_room(id)
 	player.global_position = spawn + Vector3(0, _player_feet_offset(), 0)
 	player.velocity = Vector3.ZERO
 	player.set("camera_yaw", 0.0)
@@ -1222,7 +1195,7 @@ func enter_interior(id: String) -> void:
 func leave_interior() -> void:
 	if not seated.is_empty():
 		stand_up()
-	var id := interiors.current_id
+	var id = interiors.current_id
 	await _fade(true)
 	interiors.close_room()
 	_set_city_lights(true)
@@ -1312,7 +1285,7 @@ func _fade(to_black: bool) -> void:
 	await tw.finished
 
 func offer_drinks() -> void:
-	var bt := club.bartender
+	var bt = club.bartender
 	if is_instance_valid(bt) and bt.has_method("hold"):
 		bt.hold("talk", player, "talk")
 	var opts: Array = []
@@ -1327,7 +1300,7 @@ func offer_drinks() -> void:
 	say(bt, "BARTENDER", "Hey %s! What can I get you? All our drinks are alcohol-free." % hero_name(), opts)
 
 func _buy_drink(dname: String, price: int, heal: int) -> void:
-	var bt := club.bartender
+	var bt = club.bartender
 	if not _spend(price):
 		say(bt, "BARTENDER", "That's %d coins and you're a little short. Come back with more coins!" % price)
 		_offer_coins()
@@ -1344,9 +1317,13 @@ func consume(heal: int, prop := "juice_glass", _food := false) -> void:
 		glass.queue_free()
 	glass = Node3D.new()
 	get_tree().current_scene.add_child(glass)
-	var piece := BQHomeKit.place(glass, prop, Vector3.ZERO, 0.0)
-	if piece != null:
-		piece.scale = Vector3.ONE * (0.6 if prop == "plate_food" else 1.0)
+	var piece := MeshInstance3D.new()   # simple cup (the city furniture kit was removed)
+	var cup := CylinderMesh.new()
+	cup.top_radius = 0.04
+	cup.bottom_radius = 0.035
+	cup.height = 0.11
+	piece.mesh = cup
+	glass.add_child(piece)
 	drink_left = 4.5
 	if player.has_method("heal"):
 		player.heal(heal)
@@ -1610,7 +1587,6 @@ func borrow_parked_prop(n: Node3D) -> BQCityCar:
 	if n.has_meta("army"):   # military-base army pickup keeps its olive paint (BQCityGlbCars._paint_army)
 		car.name = "army_pickup_%d" % cars.size()
 		car.display_name = "ARMY PICKUP"
-		BQCityGlbCars._paint_army(car)
 	n.remove_from_group("bq_parked_props")
 	n.queue_free()
 	cars.append(car)

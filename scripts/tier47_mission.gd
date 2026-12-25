@@ -21,9 +21,9 @@ const ROOMS := [
 	["SLOTS HALL", Vector3(380, 0, -100), Color(1.0, 0.3, 0.6)],
 	["HIGH-ROLLER BAR", Vector3(405, 0, -100), Color(1.0, 0.25, 0.2)],
 ]
-const AMBULANCE_MODEL := "res://assets/world/landly_city/models/vehicles/ambulance.glb"
-const SWAT_MODEL := "res://assets/world/landly_city/models/vehicles/police_suv.glb"
-const PEOPLE := "res://assets/world/landly_city/models/people/"
+const AMBULANCE_MODEL := "res://assets/cast/vehicles/ambulance.glb"
+const SWAT_MODEL := "res://assets/cast/vehicles/police_suv.glb"
+const PEOPLE := "res://assets/cast/people/"
 const POINTS := {"saved": 120, "gunman": 15, "dealer": 90, "hit": -50}
 const FREE_RANGE := 2.4
 const FREE_TIME := 2.0

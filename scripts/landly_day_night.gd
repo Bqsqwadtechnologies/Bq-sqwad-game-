@@ -187,10 +187,7 @@ func refresh() -> void:
 		if fill != null:
 			fill.light_energy = lerpf(0.7, 0.35, night)
 	# night glow: windows, neon, lamp bulbs
-	var glow_scale := lerpf(0.35, 1.8, night)
-	for m in BQBuildKit.night_materials:
-		if is_instance_valid(m):
-			m.emission_energy_multiplier = float(m.get_meta("base_emit", 1.0)) * glow_scale
+
 	if hero_light != null:
 		hero_light.light_energy = 1.3 * night
 		hero_light.visible = night > 0.05

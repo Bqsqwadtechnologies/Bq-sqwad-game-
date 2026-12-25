@@ -5,9 +5,6 @@ extends Node
 
 const MISSION_SCENE := "res://scenes/main.tscn"
 const MISSION_RESOURCES: Array[String] = [
-	"res://assets/world/landly_city/models/landly_city.glb",
-	"res://assets/world/landly_city/models/landly_expansion.glb",
-	"res://assets/world/landly_city/models/landly_expansion_east.glb",
 	MISSION_SCENE,
 ]
 
@@ -80,9 +77,6 @@ func is_all_ready() -> bool:
 ## Rough share of the loading time per file (by file size), so the percentage moves evenly.
 const WEIGHTS := {
 	"res://scenes/main.tscn": 4.0,
-	"res://assets/world/landly_city/models/landly_city.glb": 14.0,
-	"res://assets/world/landly_city/models/landly_expansion.glb": 20.0,
-	"res://assets/world/landly_city/models/landly_expansion_east.glb": 11.0,
 }
 
 ## 0..1 progress of the background mission warm-up (weighted by file size).

@@ -33,7 +33,6 @@ general/text_to_speech=true
 BQInput="*res://scripts/input_manager.gd"
 BQMultiplayerManager="*res://scripts/multiplayer_manager.gd"
 BQGameAudio="*res://scripts/game_audio.gd"
-BQProfessionalCity="*res://scripts/pro_city_asset_injector.gd"
 BQEnemySystem="*res://scripts/enemy_system.gd"
 BQVoiceSystem="*res://scripts/voice_system.gd"
 BQGameState="*res://scripts/game_state.gd"

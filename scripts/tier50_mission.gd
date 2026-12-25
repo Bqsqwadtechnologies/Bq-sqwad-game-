@@ -39,7 +39,7 @@ const BOARD_REACH := 8.0
 const ENGINE_WAIT := 25.0      # START ENGINE unlocks when the whole team is aboard, or after this long
 const FLY_TIME := 12.0
 const RESET_TIME := 6.0
-const PRES_MODEL := "res://assets/world/landly_city/models/people/business_01.glb"
+const PRES_MODEL := "res://assets/cast/people/business_01.glb"
 
 signal state_changed(state: String)
 signal notice(text: String)

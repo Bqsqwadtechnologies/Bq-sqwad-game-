@@ -244,9 +244,6 @@ func _surface() -> String:
 	var pos := _player.global_position
 	if pos.y < -50.0:   # interiors are built far below the city
 		return "step_carpet"
-	var near := BQLandlyPlaces.nearest(pos, 45.0)
-	if not near.is_empty() and String(near.get("kind", "")) in ["park", "home"]:
-		return "step_grass"
 	return "step_concrete"
 
 func _npc_chatter() -> void:
@@ -265,7 +262,7 @@ func _npc_chatter() -> void:
 
 func _place_lines() -> void:
 	for id in PLACE_LINES:
-		var p := BQLandlyPlaces.get_place(id)
+		var p: Dictionary = {}   # Landly City places removed
 		if p.is_empty():
 			continue
 		var pos: Vector3 = p["pos"]
@@ -284,7 +281,7 @@ func _build_place_loops() -> void:
 	root.name = "BQPlaceSoundBeds"
 	get_tree().current_scene.add_child(root)
 	for id in PLACE_LOOPS:
-		var p := BQLandlyPlaces.get_place(id)
+		var p: Dictionary = {}   # Landly City places removed
 		if p.is_empty():
 			continue
 		for bed in PLACE_LOOPS[id]:

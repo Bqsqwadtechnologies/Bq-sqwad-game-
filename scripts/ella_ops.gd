@@ -14,8 +14,8 @@ signal command_handled(text: String, reply: String)
 
 const CAR_SCRIPT := preload("res://scripts/ella_vehicle.gd")
 const STORE_SCRIPT := preload("res://scripts/ella_store.gd")
-const FLEET := "res://assets/world/landly_city/models/ella_fleet/"
-const HELI_PATH := "res://assets/world/landly_city/models/vehicles/bq_helicopter.glb"
+const FLEET := "res://assets/cast/ella_fleet/"
+const HELI_PATH := "res://assets/cast/vehicles/bq_helicopter.glb"
 const ACCENT := Color(0.24, 1.0, 0.45)
 const DESTINATIONS := {
 	"hq": Vector3(0, 0, 42), "headquarters": Vector3(0, 0, 42), "base": Vector3(0, 0, 42),

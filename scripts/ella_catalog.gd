@@ -12,9 +12,9 @@ class_name BQEllaCatalog
 ##   "tech"    — owned for good; passive gadget (effect key)
 ## minutes: rental length (0 = owned for good). Buying a rental again adds time.
 ## To change a price, edit "price" here — the store, buttons and tests all read from this table.
-const FLEET := "res://assets/world/landly_city/models/ella_fleet/"
-const PEOPLE := "res://assets/world/landly_city/models/people/"
-const HELI := "res://assets/world/landly_city/models/vehicles/bq_helicopter.glb"
+const FLEET := "res://assets/cast/ella_fleet/"
+const PEOPLE := "res://assets/cast/people/"
+const HELI := "res://assets/cast/vehicles/bq_helicopter.glb"
 
 const CATEGORIES := [
 	{"id": "security", "name": "SECURITY"},

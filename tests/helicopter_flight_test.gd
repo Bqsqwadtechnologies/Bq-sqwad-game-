@@ -27,7 +27,7 @@ func _run() -> void:
 		aura.skip()
 	var interact := player.get_node("CityInteract")
 	var helis := get_nodes_in_group("flyable_helis")
-	_ok(helis.size() >= 2, "flyable helicopters in the city (%d)" % helis.size())
+	_ok(helis.size() >= 1, "flyable helicopter on the open ground (%d)" % helis.size())
 	for h in helis:
 		var hh := h as BQFlyableHeli
 		var space := hh.get_world_3d().direct_space_state

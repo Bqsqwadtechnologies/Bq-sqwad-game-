@@ -1,6 +1,6 @@
 extends Node3D
 class_name BQEllaVehicle
-## A hired car in Ella's convoy (models in assets/world/landly_city/models/ella_fleet, facing +Z).
+## A hired car in Ella's convoy (models in assets/cast/ella_fleet, facing +Z).
 ## Modes:
 ##   "path"   — drives in along a list of points and parks (arrival after a call)
 ##   "parked" — waiting; the rear-left door can swing open for boarding

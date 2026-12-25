@@ -22,7 +22,7 @@ const ROUTE := [Vector3(-R, 0, -R), Vector3(R, 0, -R), Vector3(R, 0, R), Vector3
 const CENTRE := Vector3(0.0, 0.0, -R)
 const DEPOT := Vector3(-R, 0.0, -R)
 const POINTS := {"rider": 22, "sniper": 38, "ambush": 25, "guard": 28, "warhead": 300, "decoy": 80, "rook": 1200}
-const VEHICLES := "res://assets/world/landly_city/models/vehicles/"
+const VEHICLES := "res://assets/cast/vehicles/"
 
 var trucks: Array = []            # [{i, cargo: warhead|decoy, s0, s, state: moving|halted|secured|cut|delivered, node, label, riders: [foe], team}]
 var secured := {}                 # team -> warheads secured
@@ -222,8 +222,8 @@ func _set_maps(on: bool) -> void:
 	var stack: Array = [sc]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
-		if n is BQCityMap:
-			var mp = (n as BQCityMap).map_panel
+		if n.get("map_panel") != null:
+			var mp = n.get("map_panel")
 			if mp != null:
 				mp.visible = on
 		stack.append_array(n.get_children())

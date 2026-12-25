@@ -34,7 +34,7 @@ const GANG_MODELS := {
     "elite_guard": ["thug_rifle_01", "thug_rifle_02"],
     "boss": ["thug_boss_01"],
 }
-const GANG_DIR := "res://assets/world/landly_city/models/enemies/"
+const GANG_DIR := "res://assets/cast/enemies/"
 var model: Node3D
 var anim: AnimationPlayer
 var muzzle: Node3D

@@ -17,8 +17,8 @@ const FORT := Vector3(-128.0, 0.0, -330.0)    # old spot: harbour container yard
 const FORT_RADIUS := 34.0
 ## Plan item 4: the fight now happens in the new KADE MILITARY BASE south of the city (tier49_district.gd),
 ## 300 x 214 m of extra room. The Container Fort stands on its parade ground.
-var use_base := true
-var base: BQTier49District
+var use_base := false   # the Tier 49 city district went with Landly City
+var base = null   # (was the Tier 49 district)
 var fort_centre := FORT
 const COMMANDER_MODEL_TYPE := "boss"
 const HIT_SEND_INTERVAL := 0.5
@@ -67,12 +67,7 @@ func setup(p: Node3D, o: Node) -> void:
 		seat = BQTier49.seat(1, 0)
 	player.set_meta("t50_team", my_team())   # rival teams can hurt you, your team can't
 	if use_base:
-		base = BQTier49District.new()
-		base.build_base(get_tree().current_scene)
-		fort_centre = BQTier49District.CENTRE
-		# teams gather outside the base gate, inside the city, then race in
-		if online != null and not seat.is_empty():
-			player.global_position = base.staging_spot(my_team()) + Vector3.UP * 0.5
+		pass
 	if o != null and o.has_signal("tier50_event"):
 		o.tier50_event.connect(_on_event)
 	time_left = float(_cfg("match_minutes", 15)) * 60.0
@@ -222,7 +217,7 @@ func _spawn_sp() -> void:
 		sp.append({"node": _enemy("elite_guard", spot, "SP_Soldier_%d" % (i + 1)), "kind": "elite_guard", "spot": spot, "dead_t": 0.0})
 	# snipers on top of the container stacks
 	var snipers := int(_cfg("sp_snipers", 2))
-	var perches: Array[Vector3] = base.sniper_perches() if base != null else []
+	var perches: Array[Vector3] = []
 	for i in snipers:
 		var top := _ground(fort_centre + Vector3(-8.0 + 16.0 * i, 0, -10.0 + 20.0 * i), 30.0)
 		if perches.size() > 0:
@@ -291,7 +286,7 @@ func _hard_mode(delta: float) -> void:
 ## A truck of SP reinforcements arrives through the base gate (north wall) and heads for the fort.
 func spawn_wave() -> void:
 	waves += 1
-	var gate := Vector3(fort_centre.x, 0.0, (BQTier49District.Z_NORTH - 14.0) if use_base else fort_centre.z + 30.0)
+	var gate := Vector3(fort_centre.x, 0.0, fort_centre.z + 30.0)
 	for k in int(_cfg("wave_size", 6)):
 		var kind := "elite_guard" if k % 3 != 2 else "city_guard"
 		var spot := _free_spot(gate + Vector3(-6.0 + 2.4 * k, 0, -4.0), 10.0)

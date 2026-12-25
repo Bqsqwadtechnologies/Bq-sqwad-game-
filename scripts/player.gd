@@ -67,9 +67,7 @@ func _ready() -> void:
 
 	floor_snap_length = 0.35
 	if get_node_or_null("Swimming") == null:
-		var swim := BQSwimming.new()
-		swim.name = "Swimming"
-		add_child(swim)
+		pass  # swimming removed with Landly City (no sea / lake / pools any more)
 	if get_node_or_null("LifeRules") == null:
 		var lr := BQLifeRules.new()   # one life + one hidden extra life; no refill (bq_life_rules.gd)
 		lr.name = "LifeRules"

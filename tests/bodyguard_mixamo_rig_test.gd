@@ -11,7 +11,7 @@ func _init() -> void:
 	_run.call_deferred()
 func _run() -> void:
 	for n in MODELS:
-		var ps: PackedScene = load("res://assets/world/landly_city/models/people/%s.glb" % n)
+		var ps: PackedScene = load("res://assets/cast/people/%s.glb" % n)
 		ok(ps != null, n + " loads")
 		if ps == null: continue
 		var m: Node3D = ps.instantiate(); root.add_child(m)

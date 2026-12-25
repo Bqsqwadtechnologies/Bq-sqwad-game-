@@ -36,7 +36,7 @@ var _pending := {}            # kind -> accumulated percent, sent every SEND_EVE
 var _send_t := 0.0
 const SEND_EVERY := 0.12
 const GUARD_SHOW_M := 80.0
-const VEHICLES := "res://assets/world/landly_city/models/vehicles/"
+const VEHICLES := "res://assets/cast/vehicles/"
 const GUARD_MODELS := ["bodyguard_01", "bodyguard_04", "bodyguard_02", "bodyguard_05"]
 
 func _ready() -> void:
@@ -384,7 +384,7 @@ func _sync_guards(delta: float) -> void:
             g.call("play", "down" if float(st[4]) <= 0.0 else ("run_armed" if moved > 1.2 else ("walk_armed" if moved > 0.15 else "idle_armed")))
 
 func _make_guard(i: int) -> Node3D:
-    var packed := packed_async("res://assets/world/landly_city/models/people/%s.glb" % GUARD_MODELS[i % GUARD_MODELS.size()])
+    var packed := packed_async("res://assets/cast/people/%s.glb" % GUARD_MODELS[i % GUARD_MODELS.size()])
     if packed == null:
         return null
     var g: BQEllaGuard = load("res://scripts/ella_guard.gd").new()

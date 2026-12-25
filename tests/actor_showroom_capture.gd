@@ -21,11 +21,11 @@ func _initialize() -> void:
 	var fm := StandardMaterial3D.new(); fm.albedo_color = Color(0.35, 0.35, 0.37); floor.material_override = fm; world.add_child(floor)
 	var x := -22.0
 	for k in VEH:
-		var n := (load("res://assets/world/landly_city/models/vehicles/%s.glb" % k) as PackedScene).instantiate()
+		var n := (load("res://assets/cast/vehicles/%s.glb" % k) as PackedScene).instantiate()
 		world.add_child(n); n.position = Vector3(x, 0, 0); n.rotation_degrees.y = 35
 		x += 6.0 if k != "bus" else 0.0
 	for i in range(8):
-		var p := (load("res://assets/world/landly_city/models/people/citizen_%02d.glb" % (i + 1)) as PackedScene).instantiate()
+		var p := (load("res://assets/cast/people/citizen_%02d.glb" % (i + 1)) as PackedScene).instantiate()
 		world.add_child(p); p.position = Vector3(-7.0 + i * 2.0, 0, 6.5)
 		var ap := _find_ap(p)
 		if ap != null:

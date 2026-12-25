@@ -6,7 +6,7 @@ class_name BQT50President
 ## the president walks inside the ring the team makes (scripts/tier50_mission.gd picks the spot).
 ## Hits on another team's president are sent to the phone that runs it (on_hit callback).
 
-const MODEL := "res://assets/world/landly_city/models/people/business_01.glb"
+const MODEL := "res://assets/cast/people/business_01.glb"
 const LOOPS := ["idle", "walk", "run", "sit", "look_around", "guard"]
 
 var team := -1

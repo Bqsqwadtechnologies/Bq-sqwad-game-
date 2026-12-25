@@ -62,7 +62,7 @@ Commits `f225fca`, `856ff29` (on top of `2708834`).
   Mixamo is signed in (saved Adobe login) but no new rigs were made in this session.
 
 ## 18 Dec 2026 — all 8 gang enemies rigged in Mixamo
-Every gang model in `assets/world/landly_city/models/enemies/` now has a real Mixamo skeleton (65 bones) and
+Every gang model in `assets/cast/enemies/` now has a real Mixamo skeleton (65 bones) and
 41 motion-capture clips (idle, walk, run, punches, kicks, slashes, aim, fire, hurt, fall-down…), built by
 `tools/character_rigging/enemies/build_enemy_mixamo.py` (weapons stay in the hand they were in, left or right).
 | Model | Commit |

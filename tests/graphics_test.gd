@@ -30,25 +30,6 @@ func _initialize() -> void:
 	gfx.set_quality(1)
 	_ok(not FileAccess.file_exists("user://bq_render_override.cfg"), "MEDIUM removes it again")
 	await _frames(30)
-	var detailed := 0
-	for m in scene.find_children("*", "MeshInstance3D", true, false):
-		var mi := m as MeshInstance3D
-		if mi.mesh == null: continue
-		var mat := mi.get_active_material(0) as StandardMaterial3D
-		if mat != null and mat.normal_enabled and mat.uv1_triplanar: detailed += 1
-	_ok(detailed > 200, "flat surfaces have bump + wear detail (%d meshes)" % detailed)
-	var wear := scene.find_child("CityWear", true, false)
-	_ok(wear != null and wear.placed_count >= 40, "street wear decals placed (%d)" % (wear.placed_count if wear else 0))
-	var ci := get_nodes_in_group("bq_city_interact")
-	if not ci.is_empty():
-		var city = ci[0]
-		var inter = city.interiors
-		var player := get_first_node_in_group("player") as Node3D
-		player.global_position = inter.door_point("hotel") + Vector3(0, 1, 0)
-		await _frames(3)
-		city.do_action(String(inter.context_at(player.global_position).get("label", "")))
-		await _frames(60)
-		_ok(inter.room != null and inter.room.get_node_or_null("BQRoomProbe") is ReflectionProbe, "hotel interior has a reflection probe")
 	gfx.set_quality(before)
 	print("GRAPHICS: %d failures" % failures)
 	quit(1 if failures > 0 else 0)

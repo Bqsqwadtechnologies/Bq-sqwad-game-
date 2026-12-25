@@ -8,9 +8,9 @@ class_name BQAgentSquad
 ##  - BOMBER AGENT: walks with the hero and lays proximity bombs on the path of attacking enemies.
 ##  - CONVOY: two armed escorts (AK / carbine) follow any hero and return fire.
 ## A contract loses one game each time a mission is completed (BQGameState.register_mission_completion).
-const SNIPER_MODEL := "res://assets/world/landly_city/models/people/bodyguard_03.glb"
-const BOMBER_MODEL := "res://assets/world/landly_city/models/people/bodyguard_02.glb"
-const CONVOY_MODELS := ["res://assets/world/landly_city/models/people/bodyguard_01.glb", "res://assets/world/landly_city/models/people/bodyguard_05.glb"]
+const SNIPER_MODEL := "res://assets/cast/people/bodyguard_03.glb"
+const BOMBER_MODEL := "res://assets/cast/people/bodyguard_02.glb"
+const CONVOY_MODELS := ["res://assets/cast/people/bodyguard_01.glb", "res://assets/cast/people/bodyguard_05.glb"]
 const SNIPER_LOADOUT := {"gun": "sniper", "name": "Sniper Rifle", "rate": 2.2, "damage": 48, "tracer": Color(1.0, 0.95, 0.75)}
 const BOMBER_LOADOUT := {"gun": "smg", "name": "SMG + Bombs", "rate": 0.5, "damage": 6, "tracer": Color(1.0, 0.8, 0.4)}
 const SNIPER_RANGE := 75.0
@@ -47,7 +47,7 @@ func games_left(kind: String) -> int:
 
 func _in_city() -> bool:
 	var scene := get_tree().current_scene
-	return scene != null and scene.get_node_or_null("LandlyCity") != null and player != null and player.is_inside_tree()
+	return scene != null and scene.get_node_or_null("World") != null and player != null and player.is_inside_tree()
 
 func _physics_process(delta: float) -> void:
 	if player == null:

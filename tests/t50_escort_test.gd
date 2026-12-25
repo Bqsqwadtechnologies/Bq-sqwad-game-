@@ -58,7 +58,7 @@ func _run() -> void:
 	check(BQTeams.can_hurt(a, d), "Tier 50: rival escorts can hurt each other")
 	# ---------------- car body damage
 	var car := BQCityCar.new(); root.add_child(car)
-	car.setup(load("res://assets/world/landly_city/models/vehicles/sedan.glb"), "TEST", "rental", 0)
+	car.setup(load("res://assets/cast/vehicles/sedan.glb"), "TEST", "rental", 0)
 	car.global_position = Vector3(20, 0, 20)
 	var wrecks := [0]
 	car.wrecked.connect(func(_c): wrecks[0] += 1)

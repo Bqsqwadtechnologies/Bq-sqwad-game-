@@ -35,7 +35,7 @@ func _run() -> void:
 	root.add_child(world)
 	current_scene = world
 	var city := Node3D.new()
-	city.name = "LandlyCity"
+	city.name = "World"
 	world.add_child(city)
 	var floor_body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()

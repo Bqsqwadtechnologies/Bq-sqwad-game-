@@ -1,5 +1,25 @@
 # CONTINUE HERE — BQ SQWAD handover (read this first)
 
+## ▶ 25 Dec 2026 evening (Lovable chat a7404d28, owner Isaac) — LATEST, READ FIRST — LANDLY CITY REMOVED
+- OWNER ORDER: "flush the entire city … leave all the characters, bodyguards, powers, coins … I'm rebuilding
+  the city. No Blender." Everything below this section that talks about city districts, homes, interiors,
+  stadium, terminal, towers, lifts, swimming, boats, monorail, airliner, Club Verde, traffic, crowds is HISTORY.
+- DELETED: assets/world/** (city GLBs, megakit, Poly Haven textures, interiors kit, reference photos/videos),
+  ~45 city scripts (landly_* except landly_human_npc / landly_objective_marker / landly_day_night, city_life,
+  city_map, city_navigator, city_props, city_landmarks, city_wear, bq_city_glb_cars, pro_city_asset_injector
+  (autoload removed), water_look, club_verde, bq_monorail/transit/boat/paddle_ride, bq_lift, bq_home_kit,
+  bq_tv, hq_hero_display, tier49_district, bq_plot_clear, swimming), tools/city_builder, tools/nature,
+  tools/interiors, tools/city_cars, city data/plots, city docs, ~40 city-only tests.
+- KEPT + MOVED: guards / citizens / police / pilots -> assets/cast/people, gang -> assets/cast/enemies,
+  cars + helicopter -> assets/cast/vehicles, Ella fleet -> assets/cast/ella_fleet (all paths rewritten).
+- NOW: scripts/main.gd `_build_world()` makes ONE flat 600 m ground ("World" node, collision box). Heroes,
+  powers, weapons, wallet/coins, bodyguards, Ella entourage/convoy, cars, helicopter, Aura entrances, tier
+  missions, day/night clock all still load. `scripts/ella_roads.gd` is a straight-line stub (same API) until
+  the new city has roads. Tier 49 runs without its district (use_base = false). No city map node.
+- BUILD THE NEW CITY under the "World" node with light GDScript geometry (no Blender), small pieces, test on
+  phone after each district. Workflows no longer download the ModKit city pack.
+
+
 ## ▶ 25 Dec 2026 afternoon (Lovable chat d2593ec8, owner Isaac) — LATEST, READ FIRST
 - Test APK on eb7e7c7 = SUCCESS (run 51781241621, artifact 17847776346).
 - [x] BASE-CITY FRAME COST FOUND: script ticks are only ~4 ms of the ~27 ms idle frame (`tools/ai/profile_city.gd`
