@@ -85,6 +85,8 @@ func _ready() -> void:
 			if anim.has_animation("idle"):
 				anim.play("idle")
 				anim.seek(rng.randf_range(0.0, anim.get_animation("idle").length), true)
+			# far / off-screen citizens pose less often (scripts/bq_crowd_anim_lod.gd)
+			BQCrowdAnimLOD.track(anim)
 	path = get_meta("npc_path", [])
 	mode = String(get_meta("npc_mode", "walk"))
 	speed = float(get_meta("npc_speed", 1.3))

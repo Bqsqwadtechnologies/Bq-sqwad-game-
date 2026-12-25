@@ -1,5 +1,18 @@
 # CONTINUE HERE — BQ SQWAD handover (read this first)
 
+## ▶ 25 Dec 2026 afternoon (Lovable chat d2593ec8, owner Isaac) — LATEST, READ FIRST
+- Test APK on eb7e7c7 = SUCCESS (run 51781241621, artifact 17847776346).
+- [x] BASE-CITY FRAME COST FOUND: script ticks are only ~4 ms of the ~27 ms idle frame (`tools/ai/profile_city.gd`
+  times every ticking script directly). `tools/ai/profile_engine.gd` A/B-pauses engine classes: the ~373 citizen
+  AnimationPlayers (260 of them >150 m away) cost ~8-12 ms. NEW `scripts/bq_crowd_anim_lod.gd` (BQCrowdAnimLOD,
+  one node on the root, citizens register in `LandlyHumanNPC._ready`): on screen and <45 m (or <18 m any
+  direction) = normal every frame; 45-110 m = manual, advanced every 3rd frame; >110 m or off screen = every
+  10th frame, each advance catches up the missed time (staggered). A/B same run, 6 rounds: idle city 30.0 -> 23.4 ms.
+  Test `tests/crowd_anim_lod_test.gd` 7/7; citizen/bodyguard rigs, catwalk, city_interact, gang, swimming,
+  camera, parked cars, transit, hero aura/presence, ella tests 0 fail.
+- NEXT: the rest of the idle frame is CharacterBody3D citizens (pausing all 379 bodies saves ~3-5 ms more beyond
+  animation) - try hiding/pausing citizens >200 m; real-phone check; OWNER: republish Live Server.
+
 ## ▶ 25 Dec 2026 (Lovable chat 72acedf9, runs IN PARALLEL with other chats — pull main before each push)
 - [x] VILLA POOLS SWIMMABLE: `scripts/swimming.gd` — `water_level_at()` returns `POOL_Y` (0.26) inside any of the 9
   villa pools (`pool_at(p, margin)`: BQPhotoDistricts.VILLAS, pool centre local (4.5,-6), half 3.7 x 1.7 m,
