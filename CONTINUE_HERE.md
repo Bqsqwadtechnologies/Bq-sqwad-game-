@@ -24,6 +24,12 @@
   in T48 (≈51 of 62 foes far). Headless timings are noisy (±10 ms) — compare A/B runs twice. Tests tier48, tier44,
   agent_squad pass. The empty city alone is ~25 ms CPU headless — next: find what in the base city costs that
   (use the Godot editor profiler on a desktop; headless "disable a node" timing was too noisy), cap T48 foes.
+- [x] ENEMY CAP: 7-min profiles with nobody clearing waves: T42 162 live foes, T40 145, T39 116. Now
+  `BQTierMission.squad()` only fills a wave up to `max_alive()` live foes on this phone (config "max_foes",
+  default 64; 44 when BQPerfGuard scale < 0.6; boss guards always get 2; `squads_trimmed` counts). Re-profile:
+  T42/T40/T39/T38 level off at ~70 (incl. city ambient). No script errors in T38-T42. All tier 35-50 mission tests +
+  tier_parts pass. tier42_mission_test "shells land and hurt" was random (shells scatter ±6 m) — the test now puts
+  one shell on the hero. Tiers 45-48 + 49/50 use their own spawners (T48 slot respawns are already bounded).
 - NEXT: Amazon IAP, rebuild stadium / casino
   podium / college library / villas with kit models, enterable houses. OWNER: republish Live Server; AdMob IDs.
 

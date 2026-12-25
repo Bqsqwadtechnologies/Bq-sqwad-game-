@@ -254,8 +254,29 @@ func sniper(pos: Vector3, nm: String, tag := "", pts_key := "") -> Node:
 	BQTeamMarker.attach(e as Node3D, false, "sniper")
 	return e
 
+## PHONE-HANG GUARD (25 Dec, tools/ai/profile_tier.gd): waves kept stacking when nobody cleared them (T42 reached
+## 162 live enemies, T40 145, T39 116 in a 7-minute run). A wave now only fills up to max_alive() live foes on
+## this phone (config "max_foes", default 64; 44 when BQPerfGuard has cut quality). Boss guards always get 2.
+const MAX_FOES := 64
+const MAX_FOES_LOW := 44
+var squads_trimmed := 0
+
+func max_alive() -> int:
+	var cap := int(_cfg("max_foes", MAX_FOES))
+	var guard := get_node_or_null("/root/BQPerfGuard")
+	if guard != null and "scale" in guard and float(guard.scale) < 0.6:
+		cap = mini(cap, MAX_FOES_LOW)
+	return cap
+
 func squad(at: Vector3, n: int, nm: String, tag := "", elite_every := 3, pts_key := "") -> Array:
 	var out := []
+	var room := max_alive() - alive_tag("")
+	var want := n
+	n = clampi(room, 0, n)
+	if tag == "boss_guard":
+		n = maxi(n, mini(2, want))
+	if n < want:
+		squads_trimmed += 1
 	for k in n:
 		var a := TAU * float(k) / float(maxi(1, n))
 		var spot := _free_spot(at + Vector3(cos(a), 0, sin(a)) * (3.0 + 0.4 * n), 6.0)

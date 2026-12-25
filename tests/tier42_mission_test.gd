@@ -76,6 +76,9 @@ func _run() -> void:
 	m.step(0.05)
 	check(m.shells.size() == 3, "barrage: one shell per standing battery hunts you")
 	var h0 := int(pl.get("health"))
+	# shells scatter +-6 m around you at random (a dodge is possible) - put one right on the hero so the
+	# check does not depend on the random spread
+	if not m.shells.is_empty(): m.shells[0]["pos"] = pl.global_position
 	for k in 20: m.step(0.25)
 	check(int(pl.get("health")) < h0 and m.shells.is_empty(), "the shells land and hurt")
 	m.barrage_t = 999.0
