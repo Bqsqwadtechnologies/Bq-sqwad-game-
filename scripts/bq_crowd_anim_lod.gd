@@ -12,6 +12,8 @@ const MID_STEP := 3
 const FAR_STEP := 10        # beyond MID or off screen
 const OFFSCREEN_FULL := 18.0  # off-screen people closer than this still animate fully (camera turns fast)
 const RECHECK := 8          # distance re-checked over this many frames (1/8 of the crowd per frame)
+const HIDE := 240.0         # citizen meshes stop drawing past this (a few pixels, even in the sniper scope); fade 15 m
+const HIDDEN_STEP := 30     # and their pose is only caught up twice a second
 
 var _players: Array[AnimationPlayer] = []
 var _step: PackedInt32Array = PackedInt32Array()
@@ -35,6 +37,15 @@ static func track(player: AnimationPlayer) -> void:
 	if player == null or not player.is_inside_tree(): return
 	var m := of(player.get_tree())
 	if m != null: m.add(player)
+	var host := player.get_parent()
+	while host != null and not (host is LandlyHumanNPC): host = host.get_parent()
+	if host != null:
+		for g in host.find_children("*", "GeometryInstance3D", true, false):
+			var gi := g as GeometryInstance3D
+			if gi.visibility_range_end <= 0.0 or gi.visibility_range_end > HIDE:
+				gi.visibility_range_end = HIDE
+				gi.visibility_range_end_margin = 15.0
+				gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
 func add(player: AnimationPlayer) -> void:
 	if player in _players: return
@@ -81,6 +92,7 @@ func _rate_for(p: AnimationPlayer, cam: Camera3D) -> int:
 	var pos := (host as Node3D).global_position + Vector3(0, 1.0, 0)
 	var d := pos.distance_to(cam.global_position)
 	if d < OFFSCREEN_FULL: return 1
+	if d > HIDE: return HIDDEN_STEP
 	var seen := cam.is_position_in_frustum(pos)
 	if not seen or d > MID: return FAR_STEP
 	if d > NEAR: return MID_STEP

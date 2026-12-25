@@ -50,6 +50,9 @@ func _run() -> void:
 			last = t
 		var real := (Time.get_ticks_msec() - ms0) * 0.001
 		_ok(adv > 0.3, "far citizen's animation still moves (%.2f s in %.2f s)" % [adv, real])
+	var cit := get_nodes_in_group("citizens")[0] as Node
+	var meshes := cit.find_children("*", "GeometryInstance3D", true, false)
+	_ok(not meshes.is_empty() and meshes.all(func(g): return g.visibility_range_end > 0.0 and g.visibility_range_end <= BQCrowdAnimLOD.HIDE), "citizen meshes stop drawing past %d m" % int(BQCrowdAnimLOD.HIDE))
 	# bring one citizen right in front of the camera: it must switch to full rate
 	near_p = far_p
 	if near_p != null:

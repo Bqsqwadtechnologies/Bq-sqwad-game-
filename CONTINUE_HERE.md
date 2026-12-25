@@ -10,6 +10,8 @@
   10th frame, each advance catches up the missed time (staggered). A/B same run, 6 rounds: idle city 30.0 -> 23.4 ms.
   Test `tests/crowd_anim_lod_test.gd` 7/7; citizen/bodyguard rigs, catwalk, city_interact, gang, swimming,
   camera, parked cars, transit, hero aura/presence, ella tests 0 fail.
+- [x] Citizen meshes now have visibility_range_end 240 m (15 m fade) - fewer draw calls / skinned meshes on the
+  phone GPU; past 240 m their pose is only caught up every 30 frames. Test 8/8.
 - NEXT: the rest of the idle frame is CharacterBody3D citizens (pausing all 379 bodies saves ~3-5 ms more beyond
   animation) - try hiding/pausing citizens >200 m; real-phone check; OWNER: republish Live Server.
 
