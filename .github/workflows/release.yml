@@ -29,7 +29,6 @@ env:
   GODOT_VERSION: '4.7.2'
   ANDROID_HOME: /usr/local/lib/android/sdk
   ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-  MODKIT_VERSION: 'v1.2'
   BILLING_PLUGIN_VERSION: '3.3.0'
 
 jobs:
@@ -48,7 +47,6 @@ jobs:
           echo "Building commit: $(git rev-parse HEAD)"
           test -f project.godot
           test -f scenes/main.tscn
-          test -f scripts/city_props.gd
           test -f scripts/landly_human_npc.gd
 
       - name: Setup Java 17
@@ -70,19 +68,6 @@ jobs:
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           java -version
           "$ANDROID_HOME/platform-tools/adb" version
-
-      - name: Download professional CC0 3D city assets
-        run: |
-          set -euo pipefail
-          rm -rf /tmp/modkit assets/world/landly_city/modkit
-          mkdir -p /tmp/modkit assets/world/landly_city/modkit
-          wget -q --show-progress "https://github.com/JaronKBragg7337/asset-pack-ue-threejs-blender-unity/releases/download/${MODKIT_VERSION}/ModKit-v1.2-Industrial-Outpost.zip" -O /tmp/modkit.zip
-          unzip -q /tmp/modkit.zip -d /tmp/modkit
-          asset="$(find /tmp/modkit -type f -name 'ModKit_Industrial_Outpost.glb' -print -quit)"
-          test -n "$asset"
-          test -s "$asset"
-          cp "$asset" assets/world/landly_city/modkit/ModKit_Industrial_Outpost.glb
-          ls -lh assets/world/landly_city/modkit/ModKit_Industrial_Outpost.glb
 
       - name: Prepare uploaded audio for Godot
         run: |
