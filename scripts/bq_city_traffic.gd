@@ -1,16 +1,16 @@
 extends Node3D
 class_name BQCityTraffic
-## LANDLY CITY v2 street life: Kenney car-kit cars (CC0, assets/city/kenney/cars) drive the road grid of
+## LANDLY CITY street life: the game's own real-proportion car models (assets/cast/vehicles) drive the road grid of
 ## scripts/bq_city.gd on the right-hand lane, take smooth curves through junctions, pick a new street at
 ## random, and brake for the hero and for the car in front. Citizens (the rigged cast models) stroll
 ## the park promenades and boulevard sidewalks.
 ## Phone budget: CAR_COUNT plain nodes, no physics simulation (each car is one AnimatableBody3D box that
 ## moves with it), far cars (> FAR m) only update 1 frame in 4. No per-car lights or sounds.
 
-const CAR_DIR := "res://assets/city/kenney/cars/"
-const CAR_MODELS := ["sedan", "suv", "taxi", "police", "van", "hatchback-sports", "delivery", "truck", "sedan", "taxi", "suv", "ambulance"]
+const CAR_DIR := "res://assets/cast/vehicles/"
+const CAR_MODELS := ["sedan", "suv", "taxi", "police_suv", "van", "hatchback", "pickup", "ev_sedan", "taxi", "luxury_suv", "ev_crossover", "ambulance", "grand_coupe"]
 const CAR_COUNT := 16
-const CAR_SCALE := 1.75
+const CAR_SCALE := 1.0
 const SPEED := 11.0
 const TURN_IN := 6.0           # start the junction curve this far before the centre
 const FAR := 140.0
@@ -55,7 +55,7 @@ func _spawn_car(idx: int, axis: int, line: int, seg: int) -> void:
 	add_child(root)
 	var model := packed.instantiate() as Node3D
 	model.scale = Vector3.ONE * CAR_SCALE
-	model.rotation.y = PI                  # car-kit noses point +Z; our cars drive towards -Z (forward)
+	model.rotation.y = PI                  # model noses point +Z; our cars drive towards -Z (forward)
 	root.add_child(model)
 	for gi in model.find_children("*", "GeometryInstance3D", true, false):
 		(gi as GeometryInstance3D).visibility_range_end = 260.0
@@ -64,7 +64,7 @@ func _spawn_car(idx: int, axis: int, line: int, seg: int) -> void:
 	body.sync_to_physics = false
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(1.45, 1.25, 2.9) * CAR_SCALE
+	box.size = Vector3(2.0, 1.6, 4.8) * CAR_SCALE
 	cs.shape = box
 	cs.position.y = box.size.y * 0.5
 	body.add_child(cs)

@@ -1,0 +1,2 @@
+Photo-scanned models from Poly Haven (https://polyhaven.com) - CC0 1.0 Universal (public domain):
+painted_wooden_bench, rollershutter_door, utility_box_01 (1k glTF, textures resized to 512 px).

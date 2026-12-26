@@ -1,0 +1,5 @@
+Photo-scanned PBR materials from ambientCG (https://ambientcg.com) - CC0 1.0 Universal (public domain).
+Facade001, Facade006, Facade018A-Facade025A, Road007, Road012A, PavingStones128, PavingStones150, Grass004,
+Ground037, RoofingTiles013A, RoofingTiles014A, Concrete034, Concrete042A, CorrugatedSteel009, Metal032,
+Bark014, LeafSet024, Plaster001, Bricks097, Door001 (resized for mobile).
+house_*.jpg, shop_*.jpg and tree_canopy.png are composed from those CC0 photos by tools/ai/compose_city_textures.py.

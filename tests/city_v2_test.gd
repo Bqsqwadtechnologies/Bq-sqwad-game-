@@ -1,5 +1,5 @@
 extends SceneTree
-## LANDLY CITY v2 (scripts/bq_city.gd): built from the Kenney kits, batched, solid, spawn spots open,
+## LANDLY CITY v2 (scripts/bq_city.gd): built from photo-scanned CC0 materials + props, batched, solid, spawn spots open,
 ## roads routable, and light enough for phones (draw batches, triangles and load time are printed).
 var failures := 0
 func _check(ok: bool, what: String) -> void:
@@ -36,17 +36,25 @@ func _run() -> void:
 	# every batch has a visibility range
 	var tris := 0
 	var no_range := 0
-	for mmi in city.find_children("*", "MultiMeshInstance3D", true, false):
-		var m := mmi as MultiMeshInstance3D
-		if m.visibility_range_end <= 0.0:
+	for mmi in city.find_children("*", "MultiMeshInstance3D", true, false) + city.find_children("*", "MeshInstance3D", true, false):
+		var gi := mmi as GeometryInstance3D
+		if gi.visibility_range_end <= 0.0:
 			no_range += 1
-		var mesh := m.multimesh.mesh
+		var count := 1
+		var mesh: Mesh = null
+		if gi is MultiMeshInstance3D:
+			mesh = (gi as MultiMeshInstance3D).multimesh.mesh
+			count = (gi as MultiMeshInstance3D).multimesh.instance_count
+		else:
+			mesh = (gi as MeshInstance3D).mesh
+		if mesh == null:
+			continue
 		var t := 0
 		for s in mesh.get_surface_count():
 			var arr := mesh.surface_get_arrays(s)
 			var idx = arr[Mesh.ARRAY_INDEX]
 			t += (idx.size() if idx != null else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
-		tris += t * m.multimesh.instance_count
+		tris += t * count
 	print("whole-city triangles: %d" % tris)
 	_check(no_range == 0, "every batch fades out with distance")
 	# all models really loaded from the kits
@@ -55,7 +63,14 @@ func _run() -> void:
 		if (city._parts[k] as Array).is_empty():
 			missing += 1
 			print("  missing ", k)
-	_check(missing == 0, "all Kenney models load (%d kinds)" % city._parts.size())
+	var untextured := 0
+	for mi in city.find_children("*", "MeshInstance3D", true, false):
+		var mat := (mi as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+		if mat != null and mat.albedo_texture == null and not (String(mat.resource_name) in ["paint", "water", "lamp", "awning"]):
+			untextured += 1
+			print("  untextured ", mat.resource_name)
+	_check(untextured == 0, "every city surface uses a real photo texture")
+	_check(missing == 0, "all photo-scanned prop models load (%d kinds)" % city._parts.size())
 	# solid buildings: a ray across a downtown block hits a wall
 	var space := (current_scene as Node3D).get_world_3d().direct_space_state
 	var player := current_scene.get_node("Player") as CharacterBody3D
@@ -89,7 +104,12 @@ func _run() -> void:
 	_check(route.size() >= 4 and on == route.size() - 2, "a taxi / convoy route runs on the roads (%d points)" % route.size())
 	_check(BQCity.on_road(BQEllaRoads.point_along(Vector3(0, 0, -70), 55.0)), "point_along stays on the road")
 	# the hero stands on the ground and can walk
-	await _frames(30)
+	# the hero may still be in the Aura arrival (dropping in from above): give it up to ~10 s to land
+	for w in 600:
+		await process_frame
+		if player.global_position.y < 0.6 and w > 30:
+			break
+	print("hero at ", player.global_position)
 	_check(player.global_position.y > -0.5 and player.global_position.y < 3.0, "hero stands in the park (y %.2f)" % player.global_position.y)
 	print("RESULT ", "OK" if failures == 0 else "FAIL %d" % failures)
 	quit(failures)

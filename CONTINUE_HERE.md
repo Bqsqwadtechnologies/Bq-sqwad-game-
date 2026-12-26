@@ -1,6 +1,33 @@
 # CONTINUE HERE — BQ SQWAD handover (read this first)
 
-## ▶ 26 Dec 2026 (Lovable chat a7404d28, owner Isaac) — LATEST, READ FIRST — LANDLY CITY v2 BUILT
+## ▶ 26 Dec 2026 later (Lovable chat a7404d28, owner Isaac) — LATEST, READ FIRST — LANDLY CITY v3 "REAL 3D"
+- OWNER: "these are not real 3D, I need real 3D design, go and get them" (still: NO Blender, phone must not hang).
+- REPLACED the cartoon Kenney kit (assets/city/kenney/** DELETED). Same street plan / API (ROADS, KEEP_CLEAR,
+  district_at, on_road, ella_roads router unchanged), but every surface is now a real photo:
+  * assets/city/real/ = ambientCG CC0 photo-scanned PBR (facades Facade001/006/018A-025A with normal maps + night
+    window EMISSION maps, Road007 asphalt with lane lines, PavingStones, Grass004, roof tiles, concrete, corrugated
+    steel, bark) resized to 1024/512 px (~5.9 MB). house_*/shop_*/tree_canopy are composed from those photos by
+    tools/ai/compose_city_textures.py (sources in /tmp/acg when re-run: download the 1K-JPG zips from ambientCG).
+  * assets/city/props/ = Poly Haven CC0 scans: painted_wooden_bench, rollershutter_door, utility_box_01 (MultiMesh).
+  * traffic (bq_city_traffic.gd) now uses the game's own real-size cars in assets/cast/vehicles (no bus: too long).
+- GEOMETRY (scripts/bq_city.gd, generated, no modelling): towers with shop podiums, setback crowns, cornices and
+  rooftop plant rooms; offices; high-street shops with awnings; 2-storey houses with gable roofs, steps, drives;
+  warehouses with shutter doors; container stacks; tanks + chimney; raised kerbs/pavements; zebra crossings;
+  street lamps (140 of them are "bq_street_lamps" markers for the day/night light pool) and signals; fountain, pond.
+  NOTE Godot front faces are CLOCKWISE: `_quad()` takes a-b-c-d counter-clockwise around its normal and emits reversed;
+  `_tri()` fixes winding itself. Facade/lamp/shop materials glow at night (BQCity._process, once per second).
+- PHONE: one ArrayMesh per (120 m chunk x material) built from packed arrays (no SurfaceTool), tangents computed
+  inline, textures stream in with ResourceLoader.load_threaded_request while geometry is generated. Headless:
+  758 buildings, 954 trees, 518 meshes + 40 prop batches, ~372 k triangles whole city (v2 was ~1.8 M), built in
+  ~370 ms (v2 144 ms, first v3 draft 1.2 s). Still NOT measured on a real phone/APK.
+- TESTS: tests/city_v2_test.gd RESULT OK (also checks every surface has a photo texture; hero-landing check now waits
+  for the Aura drop), car_seats_test 0 failures, t50_escort_test 0 failures. Screenshots: tools/ai/city_shots.gd
+  with Xvfb + opengl3 (see LD_LIBRARY_PATH wrapper idea in chat; the "industry" view is overridden by the player cam).
+- NEXT: APK phone FPS check; walk-in interiors for landmarks; re-point Tier 35–50 targets; cycling traffic lights;
+  more Poly Haven low-poly street props (keep each < 5 k tris).
+
+
+## ▶ 26 Dec 2026 (Lovable chat a7404d28) — LANDLY CITY v2 (superseded by v3 above)
 - OWNER ORDER: "rebuild the city from free lightweight downloaded 3D, NO Blender, professional, phone must not hang".
 - ASSETS: Kenney CC0 kits (City Kit Commercial / Suburban / Roads / Industrial, Car Kit) in assets/city/kenney/**
   (License.txt in each folder, ~9.7 MB, 92 GLBs). 1 kit unit = 8 m for buildings/roads; car kit x1.75.
