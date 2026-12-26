@@ -1,5 +1,25 @@
 # CONTINUE HERE — BQ SQWAD handover (read this first)
 
+## ▶ 26 Dec 2026 (Lovable chat a7404d28, owner Isaac) — LATEST, READ FIRST — LANDLY CITY v2 BUILT
+- OWNER ORDER: "rebuild the city from free lightweight downloaded 3D, NO Blender, professional, phone must not hang".
+- ASSETS: Kenney CC0 kits (City Kit Commercial / Suburban / Roads / Industrial, Car Kit) in assets/city/kenney/**
+  (License.txt in each folder, ~9.7 MB, 92 GLBs). 1 kit unit = 8 m for buildings/roads; car kit x1.75.
+- CITY: `scripts/bq_city.gd` (BQCity, built in main.gd `_build_world()` under World). 528 m square, 8 m road grid at
+  x/z = ±72, ±120, ±168, ±216, ±264 (BQCity.ROADS). Central Park in the middle (spawn, fountain, pond, missions,
+  helicopter, parked cars all stay open: BQCity.KEEP_CLEAR); boulevard shops; downtown towers ring; midtown;
+  suburbs WEST (houses, yards, fences); industrial EAST (warehouses, containers, tanks). Street lights, traffic lights.
+- PHONE SAFETY: every model is a MultiMeshInstance3D batch per (120 m chunk, model) with a visibility range; collision
+  = boxes in one StaticBody3D per chunk; no lights/particles/scripts per building. Measured headless: 752 buildings,
+  958 trees, 4066 models in 507 batches, built in ~144 ms; whole-city triangles ~1.8 M (culled by distance/frustum).
+- LIFE: `scripts/bq_city_traffic.gd` 16 car-kit cars drive the right lane of the grid with junction curves and
+  brake for the hero / car ahead (far cars update 1 frame in 4); 12 citizens walk park + boulevard routes.
+- ROADS: `scripts/ella_roads.gd` is now a real grid router (snap / route / point_along) on the right lane.
+- TESTS: tests/city_v2_test.gd (RESULT OK), car_seats, t50_escort, camera, ella_character passed (ella_character failed
+  once on a cold first run, then passed 3/3). Screenshots: `tools/ai/city_shots.gd` (needs OpenGL + Xvfb).
+- NEXT: phone test (APK) and FPS check; walk-in interiors for a few landmark buildings (BQ HQ, a mall) from kits;
+  re-point Tier 35–50 mission targets to new districts; traffic lights cycling; optional low-poly LOD for far towers.
+
+
 ## ▶ 25 Dec 2026 evening (Lovable chat a7404d28, owner Isaac) — LATEST, READ FIRST — LANDLY CITY REMOVED
 - OWNER ORDER: "flush the entire city … leave all the characters, bodyguards, powers, coins … I'm rebuilding
   the city. No Blender." Everything below this section that talks about city districts, homes, interiors,

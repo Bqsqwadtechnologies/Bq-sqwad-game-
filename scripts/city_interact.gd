@@ -26,12 +26,12 @@ const CARS := [
 	["suv", "SUV", Vector3(-7.6, 0, -44.0), PI, "business_01", 9],
 	["hatchback", "HATCHBACK", Vector3(7.6, 0, -62.0), 0.0, "citizen_02", 4],
 	["pickup", "PICKUP", Vector3(26.0, 0, 7.6), PI * 0.5, "citizen_07", 7],
-	# 2026 cars to drive in the new districts
-	["ev_sedan", "EV SEDAN 2026", Vector3(-7.6, 0, -244.0), 0.0, "citizen_03", 8],
-	["supercar", "SUPERCAR 2026", Vector3(209.8, 0, 60.0), 0.0, "business_01", 25],
-	["ev_crossover", "EV CROSSOVER 2026", Vector3(7.6, 0, 168.0), PI, "citizen_04", 10],
-	["grand_coupe", "GRAND COUPE 2026", Vector3(-196.0, 0, 7.6), PI * 0.5, "citizen_08", 15],
-	["luxury_suv", "LUXURY SUV 2026", Vector3(204.0, 0, -7.6), -PI * 0.5, "business_01", 18],
+	# 2026 cars parked round Central Park (Landly City v2, 26 Dec 2026)
+	["ev_sedan", "EV SEDAN 2026", Vector3(-20.0, 0, -60.0), 0.0, "citizen_03", 8],
+	["supercar", "SUPERCAR 2026", Vector3(60.0, 0, 20.0), 0.0, "business_01", 25],
+	["ev_crossover", "EV CROSSOVER 2026", Vector3(20.0, 0, 60.0), PI, "citizen_04", 10],
+	["grand_coupe", "GRAND COUPE 2026", Vector3(-60.0, 0, 20.0), PI * 0.5, "citizen_08", 15],
+	["luxury_suv", "LUXURY SUV 2026", Vector3(60.0, 0, -10.0), -PI * 0.5, "business_01", 18],
 ]
 const TAXIS := [
 	["taxi", "TAXI", Vector3(-7.6, 0, -18.0), 0.0, "citizen_01", 12],

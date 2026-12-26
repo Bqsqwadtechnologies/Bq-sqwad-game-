@@ -200,7 +200,7 @@ func _build_world() -> void:
 	plane.size = Vector2(GROUND_SIZE, GROUND_SIZE)
 	mesh.mesh = plane
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.34, 0.38, 0.33)
+	mat.albedo_color = Color(0.38, 0.52, 0.30)   # grass round the city
 	mat.roughness = 0.95
 	mesh.material_override = mat
 	ground.add_child(mesh)
@@ -210,6 +210,14 @@ func _build_world() -> void:
 	col.shape = box
 	col.position = Vector3(0, -0.5, 0)
 	ground.add_child(col)
+
+	# LANDLY CITY v2 (26 Dec 2026): free CC0 Kenney kits arranged in code, batched for phones (scripts/bq_city.gd)
+	var city := BQCity.new()
+	world.add_child(city)
+	city.build()
+	var traffic := BQCityTraffic.new()
+	world.add_child(traffic)
+	traffic.setup(player)
 
 	# Objective marker (mission system) - kept, it is not part of the city
 	active_marker = OBJECTIVE_MARKER.new()
