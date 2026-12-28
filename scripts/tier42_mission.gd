@@ -16,9 +16,9 @@ class_name BQTier42Mission
 ## Points: Legionnaire 20, sniper 35, honour guard 25, charge 250, Marrok 1000.  Top 4 promoted (Tier 41 when it
 ## ships), bottom 3 -> Tier 43.
 
-const CENTRE := Vector3(-40.0, 0.0, -200.0)
-const BATTERIES := [["HARBOUR", Vector3(-150, 0, -330)], ["CARGO PORT", Vector3(-165, 0, -215)], ["BEACHFRONT", Vector3(-215, 0, -70)]]
-const LANDING := Vector3(-150, 0, -345)
+const CENTRE := Vector3(-40.0, 0.0, -50.0)
+const BATTERIES := [["HARBOUR", Vector3(-150, 0, -180)], ["CARGO PORT", Vector3(-165, 0, -65)], ["BEACHFRONT", Vector3(-215, 0, 80)]]
+const LANDING := Vector3(-150, 0, -195)
 const POINTS := {"legion": 20, "sniper": 35, "guard": 25, "charge": 250, "marrok": 1000}
 
 var batteries: Array = []         # [{name, pos, state: firing|planted|destroyed, fuse, team, label, node}]
@@ -66,7 +66,7 @@ func _build() -> void:
 		batteries.append({"name": BATTERIES[i][0], "pos": pos, "state": "firing", "fuse": 0.0, "team": -1, "label": label, "node": root})
 		squad(pos, int(_cfg("battery_squad", 7)), "Legion_B%d" % (i + 1), "legion", 2, "legion")
 	for k in int(_cfg("roof_snipers", 8)):
-		var z := -360.0 + 45.0 * k
+		var z := -210.0 + 45.0 * k
 		sniper(_ground(Vector3(-120.0, 0.0, z), 90.0), "LegionSniper_%d" % (k + 1), "sniper", "sniper")
 
 func batteries_firing() -> int:

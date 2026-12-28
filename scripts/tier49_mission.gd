@@ -13,7 +13,7 @@ class_name BQTier49Mission
 ##  • Numbers come from the live config "tier49" block — the live server page can change them.
 ## Also runs offline as TIER 49 PRACTICE (no online seat): same fort, you are team 1.
 
-const FORT := Vector3(-128.0, 0.0, -330.0)    # old spot: harbour container yard (used if the base can't be built)
+const FORT := Vector3(-128.0, 0.0, -200.0)    # old spot: harbour container yard (used if the base can't be built)
 const FORT_RADIUS := 34.0
 ## Plan item 4: the fight now happens in the new KADE MILITARY BASE south of the city (tier49_district.gd),
 ## 300 x 214 m of extra room. The Container Fort stands on its parade ground.

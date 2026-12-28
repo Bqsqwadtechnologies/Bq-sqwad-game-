@@ -18,14 +18,14 @@ class_name BQTier43Mission
 
 const CENTRE := Vector3(150.0, 0.0, -120.0)
 const RELAYS := [
-	["CITY HALL", Vector3(352, 0, 60)],
-	["FIRE STATION", Vector3(305, 0, 26)],
+	["CITY HALL", Vector3(232, 0, 60)],
+	["FIRE STATION", Vector3(185, 0, 26)],
 	["FINANCIAL", Vector3(215, 0, 8)],
-	["CENTRAL PARK", Vector3(218, 0, -362)],
-	["RAIL YARD", Vector3(80, 0, -323)],
+	["CENTRAL PARK", Vector3(218, 0, -232)],
+	["RAIL YARD", Vector3(80, 0, -213)],
 	["CARGO PORT", Vector3(-150, 0, -210)],
 ]
-const CIPHER_SPOT := Vector3(363, 0, 72)
+const CIPHER_SPOT := Vector3(243, 0, 72)
 const POINTS := {"null": 18, "drone": 30, "strike": 25, "guard": 22, "reboot": 150, "cipher": 700}
 
 var relays: Array = []            # [{name, pos, state: hacked|online, owner, since, label, light, node}]

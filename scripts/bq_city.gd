@@ -37,6 +37,34 @@ const KEEP_CLEAR: Array[Vector3] = [
 	Vector3(7.6, 0, -27), Vector3(-7.6, 0, -44), Vector3(7.6, 0, -62), Vector3(26, 0, 7.6), Vector3(-7.6, 0, -18),
 	Vector3(-26, 0, -7.6), Vector3(-20, 0, -60), Vector3(60, 0, 20), Vector3(20, 0, 60), Vector3(-60, 0, 20),
 	Vector3(60, 0, -10)]
+## MISSION PLAZAS (28 Dec 2026): Tier 35-50 sites were moved onto the city map; the city leaves these spots as
+## open paved squares (no building) so mission gates, bosses, bombs and convoys stand in the open.
+## [centre, radius] - keep in sync with the consts in scripts/tierNN_mission.gd (tests/mission_sites_test.gd checks).
+const MISSION_SITES := [
+	[Vector3(192, 0, 72), 52.0],                                                               # T35 hall + gates + lieutenants
+	[Vector3(-120, 0, -140), 22.0], [Vector3(-176, 0, -85), 14.0], [Vector3(-176, 0, -145), 14.0], [Vector3(-176, 0, -205), 14.0],
+	[Vector3(-160, 0, -245), 12.0], [Vector3(-225, 0, 90), 12.0], [Vector3(-140, 0, -65), 18.0],   # T40 yachts, lights, maze
+	[Vector3(-40, 0, -50), 16.0], [Vector3(-150, 0, -180), 14.0], [Vector3(-165, 0, -65), 14.0], [Vector3(-215, 0, 80), 14.0],
+	[Vector3(-150, 0, -195), 12.0],                                                            # T42 batteries + landing
+	[Vector3(150, 0, -120), 16.0], [Vector3(232, 0, 60), 14.0], [Vector3(185, 0, 26), 14.0], [Vector3(215, 0, 8), 14.0],
+	[Vector3(218, 0, -232), 14.0], [Vector3(80, 0, -213), 14.0], [Vector3(-150, 0, -210), 14.0], [Vector3(243, 0, 72), 10.0],  # T43
+	[Vector3(60, 0, -40), 14.0], [Vector3(-150, 0, -190), 14.0], [Vector3(210, 0, 109), 14.0], [Vector3(186, 0, -62), 14.0],
+	[Vector3(232, 0, 205), 14.0],                                                              # T45 zones (tower roof stays a tower)
+	[Vector3(224, 0, -220), 56.0],                                                             # T46 + T50 airport apron and gates
+	[Vector3(195, 0, -100), 58.0],                                                             # T47 casino strip
+	[Vector3(-128, 0, -200), 30.0],                                                            # T49 fort fallback
+	[Vector3(-153, 0, -153), 13.0], [Vector3(-153, 0, -40), 13.0], [Vector3(-153, 0, 0), 13.0], [Vector3(-153, 0, 153), 13.0], [Vector3(-153, 0, 80), 13.0], [Vector3(-40, 0, 153), 13.0], [Vector3(0, 0, -153), 13.0], [Vector3(0, 0, 155), 13.0],
+	[Vector3(153, 0, -153), 13.0], [Vector3(153, 0, 0), 13.0], [Vector3(153, 0, 153), 13.0], [Vector3(157, 0, -157), 13.0], [Vector3(157, 0, 157), 13.0], [Vector3(40, 0, -153), 13.0], [Vector3(60, 0, -157), 13.0],   # T36-T41 squares
+	[Vector3(-157, 0, -100), 13.0], [Vector3(-80, 0, -153), 13.0], [Vector3(80, 0, 153), 13.0], [Vector3(60, 0, 60), 13.0], [Vector3(153, 0, 40), 13.0],
+]
+
+func in_mission_site(p: Vector3, margin := 0.0) -> bool:
+	for st in MISSION_SITES:
+		var c: Vector3 = st[0]
+		if Vector2(p.x - c.x, p.z - c.z).length() < float(st[1]) + margin:
+			return true
+	return false
+
 const POND := Vector3(46, 0, 4)
 const POND_R := Vector2(11.0, 7.0)
 
@@ -555,6 +583,9 @@ func _build_cell(x0: float, x1: float, z0: float, z1: float) -> void:
 			elif m == dr: face = Vector3.RIGHT
 			elif m == dt: face = Vector3.FORWARD
 			var yaw := atan2(-face.x, -face.z)   # front (-Z of the footprint) faces the street
+			if in_mission_site(p, minf(sx, sz) * 0.35):
+				stats["plaza_slots"] = int(stats.get("plaza_slots", 0)) + 1
+				continue
 			_fill_slot(d, p, Vector2(sx, sz), yaw, inner)
 	if d in ["downtown", "boulevard", "midtown"]:
 		var t := x0 + 7.0

@@ -31,8 +31,11 @@ DONE + TESTED (slice 1, scripts/bq_city.gd):
   NOT tested on a real phone yet.
 
 OPEN (next slices, in order):
-1. Mission locations: Tier 35-50 hard-coded points still sit outside the ±300 m ground (T35 x 340, T40 z -395,
-   T43/T45 x 362, T46 x 414 z 420, T47 x 405, T49/T50 z -330). Remap them onto city streets/buildings and test.
+1. DONE (slice 2): mission spots moved INTO the city (T35 x-110, T40/T42 z+150, T43/T45 single spots, T46+T50
+   airport to apron 232,-220 / taxi x 256, T47 casino strip x-160, T49 fort -128,-200). bq_city.gd MISSION_SITES
+   leaves an open paved square at every mission spot (no building). tests/mission_sites_test.gd checks every
+   Vector3 const of every tier script is on the map and in the open - add a MISSION_SITES entry when you add a
+   mission spot. Tier 35/40/42/43/45/46/47/49/50 mission tests: 0 failures.
 2. Office/tower upper floors are still solid above the lobby (only lobby + roof are reachable).
 3. Shops: café/outfit counters could get their own item lists; agency uses the pause menu page.
 

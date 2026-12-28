@@ -15,10 +15,10 @@ class_name BQTier45Mission
 const CENTRE := Vector3(60.0, 0.0, -40.0)
 const STAGING_RADIUS := 70.0
 const ZONES := [
-	["HARBOUR", Vector3(-150, 0, -340), 12.0, false],
+	["HARBOUR", Vector3(-150, 0, -190), 12.0, false],
 	["CASINO SQUARE", Vector3(210, 0, 109), 12.0, false],
 	["HOSPITAL", Vector3(186, 0, -62), 12.0, false],
-	["STADIUM", Vector3(362, 0, 205), 12.0, false],
+	["STADIUM", Vector3(232, 0, 205), 12.0, false],
 	["TOWER ROOF", Vector3(-110, 0, 24), 8.0, true],
 ]
 const POINTS := {"capture": 50, "mob": 10}

@@ -16,9 +16,9 @@ class_name BQTier35Mission
 ## Points: royal 28, sniper 42, guard 32, gate 300, lieutenant 500, mirror 400, sovereign 2500.
 ## Top tier of the 41-35 arc: first place is crowned (promotion reward kept for future tiers).
 
-const HALL := Vector3(340.0, 0.0, 72.0)
-const GATES := [Vector3(326, 0, 52), Vector3(322, 0, 72), Vector3(326, 0, 92)]
-const LIEUTENANTS := [["THE ROAD WARDEN", "ram", Vector3(300, 0, 40)], ["THE FOG ADMIRAL", "fog", Vector3(300, 0, 104)], ["THE PLAGUE DOCTOR", "poison", Vector3(270, 0, 40)], ["THE SKY MARSHAL", "storm", Vector3(270, 0, 104)]]
+const HALL := Vector3(230.0, 0.0, 72.0)
+const GATES := [Vector3(216, 0, 52), Vector3(212, 0, 72), Vector3(216, 0, 92)]
+const LIEUTENANTS := [["THE ROAD WARDEN", "ram", Vector3(190, 0, 40)], ["THE FOG ADMIRAL", "fog", Vector3(190, 0, 104)], ["THE PLAGUE DOCTOR", "poison", Vector3(160, 0, 40)], ["THE SKY MARSHAL", "storm", Vector3(160, 0, 104)]]
 const HALL_H := 28.0
 const POINTS := {"royal": 28, "sniper": 42, "guard": 32, "gate": 300, "lieutenant": 500, "mirror": 400, "sovereign": 2500}
 
@@ -47,7 +47,7 @@ func hud_color() -> Color: return Color(1.0, 0.85, 0.3)
 
 func staging(team: int) -> Vector3:
 	if team < 0:
-		return Vector3(240, 0, 72)
+		return Vector3(130, 0, 72)
 	return Vector3(230.0 - 4.0 * float(team % 5), 0.0, 20.0 + 8.0 * float(team))
 
 func _build() -> void:

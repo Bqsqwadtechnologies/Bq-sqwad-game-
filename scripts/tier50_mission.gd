@@ -27,8 +27,8 @@ class_name BQTier50Mission
 ##    route; the president still has to make it.
 
 const T50 := preload("res://scripts/live_tier50.gd")
-const AIRPORT := Vector3(334.0, 0.0, -330.0)
-const TAXI_X := 396.0
+const AIRPORT := Vector3(194.0, 0.0, -220.0)
+const TAXI_X := 256.0
 const PRES_HP := 100.0          # % life (one damage table, BQDamage life "president")
 const SHOT_DAMAGE := 12.0       # % per "hit" from an old client that still sends "d"
 const BOMB_FUSE := 8.0

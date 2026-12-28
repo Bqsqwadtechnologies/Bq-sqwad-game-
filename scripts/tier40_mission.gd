@@ -19,10 +19,10 @@ class_name BQTier40Mission
 ## Top 4 promoted (Tier 39 when it ships), bottom 3 -> Tier 41.
 
 const QUAY_X := -167.0
-const YACHTS := [["SEA WITCH", Vector3(-176, 0, -235)], ["BLACK PEARL", Vector3(-176, 0, -295)], ["SILVER GHOST", Vector3(-176, 0, -355)]]
-const LIGHTHOUSES := [["NORTH LIGHT", Vector3(-160, 0, -395)], ["SOUTH LIGHT", Vector3(-225, 0, -60)]]
-const MAZE := Vector3(-140.0, 0.0, -215.0)
-const CENTRE := Vector3(-120.0, 0.0, -290.0)
+const YACHTS := [["SEA WITCH", Vector3(-176, 0, -85)], ["BLACK PEARL", Vector3(-176, 0, -145)], ["SILVER GHOST", Vector3(-176, 0, -205)]]
+const LIGHTHOUSES := [["NORTH LIGHT", Vector3(-160, 0, -245)], ["SOUTH LIGHT", Vector3(-225, 0, 90)]]
+const MAZE := Vector3(-140.0, 0.0, -65.0)
+const CENTRE := Vector3(-120.0, 0.0, -140.0)
 const FINANCIAL := Vector3(60.0, 0.0, 60.0)
 const POINTS := {"smuggler": 24, "sniper": 40, "diver": 30, "guard": 30, "key": 280, "flare": 50, "abort": 200, "silt": 1400}
 
@@ -52,7 +52,7 @@ func hud_color() -> Color: return Color(0.55, 0.85, 1.0)
 func staging(team: int) -> Vector3:
 	if team < 0:
 		return CENTRE
-	return Vector3(-120.0 + 10.0 * float(team % 5), 0.0, -400.0 + 45.0 * float(team / 5) + 140.0 * float(team % 3))
+	return Vector3(-120.0 + 10.0 * float(team % 5), 0.0, -250.0 + 45.0 * float(team / 5) + 140.0 * float(team % 3))
 
 func _build() -> void:
 	var white := _mat(Color(0.92, 0.93, 0.95), 0.35, 0.2)
@@ -81,7 +81,7 @@ func _build() -> void:
 		_mark(root, Color(1.0, 0.6, 0.2), "🔥")
 		flares.append({"name": l[0], "pos": lp + Vector3(1.8, 0, 0), "cool": 0.0, "label": label})
 	for k in int(_cfg("crane_snipers", 8)):
-		sniper(_ground(Vector3(-150.0, 0.0, -390.0 + 40.0 * k), 90.0), "CraneSniper_%d" % (k + 1), "sniper", "sniper")
+		sniper(_ground(Vector3(-150.0, 0.0, -240.0 + 40.0 * k), 90.0), "CraneSniper_%d" % (k + 1), "sniper", "sniper")
 	_fog(true)
 
 ## Real fog on the world environment (restored when the match ends / the node leaves).
@@ -146,7 +146,7 @@ func _tick(delta: float) -> void:
 	diver_t -= delta
 	if diver_t <= 0.0 and player != null:
 		diver_t = float(_cfg("diver_seconds", 50))
-		var z := clampf(player.global_position.z, -400.0, -170.0)
+		var z := clampf(player.global_position.z, -250.0, -20.0)
 		squad(Vector3(QUAY_X + 2.0, 0.0, z + 12.0), int(_cfg("divers", 4)), "Frogman_%d" % int(elapsed()), "diver", 4, "diver")
 		_say("FROGMEN CLIMBING OUT OF THE WATER!")
 	# Captain Silt

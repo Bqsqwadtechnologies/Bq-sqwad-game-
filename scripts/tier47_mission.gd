@@ -12,14 +12,14 @@ class_name BQTier47Mission
 ## Points: 120 per hostage saved, 15 per gunman, 90 for The Dealer, -50 per hostage hit.
 ## 15 minutes or until every hostage is saved / lost. Ranked by points: top 4 -> Tier 46, bottom 3 -> Tier 48.
 
-const CENTRE := Vector3(355.0, 0.0, -100.0)      # Neon Strip, in front of the Starlight Casino
+const CENTRE := Vector3(195.0, 0.0, -100.0)      # Neon Strip, in front of the Starlight Casino
 const STAGING_RADIUS := 92.0
 const ROOMS := [
-	["CASH CAGE", Vector3(305, 0, -100), Color(1.0, 0.8, 0.25)],
-	["POKER ROOM", Vector3(330, 0, -100), Color(0.2, 0.85, 0.4)],
-	["VIP LOUNGE", Vector3(355, 0, -100), Color(0.85, 0.3, 1.0)],
-	["SLOTS HALL", Vector3(380, 0, -100), Color(1.0, 0.3, 0.6)],
-	["HIGH-ROLLER BAR", Vector3(405, 0, -100), Color(1.0, 0.25, 0.2)],
+	["CASH CAGE", Vector3(145, 0, -100), Color(1.0, 0.8, 0.25)],
+	["POKER ROOM", Vector3(170, 0, -100), Color(0.2, 0.85, 0.4)],
+	["VIP LOUNGE", Vector3(195, 0, -100), Color(0.85, 0.3, 1.0)],
+	["SLOTS HALL", Vector3(220, 0, -100), Color(1.0, 0.3, 0.6)],
+	["HIGH-ROLLER BAR", Vector3(245, 0, -100), Color(1.0, 0.25, 0.2)],
 ]
 const AMBULANCE_MODEL := "res://assets/cast/vehicles/ambulance.glb"
 const SWAT_MODEL := "res://assets/cast/vehicles/police_suv.glb"

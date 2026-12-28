@@ -1,7 +1,7 @@
 extends Node
 class_name BQTier46Mission
 ## TIER 46 LIVE — "AIRPORT LOCKDOWN" (docs/TIERS_45_TO_49_PLAN.md §3, owner brief 22 Dec 2026).
-## The Red Wolf cell seized LANDLY INTERNATIONAL AIRPORT (terminal at 334,-330, apron, runway x 414).
+## The Red Wolf cell seized LANDLY INTERNATIONAL AIRPORT (apron centre 232,-220, gates x 218, jet 274,-290 - moved into the city 28 Dec 2026).
 ## - 5 BOMBS on the apron in front of gates A1-A5, each with its own countdown (bomb_seconds, staggered).
 ##   3 Red Wolf fighters guard every bomb, 4 snipers on the terminal roof.
 ## - DEFUSE: stand by a bomb for defuse_seconds (8). Taking damage restarts it — rival teams can stop you
@@ -13,11 +13,11 @@ class_name BQTier46Mission
 ## Points: 150 per bomb defused, 15 per fighter, 90 for Voss, 400 for the cockpit.
 ## 15 minutes or when every bomb and the jet are settled. Top 4 -> Tier 45, bottom 3 -> Tier 47.
 
-const CENTRE := Vector3(372.0, 0.0, -330.0)     # the apron in front of the terminal
+const CENTRE := Vector3(232.0, 0.0, -220.0)     # the apron in front of the terminal
 const STAGING_RADIUS := 110.0
-const GATE_X := 358.0
-const GATES_Z := [-380.0, -355.0, -330.0, -305.0, -280.0]
-const JET_SPOT := Vector3(414.0, 0.0, -400.0)
+const GATE_X := 218.0
+const GATES_Z := [-270.0, -245.0, -220.0, -195.0, -170.0]
+const JET_SPOT := Vector3(274.0, 0.0, -290.0)
 const JET_MODEL := "res://assets/cast/ella_fleet/private_jet.glb"
 const VAN_MODEL := "res://assets/cast/vehicles/police_suv.glb"
 const POINTS := {"defuse": 150, "wolf": 15, "voss": 90, "cockpit": 400}
@@ -255,7 +255,7 @@ func _spawn_wolves() -> void:
 			var kind := "elite_guard" if k == 0 else "city_guard"
 			wolves.append({"node": _enemy(kind, spot, "RedWolf_A%d_%d" % [b + 1, k + 1]), "kind": kind, "spot": spot, "counted": false, "bomb": b})
 	for k in int(_cfg("roof_snipers", 4)):
-		var top := _ground(Vector3(334.0, 0, -375.0 + 30.0 * k), 80.0)
+		var top := _ground(Vector3(194.0, 0, -265.0 + 30.0 * k), 80.0)
 		var e := _enemy("street_drone", top, "RedWolf_Sniper_%d" % (k + 1))
 		e.set("detection_range", 55.0)
 		e.set("attack_range", 50.0)
