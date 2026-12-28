@@ -66,7 +66,7 @@ func _run() -> void:
 	var untextured := 0
 	for mi in city.find_children("*", "MeshInstance3D", true, false):
 		var mat := (mi as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
-		if mat != null and mat.albedo_texture == null and not (String(mat.resource_name) in ["paint", "water", "lamp", "awning"]):
+		if mat != null and mat.albedo_texture == null and not (String(mat.resource_name) in ["paint", "water", "lamp", "awning", "int_dark"]):
 			untextured += 1
 			print("  untextured ", mat.resource_name)
 	_check(untextured == 0, "every city surface uses a real photo texture")

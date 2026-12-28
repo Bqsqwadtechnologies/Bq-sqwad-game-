@@ -1,5 +1,41 @@
 # CONTINUE HERE — BQ SQWAD handover (read this first)
 
+## ▶ 28 Dec 2026 (Lovable chat a7404d28, owner Isaac) — LATEST, READ FIRST — WALK-IN CITY + ENTERABLE TRAFFIC
+Owner: "make me able to walk into ALL of them ... make it workable before you move on ... finish everything about
+that place before you go to another side ... cars enterable ... change the mission locations". NO BLENDER.
+
+DONE + TESTED (slice 1, scripts/bq_city.gd):
+- EVERY generated building (751) now has a real street door (reveals, dark threshold) and a hollow ground floor
+  with inner walls, floor, ceiling and wall collision (`_hollow`). Phone budget: inner walls / furniture / stairs
+  are built LAZILY per 60 m cell around the hero (`_later`, `build_interiors_near`, one cell per 0.2 s in
+  `_process`), 95 m visibility range, no shadows, self-lit interior materials (no real lights).
+- SHOPS (every high-street block): counter + themed fit-out; the action button at the counter really opens:
+  OPEN GUN STORE / OPEN HERO STORE -> HeroArsenal.open_store(); HIRE AGENTS -> pause menu agents page;
+  ORDER FOOD -> café menu (coins via city_interact._spend, heals). Store sign over the door (Label3D).
+  A rigged citizen shopkeeper appears behind the counter of the store you walk into (one at a time).
+- OFFICES + TOWERS: lobby (reception, sofas) and a LIFT on the back wall -> walled roof (1.1 m parapet = sniper
+  cover) with a lift hut; LIFT DOWN brings you back. Bodyguards/agents near you ride along.
+- HOUSES: two real storeys: living room + kitchen (EAT), stairs (walkable ramp collision) through a slab opening
+  with a banister, bedroom upstairs with a bed (REST = full heal).
+- WAREHOUSES: 4.4 m loading door, racks and crates inside.
+- New CC0 ambientCG interior photos in assets/city/real/ (floor_wood/tile/carpet/marble, wall_plaster).
+- city_interact.gd: city spots are checked first in `_refresh_context`; `do_action` hands them to BQCity.do_action.
+- TRAFFIC (scripts/bq_city_traffic.gd): every traffic car is enterable. Nodes are `Car_NN_<model>` (street_kind),
+  `vehicle_pool` exposes the cars, a car stops when the hero is within 4.2 m, borrow_street_car() swaps it for a
+  drivable BQCityCar of the same model facing the same way (`nose_minus_z` meta), and it leaves the traffic loop.
+- Tests: tests/city_walkin_test.gd (hero-size capsule walks through shop doors to all 4 store counters, café menu +
+  shopkeeper, gun store opens; house door -> stairs -> upper floor -> REST -> back down and out; lobby -> lift ->
+  roof is solid and parapet holds; warehouse door) RESULT OK. tests/traffic_enter_test.gd RESULT OK.
+  Also re-run OK: city_v2, car_seats, context_button, camera_wall, hero_walk, perf_guard, t50_escort, coin_vehicles.
+- Build time headless here: geometry ~0.7 s (was ~0.55 s), ~116k triangles at start (interiors add as you walk).
+  NOT tested on a real phone yet.
+
+OPEN (next slices, in order):
+1. Mission locations: Tier 35-50 hard-coded points still sit outside the ±300 m ground (T35 x 340, T40 z -395,
+   T43/T45 x 362, T46 x 414 z 420, T47 x 405, T49/T50 z -330). Remap them onto city streets/buildings and test.
+2. Office/tower upper floors are still solid above the lobby (only lobby + roof are reachable).
+3. Shops: café/outfit counters could get their own item lists; agency uses the pause menu page.
+
 ## ▶ 26 Dec 2026 later (Lovable chat a7404d28, owner Isaac) — LATEST, READ FIRST — LANDLY CITY v3 "REAL 3D"
 - OWNER: "these are not real 3D, I need real 3D design, go and get them" (still: NO Blender, phone must not hang).
 - REPLACED the cartoon Kenney kit (assets/city/kenney/** DELETED). Same street plan / API (ROADS, KEEP_CLEAR,

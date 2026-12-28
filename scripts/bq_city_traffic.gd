@@ -18,6 +18,10 @@ const PEOPLE_DIR := "res://assets/cast/people/"
 const PEOPLE := ["citizen_01", "citizen_02", "citizen_03", "citizen_04", "citizen_05", "citizen_06", "citizen_07", "citizen_08", "business_01"]
 const WALKER_COUNT := 12
 
+## also exposed as `vehicle_pool` so the hero can walk up to any traffic car and get in (city_interact.gd
+## nearest_street_car / borrow_street_car and the BOARD button); the borrowed car leaves the traffic loop
+var vehicle_pool: Array:
+	get: return cars
 var cars: Array = []           # each: Dictionary (node, body, node_i, node_j, dir, pos, speed, curve...)
 var walkers: Array = []
 var player: Node3D
@@ -47,11 +51,13 @@ func setup(hero: Node3D) -> void:
 
 # ---------------------------------------------------------------- cars
 func _spawn_car(idx: int, axis: int, line: int, seg: int) -> void:
-	var packed := load(CAR_DIR + String(CAR_MODELS[idx % CAR_MODELS.size()]) + ".glb") as PackedScene
+	var kind := String(CAR_MODELS[idx % CAR_MODELS.size()])
+	var packed := load(CAR_DIR + kind + ".glb") as PackedScene
 	if packed == null:
 		return
 	var root := Node3D.new()
-	root.name = "TrafficCar_%d" % idx
+	root.name = "Car_%02d_%s" % [idx, kind]      # BQCityInteract.street_kind() reads the model from the name
+	root.set_meta("nose_minus_z", true)            # drives towards -Z (BQCityCar faces +Z)
 	add_child(root)
 	var model := packed.instantiate() as Node3D
 	model.scale = Vector3.ONE * CAR_SCALE
@@ -89,7 +95,7 @@ func _spawn_car(idx: int, axis: int, line: int, seg: int) -> void:
 	d = (pb - pa).normalized()
 	var start := pa.lerp(pb, rng.randf_range(0.3, 0.7))
 	var c := {"node": root, "target": b, "dir": d, "pos": start, "speed": SPEED * rng.randf_range(0.8, 1.1),
-		"top": SPEED * rng.randf_range(0.8, 1.1), "curve": [], "curve_t": 0.0, "next_dir": Vector3.ZERO}
+		"top": SPEED * rng.randf_range(0.8, 1.1), "curve": [], "curve_t": 0.0, "next_dir": Vector3.ZERO, "length": 4.8}
 	cars.append(c)
 	_place(c, start + _right(d) * BQEllaRoads.LANE, d)
 
@@ -127,6 +133,9 @@ func _drive(c: Dictionary, dt: float, hero: Vector3) -> void:
 	var to_h := hero - here
 	to_h.y = 0
 	if to_h.length() < 9.0 and to_h.normalized().dot(fwd) > 0.6:
+		want = 0.0
+	# a hero walking up to the side of the car: it stops so they can open the door and get in
+	if to_h.length() < 4.2:
 		want = 0.0
 	for o in cars:
 		if o == c:

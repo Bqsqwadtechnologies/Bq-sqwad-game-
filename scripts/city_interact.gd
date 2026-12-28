@@ -381,6 +381,13 @@ func _refresh_context() -> void:
 	if player.get("in_vehicle") == true or _ella_busy():
 		return
 	var p := player.global_position
+	# LANDLY CITY walk-in buildings: lifts to the roof, store counters, kitchens, beds (scripts/bq_city.gd)
+	var city := get_tree().get_first_node_in_group("bq_city")
+	if city != null:
+		var cctx: Dictionary = city.context_at(p)
+		if not cctx.is_empty():
+			_set_ctx(String(cctx["label"]), cctx)
+			return
 	# lifts in walk-in landmarks (BQLift: terminal, towers ...)
 	for lf in get_tree().get_nodes_in_group("bq_lifts"):
 		var lctx: Dictionary = lf.lift_context(p)
@@ -549,6 +556,11 @@ func do_action(label: String) -> void:
 	if aura != null and bool(aura.get("arriving")) and aura.has_method("finish_arrival"):
 		aura.finish_arrival()
 	_refresh_if_stale()
+	if _target is Dictionary and bool((_target as Dictionary).get("city", false)) and label == _context:
+		var city := get_tree().get_first_node_in_group("bq_city")
+		if city != null:
+			city.do_action(_target, self)
+		return
 	if _target is Dictionary and (_target as Dictionary).has("lift") and label == _context:
 		var lf = (_target as Dictionary)["lift"]
 		if is_instance_valid(lf):
@@ -1517,6 +1529,8 @@ func _update_drink(delta: float) -> void:
 func _city_life() -> Node:
 	if not is_instance_valid(_life) and get_tree().current_scene != null:
 		_life = get_tree().current_scene.find_child("CityLifeManager", true, false)
+		if _life == null:   # Landly City v3 traffic (scripts/bq_city_traffic.gd)
+			_life = get_tree().current_scene.find_child("CityTraffic", true, false)
 	return _life
 
 ## Kind of a street-traffic car from its node name ("Car_07_ev_sedan" -> "ev_sedan"); "" = not enterable.
@@ -1620,7 +1634,8 @@ func borrow_street_car(v: Dictionary) -> BQCityCar:
 	car.name = "street_%s_%d" % [kind, cars.size()]
 	root.add_child(car)
 	car.setup(packed, kind.replace("_", " ").to_upper(), "street", 0)
-	car.global_transform = Transform3D(Basis(Vector3.UP, n.global_rotation.y), Vector3(n.global_position.x, n.global_position.y, n.global_position.z))
+	var yaw := n.global_rotation.y + (PI if n.has_meta("nose_minus_z") else 0.0)
+	car.global_transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(n.global_position.x, n.global_position.y, n.global_position.z))
 	if paint != null:
 		for mi in car.model.find_children("*", "MeshInstance3D", true, false):
 			var m := mi as MeshInstance3D
