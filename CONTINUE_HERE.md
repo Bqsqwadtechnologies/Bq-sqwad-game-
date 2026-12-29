@@ -36,7 +36,14 @@ OPEN (next slices, in order):
    leaves an open paved square at every mission spot (no building). tests/mission_sites_test.gd checks every
    Vector3 const of every tier script is on the map and in the open - add a MISSION_SITES entry when you add a
    mission spot. Tier 35/40/42/43/45/46/47/49/50 mission tests: 0 failures.
-2. Office/tower upper floors are still solid above the lobby (only lobby + roof are reachable).
+2. DONE (slice 3): office/tower floors. bq_city.gd `_shaft` makes the shaft hollow (4 wall boxes) with up to 3
+   real floors (first, middle, top; STOREY 3.6 m; solid filler between them, nothing to fall into). Each floor:
+   carpet, plaster walls, ceiling, desk rows + monitors, water cooler, lift doors (`_office_floor`, lazy-built).
+   The lift is ONE menu now: TAKE LIFT -> "Which floor?" LOBBY / FLOOR n / ROOF (`_lift_menu`, `_move_hero`,
+   bodyguards ride along). One floor per building has a street BALCONY (`_balcony`, 1.1 m steel railing, sniper
+   perch): STEP OUT ON BALCONY / GO BACK INSIDE (spot kind "door"). City now: 597 buildings, 527 office floors,
+   207 balconies, 204 lots left open as mission plazas; build ~660 ms headless, ~9.6k collision boxes.
+   tests/city_walkin_test.gd covers lobby -> lift menu -> floor -> walk -> balcony rail -> lift -> roof.
 3. Shops: café/outfit counters could get their own item lists; agency uses the pause menu page.
 
 ## ▶ 26 Dec 2026 later (Lovable chat a7404d28, owner Isaac) — LATEST, READ FIRST — LANDLY CITY v3 "REAL 3D"

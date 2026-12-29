@@ -146,30 +146,88 @@ func _run() -> void:
 		ok = await _walk([_lp(r, 0, 0, z1 + 0.5), _lp(r, sx, 0, z1 + 0.5), _lp(r, sx, 0, z0 - 0.5), _lp(r, 0, 0, -id + 0.6), _lp(r, 0, 0, -id - 2.0)], "house down")
 		_check(ok and walker.global_position.y < float(r["y0"]) + 0.5, "walked back down and out of the house")
 
-	# ---------------------------------------------------------------- office/tower lobby: walk in, lift to the roof
-	var li := _room_of("lobby")
-	_check(li >= 0, "a lobby exists")
+	# ---------------------------------------------------------------- office/tower: lobby -> lift menu -> floors, balcony, roof
+	_check(int(st["floors"]) > 100 and int(st["balconies"]) > 50, "office floors (%d) and balconies (%d) all over the city" % [int(st["floors"]), int(st["balconies"])])
+	var li := -1
+	var lbd := 1e9
+	for i in city.rooms.size():
+		var rr: Dictionary = city.rooms[i]
+		if String(rr["kind"]) == "lobby" and (rr.get("floors", []) as Array).size() >= 2:
+			var dd := (rr["c"] as Vector3).length()
+			if dd < lbd:
+				lbd = dd
+				li = i
+	_check(li >= 0, "a lobby with several office floors exists")
 	if li >= 0 and hero != null:
+		walker.add_collision_exception_with(hero)     # the test capsule walks where the hero stands
+		hero.add_collision_exception_with(walker)
 		var r: Dictionary = city.rooms[li]
 		city.build_interiors_near(r["c"], 10.0)
 		await _place(_lp(r, 0, 0, -float(r["hd"]) - 3.0))
 		var ok := await _walk([_lp(r, 0, 0, -float(r["hd"]) - 0.6), _lp(r, 0, 0, -float(r["hd"]) + 1.2), _lp(r, 0, 0, float(r["hd"]) - 1.3)], "lobby")
 		_check(ok, "walked through the lobby to the lift")
 		var ctx: Dictionary = city.context_at(walker.global_position)
-		_check(ctx.get("label", "") == "LIFT TO ROOF", "the lift offers LIFT TO ROOF")
+		_check(ctx.get("label", "") == "TAKE LIFT", "the lift offers TAKE LIFT")
+		var floors: Array = r["floors"]
+		var names: Array = []
 		if not ctx.is_empty():
 			hero.global_position = walker.global_position
 			city.do_action(ctx, ci)
+			await _frames(5)
+			for o in ci._options:
+				names.append(String(o[0]))
+			_check(names.has("ROOF") and names.has(String(floors[0]["label"])) and names.has(String(floors[floors.size() - 1]["label"])) and not names.has("LOBBY"),
+				"the lift menu lists every floor and the roof, not the lobby you're in: %s" % [names])
+			var bf: Dictionary = {}
+			for f in floors:
+				if f.has("balcony"):
+					bf = f
+			_check(not bf.is_empty(), "one office floor has a balcony")
+			for o in ci._options:
+				if String(o[0]) == String(bf.get("label", "")):
+					ci._pick(o[1])
+			await _frames(90)
+			var fy: float = bf.get("y", 0.0)
+			_check(absf(hero.global_position.y - fy) < 0.8, "the lift took the hero to %s (%.0f m up, hero at %.1f)" % [bf.get("label", "?"), fy, hero.global_position.y])
+			await _place(hero.global_position)
+			await _frames(30)
+			_check(walker.is_on_floor() and absf(walker.global_position.y - fy) < 0.6, "the office floor is solid to stand on")
+			var inside: Vector3 = (bf["balcony"] as Dictionary)["in"]
+			ok = await _walk([_lp(r, 0, 0, 0) + Vector3(0, fy, 0), inside], "office floor")
+			_check(ok and absf(walker.global_position.y - fy) < 0.6, "walked across the office floor past the desks")
+			var c3: Dictionary = city.context_at(walker.global_position)
+			_check(c3.get("label", "") == "STEP OUT ON BALCONY", "the glass door offers STEP OUT ON BALCONY")
+			if not c3.is_empty():
+				hero.global_position = walker.global_position
+				city.do_action(c3, ci)
+				await _frames(10)
+				var outp: Vector3 = (bf["balcony"] as Dictionary)["out"]
+				_check(hero.global_position.distance_to(outp) < 1.0, "the hero stepped out onto the balcony")
+				await _place(outp)
+				await _frames(30)
+				_check(walker.is_on_floor() and absf(walker.global_position.y - fy) < 0.6, "the balcony is solid")
+				var street := outp + Basis(Vector3.UP, float(r["yaw"])) * Vector3(0, 0, -10)
+				await _walk([street], "balcony rail")
+				_check(absf(walker.global_position.y - fy) < 0.6, "the balcony railing stops the hero falling (sniper perch)")
+				var c4: Dictionary = city.context_at(outp)
+				_check(c4.get("label", "") == "GO BACK INSIDE", "GO BACK INSIDE waits on the balcony")
+			var lift_pt: Vector3 = bf["lift"]
+			var c5: Dictionary = city.context_at(lift_pt)
+			_check(c5.get("label", "") == "TAKE LIFT", "the lift waits on the office floor too")
+			hero.global_position = lift_pt
+			city.do_action(c5, ci)
+			await _frames(5)
+			for o in ci._options:
+				if String(o[0]) == "ROOF":
+					ci._pick(o[1])
 			await _frames(90)
 			var roof: Vector3 = r["roof"]
-			print("   hero ", hero.global_position, " roof ", roof, " c ", r["c"], " hw ", r["hw"], " hd ", r["hd"])
 			_check(hero.global_position.distance_to(roof) < 2.0, "the lift took the hero to the roof (%.0f m up)" % roof.y)
 			await _place(roof)
 			await _frames(20)
 			_check(walker.is_on_floor() and absf(walker.global_position.y - roof.y) < 0.6, "the roof is solid to stand on")
 			var c2: Dictionary = city.context_at(walker.global_position)
 			_check(c2.get("label", "") == "LIFT DOWN", "LIFT DOWN waits on the roof")
-			# parapet: walking to the roof edge stops at the wall (sniper cover, no falling off)
 			var edge := _lp(r, 0, 0, 0) + Vector3(0, roof.y, 0) + Basis(Vector3.UP, float(r["yaw"])) * Vector3(0, 0, -40)
 			await _walk([edge], "parapet")
 			_check(absf(walker.global_position.y - roof.y) < 0.6, "the roof parapet keeps the hero on the roof")

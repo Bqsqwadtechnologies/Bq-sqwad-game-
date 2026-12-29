@@ -146,7 +146,7 @@ var _glow_t := 0.0
 var _glow_on := -1.0
 var rng := RandomNumberGenerator.new()
 var stats := {"buildings": 0, "trees": 0, "props": 0, "road_tiles": 0, "batches": 0, "instances": 0, "boxes": 0,
-	"chunks": 0, "meshes": 0, "triangles": 0, "lamps": 0, "walk_in": 0, "stores": 0, "lifts": 0, "stairs": 0}
+	"chunks": 0, "meshes": 0, "triangles": 0, "lamps": 0, "walk_in": 0, "stores": 0, "lifts": 0, "stairs": 0, "floors": 0, "balconies": 0}
 var build_ms := 0
 ## walk-in interactions: Vector2i(16 m cell) -> Array of {pos, label, kind, ...}
 var _spots := {}
@@ -669,7 +669,8 @@ func _tower(p: Vector3, yaw: float, fit: float) -> void:
 		room = _hollow(p, yaw, w, dd, y, y + 4.5, fac, fac, col, p.y, false, 2.6, 3.0, "int_plaster", "int_marble", "lobby")
 		y += 4.5
 	var crown := h * rng.randf_range(0.12, 0.22) if rng.randf() < 0.55 else 0.0
-	_block(p, yaw, w, dd, y, p.y + h - crown, fac, "concrete", "", col, p.y)
+	_block(p, yaw, w, dd, y, p.y + h - crown, fac, "concrete", "", col, p.y, false, false)
+	_shaft(room, p, yaw, w, dd, y, p.y + h - crown)
 	if crown > 0.0:
 		_block(p, yaw, w * 0.78, dd * 0.78, p.y + h - crown, p.y + h, fac, "concrete", "", col, p.y)
 	var top := p.y + h
@@ -687,7 +688,8 @@ func _office(p: Vector3, yaw: float, fit: float) -> void:
 	var dd := fit * rng.randf_range(0.85, 1.0)
 	var h := rng.randf_range(14.0, 30.0)
 	var room := _hollow(p, yaw, w, dd, p.y, p.y + 4.5, shop, shop, Color.WHITE, p.y, false, 2.6, 3.0, "int_plaster", "int_tile", "lobby")
-	_block(p, yaw, w, dd, p.y + 4.5, p.y + h, fac, "concrete", "", _tint(), p.y + 4.5)
+	_block(p, yaw, w, dd, p.y + 4.5, p.y + h, fac, "concrete", "", _tint(), p.y + 4.5, false, false)
+	_shaft(room, p, yaw, w, dd, p.y + 4.5, p.y + h)
 	_block(p, yaw, w + 0.4, dd + 0.4, p.y + h, p.y + h + 0.8, "concrete_light", "concrete", "", Color.WHITE, 0.0, false, true)
 	_lobby(room, p.y + h + 0.8, w + 0.4, dd + 0.4)
 	_rooftop(Vector3(p.x, p.y + h + 0.8, p.z), yaw, w * 0.35, dd * 0.25, true)
@@ -1293,8 +1295,15 @@ func _lobby(room: Dictionary, roof_y: float, roof_w: float, roof_d: float) -> vo
 	var hut_front := _lp(rc, yaw, 0, 0, hut_z - 1.52)
 	_wall("int_steel", hut_front - right * 0.8, hut_front + right * 0.8, roof_y, roof_y + 2.3, Color(0.85, 0.87, 0.9))
 	var roof_pt := _lp(rc, yaw, 0, roof_y + 0.1, hut_z - 2.6)
-	_spot(lobby_pt, "LIFT TO ROOF", "lift", {"to": roof_pt, "face": yaw + PI})
-	_spot(roof_pt, "LIFT DOWN", "lift", {"to": lobby_pt + _lp(Vector3.ZERO, yaw, 0, 0, -1.2), "face": yaw})
+	# one lift serves every floor: LOBBY, the office floors (see _shaft) and the ROOF
+	var stops: Array = room.get("stops", [])
+	stops.push_front(["LOBBY", lobby_pt + _lp(Vector3.ZERO, yaw, 0, 0, -1.2), yaw])
+	stops.append(["ROOF", roof_pt, yaw + PI])
+	_spot(lobby_pt, "TAKE LIFT", "lift", {"to": roof_pt, "face": yaw + PI, "stops": stops})
+	_spot(roof_pt, "LIFT DOWN", "lift", {"to": lobby_pt + _lp(Vector3.ZERO, yaw, 0, 0, -1.2), "face": yaw, "stops": stops})
+	for f in room.get("floors", []):
+		_spot(f["lift"], "TAKE LIFT", "lift", {"to": lobby_pt + _lp(Vector3.ZERO, yaw, 0, 0, -1.2), "face": yaw, "stops": stops})
+	room["stops"] = stops
 	room["roof"] = roof_pt
 	stats["lifts"] += 1
 
@@ -1309,6 +1318,102 @@ func _lobby_inside(c: Vector3, yaw: float, hw: float, hd: float, y0: float) -> v
 	var right := b * Vector3(1, 0, 0)
 	_wall("int_steel", back + right * 0.9, back - right * 0.9, y0, y0 + 2.5, Color(0.85, 0.87, 0.9))
 	_wall("int_dark", back + right * 0.03 + b * Vector3(0, 0, -0.01), back - right * 0.03 + b * Vector3(0, 0, -0.01), y0, y0 + 2.5)
+
+## Office / tower shaft above the lobby: hollow walls (collision) and up to 3 real office floors the lift stops
+## at (first, middle, top). Each floor is a solid slab with a ceiling slab over it; furniture is built lazily.
+## The middle floor (or the only one) gets a street balcony with a railing - a sniper perch.
+const STOREY := 3.6
+func _shaft(room: Dictionary, c: Vector3, yaw: float, w: float, d: float, y_lo: float, y_hi: float) -> void:
+	var k := _corners(c, yaw, w, d)
+	for i in 4:
+		_wall_box(c, k[i], k[(i + 1) % 4], y_lo, y_hi)
+	var n := floori((y_hi - y_lo - 0.6) / STOREY)
+	var floors: Array = []
+	var stops: Array = []
+	room["floors"] = floors
+	room["stops"] = stops
+	if n < 1:
+		_box(Transform3D(Basis(Vector3.UP, yaw), Vector3(c.x, (y_lo + y_hi) * 0.5, c.z)), Vector3(w - WALL_T * 2.0, y_hi - y_lo, d - WALL_T * 2.0))
+		return
+	var picks: Array = [0]
+	if n >= 3: picks.append(n / 2)
+	if n >= 5: picks.append(n - 1)
+	var b := Basis(Vector3.UP, yaw)
+	var iw := w - WALL_T * 2.0
+	var idp := d - WALL_T * 2.0
+	var hw := iw * 0.5
+	var hd := idp * 0.5
+	var balcony_i: int = picks[1] if picks.size() > 1 else picks[0]
+	var prev_top := y_lo
+	var lobby_i := rooms.size() - 1
+	for i in picks:
+		var fy: float = y_lo + i * STOREY + 0.3
+		# solid filler from the previous ceiling up to this floor: nothing to fall into, nothing hidden
+		if fy - 0.3 - prev_top > 0.05:
+			_box(Transform3D(b, Vector3(c.x, (prev_top + fy - 0.3) * 0.5, c.z)), Vector3(iw, fy - 0.3 - prev_top, idp))
+		_box(Transform3D(b, Vector3(c.x, fy - 0.15, c.z)), Vector3(iw, 0.3, idp))
+		_box(Transform3D(b, Vector3(c.x, fy + 3.15, c.z)), Vector3(iw, 0.3, idp))
+		prev_top = fy + 3.3
+		var label := "FLOOR %d" % (i + 1)
+		var f := {"y": fy, "label": label, "lift": _lp(c, yaw, 0, fy + 0.05, hd - 1.3)}
+		_later(c, func(): _office_floor(c, yaw, hw, hd, fy))
+		if i == balcony_i:
+			f["balcony"] = _balcony(c, yaw, hw, hd, w, d, fy)
+		floors.append(f)
+		stops.append([label, _lp(c, yaw, 0, fy + 0.1, hd - 2.6), yaw + PI])
+		rooms.append({"c": c, "yaw": yaw, "hw": hw, "hd": hd, "y0": fy, "y1": fy + 3.0, "kind": "office_floor", "store": "",
+			"door": f["lift"], "lobby": lobby_i, "floor": f})
+		stats["floors"] += 1
+	if y_hi - prev_top > 0.05:
+		_box(Transform3D(b, Vector3(c.x, (prev_top + y_hi) * 0.5, c.z)), Vector3(iw, y_hi - prev_top, idp))
+
+## an open-plan office floor: plaster walls, carpet, ceiling, desk rows with chairs, lift doors, a water cooler
+func _office_floor(c: Vector3, yaw: float, hw: float, hd: float, fy: float) -> void:
+	var ki := _corners(c, yaw, hw * 2.0, hd * 2.0)
+	for i in 4:
+		_wall("int_plaster", ki[(i + 1) % 4], ki[i], fy, fy + 3.0, Color(0.96, 0.95, 0.92), 0.0, false, fy)
+	_flat_r("int_carpet", Vector3(c.x, fy + 0.02, c.z), yaw, hw * 2.0, hd * 2.0, Color(0.55, 0.6, 0.7))
+	_ceil_r("int_plaster", Vector3(c.x, fy + 2.99, c.z), yaw, hw * 2.0, hd * 2.0, Color(0.97, 0.97, 0.97))
+	# desks: two rows either side of a central aisle (aisle kept clear from the front wall to the lift)
+	var rows := clampi(int((hd * 2.0 - 5.0) / 2.6), 1, 6)
+	for r in rows:
+		var z := -hd + 1.8 + r * 2.6
+		for sx in [-1.0, 1.0]:
+			var x: float = sx * (1.6 + minf(hw - 2.2, 2.2) * 0.5)
+			if absf(x) + 0.9 > hw:
+				continue
+			_furn(c, yaw, x, z, 1.6, 0.8, fy, 0.75, "int_furn", "int_furn")
+			_furn(c, yaw, x, z + 0.75, 0.5, 0.5, fy, 0.48, "int_fabric", "int_fabric", false, Color(0.2, 0.22, 0.28))
+			_furn(c, yaw, x, z - 0.15, 0.5, 0.05, fy + 0.75, 0.35, "int_dark", "int_dark", false)     # monitor
+	_furn(c, yaw, hw - 0.4, hd - 0.4, 0.4, 0.4, fy, 1.1, "int_metal", "int_plaster", true, Color(0.8, 0.85, 0.9))
+	var b := Basis(Vector3.UP, yaw)
+	var right := b * Vector3(1, 0, 0)
+	var back := _lp(c, yaw, 0, 0, hd - 0.02)
+	_wall("int_steel", back + right * 0.9, back - right * 0.9, fy, fy + 2.5, Color(0.85, 0.87, 0.9))
+	_wall("int_dark", back + right * 0.03 + b * Vector3(0, 0, -0.01), back - right * 0.03 + b * Vector3(0, 0, -0.01), fy, fy + 2.5)
+	# glass door to the balcony / window strip on the street wall (inside face)
+	var front := _lp(c, yaw, 0, 0, -hd + 0.02)
+	_wall("int_dark", front - right * minf(hw - 0.3, 3.0), front + right * minf(hw - 0.3, 3.0), fy + 0.9, fy + 2.4)
+
+## street balcony with a 1.1 m railing outside one office floor; STEP OUT / GO INSIDE move you through the glass door
+func _balcony(c: Vector3, yaw: float, hw: float, hd: float, w: float, d: float, fy: float) -> Dictionary:
+	var bw := minf(w * 0.6, 6.0)
+	var z := -d * 0.5 - 0.8
+	_furn(c, yaw, 0.0, z, bw, 1.6, fy - 0.3, 0.3, "concrete_light", "concrete_light", true, Color(0.9, 0.9, 0.88))
+	_furn(c, yaw, 0.0, z - 0.75, bw, 0.1, fy, 1.1, "int_steel", "int_steel", true, Color(0.75, 0.78, 0.8))
+	for sx in [-1.0, 1.0]:
+		_furn(c, yaw, sx * (bw * 0.5 - 0.05), z, 0.1, 1.6, fy, 1.1, "int_steel", "int_steel", true, Color(0.75, 0.78, 0.8))
+	# the glass door seen from the street
+	var b := Basis(Vector3.UP, yaw)
+	var right := b * Vector3(1, 0, 0)
+	var face := c + b * Vector3(0, 0, -d * 0.5 - 0.02)
+	_wall("int_dark", face + right * 1.0, face - right * 1.0, fy, fy + 2.4)
+	var out_pt := _lp(c, yaw, 0, fy + 0.1, z + 0.1)
+	var in_pt := _lp(c, yaw, 0, fy + 0.1, -hd + 1.0)
+	_spot(in_pt, "STEP OUT ON BALCONY", "door", {"to": out_pt, "face": yaw})
+	_spot(out_pt, "GO BACK INSIDE", "door", {"to": in_pt + b * Vector3(0, 0, 0.8), "face": yaw + PI})
+	stats["balconies"] += 1
+	return {"out": out_pt, "in": in_pt}
 
 ## shop interior: counter at the back, shelves on the side walls, a store you can really open at the counter
 func _store_room(room: Dictionary, store: String) -> void:
@@ -1429,7 +1534,9 @@ func do_action(t: Dictionary, ci: Node) -> void:
 	var hero := ci.get("player") as Node3D
 	match String(sp.get("kind", "")):
 		"lift":
-			_ride_lift(hero, ci, sp)
+			_lift_menu(hero, ci, sp)
+		"door":
+			_move_hero(hero, ci, sp["to"], float(sp.get("face", 0.0)), sp["pos"], "", false)
 		"store":
 			_open_store(String(sp["store"]), hero, ci)
 		"eat":
@@ -1443,27 +1550,53 @@ func do_action(t: Dictionary, ci: Node) -> void:
 			if ci.has_method("say"):
 				ci.say(null, "HOME", "You lie down for a moment... fully rested.")
 
-func _ride_lift(hero: Node3D, ci: Node, sp: Dictionary) -> void:
+## the lift button lists every stop (LOBBY, FLOOR n, ROOF) except the one you are on
+func _lift_menu(hero: Node3D, ci: Node, sp: Dictionary) -> void:
+	var stops: Array = sp.get("stops", [])
 	if hero == null:
 		return
-	if ci.has_method("say"):
-		ci.say(null, "LIFT", "Going up..." if String(sp["label"]) == "LIFT TO ROOF" else "Going down...", [], 1.2)
-	if ci.has_method("_fade"):
+	if stops.size() < 2 or not ci.has_method("say"):
+		_ride_lift(hero, ci, sp)
+		return
+	var here: Vector3 = sp["pos"]
+	var opts: Array = []
+	for st in stops:
+		var to: Vector3 = st[1]
+		if absf(to.y - here.y) < 1.5:
+			continue
+		var face: float = st[2]
+		var up := to.y > here.y
+		opts.append([String(st[0]), func(): _move_hero(hero, ci, to, face, here, "Going up..." if up else "Going down...", true)])
+	opts.append(["STAY HERE", func(): pass])
+	ci.say(null, "LIFT", "Which floor?", opts)
+
+func _ride_lift(hero: Node3D, ci: Node, sp: Dictionary) -> void:
+	var to: Vector3 = sp["to"]
+	await _move_hero(hero, ci, to, float(sp.get("face", hero.rotation.y)), sp["pos"], "Going up..." if to.y > hero.global_position.y else "Going down...", true)
+
+## lift ride / door: fade, move the hero (and the bodyguards near them) to `to`, fade back in
+func _move_hero(hero: Node3D, ci: Node, to: Vector3, face: float, from: Vector3, line: String, fade: bool) -> void:
+	if hero == null:
+		return
+	if line != "" and ci.has_method("say"):
+		ci.say(null, "LIFT", line, [], 1.2)
+	if fade and ci.has_method("_fade"):
 		await ci._fade(true)
 	if not is_instance_valid(hero):
 		return
-	var to: Vector3 = sp["to"]
+	var sp := {"pos": from}
 	hero.global_position = to
-	hero.rotation.y = float(sp.get("face", hero.rotation.y))
+	hero.rotation.y = face
 	if hero is CharacterBody3D:
 		(hero as CharacterBody3D).velocity = Vector3.ZERO
 	# bodyguards / Ella's guards come along in the lift
 	for g in get_tree().get_nodes_in_group("bodyguards") + get_tree().get_nodes_in_group("bq_agents"):
 		if g is Node3D and is_instance_valid(g) and (g as Node3D).global_position.distance_to(sp["pos"]) < 12.0:
 			(g as Node3D).global_position = to + Vector3(randf_range(-1.2, 1.2), 0.2, randf_range(-1.2, 1.2))
-	await get_tree().create_timer(0.25).timeout
-	if ci.has_method("_fade"):
-		ci._fade(false)
+	if fade:
+		await get_tree().create_timer(0.25).timeout
+		if ci.has_method("_fade"):
+			ci._fade(false)
 
 func _open_store(store: String, hero: Node3D, ci: Node) -> void:
 	var keeper := _keeper if is_instance_valid(_keeper) else null
