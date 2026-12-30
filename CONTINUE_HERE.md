@@ -1,5 +1,25 @@
 # CONTINUE HERE — BQ SQWAD handover (read this first)
 
+## ▶ 30 Dec 2026 (Lovable chat a7404d28, owner Isaac) — LATEST, READ FIRST — ISLAND HORIZON
+- OWNER ORDER: "do what you want, make the game mind-blowing, mind-blowing design, no Blender".
+- NEW `scripts/bq_horizon.gd` (built in main.gd `_build_world()` right after BQCity): Landly is an ISLAND city.
+  Beach ring 300-326 m (Poly Haven CC0 coast_sand_01 -> assets/city/real/sand*.jpg), wooden boardwalk 326-334 m
+  with railing + glowing lamps, invisible 12 m sea wall at 334 m (BeachCollision), 71 palms (one MultiMesh),
+  sea ring out to 7 km (shaders/landly_water.gdshader, night uniform driven once a second), mainland hills/rock/snow
+  ring 0.95-3.1 km (FastNoiseLite heights, vertex colours) + a small mainland town with lit windows,
+  LANDLY BAY BRIDGE (orange suspension bridge north from x=0, towers at z=-620/-1040, beacons), lighthouse islet
+  at (725,0,300) with a night beam, 6 boats on rounded-square routes (r 400-820 m).
+- FAR SKYLINE: BQCity `_block` now records every building block in `skyline`; BQHorizon draws them as boxes with
+  shaders/landly_skyline.gdshader (lit window grid at night) from 440 m on (city meshes end at 480 m).
+- SKY: landly_sky.gdshader clouds now have sun-lit rims, grey bellies, cirrus and a horizon haze band; day fog a bit
+  thinner (0.0005-0.00058) so the mountains show. Env fog_aerial_perspective 0.55.
+- BUDGET: horizon 33 k triangles, no real lights, per-frame work = 6 boat transforms + beam rotation.
+- TESTS: tests/horizon_test.gd RESULT OK (walk to the sea wall on all 4 sides, boats move, beam night/day).
+  city_walkin, city_v2, mission_sites, traffic_enter, car_seats, hero_walk, perf_guard, camera_wall, t50_escort,
+  tier50_mission, context_button all pass. Screenshots: tools/ai/horizon_shots.gd -- /tmp/out <hour> (Xvfb+opengl3).
+- NEXT ideas: weather (rain/storm with lightning, wet roads), neon billboards downtown, boats you can board,
+  walkable bridge, real-phone FPS check.
+
 ## ▶ 28 Dec 2026 (Lovable chat a7404d28, owner Isaac) — LATEST, READ FIRST — WALK-IN CITY + ENTERABLE TRAFFIC
 Owner: "make me able to walk into ALL of them ... make it workable before you move on ... finish everything about
 that place before you go to another side ... cars enterable ... change the mission locations". NO BLENDER.

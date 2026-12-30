@@ -133,6 +133,7 @@ const PROP_MODELS := {"bench": "painted_wooden_bench/painted_wooden_bench.gltf",
 	"shutter": "rollershutter_door/rollershutter_door.gltf", "utility": "utility_box_01/utility_box_01.gltf"}
 const LAMP_MARKERS_MAX := 140
 
+var skyline: Array = []  # [centre, yaw, w, d, top, colour] of every building block - BQHorizon draws them far away
 var _mat := {}         # material name -> StandardMaterial3D
 var _st := {}          # Vector2i chunk -> {material name: Acc}
 var _parts := {}       # prop model -> Array of [Mesh, Transform3D]
@@ -416,6 +417,8 @@ func _corners(c: Vector3, yaw: float, w: float, d: float) -> Array:
 ## a solid block: 4 walls (front can use its own material) + roof
 func _block(c: Vector3, yaw: float, w: float, d: float, y0: float, y1: float, side: String, top: String,
 		front := "", col := Color.WHITE, v_base := 0.0, fit_front := false, collide := true) -> void:
+	if y1 - y0 >= 2.5 and w >= 4.0 and d >= 4.0 and MATS.has(side) and String(MATS[side][2]) == "building":
+		skyline.append([c, yaw, w, d, y1, _sky_col(side) * col])
 	var k := _corners(c, yaw, w, d)
 	for i in 4:
 		var p0: Vector3 = k[i]
@@ -427,6 +430,20 @@ func _block(c: Vector3, yaw: float, w: float, d: float, y0: float, y1: float, si
 		_flat_r(top, tc, yaw, w, d)
 	if collide:
 		_box(Transform3D(Basis(Vector3.UP, yaw), Vector3(c.x, (y0 + y1) * 0.5, c.z)), Vector3(w, y1 - y0, d))
+
+## far-away colour of a facade photo, for the skyline LOD
+static func _sky_col(side: String) -> Color:
+	if side.begins_with("glass") or side == "tower_a" or side == "tower_e":
+		return Color(0.42, 0.52, 0.62)
+	if side.begins_with("tower"):
+		return Color(0.62, 0.64, 0.66)
+	if side.contains("brick"):
+		return Color(0.58, 0.38, 0.3)
+	if side.begins_with("stone") or side.contains("plaster"):
+		return Color(0.8, 0.76, 0.68)
+	if side.begins_with("roof_terracotta"):
+		return Color(0.65, 0.3, 0.2)
+	return Color(0.68, 0.68, 0.68)
 
 ## open cylinder (sides + top cap), `seg` sides
 func _cyl(n: String, c: Vector3, r_bot: float, r_top: float, y0: float, y1: float, seg := 10, col := Color.WHITE, cap := true) -> void:

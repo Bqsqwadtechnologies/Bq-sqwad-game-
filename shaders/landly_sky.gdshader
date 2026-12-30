@@ -21,6 +21,7 @@ void sky() {
 	vec3 d = EYEDIR;
 	float up = clamp(d.y, -1.0, 1.0);
 	vec3 col = mix(horizon_color, top_color, pow(clamp(up, 0.0, 1.0), 0.55));
+	col = mix(col, horizon_color * 1.08, exp(-abs(up) * 18.0) * 0.6);          // bright haze band on the horizon
 	if (up < 0.0) { col = mix(horizon_color, ground_color, clamp(-up * 4.0, 0.0, 1.0)); }
 	// sun
 	if (LIGHT0_ENABLED) {
@@ -29,13 +30,24 @@ void sky() {
 		float glow = pow(max(sd, 0.0), 24.0) * 0.55 + pow(max(sd, 0.0), 4.0) * 0.12;
 		col += sun_tint * (disk * 6.0 + glow) * (1.0 - night);
 	}
-	// clouds (only above the horizon)
+	// clouds (only above the horizon): big cumulus with sun-lit edges and grey bellies, thin cirrus above
 	if (up > 0.0) {
-		vec2 uv = d.xz / (up + 0.18) * 1.6 + vec2(TIME * 0.006, TIME * 0.002);
-		float c = smoothstep(1.0 - cloud_cover, 1.0, fbm(uv));
-		vec3 cloud_col = mix(vec3(1.0, 0.98, 0.95), vec3(0.16, 0.18, 0.26), night);
-		cloud_col = mix(cloud_col, sun_tint, 0.25 * (1.0 - night));
-		col = mix(col, cloud_col, c * 0.8 * smoothstep(0.0, 0.12, up));
+		vec2 uv = d.xz / (up + 0.12) * 1.25 + vec2(TIME * 0.005, TIME * 0.0018);
+		float base = fbm(uv);
+		float c = smoothstep(1.0 - cloud_cover, 1.0 - cloud_cover * 0.35, base);
+		// light: sample the cloud a step towards the sun - thinner there means a bright rim
+		vec3 sun_dir = LIGHT0_ENABLED ? LIGHT0_DIRECTION : vec3(0.0, 1.0, 0.0);
+		float toward = fbm(uv + normalize(sun_dir.xz + vec2(0.0001)) * 0.12);
+		float lit = clamp(0.55 + (base - toward) * 4.0, 0.0, 1.0);
+		vec3 belly = mix(vec3(0.58, 0.62, 0.70), vec3(0.08, 0.09, 0.14), night);
+		vec3 bright = mix(vec3(1.0, 0.99, 0.97), vec3(0.20, 0.22, 0.30), night);
+		vec3 cloud_col = mix(belly, bright, lit);
+		float sd2 = LIGHT0_ENABLED ? max(dot(d, LIGHT0_DIRECTION), 0.0) : 0.0;
+		cloud_col += sun_tint * pow(sd2, 6.0) * 0.6 * (1.0 - night) * (1.0 - c * 0.5);     // silver lining near the sun
+		cloud_col = mix(cloud_col, horizon_color, 0.45 * (1.0 - smoothstep(0.0, 0.35, up)));  // far clouds fade into haze
+		float cirrus = smoothstep(0.55, 0.9, fbm(d.xz / (up + 0.3) * vec2(0.6, 3.0) + vec2(TIME * 0.003, 0.0))) * 0.35;
+		col = mix(col, mix(vec3(1.0), horizon_color, 0.3) * mix(1.0, 0.2, night), cirrus * smoothstep(0.1, 0.4, up));
+		col = mix(col, cloud_col, c * 0.92 * smoothstep(0.0, 0.08, up));
 		// stars
 		vec2 sp = floor(d.xz / (up + 0.25) * 140.0);
 		float s = step(0.9965, hash(sp)) * (0.55 + 0.45 * sin(TIME * 2.0 + hash(sp + 3.1) * 40.0));
