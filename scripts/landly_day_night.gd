@@ -30,6 +30,7 @@ var force_night := false
 var hour := 12.0
 var night := 0.0
 var phase := ""
+var weather: Node = null   # BQWeather (scripts/bq_weather.gd) adjusts clouds, fog and sun after the clock
 var indoors := false        # set by interiors (College atrium / Club Verde) to skip sun updates
 
 var sun: DirectionalLight3D
@@ -186,6 +187,8 @@ func refresh() -> void:
 		sun.shadow_enabled = night < 0.8
 		if fill != null:
 			fill.light_energy = lerpf(0.7, 0.35, night)
+	if weather != null and weather.has_method("apply_lighting"):
+		weather.apply_lighting(env, sun, sky_mat, indoors)
 	# night glow: windows, neon, lamp bulbs
 
 	if hero_light != null:
@@ -217,7 +220,8 @@ func _update_clock() -> void:
 		clock_label.add_theme_constant_override("outline_size", 5)
 		layer.add_child(clock_label)
 	var icon: String = {"morning": "🌅", "afternoon": "☀", "evening": "🌇", "night": "🌙"}.get(phase, "🕒")
-	clock_label.text = "%s %s  %s" % [icon, clock_text(hour), phase.to_upper()]
+	var wx: String = weather.label() if weather != null and weather.has_method("label") else ""
+	clock_label.text = "%s %s  %s%s" % [icon, clock_text(hour), phase.to_upper(), ("\n" + wx) if wx != "" else ""]
 
 func _update_lamp_pool() -> void:
 	if lamp_lights.is_empty():

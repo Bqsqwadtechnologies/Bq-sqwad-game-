@@ -15,6 +15,9 @@ var overlord_boss: BQOverlordVortex
 var boss_hud: BQBossHUD
 
 var day_night: BQDayNight
+var weather: BQWeather
+var _city_node: Node
+var _horizon_node: Node
 
 func _ready() -> void:
 	var settings_node := get_node_or_null("Settings")
@@ -41,6 +44,10 @@ func _build_live() -> void:
 	day_night.name = "DayNight"
 	add_child(day_night)
 	day_night.setup(sun, fill_light, world_environment.environment if world_environment != null else null, player)
+	# live weather, the same for every player: clouds, rain, wet streets, thunderstorms (scripts/bq_weather.gd)
+	weather = BQWeather.new()
+	add_child(weather)
+	weather.setup(day_night, _city_node, _horizon_node)
 	var heli_root := Node3D.new()
 	heli_root.name = "FlyableHelicopters"
 	get_node("World").add_child(heli_root)
@@ -219,6 +226,8 @@ func _build_world() -> void:
 	var horizon = preload("res://scripts/bq_horizon.gd").new()
 	world.add_child(horizon)
 	horizon.build()
+	_city_node = city
+	_horizon_node = horizon
 	var traffic := BQCityTraffic.new()
 	world.add_child(traffic)
 	traffic.setup(player)

@@ -103,6 +103,7 @@ const MATS := {
 	"dirt": ["dirt", Vector2(3, 3), "road"],
 	"bark": ["bark", Vector2(1.2, 2.4), "tree"],
 	"leaves": ["tree_canopy", Vector2(1, 1), "tree"],
+	"leaves_top": ["tree_canopy", Vector2(1, 1), "tree"],   # the flat card on top of a crown: one-sided, seen only from above
 	"water": ["", Vector2(1, 1), "road"],
 	"lamp": ["", Vector2(1, 1), "prop"],
 	"awning": ["", Vector2(1, 1), "prop"],
@@ -239,7 +240,7 @@ func _preload_textures() -> void:
 		var tex := String(MATS[n][0])
 		if tex == "":
 			continue
-		for path in [TEX + tex + (".png" if n == "leaves" else ".jpg"), TEX + tex + "_n.jpg", TEX + tex + "_e.jpg"]:
+		for path in [TEX + tex + (".png" if n.begins_with("leaves") else ".jpg"), TEX + tex + "_n.jpg", TEX + tex + "_e.jpg"]:
 			if ResourceLoader.exists(path) and not _pending.has(path):
 				if ResourceLoader.load_threaded_request(path, "Texture2D", true) == OK:
 					_pending.append(path)
@@ -261,7 +262,7 @@ func _m(n: String) -> StandardMaterial3D:
 	m.metallic_specular = 0.35
 	var tex := String(spec[0])
 	if tex != "":
-		var path := TEX + tex + (".png" if n == "leaves" else ".jpg")
+		var path := TEX + tex + (".png" if n.begins_with("leaves") else ".jpg")
 		if ResourceLoader.exists(path):
 			m.albedo_texture = _tex(path)
 		var np := TEX + tex + "_n.jpg"
@@ -278,10 +279,11 @@ func _m(n: String) -> StandardMaterial3D:
 			m.set_meta("glow", 1.6)
 			_glow_mats.append(m)
 	match n:
-		"leaves":
+		"leaves", "leaves_top":
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 			m.alpha_scissor_threshold = 0.45
-			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			# the top card is one-sided: from the street its edge used to show as a black smear across the crown
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED if n == "leaves" else BaseMaterial3D.CULL_BACK
 			m.roughness = 0.9
 		"glass_blue", "glass_grid", "tower_a", "tower_b", "tower_c", "tower_d", "tower_e":
 			m.roughness = 0.35
@@ -944,7 +946,7 @@ func _tree(p: Vector3, size_mul: float, solid: bool) -> void:
 		# a horizontal card through the crown so it does not look flat from above
 		var hy := y0 + ch * 0.55
 		var r := cw * 0.42
-		_quad("leaves", p, Vector3(p.x - r, hy, p.z + r), Vector3(p.x + r, hy, p.z + r), Vector3(p.x + r, hy, p.z - r), Vector3(p.x - r, hy, p.z - r),
+		_quad("leaves_top", p, Vector3(p.x - r, hy, p.z + r), Vector3(p.x + r, hy, p.z + r), Vector3(p.x + r, hy, p.z - r), Vector3(p.x - r, hy, p.z - r),
 			Vector2(0.03, 0.95), Vector2(0.47, 0.95), Vector2(0.47, 0.05), Vector2(0.03, 0.05), col * 0.85)
 	if solid:
 		_box(Transform3D(Basis(), p + Vector3(0, 1.2, 0)), Vector3(0.5, 2.4, 0.5))

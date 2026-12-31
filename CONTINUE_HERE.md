@@ -1,5 +1,22 @@
 # CONTINUE HERE — BQ SQWAD handover (read this first)
 
+## ▶ 31 Dec 2026 (Lovable chat a7404d28, owner Isaac) — LATEST, READ FIRST — LIVE WEATHER
+- NEW `scripts/bq_weather.gd` (class BQWeather, created in main.gd `_build_live()` right after DayNight).
+  Shared schedule: every 600 s slot of unix time -> clear 45% / cloudy 25% / rain 20% / storm 10%
+  (`state_for_slot`, same on every phone), 40 s blend. `force("storm")` / `force_now()` / `force("")` for tests/missions.
+- BQDayNight.refresh() now calls `weather.apply_lighting()` (cloud_cover, sky `storm`, fog add, sun dim, no shadows
+  in storms); clock label shows ☁ CLOUDY / 🌧 RAIN / ⛈ STORM.
+- Rain = ONE mesh of 2400 streaks animated in shaders/landly_rain.gdshader (box follows the camera, no particles);
+  half the drops on LOW quality. An upward ray twice a second hides rain under roofs / indoors (and DayNight.indoors).
+- Wet streets: BQCity `_mat` road/asphalt/sidewalk/cobble/paint/dirt get darker + glossy (soak ~40 s, dry ~4 min).
+- Lightning: random strike 7-22 s apart in storms, jagged additive bolt 450-1600 m away, sky `flash` + ambient flash,
+  thunder (existing sfx thunder_0/1) delayed distance/343. Rain loop assets/audio/sfx/rain_loop.ogg (ffmpeg pink noise).
+- Sky shader: new uniforms storm / flash / flash_dir. Sea wave_strength follows the weather.
+- FIX: tree crown horizontal card now material "leaves_top" (CULL_BACK) - the black smear across tree crowns seen from
+  the street is gone.
+- TESTS: tests/weather_test.gd RESULT OK. Screenshots: tools/ai/weather_shots.gd -- /tmp/out storm 14.0
+- NEXT ideas: neon screens downtown, boardable boat, rain splashes / puddle reflections on HIGH, real-phone FPS check.
+
 ## ▶ 30 Dec 2026 (Lovable chat a7404d28, owner Isaac) — LATEST, READ FIRST — ISLAND HORIZON
 - OWNER ORDER: "do what you want, make the game mind-blowing, mind-blowing design, no Blender".
 - NEW `scripts/bq_horizon.gd` (built in main.gd `_build_world()` right after BQCity): Landly is an ISLAND city.
