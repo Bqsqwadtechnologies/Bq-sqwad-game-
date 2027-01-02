@@ -20,7 +20,15 @@
 - FIX: career missions now PAY the BQ credits their card promised (mission_system complete_current_mission).
 - FIX: BQCatwalk crashed (infinite loop, exit 134) on compressed walk clips -> builds on `_editable_copy()` now.
 - Tests: enemy_tactics_test, aim_assist_test, uplink_mission_test, story_missions_test (13 missions / 4 chapters),
-  t50_escort_test and ~25 more pass. car_combat_test and hero_weapons100_test (Ella Portal Gun) fail — see below.
+  t50_escort_test and ~25 more pass (pushed 9efbb69).
+- TEST FIXES (2 Jan, later): car_combat_test now drives from the Central Park lawn (36,40) and clears stray world
+  enemies (city blocks stood between the car park and the test enemies). hero_weapons100_test turns BQCloud off
+  (the test device's CLOUD save handed back all 100 weapons, so W2 stayed empty) and fires from the park (the
+  Portal Gun correctly stopped at a building at the origin). Both: 0 failures. Game code unchanged.
+- LOADING HITCH, still OPEN: the long frame (230-370 ms headless) while the streamed city appears is the FIRST
+  USE OF EACH CITY MATERIAL (shader variant built then; untextured "paint"/"lamp" cost most), not physics.
+  Warming each material one per frame on a tiny hidden quad before the chunk meshes cut it to ~170 ms; that
+  work was lost in a sandbox reset and is being redone.
 
 ## ▶ 2 Jan 2027 (a) (Lovable chat a7404d28, owner Isaac) — PHONE PERFORMANCE PASS
 - OWNER ORDER: stop the hangs + long loading, shrink the game MB, low-end phone mode, FPS counter, stream the city.

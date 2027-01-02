@@ -39,11 +39,22 @@ func _run() -> void:
 	for c in ci.cars:
 		if c.display_name == "SUPERCAR 2026": car = c
 	if car == null: car = ci.cars[0]
+	# open ground (Central Park lawn, the uplink mission ring): city blocks stand right beside the car park
+	var sp := car.get_world_3d().direct_space_state
+	var down := sp.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(36, 60, 40), Vector3(36, -20, 40)))
+	if not down.is_empty():
+		car.global_position = (down["position"] as Vector3) + Vector3.UP * 0.6
+		car.rotation = Vector3.ZERO
+		await _frames(5)
 	ci.rented_car = car
 	ci.enter_car(car, "driver")
 	await _frames(10)
 	var gun: BQCarGun = ci.car_gun
 	check(gun != null and gun.tbtn.visible, "TARGET button shows next to SHOOT")
+	# the live world may already have a roaming enemy near the car park: this test wants only its own 3
+	for other in get_nodes_in_group("enemies"):
+		(other as Node).queue_free()
+	await _frames(2)
 	var left := Vector3.UP.cross(car.global_transform.basis.z.normalized()).normalized()
 	var near := _enemy(car, left, 6.0)
 	var mid := _enemy(car, -left, 10.0)

@@ -34,6 +34,9 @@ func _run() -> void:
 	var state := root.get_node("/root/BQGameState")
 	if FileAccess.file_exists(state.SAVE_PATH):
 		_saved_profile = FileAccess.get_file_as_string(state.SAVE_PATH)
+	# no cloud save in this test: the test device's cloud inventory would hand back every weapon
+	var cloud := root.get_node_or_null("/root/BQCloud")
+	if cloud != null: cloud.set("enabled", false)
 	state.ar_owned.clear(); state.ar_equipped.clear()
 
 	# catalogue
@@ -64,6 +67,12 @@ func _run() -> void:
 	var player := current_scene.get_node("Player") as CharacterBody3D
 	var ar := player.get_node("HeroArsenal") as BQHeroArsenal
 	_check(ar != null, "the weapon system is on the hero")
+	# the game loads the saved profile with the scene: start the shop checks from the starter weapons only
+	state.ar_owned.clear(); state.ar_equipped.clear()
+	# Central Park lawn: open ground, so the Portal Gun has room to throw the hero 14 m
+	var home := Vector3(36, 1, 40)
+	var g := player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(36, 60, 40), Vector3(36, -20, 40)))
+	if not g.is_empty(): home = (g["position"] as Vector3) + Vector3.UP
 
 	for h in BQArsenalCatalog.HEROES:
 		player.get_node("CharacterSystem").select_character(h)
@@ -91,7 +100,7 @@ func _run() -> void:
 		var broken: Array = []
 		for it in BQArsenalCatalog.for_hero(h):
 			state.ar_equip(String(it["id"]), 0)
-			player.global_position = Vector3(0, 1, 0)
+			player.global_position = home
 			player.velocity = Vector3.ZERO
 			player.defeated_state = false
 			player.health = player.max_health
@@ -114,7 +123,7 @@ func _run() -> void:
 			match kind:
 				"shield": ok = ar.shield_active()
 				"buff": ok = ar.damage_multiplier() > 1.0
-				"portal": ok = player.global_position.distance_to(Vector3(0, 1, 0)) > 4.0
+				"portal": ok = player.global_position.distance_to(home) > 4.0
 				"drone": ok = current_scene.find_child("ArsenalBladeDrone", true, false) != null or after < before
 				_: ok = after < before or hits.size() > 0
 			if ok: worked += 1
