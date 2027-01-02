@@ -122,16 +122,34 @@ func _setup() -> void:
 	var root := Node3D.new()
 	root.name = "CityCars"
 	scene.add_child(root)
-	var i := 0
-	for c in CARS:
-		_spawn_car(root, c, "rental", i)
-		i += 1
-	for c in TAXIS:
-		_spawn_car(root, c, "taxi", i)
-		i += 1
 	var cs := player.get_node_or_null("CharacterSystem")
 	if cs != null and cs.has_signal("character_changed"):
 		cs.character_changed.connect(func(_c): pose = null)
+	# LOADING-SPEED FIX (2 Jan 2027): spawning every parked car + taxi + its owner/driver in ONE frame froze
+	# the mission start ~215 ms on desktop (1-2 s on a phone). Now CARS_PER_FRAME per frame, nearest the hero
+	# first; `cars_ready` is true (and `cars_spawned` fires) once all are in.
+	var jobs: Array = []
+	var i := 0
+	for c in CARS:
+		jobs.append([c, "rental", i]); i += 1
+	for c in TAXIS:
+		jobs.append([c, "taxi", i]); i += 1
+	var from := player.global_position
+	jobs.sort_custom(func(a, b): return (a[0][2] as Vector3).distance_squared_to(from) < (b[0][2] as Vector3).distance_squared_to(from))
+	var n := 0
+	for j in jobs:
+		if not is_instance_valid(root):
+			return
+		_spawn_car(root, j[0], j[1], j[2])
+		n += 1
+		if n % CARS_PER_FRAME == 0:
+			await get_tree().process_frame
+	cars_ready = true
+	cars_spawned.emit()
+
+const CARS_PER_FRAME := 2
+var cars_ready := false
+signal cars_spawned
 
 func _spawn_car(root: Node3D, c: Array, kind: String, idx: int) -> void:
 	var packed := load(VEHICLE_DIR + String(c[0]) + ".glb") as PackedScene

@@ -184,9 +184,9 @@ func _build_ui() -> void:
 	main_vbox.add_child(logo_spacer)
 	_build_hub_tiles(main_vbox)
 
-	_build_mission_modal()
+	# LOADING-SPEED FIX (2 Jan 2027): the MISSION list (~100 ms) and CHARACTER window with its 3D hero
+	# showcase (~190 ms) are now built the first time they are opened, not while the home page appears.
 	_build_store_modal()
-	_build_character_modal()
 	_build_live_modal()
 	_build_leaderboard_modal()
 	_build_notice_banner()
@@ -1528,6 +1528,9 @@ func _rebuild_character_grid() -> void:
 
 func _open_character_modal() -> void:
 	_play_ui_sound(600.0)
+	if not is_instance_valid(character_modal):
+		_build_character_modal()
+		_keep_notice_on_top()
 	_rebuild_character_grid()
 	if is_instance_valid(character_modal):
 		character_modal.visible = true
@@ -1809,6 +1812,11 @@ func _build_store_modal() -> void:
 # -----------------------------------------------------------------------------
 # Notice Banner
 # -----------------------------------------------------------------------------
+## Windows built later (lazy) would cover the notice banner; keep it the top child.
+func _keep_notice_on_top() -> void:
+	if is_instance_valid(notice_label) and notice_label.get_parent() == self:
+		move_child(notice_label, get_child_count() - 1)
+
 func _build_notice_banner() -> void:
 	notice_label = Label.new()
 	notice_label.name = "NoticeBanner"
@@ -1958,6 +1966,9 @@ func _on_mission_picked(index: int) -> void:
 
 func _open_mission_modal() -> void:
 	_play_ui_sound(520.0)
+	if not is_instance_valid(mission_modal):
+		_build_mission_modal()
+		_keep_notice_on_top()
 	if is_instance_valid(mission_modal):
 		mission_modal.visible = true
 

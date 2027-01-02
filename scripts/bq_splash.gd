@@ -40,6 +40,8 @@ func _ready() -> void:
 	add_child(_bar)
 	_home_requested = ResourceLoader.load_threaded_request(HOME_SCENE) == OK
 	var pre := get_node_or_null("/root/BQPreloader")
+	if pre != null and pre.has_method("warm_home"):
+		pre.warm_home()   # home page pictures first (decoded in the background behind this bar)
 	if pre != null and pre.has_method("warm_mission"):
 		pre.call_deferred("warm_mission")
 
@@ -54,13 +56,15 @@ func _layer(path: String, mode: int) -> TextureRect:
 	return r
 
 func _home_progress() -> float:
+	var pre := get_node_or_null("/root/BQPreloader")
+	var pics: float = pre.home_progress() if pre != null and pre.has_method("home_progress") and _elapsed < 12.0 else 1.0
 	if not _home_requested:
-		return 1.0
+		return pics
 	var p: Array = []
 	var st := ResourceLoader.load_threaded_get_status(HOME_SCENE, p)
 	if st == ResourceLoader.THREAD_LOAD_LOADED or st == ResourceLoader.THREAD_LOAD_FAILED or st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		return 1.0
-	return float(p[0]) if not p.is_empty() else 0.0
+		return pics
+	return minf(pics, float(p[0]) if not p.is_empty() else 0.0)
 
 func _process(delta: float) -> void:
 	_elapsed += delta

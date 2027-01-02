@@ -7,6 +7,7 @@ func _on_add(n: Node) -> void:
 	var k := str(n.get_script().resource_path.get_file()) if n.get_script() != null else n.get_class()
 	_added[k] = int(_added.get(k, 0)) + 1
 func _run() -> void:
+	if OS.get_environment("BQ_STREAM") == "1": BQCity.force_stream = true
 	node_added.connect(_on_add)
 	var t0 := Time.get_ticks_msec()
 	var packed := load("res://scenes/main.tscn") as PackedScene

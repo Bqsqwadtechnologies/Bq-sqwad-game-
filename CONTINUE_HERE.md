@@ -1,6 +1,24 @@
 # CONTINUE HERE — BQ SQWAD handover (read this first)
 
-## ▶ 2 Jan 2027 (b) (Lovable chat a7404d28, owner Isaac) — LATEST, READ FIRST — ENEMY TACTICS, MOBILE AIM, MISSION 13
+## ▶ 2 Jan 2027 (c) (Lovable chat a7404d28, owner Isaac) — LATEST, READ FIRST — FASTER LOADING
+- OWNER ORDER: "make loading fast", then keep improving the game.
+- MEASURE FIRST: `tools/ai/flow_time.gd` runs the real path splash -> home -> DEPLOY -> streamed city and prints
+  every frame > 50 ms per stage. Before (headless desktop): splash 544 ms, home 335 ms, DEPLOY 1066 ms freezes.
+- DEPLOY: BQPreloader now also loads (3 at a time, background threads) every file the mission used to load on the
+  main thread: cars, gang + citizen GLBs, animation libraries, city photos, props (data/mission_preload.txt,
+  re-record with `GODOT=... sh tools/ai/record_preload.sh`) + the chosen hero's GLB/anims.
+- city_interact `_setup`: parked cars + taxis + drivers spawn 2 per frame nearest the hero first (was ~215 ms in
+  one frame). `cars_ready` / signal `cars_spawned` when all are in.
+- SPLASH -> HOME: `BQPreloader.warm_home()` decodes the ~20 home photos (data/home_preload.txt) behind the splash
+  bar; home_page builds the MISSION list and CHARACTER window (3D showcase) the first time they open
+  (`_keep_notice_on_top()` keeps the notice banner above them). Home setup 435+380 ms -> 152+27 ms.
+- mission_hud `_update_distance_tracker` no longer errors every frame when there is no current_scene.
+- After: splash ~230 ms, DEPLOY ~160-290 ms worst frame. Tests: home_flow, hero_arsenal, car_seats,
+  car_gun, ella_store_ops, hero_advanced pass. car_combat_test / car_window_test fail the SAME way with the
+  old one-frame car spawn (not caused by this) - look at them next.
+- NEXT: remaining 130-190 ms city-streaming frames (Label3D x331 signs in one frame), first enemy 60 ms.
+
+## ▶ 2 Jan 2027 (b) (Lovable chat a7404d28, owner Isaac) — ENEMY TACTICS, MOBILE AIM, MISSION 13
 - ENEMY AI: NEW `scripts/bq_tactics.gd` (class BQTactics, static). Difficulty Easy/Normal/Hard (Settings >
   "Enemy difficulty", saved `gameplay/difficulty`) x mission tier (`tier_health` meta) -> `skill()`; reaction time,
   cover chance, flank share, aim spread (wider vs a running hero). Cover search = ring of ray-tested spots the hero

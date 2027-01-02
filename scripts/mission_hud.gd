@@ -145,10 +145,13 @@ func _update_distance_tracker() -> void:
 	if distance_label == null:
 		return
 
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
 	if player_ref == null or not is_instance_valid(player_ref):
-		player_ref = get_tree().current_scene.get_node_or_null("Player")
+		player_ref = scene.get_node_or_null("Player")
 	if marker_ref == null or not is_instance_valid(marker_ref):
-		marker_ref = get_tree().current_scene.get_node_or_null("LandlyObjectiveMarker")
+		marker_ref = scene.get_node_or_null("LandlyObjectiveMarker")
 
 	if player_ref != null and marker_ref != null and marker_ref.visible:
 		var dist := player_ref.global_position.distance_to(marker_ref.global_position)
