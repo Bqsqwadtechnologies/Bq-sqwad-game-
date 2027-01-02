@@ -27,6 +27,10 @@ var privacy_panel: PanelContainer
 var erase_confirm: ConfirmationDialog
 var fps_label: Label
 var invert_y_check: CheckButton
+var aim_sens_slider: HSlider
+var aim_assist_option: OptionButton
+var responsive_check: CheckButton
+var difficulty_option: OptionButton
 var left_handed_check: CheckButton
 
 const QUALITY_NAMES := ["LOW (older phones, battery saver)", "MEDIUM (phones)", "HIGH (PC / strong phones)"]
@@ -68,6 +72,10 @@ func _save_settings() -> void:
     if fps_counter_check: config.set_value("display", "show_fps", fps_counter_check.button_pressed)
     if invert_y_check: config.set_value("controls", "invert_y", invert_y_check.button_pressed)
     if left_handed_check: config.set_value("controls", "left_handed", left_handed_check.button_pressed)
+    if aim_sens_slider: config.set_value("controls", "aim_sensitivity", aim_sens_slider.value)
+    if responsive_check: config.set_value("controls", "responsive_look", responsive_check.button_pressed)
+    if aim_assist_option: config.set_value("controls", "aim_assist", aim_assist_option.selected)
+    if difficulty_option: config.set_value("gameplay", "difficulty", difficulty_option.selected)
     config.save(SETTINGS_PATH)
 
 func _build_ui() -> void:
@@ -172,6 +180,32 @@ func _build_ui() -> void:
     sensitivity_slider.value_changed.connect(func(v: float):
         apply_sensitivity(v)
         _save_settings())
+
+    # MOBILE AIM (BQAim): separate aim speed, swipe acceleration, aim assist; enemy skill (BQTactics)
+    aim_sens_slider = _add_slider(column, "Aim sensitivity (holding FIRE / scope)", 0.3, 2.0, float(config.get_value("controls", "aim_sensitivity", 0.8)))
+    aim_sens_slider.name = "AimSensitivitySlider"
+    aim_sens_slider.value_changed.connect(func(_v: float):
+        _apply_aim_prefs()
+        _save_settings())
+    responsive_check = CheckButton.new()
+    responsive_check.name = "ResponsiveLookCheck"
+    responsive_check.text = "Responsive look (quick swipes turn faster)"
+    responsive_check.button_pressed = bool(config.get_value("controls", "responsive_look", true))
+    responsive_check.toggled.connect(func(_on: bool):
+        _apply_aim_prefs()
+        _save_settings())
+    column.add_child(responsive_check)
+    aim_assist_option = _add_option(column, "Aim assist", BQAim.ASSIST_NAMES, int(config.get_value("controls", "aim_assist", 1)))
+    aim_assist_option.name = "AimAssistOption"
+    aim_assist_option.item_selected.connect(func(_i: int):
+        _apply_aim_prefs()
+        _save_settings())
+    difficulty_option = _add_option(column, "Enemy difficulty (cover, flanking, accuracy)", ["Easy", "Normal", "Hard"], int(config.get_value("gameplay", "difficulty", 1)))
+    difficulty_option.name = "DifficultyOption"
+    difficulty_option.item_selected.connect(func(i: int):
+        BQTactics.set_difficulty(i)
+        _save_settings())
+    _apply_aim_prefs()
 
     invert_y_check = CheckButton.new()
     invert_y_check.name = "InvertYCheck"
@@ -516,9 +550,43 @@ func _build_fps_label() -> void:
     fps_label.visible = bool(config.get_value("display", "show_fps", false))
     add_child(fps_label)
 
-func _process(_delta: float) -> void:
-    if fps_label != null and fps_label.visible:
-        fps_label.text = "%d FPS" % Engine.get_frames_per_second()
+## FPS overlay (Settings > Show FPS counter). Two lines, refreshed twice a second, so the owner can read real
+## phone numbers: FPS, slowest frame of the last half second, draw calls, quality + renderer, memory, hitches.
+var _fps_t := 0.0
+var _fps_worst := 0.0
+func _process(delta: float) -> void:
+    if fps_label == null or not fps_label.visible:
+        return
+    _fps_worst = maxf(_fps_worst, delta)
+    _fps_t += delta
+    if _fps_t < 0.5:
+        return
+    _fps_t = 0.0
+    fps_label.text = fps_text(_fps_worst)
+    _fps_worst = 0.0
+    var fps := Engine.get_frames_per_second()
+    fps_label.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6) if fps >= 45 else (Color(1.0, 0.85, 0.35) if fps >= 25 else Color(1.0, 0.45, 0.4)))
+
+static func fps_text(worst_s: float) -> String:
+    var fps := Engine.get_frames_per_second()
+    var draws := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+    var prims := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+    var vram := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)
+    var ram := OS.get_static_memory_usage()
+    var q := "MED"
+    var hitches := 0
+    var tree := Engine.get_main_loop() as SceneTree
+    if tree != null:
+        var gfx := tree.root.get_node_or_null("BQGraphics")
+        if gfx != null:
+            q = ["LOW", "MED", "HIGH"][clampi(int(gfx.quality), 0, 2)]
+        var guard := tree.root.get_node_or_null("BQPerfGuard")
+        if guard != null and guard.has_method("hitches"):
+            hitches = int(guard.hitches())
+    var method := str(RenderingServer.get_current_rendering_method())
+    var rname: String = str({"gl_compatibility": "GL", "mobile": "Vulkan", "forward_plus": "Forward+"}.get(method, method))
+    return "%d FPS  slowest %d ms  %d draws  %dk tris\n%s %s  RAM %d MB  VRAM %d MB  hitches %d" % [
+        fps, int(worst_s * 1000.0), draws, prims / 1000, q, rname, ram / 1048576, vram / 1048576, hitches]
 
 func _add_slider(parent: VBoxContainer, title_text: String, min_value: float, max_value: float, initial_value: float) -> HSlider:
     var label := Label.new()
@@ -660,6 +728,9 @@ func apply_fps(index: int) -> void:
     Engine.max_fps = [30, 60, 0][clampi(index, 0, 2)]
 
 ## Camera look speed (drag on the screen / mouse), applied to the hero in the city.
+func _apply_aim_prefs() -> void:
+    BQAim.set_prefs(aim_assist_option.selected if aim_assist_option else 1, aim_sens_slider.value if aim_sens_slider else 0.8, responsive_check.button_pressed if responsive_check else true)
+
 func apply_sensitivity(mult: float) -> void:
     var scene := get_tree().current_scene if get_tree() != null else null
     var player := scene.get_node_or_null("Player") if scene != null else null
@@ -697,6 +768,11 @@ func _reset_settings() -> void:
     if fps_counter_check: fps_counter_check.button_pressed = false
     if invert_y_check: invert_y_check.button_pressed = false
     if left_handed_check: left_handed_check.button_pressed = false
+    if aim_sens_slider: aim_sens_slider.value = 0.8
+    if responsive_check: responsive_check.button_pressed = true
+    if aim_assist_option: aim_assist_option.select(1)
+    if difficulty_option: difficulty_option.select(1); BQTactics.set_difficulty(1)
+    _apply_aim_prefs()
     _apply_button_prefs()
     _apply_look_prefs()
     _save_settings()

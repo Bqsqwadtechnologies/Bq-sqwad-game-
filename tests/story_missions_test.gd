@@ -1,5 +1,5 @@
 extends SceneTree
-# Career: 12 missions in 3 chapters. Gang missions spawn a real gang and only finish when all are down;
+# Career: 13 missions in 4 chapters. Gang missions spawn a real gang and only finish when all are down;
 # checkpoint missions move the marker point by point, reset when the clock runs out, and pay XP once.
 # Run: godot --headless -s res://tests/story_missions_test.gd
 
@@ -18,9 +18,9 @@ func _frames(n: int) -> void:
 		await physics_frame
 
 func _run() -> void:
-	_check(BQMissionCatalog.count() == 12, "career has 12 missions (has %d)" % BQMissionCatalog.count())
-	_check(BQMissionCatalog.CHAPTERS.size() == 3, "3 story chapters")
-	_check(BQMissionCatalog.opens_chapter(0) and BQMissionCatalog.opens_chapter(3) and BQMissionCatalog.opens_chapter(6) and not BQMissionCatalog.opens_chapter(7), "chapters start at missions 1, 4 and 7")
+	_check(BQMissionCatalog.count() == 13, "career has 13 missions (has %d)" % BQMissionCatalog.count())
+	_check(BQMissionCatalog.CHAPTERS.size() == 4, "4 story chapters")
+	_check(BQMissionCatalog.opens_chapter(0) and BQMissionCatalog.opens_chapter(3) and BQMissionCatalog.opens_chapter(6) and not BQMissionCatalog.opens_chapter(7) and BQMissionCatalog.opens_chapter(12), "chapters start at missions 1, 4, 7 and 13")
 	for i in BQMissionCatalog.count():
 		_check(ResourceLoader.exists(BQMissionCatalog.image(i)), "mission %d has a picture" % (i + 1))
 

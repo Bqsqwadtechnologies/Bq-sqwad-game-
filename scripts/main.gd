@@ -221,11 +221,20 @@ func _build_world() -> void:
 	# LANDLY CITY v2 (26 Dec 2026): free CC0 Kenney kits arranged in code, batched for phones (scripts/bq_city.gd)
 	var city := BQCity.new()
 	world.add_child(city)
-	city.build()
 	# the island horizon: beach, sea, mainland mountains, bay bridge, lighthouse, boats (scripts/bq_horizon.gd)
 	var horizon = preload("res://scripts/bq_horizon.gd").new()
 	world.add_child(horizon)
-	horizon.build()
+	if BQCity.wants_stream():
+		# phones: the city streams in over a few seconds instead of freezing the phone (no ANR);
+		# the horizon's far skyline needs the finished city, so it is built right after
+		city.built.connect(func():
+			if is_instance_valid(horizon):
+				horizon.build(), CONNECT_ONE_SHOT)
+		city.build_async(player.global_position if player != null else Vector3.ZERO)
+		_show_city_progress(city)
+	else:
+		city.build()
+		horizon.build()
 	_city_node = city
 	_horizon_node = horizon
 	var traffic := BQCityTraffic.new()
@@ -247,6 +256,34 @@ func _build_world() -> void:
 	overlord_boss.position = Vector3(-36.0, 0.1, -36.0)
 	world.add_child(overlord_boss)
 	boss_hud.connect_boss(overlord_boss)
+
+## small "Building Landly City 45 %" strip while the city streams in (phones); the hero can already move
+func _show_city_progress(city: BQCity) -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "CityProgress"
+	layer.layer = 40
+	add_child(layer)
+	var lbl := Label.new()
+	lbl.add_theme_font_size_override("font_size", 16)
+	lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	lbl.add_theme_constant_override("outline_size", 5)
+	lbl.anchor_left = 0.5
+	lbl.anchor_right = 0.5
+	lbl.offset_left = -160
+	lbl.offset_right = 160
+	lbl.offset_top = 54
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(lbl)
+	var tick := Timer.new()
+	tick.wait_time = 0.2
+	tick.autostart = true
+	layer.add_child(tick)
+	tick.timeout.connect(func():
+		if not is_instance_valid(city) or not city.streaming:
+			layer.queue_free()
+			return
+		lbl.text = "Building Landly City  %d %%" % int(city.progress * 100.0))
 
 func _apply_time_of_day(time_name: String) -> void:
 	if sun == null or world_environment == null:

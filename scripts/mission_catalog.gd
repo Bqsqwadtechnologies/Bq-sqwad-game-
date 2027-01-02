@@ -5,11 +5,14 @@ class_name BQMissionCatalog
 ##   "reach"  – go to the marker and press ACTION (the original missions)
 ##   "squad"  – a gang spawns at the marker; defeat all of them
 ##   "patrol" – run through the checkpoints in order; "time_limit" seconds, or 0 for no clock
+##   "uplink" – plant the BQ uplink at the marker (ACTION), stay in its ring while it uploads, survive the waves;
+##              at 100 % it fires an EMP that drops every attacker (BQUplinkSetPiece)
 
 const CHAPTERS := [
 	{"title": "CHAPTER 1  •  THE SIGNAL", "story": "A strange signal is pulsing across Landly City. The BQ Sqwad moves in to find out who sent it."},
 	{"title": "CHAPTER 2  •  DARK HORIZON", "story": "Overlord Vortex is beaten, but his machines are still running the city's grid. Shut them down."},
 	{"title": "CHAPTER 3  •  LANDLY RISING", "story": "Vortex's gangs are back on the streets and he is planning his return. Take the city back, block by block."},
+	{"title": "CHAPTER 4  •  BREAK THE JAM", "story": "Vortex's last trick: a jammer that has cut every BQ channel in Landly. Plant an uplink in Central Park, hold it while it breaks through, and let it answer with an EMP."},
 ]
 
 const MISSIONS := [
@@ -70,6 +73,11 @@ const MISSIONS := [
 		"xp": 1000, "credits": 250, "center": Vector3(-40.0, 0.1, -42.0), "prompt": "DEFEAT VORTEX",
 		"squad": ["boss", "elite_guard", "elite_guard"],
 		"image": "res://assets/ui/home/tile_boss.jpg"},
+	# ---------------- Chapter 4: Break the Jam ----------------
+	{"chapter": 3, "type": "uplink", "title": "Break the Jam", "sector": "Central Park",
+		"objective": "Plant the BQ uplink in Central Park and keep it uploading. Vortex's squads will try to take it.",
+		"xp": 1100, "credits": 260, "center": Vector3(36.0, 0.1, 40.0), "prompt": "PLANT UPLINK",
+		"image": "res://assets/ui/missions/mission_3.jpg"},
 ]
 
 static func count() -> int:

@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c2bn2xj45fv7y"
-path="res://.godot/imported/concrete.jpg-22ccbb0b1c9a0645fef32db703c98b5c.ctex"
+path.s3tc="res://.godot/imported/concrete.jpg-22ccbb0b1c9a0645fef32db703c98b5c.s3tc.ctex"
+path.etc2="res://.godot/imported/concrete.jpg-22ccbb0b1c9a0645fef32db703c98b5c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/city/real/concrete.jpg"
-dest_files=["res://.godot/imported/concrete.jpg-22ccbb0b1c9a0645fef32db703c98b5c.ctex"]
+dest_files=["res://.godot/imported/concrete.jpg-22ccbb0b1c9a0645fef32db703c98b5c.s3tc.ctex", "res://.godot/imported/concrete.jpg-22ccbb0b1c9a0645fef32db703c98b5c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -23,7 +25,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -25,6 +25,7 @@ var squad_total := 0
 var squad_defeated := 0
 ## patrol missions: which checkpoint is next, and the clock
 var patrol_step := 0
+var uplink: BQUplinkSetPiece   # "uplink" missions: the planted mast (null until ACTION at the marker)
 var time_left := 0.0
 var _clock_accum := 0.0
 
@@ -87,6 +88,7 @@ func start_mission(index: int) -> void:
 	mission_changed.emit(mission_title, objective, xp_reward)
 
 	_clear_squad()
+	_clear_uplink()
 	patrol_step = 0
 	time_left = float(mission.get("time_limit", 0))
 	var marker_pos: Vector3 = mission.get("center", Vector3.ZERO)
@@ -119,6 +121,9 @@ func update_player_position(player_position: Vector3) -> void:
 	var mission: Dictionary = MISSIONS[mission_index]
 	if mission_type() == "squad":
 		return   # finished by defeating the gang, not by walking up
+	if mission_type() == "uplink" and uplink != null:
+		_last_hero_pos = player_position
+		return   # the set piece runs it from here (see _process)
 	var mission_center: Vector3 = mission.get("center", Vector3.ZERO)
 	if mission_type() == "patrol":
 		mission_center = _patrol_point(patrol_step)
@@ -143,6 +148,10 @@ func update_player_position(player_position: Vector3) -> void:
 func complete_current_mission() -> void:
 	if not active_mission:
 		return
+	if mission_type() == "uplink" and uplink == null:
+		if objective_reached:
+			_plant_uplink()
+		return
 	if not marker_can_complete():
 		return
 	active_mission = false
@@ -156,12 +165,16 @@ func complete_current_mission() -> void:
 	var progression := get_parent().get_node_or_null("ProgressionSystem")
 	if progression != null and progression.has_method("add_xp"):
 		progression.add_xp(xp_reward)
+	# the BQ credits the mission card promises (shown on the card but never paid before Jan 2027)
+	var credit_reward := int(round(int(MISSIONS[mission_index].get("credits", 0)) * float(current_tier().get("xp", 1.0))))
+	if state != null and state.has_method("add_credits") and credit_reward > 0:
+		state.add_credits(credit_reward)
 
 	mission_completed.emit(xp_reward)
 	# CAREER RESULTS + rewarded ad break (owner 22 Dec: after every mission, win or fail)
 	BQTierResults.present(self, {"title": "CAREER — MISSION %d of %d" % [mission_index + 1, MISSIONS.size()],
 		"outcome": "MISSION COMPLETE", "good": true, "placement": "career",
-		"rows": [["Mission", mission_title], ["Tier", tier_number], ["Career XP", accumulated_xp]], "xp": xp_reward})
+		"rows": [["Mission", mission_title], ["Tier", tier_number], ["Career XP", accumulated_xp]], "xp": xp_reward, "credits": credit_reward})
 	
 	# Brief delay before transitioning to next objective
 	await get_tree().create_timer(1.2).timeout
@@ -178,6 +191,7 @@ func marker_can_complete() -> bool:
 	match mission_type():
 		"squad": return squad_total > 0 and squad_defeated >= squad_total
 		"patrol": return patrol_step >= _patrol_count() - 1 and objective_reached
+		"uplink": return uplink != null and uplink.done
 	return true
 
 func _patrol_count() -> int:
@@ -223,6 +237,53 @@ func _on_gang_member_defeated() -> void:
 	if squad_defeated >= squad_total:
 		complete_current_mission()
 
+# ------------------------------------------------------------------ uplink (Chapter 4 set piece)
+var _last_hero_pos := Vector3.INF
+var _uplink_pct_shown := -1
+
+func _plant_uplink() -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var m: Dictionary = MISSIONS[mission_index]
+	var t := current_tier()
+	uplink = BQUplinkSetPiece.new()
+	uplink.name = "BQUplink"
+	uplink.tier_health = float(t.get("enemy_health", 1.0))
+	uplink.tier_damage = float(t.get("enemy_damage", 1.0))
+	uplink.extra_enemies = int(t.get("extra_enemies", 0))
+	scene.add_child(uplink)
+	var c: Vector3 = m.get("center", Vector3.ZERO)
+	uplink.global_position = Vector3(c.x, 0.0, c.z)
+	uplink.finished.connect(_on_uplink_finished, CONNECT_ONE_SHOT)
+	uplink.wave_started.connect(func(n: int):
+		var gs := get_node_or_null("/root/BQGameState")
+		if gs != null:
+			gs.notification_requested.emit("WAVE %d" % n, "Vortex fighters incoming - hold the uplink!"))
+	if objective_marker != null:
+		objective_marker.visible = false
+	_play_checkpoint()
+	_refresh_objective()
+
+func _on_uplink_finished() -> void:
+	await get_tree().create_timer(1.5).timeout
+	complete_current_mission()
+	if is_instance_valid(uplink):
+		var u := uplink
+		get_tree().create_timer(6.0).timeout.connect(func():
+			if is_instance_valid(u):
+				u.cleanup()
+				u.queue_free())
+	uplink = null
+
+func _clear_uplink() -> void:
+	if is_instance_valid(uplink):
+		uplink.cleanup()
+		uplink.queue_free()
+	uplink = null
+	_last_hero_pos = Vector3.INF
+	_uplink_pct_shown = -1
+
 func _clear_squad() -> void:
 	for e in squad:
 		if is_instance_valid(e) and not bool(e.get("defeated_state")):
@@ -236,6 +297,15 @@ func _refresh_objective() -> void:
 	match mission_type():
 		"squad":
 			objective = "%s  (%d / %d defeated)" % [String(m.get("objective", "")), squad_defeated, squad_total]
+		"uplink":
+			if uplink == null:
+				objective = String(m.get("objective", ""))
+			elif uplink.emp_fired:
+				objective = "EMP PULSE! The jam is broken."
+			elif not uplink.holding:
+				objective = "UPLINK PAUSED at %d %%  -  get back inside the blue ring!" % int(uplink.progress * 100.0)
+			else:
+				objective = "UPLOADING %d %%  -  stay in the ring  •  %d attackers" % [int(uplink.progress * 100.0), uplink.alive_enemies()]
 		"patrol":
 			objective = "%s  Checkpoint %d / %d" % [String(m.get("objective", "")), patrol_step + 1, _patrol_count()]
 			if time_left > 0.0:
@@ -248,6 +318,19 @@ func _play_checkpoint() -> void:
 		sfx.call("play", "ui_confirm")
 
 func _process(delta: float) -> void:
+	if active_mission and uplink != null and mission_type() == "uplink":
+		var hp := _last_hero_pos
+		if hp == Vector3.INF:
+			var sc := get_tree().current_scene
+			var pl := sc.get_node_or_null("Player") as Node3D if sc != null else null
+			hp = pl.global_position if pl != null else uplink.global_position
+		uplink.tick(delta, hp)
+		_last_hero_pos = Vector3.INF
+		var shown := int(uplink.progress * 100.0) * 10 + (1 if uplink.holding else 0)
+		if shown != _uplink_pct_shown:
+			_uplink_pct_shown = shown
+			_refresh_objective()
+		return
 	if not active_mission or mission_type() != "patrol" or float(MISSIONS[mission_index].get("time_limit", 0)) <= 0.0:
 		return
 	time_left -= delta

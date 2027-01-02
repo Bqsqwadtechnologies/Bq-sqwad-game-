@@ -31,7 +31,9 @@ static func build(player: AnimationPlayer) -> bool:
 	if player.has_animation("catwalk"):
 		return true
 	var walk := player.get_animation("walk")
-	var anim := walk.duplicate(true) as Animation
+	# walk clips may be imported COMPRESSED (phone pass, Jan 2027): compressed tracks can be read but not edited,
+	# so the catwalk is built on an uncompressed, resampled copy.
+	var anim := _editable_copy(walk)
 	anim.loop_mode = Animation.LOOP_LINEAR
 	var clip_len := anim.length
 	if clip_len <= 0.05:
@@ -100,3 +102,34 @@ static func _bake_rot(anim: Animation, walk: Animation, bone: String, frames: in
 		anim.track_remove_key(dst, 0)
 	for f in frames:
 		anim.rotation_track_insert_key(dst, minf(clip_len, f / FPS), keys[f])
+
+## An editable (uncompressed) copy of `src`: compressed tracks are resampled at FPS, the rest duplicated.
+static func _editable_copy(src: Animation) -> Animation:
+	var compressed := false
+	for i in src.get_track_count():
+		if src.track_is_compressed(i):
+			compressed = true
+			break
+	if not compressed:
+		return src.duplicate(true) as Animation
+	var out := Animation.new()
+	out.length = src.length
+	out.loop_mode = src.loop_mode
+	var frames := int(ceil(src.length * FPS)) + 1
+	for i in src.get_track_count():
+		var ty := src.track_get_type(i)
+		if ty not in [Animation.TYPE_ROTATION_3D, Animation.TYPE_POSITION_3D, Animation.TYPE_SCALE_3D]:
+			continue
+		var j := out.add_track(ty)
+		out.track_set_path(j, src.track_get_path(i))
+		out.track_set_interpolation_type(j, Animation.INTERPOLATION_LINEAR)
+		for f in frames:
+			var tt := minf(src.length, f / FPS)
+			match ty:
+				Animation.TYPE_ROTATION_3D:
+					out.rotation_track_insert_key(j, tt, src.rotation_track_interpolate(i, tt))
+				Animation.TYPE_POSITION_3D:
+					out.position_track_insert_key(j, tt, src.position_track_interpolate(i, tt))
+				Animation.TYPE_SCALE_3D:
+					out.scale_track_insert_key(j, tt, src.scale_track_interpolate(i, tt))
+	return out

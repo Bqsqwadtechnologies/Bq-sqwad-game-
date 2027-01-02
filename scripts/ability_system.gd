@@ -649,14 +649,16 @@ func _targets_in_radius(player: CharacterBody3D, radius: float) -> Array:
 func _auto_aim_target(player: CharacterBody3D, forward: Vector3) -> Node3D:
     var best: Node3D
     var best_dist := INF
+    var cone := BQAim.cone_dot()   # Settings > Aim assist: Off / Light / Strong
+    var eye := player.global_position + Vector3.UP * 1.3
     for c in _targets_in_radius(player, fire_range):
         var offset: Vector3 = c.global_position - player.global_position
         offset.y = 0.0
         if offset.length() < 0.1 or c.is_in_group("no_aim"):   # hostages: never auto-aimed
             continue
-        if forward.dot(offset.normalized()) < 0.94:
+        if forward.dot(offset.normalized()) < cone:
             continue
-        if offset.length() < best_dist:
+        if offset.length() < best_dist and BQAim.has_los(player, c, eye):   # never auto-aim through a wall
             best_dist = offset.length()
             best = c
     return best

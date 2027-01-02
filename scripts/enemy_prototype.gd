@@ -54,6 +54,19 @@ var strafe_sign := 1.0
 var burst_left := 0
 var burst_timer := 0.0
 var taunted := false
+# tactics (BQTactics): cover, flanking, reaction time
+var cover_point := Vector3.INF
+var cover_time := 0.0
+var in_cover := false
+var peek_time := 0.0
+var last_hurt_ms := -100000
+var seen_time := 0.0
+var _los := false
+var _los_cd := 0.0
+var _tactic_cd := 0.0
+var _flank_cd := 0.0
+var flank_ang := 0.0
+var _stuck := 0.0
 
 func _ready() -> void:
     origin = global_position
@@ -173,7 +186,16 @@ func _physics_process(delta: float) -> void:
         return
     _safe_time = 0.0
     _safe_turn = 0.0
-    if _is_engaged():
+    var engaged := _is_engaged()
+    if engaged != is_in_group("bq_engaged"):
+        if engaged:
+            add_to_group("bq_engaged")
+        else:
+            remove_from_group("bq_engaged")
+            cover_point = Vector3.INF
+            in_cover = false
+            seen_time = 0.0
+    if engaged:
         if not taunted and model != null:
             taunted = true
             _play_action("taunt", 0.9)
@@ -214,9 +236,12 @@ func _is_engaged() -> bool:
 func _has_line_of_sight() -> bool:
     var space := get_world_3d().direct_space_state
     var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.2, target.global_position + Vector3.UP * 1.0)
-    query.exclude = [get_rid()]
+    # NOTE: `query.exclude` returns a COPY, so append() on it did nothing: the ray always hit the hero himself
+    # and gunmen thought they never had a clear shot (fixed Jan 2027). Build the list, then assign it.
+    var ex: Array[RID] = [get_rid()]
     if target is CollisionObject3D:
-        query.exclude.append((target as CollisionObject3D).get_rid())
+        ex.append((target as CollisionObject3D).get_rid())
+    query.exclude = ex
     return space.intersect_ray(query).is_empty()
 
 func _pursue_target(delta: float) -> void:
@@ -236,6 +261,13 @@ func _pursue_target(delta: float) -> void:
         _apply_gravity(delta)
         move_and_slide()
         return
+    # FLANK: squad members take their angle round the hero and come in from there
+    _update_flank(delta)
+    if flank_ang != 0.0 and distance < 40.0:
+        var step := BQTactics.flank_step(global_position, target.global_position, flank_dir, 3.6)
+        if step != Vector3.ZERO:
+            direction = step
+            distance = maxf(distance, melee_reach + 0.6)   # keep running, strike once on his side
     if distance > melee_reach:
         velocity.x = direction.x * move_speed * _speed_factor()
         velocity.z = direction.z * move_speed * _speed_factor()
@@ -263,14 +295,85 @@ func _pursue_target(delta: float) -> void:
     _apply_gravity(delta)
     move_and_slide()
 
+## flank slot (BQTactics.flank_angle) re-checked every second; the world direction is fixed when the slot
+## changes, so the enemy runs to one spot beside / behind the hero instead of circling forever
+var flank_dir := Vector3.ZERO
+func _update_flank(delta: float) -> void:
+    _flank_cd -= delta
+    if _flank_cd > 0.0:
+        return
+    var a := BQTactics.flank_angle(self, target)
+    _flank_cd = 1.0 if a != 0.0 else 0.3
+    if a != flank_ang or flank_dir == Vector3.ZERO:
+        flank_ang = a
+        var from_t := global_position - target.global_position
+        from_t.y = 0.0
+        flank_dir = (from_t.normalized() if from_t.length() > 0.1 else Vector3.BACK).rotated(Vector3.UP, a)
+
+## line of sight to the target, re-checked 4 times a second (one ray)
+func _los_now(delta: float) -> bool:
+    _los_cd -= delta
+    if _los_cd <= 0.0:
+        _los_cd = 0.25
+        _los = _has_line_of_sight()
+    return _los
+
+func _move_dir(dir: Vector3, mult: float) -> void:
+    velocity.x = dir.x * move_speed * mult * _speed_factor()
+    velocity.z = dir.z * move_speed * mult * _speed_factor()
+
 func _ranged_combat(delta: float) -> void:
     var offset := target.global_position - global_position
     offset.y = 0.0
     var distance := offset.length()
-    if distance > attack_range * 0.9:
+    var s := BQTactics.skill(self)
+    var los := _los_now(delta)
+    seen_time = seen_time + delta if los else maxf(0.0, seen_time - delta * 0.5)
+    _tactic_cd -= delta
+    # COVER: just hit, reloading or badly hurt -> find a spot the hero cannot shoot into
+    var pressed := Time.get_ticks_msec() - last_hurt_ms < 2500 or ranged_cooldown > 0.9 or health < max_health / 2
+    if cover_point == Vector3.INF and pressed and _tactic_cd <= 0.0 and enemy_type != "street_drone" and distance < attack_range + 6.0:
+        _tactic_cd = 1.5
+        if randf() < BQTactics.cover_chance(s) and BQTactics.take_budget():
+            cover_point = BQTactics.find_cover(self, target)
+            cover_time = 0.0
+            in_cover = false
+            _stuck = 0.0
+    if cover_point != Vector3.INF:
+        cover_time += delta
+        var to_c := cover_point - global_position
+        to_c.y = 0.0
+        if to_c.length() > 0.7 and not in_cover:
+            _move_dir(to_c.normalized(), 1.1)
+            if is_on_wall():
+                _stuck += delta
+        else:
+            in_cover = true
+            if ranged_cooldown <= 0.0 and not los:
+                # PEEK: lean out sideways until the hero is in sight, then shoot
+                peek_time += delta
+                var side := Vector3(offset.z, 0.0, -offset.x).normalized() * strafe_sign
+                _move_dir(side, 0.55)
+                if peek_time > 2.2:
+                    peek_time = 0.0
+                    strafe_sign = -strafe_sign
+            elif ranged_cooldown > 0.0 and (cover_point - global_position).length() > 0.5:
+                _move_dir((cover_point - global_position).normalized(), 0.7)   # back behind cover after shooting
+            else:
+                velocity.x = 0.0
+                velocity.z = 0.0
+        if cover_time > 5.0 + 2.0 * s or distance > attack_range + 8.0 or _stuck > 0.8:
+            cover_point = Vector3.INF   # break cover and push again
+            in_cover = false
+    elif distance > attack_range * 0.9 or (not los and distance > 4.0):
+        # FLANK: approach on the squad's angle, not all down the same line
+        _update_flank(delta)
         var direction := offset.normalized()
-        velocity.x = direction.x * move_speed * 0.65 * _speed_factor()
-        velocity.z = direction.z * move_speed * 0.65 * _speed_factor()
+        if flank_ang != 0.0:
+            var step := BQTactics.flank_step(global_position, target.global_position, flank_dir, attack_range * 0.7)
+            if step != Vector3.ZERO:
+                direction = step
+        _move_dir(direction, 0.65)
     elif enemy_type == "street_drone" and distance > 0.1:
         # Skill: strafe sideways while shooting so he is harder to hit
         var side := Vector3(offset.z, 0.0, -offset.x).normalized() * strafe_sign
@@ -290,10 +393,10 @@ func _ranged_combat(delta: float) -> void:
     if distance > 0.1:
         rotation.y = lerp_angle(rotation.y, atan2(offset.x, offset.z), min(1.0, delta * 6.0))
     # Only shoot from inside attack range with a clear line of sight (it used to hit through walls from any distance)
-    if ranged_cooldown <= 0.0 and distance <= attack_range and _has_line_of_sight() and target.has_method("take_damage"):
+    if ranged_cooldown <= 0.0 and distance <= attack_range and seen_time >= BQTactics.reaction_time(s) and _has_line_of_sight() and target.has_method("take_damage"):
         if enemy_type == "elite_guard" and model != null:
             # Skill: three-round burst
-            burst_left = 2
+            burst_left = 2 if s < 1.2 else 3
             burst_timer = 0.13
             _fire_shot(maxi(1, int((damage - 2) * 0.45)))
             ranged_cooldown = 2.0
@@ -371,6 +474,7 @@ func take_damage(amount: int) -> void:
         amount = BQDamage.enemy_hit_points(float(amount), enemy_type, max_health, _tier_life())
     health = max(0, health - amount)
     hit_flash_time = 0.15
+    last_hurt_ms = Time.get_ticks_msec()
     var feel := get_node_or_null("/root/BQCombatFeel")
     if feel != null:
         feel.on_enemy_hit(self, amount)
@@ -546,6 +650,14 @@ func _fire_shot(amount: int) -> void:
     if muzzle != null and is_instance_valid(muzzle):
         from = muzzle.global_position
     var to := target.global_position + Vector3.UP * 0.9
+    # AIM SPREAD (BQTactics): worse at range and against a moving hero, tighter on Hard / high tiers
+    var tv = target.get("velocity")
+    var tspeed: float = Vector2(tv.x, tv.z).length() if tv is Vector3 else 0.0
+    var spread := BQTactics.aim_spread(BQTactics.skill(self), from.distance_to(to), tspeed)
+    var ang := randf() * TAU
+    var rr := sqrt(randf()) * spread
+    var right := (to - from).cross(Vector3.UP).normalized()
+    to += right * cos(ang) * rr + Vector3.UP * sin(ang) * rr * 0.6
     var sfx := get_node_or_null("/root/BQSfx")
     if sfx != null:
         sfx.weapon_fired("Rifle" if enemy_type == "elite_guard" else "Pistol", from)

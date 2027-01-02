@@ -206,6 +206,92 @@ func build() -> void:
 	build_ms = Time.get_ticks_msec() - t0
 	print("[BQCity] built in %d ms: %s" % [build_ms, str(stats)])
 
+## STREAMED BUILD (phone pass, Jan 2027): the same city, generated in the same order (identical layout), but
+## spread over many frames with a small time budget per frame so the phone never freezes (no "app not
+## responding" on cheap Android phones). Cells nearest the hero's spawn are turned into meshes first.
+## main.gd uses it on phones (or when BQCity.force_stream is set); tests / PC keep the one-shot build().
+signal built
+static var force_stream := false
+var streaming := false
+var progress := 0.0
+const STREAM_BUDGET_MS := 7
+var max_step_ms := 0     # longest slice of city work done in one frame (tests read it)
+
+static func wants_stream() -> bool:
+	return force_stream or OS.has_feature("mobile") or OS.has_feature("web")
+
+func build_async(focus := Vector3.ZERO) -> void:
+	var t0 := Time.get_ticks_msec()
+	streaming = true
+	progress = 0.0
+	name = "LandlyCity"
+	add_to_group("bq_city")
+	rng.seed = 26122026
+	_preload_textures()
+	await get_tree().process_frame
+	if not is_inside_tree(): return
+	_build_roads()
+	await get_tree().process_frame
+	if not is_inside_tree(): return
+	var frame_t := Time.get_ticks_msec()
+	var n := ROADS.size() - 1
+	var done := 0
+	for i in range(n):
+		for j in range(n):
+			_build_cell(ROADS[i] + HALF_ROAD, ROADS[i + 1] - HALF_ROAD, ROADS[j] + HALF_ROAD, ROADS[j + 1] - HALF_ROAD)
+			done += 1
+			progress = 0.6 * float(done) / float(n * n)
+			if Time.get_ticks_msec() - frame_t > STREAM_BUDGET_MS:
+				max_step_ms = maxi(max_step_ms, Time.get_ticks_msec() - frame_t)
+				await get_tree().process_frame
+				if not is_inside_tree(): return
+				frame_t = Time.get_ticks_msec()
+	_build_outskirts()
+	# the facade photos load on worker threads: wait for them here (frames keep running) instead of
+	# blocking the main thread inside _m() -> load_threaded_get
+	var wait_t := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - wait_t < 20000:
+		var busy := false
+		for path in _pending:
+			if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				busy = true
+				break
+		if not busy:
+			break
+		await get_tree().process_frame
+		if not is_inside_tree(): return
+	frame_t = Time.get_ticks_msec()
+	# meshes + collision: chunks nearest the hero first
+	var keys: Array = []
+	for k in _st:
+		if not keys.has(k): keys.append(k)
+	for k in _batches:
+		if not keys.has(k): keys.append(k)
+	for k in _boxes:
+		if not keys.has(k): keys.append(k)
+	keys.sort_custom(func(a, b): return _chunk_dist(a, focus) < _chunk_dist(b, focus))
+	for idx in keys.size():
+		var k: Vector2i = keys[idx]
+		if _st.has(k): _flush_st(k)
+		if _batches.has(k): _flush_batch(k)
+		if _boxes.has(k): _flush_boxes(k)
+		progress = 0.6 + 0.4 * float(idx + 1) / float(keys.size())
+		if Time.get_ticks_msec() - frame_t > STREAM_BUDGET_MS:
+			max_step_ms = maxi(max_step_ms, Time.get_ticks_msec() - frame_t)
+			await get_tree().process_frame
+			if not is_inside_tree(): return
+			frame_t = Time.get_ticks_msec()
+	_flush_tail()
+	build_ms = Time.get_ticks_msec() - t0
+	progress = 1.0
+	streaming = false
+	print("[BQCity] streamed in %d ms: %s" % [build_ms, str(stats)])
+	built.emit()
+
+func _chunk_dist(k: Vector2i, p: Vector3) -> float:
+	var c := Vector3((k.x + 0.5) * CHUNK - 300.0, 0, (k.y + 0.5) * CHUNK - 300.0)
+	return Vector2(c.x - p.x, c.z - p.z).length()
+
 ## night: windows of the photo facades and the lamp heads glow (checked once a second, no per-frame cost)
 func _process(delta: float) -> void:
 	_lazy_t -= delta
@@ -1091,66 +1177,83 @@ func _chunk_node(key: Vector2i) -> Node3D:
 		stats["chunks"] += 1
 	return n
 
+## LOW graphics draws the city closer in (BQGraphics.view_scale, 0.65); 1.0 otherwise.
+func _view_scale() -> float:
+	var gfx := get_node_or_null("/root/BQGraphics")
+	return float(gfx.view_scale()) if gfx != null and gfx.has_method("view_scale") else 1.0
+
 func _flush() -> void:
 	for key in _st:
-		var chunk := _chunk_node(key)
-		var d: Dictionary = _st[key]
-		for n in d:
-			var acc := d[n] as Acc
-			var m := _m(String(n))
-			var arrays := []
-			arrays.resize(Mesh.ARRAY_MAX)
-			arrays[Mesh.ARRAY_VERTEX] = acc.v
-			arrays[Mesh.ARRAY_NORMAL] = acc.n
-			arrays[Mesh.ARRAY_TANGENT] = acc.t
-			arrays[Mesh.ARRAY_COLOR] = acc.c
-			arrays[Mesh.ARRAY_TEX_UV] = acc.u
-			var am := ArrayMesh.new()
-			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-			am.surface_set_material(0, m)
-			var mi := MeshInstance3D.new()
-			mi.name = String(n)
-			mi.mesh = am
-			var v: Array = VIS[String(MATS[n][2])]
-			mi.visibility_range_end = float(v[0])
-			mi.visibility_range_end_margin = 20.0
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if bool(v[1]) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			chunk.add_child(mi)
-			stats["meshes"] += 1
-			stats["batches"] += 1
+		_flush_st(key)
 	for key in _batches:
-		var chunk := _chunk_node(key)
-		var b: Dictionary = _batches[key]
-		for model in b:
-			var xfs: Array = b[model]
-			for part in _parts[model]:
-				var mm := MultiMesh.new()
-				mm.transform_format = MultiMesh.TRANSFORM_3D
-				mm.mesh = part[0]
-				mm.instance_count = xfs.size()
-				for i in xfs.size():
-					mm.set_instance_transform(i, (xfs[i] as Transform3D) * (part[1] as Transform3D))
-				var mmi := MultiMeshInstance3D.new()
-				mmi.name = String(model)
-				mmi.multimesh = mm
-				mmi.visibility_range_end = float(VIS["prop"][0])
-				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				chunk.add_child(mmi)
-				stats["batches"] += 1
-				stats["instances"] += xfs.size()
+		_flush_batch(key)
 	for key in _boxes:
-		var chunk := _chunk_node(key)
-		var body := StaticBody3D.new()
-		body.name = "Solid"
-		chunk.add_child(body)
-		for bx in _boxes[key]:
-			var cs := CollisionShape3D.new()
-			var shape := BoxShape3D.new()
-			shape.size = bx[1]
-			cs.shape = shape
-			cs.transform = bx[0]
-			body.add_child(cs)
-			stats["boxes"] += 1
+		_flush_boxes(key)
+	_flush_tail()
+
+func _flush_st(key: Vector2i) -> void:
+	var chunk := _chunk_node(key)
+	var d: Dictionary = _st[key]
+	for n in d:
+		var acc := d[n] as Acc
+		var m := _m(String(n))
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = acc.v
+		arrays[Mesh.ARRAY_NORMAL] = acc.n
+		arrays[Mesh.ARRAY_TANGENT] = acc.t
+		arrays[Mesh.ARRAY_COLOR] = acc.c
+		arrays[Mesh.ARRAY_TEX_UV] = acc.u
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		am.surface_set_material(0, m)
+		var mi := MeshInstance3D.new()
+		mi.name = String(n)
+		mi.mesh = am
+		var v: Array = VIS[String(MATS[n][2])]
+		mi.visibility_range_end = float(v[0]) * _view_scale()
+		mi.visibility_range_end_margin = 20.0
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if bool(v[1]) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		chunk.add_child(mi)
+		stats["meshes"] += 1
+		stats["batches"] += 1
+
+func _flush_batch(key: Vector2i) -> void:
+	var chunk := _chunk_node(key)
+	var b: Dictionary = _batches[key]
+	for model in b:
+		var xfs: Array = b[model]
+		for part in _parts[model]:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = part[0]
+			mm.instance_count = xfs.size()
+			for i in xfs.size():
+				mm.set_instance_transform(i, (xfs[i] as Transform3D) * (part[1] as Transform3D))
+			var mmi := MultiMeshInstance3D.new()
+			mmi.name = String(model)
+			mmi.multimesh = mm
+			mmi.visibility_range_end = float(VIS["prop"][0]) * _view_scale()
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			chunk.add_child(mmi)
+			stats["batches"] += 1
+			stats["instances"] += xfs.size()
+
+func _flush_boxes(key: Vector2i) -> void:
+	var chunk := _chunk_node(key)
+	var body := StaticBody3D.new()
+	body.name = "Solid"
+	chunk.add_child(body)
+	for bx in _boxes[key]:
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = bx[1]
+		cs.shape = shape
+		cs.transform = bx[0]
+		body.add_child(cs)
+		stats["boxes"] += 1
+
+func _flush_tail() -> void:
 	_st.clear()
 	# store signs (short visibility range so only nearby ones draw)
 	for lb in _labels:

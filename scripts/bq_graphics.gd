@@ -23,6 +23,7 @@ var method := "gl_compatibility"
 
 func _ready() -> void:
 	method = str(RenderingServer.get_current_rendering_method())
+	_auto_pick_first_run()
 	quality = saved_quality()
 	get_tree().node_added.connect(_on_node_added)
 
@@ -32,6 +33,52 @@ static func saved_quality() -> int:
 	if cfg.load(SETTINGS_PATH) != OK:
 		return fallback
 	return clampi(int(cfg.get_value("display", "quality", fallback)), 0, 2)
+
+## First launch on a phone (no saved setting yet): weak phones (4 GB RAM or less, 4 CPU cores or fewer)
+## start on LOW so the game does not hang; the Compatibility renderer takes over from the next launch.
+## Phones that lack Vulkan are already on Compatibility (fallback_to_opengl3) and also start on LOW.
+var auto_low := false
+func _auto_pick_first_run() -> void:
+	if not OS.has_feature("mobile"):
+		return
+	var cfg := ConfigFile.new()
+	var had := cfg.load(SETTINGS_PATH) == OK
+	if had and cfg.has_section_key("display", "quality"):
+		return
+	if not weak_device(method):
+		return
+	cfg.set_value("display", "quality", QUALITY_LOW)
+	cfg.save(SETTINGS_PATH)
+	_write_override(true)
+	auto_low = true
+
+static func weak_device(render_method: String) -> bool:
+	if render_method == "gl_compatibility":
+		return true
+	var mem := int(OS.get_memory_info().get("physical", -1))
+	if mem > 0 and mem < int(4.5 * 1024.0 * 1024.0 * 1024.0):
+		return true
+	return OS.get_processor_count() > 0 and OS.get_processor_count() <= 4
+
+## LOW draws the city to ~65 % of the normal distance (buildings 310 m instead of 480 m; the far
+## skyline boxes take over sooner). Used by BQCity and BQHorizon when they build.
+func view_scale() -> float:
+	return 0.65 if quality == QUALITY_LOW else 1.0
+
+## Sun/moon shadows allowed right now (LOW: never; the perf guard may also have cut them).
+func shadows_allowed() -> bool:
+	if quality == QUALITY_LOW:
+		return false
+	var guard := get_node_or_null("/root/BQPerfGuard")
+	return guard == null or not bool(guard.get("shadows_cut"))
+
+func _write_override(compat: bool) -> void:
+	if compat:
+		var f := FileAccess.open(OVERRIDE_PATH, FileAccess.WRITE)
+		if f != null:
+			f.store_string('[rendering]\n\nrenderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"\n')
+	elif FileAccess.file_exists(OVERRIDE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(OVERRIDE_PATH))
 
 func is_compat() -> bool:
 	return method == "gl_compatibility" or method == "dummy"
@@ -44,12 +91,7 @@ func is_forward_plus() -> bool:
 func set_quality(level: int) -> bool:
 	quality = clampi(level, 0, 2)
 	var want_compat := quality == QUALITY_LOW
-	if want_compat:
-		var f := FileAccess.open(OVERRIDE_PATH, FileAccess.WRITE)
-		if f != null:
-			f.store_string('[rendering]\n\nrenderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"\n')
-	elif FileAccess.file_exists(OVERRIDE_PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(OVERRIDE_PATH))
+	_write_override(want_compat)
 	refresh_scene()
 	if OS.has_feature("web"):
 		return false
@@ -130,6 +172,8 @@ func tune_environment(env: Environment) -> void:
 func tune_sun(sun: DirectionalLight3D) -> void:
 	if sun == null or not sun.shadow_enabled and sun.name != "Sun":
 		return
+	if quality == QUALITY_LOW:
+		sun.shadow_enabled = false     # LOW: no sun shadows at all (the biggest single saving on cheap GPUs)
 	match quality:
 		QUALITY_LOW:
 			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL

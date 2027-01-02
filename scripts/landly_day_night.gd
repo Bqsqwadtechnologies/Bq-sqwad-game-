@@ -184,7 +184,8 @@ func refresh() -> void:
 		sun.rotation_degrees = Vector3(-elev, lerpf(-100.0, 100.0, day_f) - 180.0, 0.0)
 		sun.light_color = k[3]
 		sun.light_energy = k[4]
-		sun.shadow_enabled = night < 0.8
+		var gfx := get_node_or_null("/root/BQGraphics")
+		sun.shadow_enabled = night < 0.8 and (gfx == null or gfx.shadows_allowed())
 		if fill != null:
 			fill.light_energy = lerpf(0.7, 0.35, night)
 	if weather != null and weather.has_method("apply_lighting"):

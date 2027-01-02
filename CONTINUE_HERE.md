@@ -1,5 +1,49 @@
 # CONTINUE HERE — BQ SQWAD handover (read this first)
 
+## ▶ 2 Jan 2027 (b) (Lovable chat a7404d28, owner Isaac) — LATEST, READ FIRST — ENEMY TACTICS, MOBILE AIM, MISSION 13
+- ENEMY AI: NEW `scripts/bq_tactics.gd` (class BQTactics, static). Difficulty Easy/Normal/Hard (Settings >
+  "Enemy difficulty", saved `gameplay/difficulty`) x mission tier (`tier_health` meta) -> `skill()`; reaction time,
+  cover chance, flank share, aim spread (wider vs a running hero). Cover search = ring of ray-tested spots the hero
+  can't see, max 2 searches per physics frame for the whole city. Flanking: engaged enemies (group `bq_engaged`) get
+  slots round the hero (`flank_angle`), run round him with `flank_step()`, then strike/shoot from the side or back.
+  enemy_prototype.gd: hurt/reloading gunmen take cover, peek out, shoot, go back; spread + reaction delay.
+- BIG BUG FIXED: enemy `_has_line_of_sight()` did `query.exclude.append()` (exclude is a COPY) so the ray always hit
+  the hero and gunmen never had "line of sight". Gunmen now really shoot when they see you.
+- MOBILE AIM: NEW `scripts/bq_aim.gd` (class BQAim). Settings > Aim sensitivity (while holding FIRE/weapon or
+  scoped), Responsive look (quick swipes accelerate up to x1.7), Aim assist Off/Light/Strong (auto-aim cone +
+  gentle camera pull while FIRE is held, never scoped, never through walls: `BQAim.has_los` now gates
+  ability_system `_auto_aim_target`). mobile_controls `_apply_camera_drag(relative, aiming)` + `_aim_assist_tick`.
+- NEW STORY MISSION 13 "Break the Jam" (Chapter 4, type "uplink", Central Park (36,40)): ACTION plants the BQ uplink
+  (`scripts/uplink_set_piece.gd`, BQUplinkSetPiece), 75 s upload only while the hero stays in the 12 m blue ring
+  (pauses outside), 3 waves from different sides at 0/35/70 %, sky beam brightens, at 100 % the EMP shock ring
+  sweeps 70 m and drops every attacker. 1100 XP + 260 BQ credits (tier scaled).
+- FIX: career missions now PAY the BQ credits their card promised (mission_system complete_current_mission).
+- FIX: BQCatwalk crashed (infinite loop, exit 134) on compressed walk clips -> builds on `_editable_copy()` now.
+- Tests: enemy_tactics_test, aim_assist_test, uplink_mission_test, story_missions_test (13 missions / 4 chapters),
+  t50_escort_test and ~25 more pass. car_combat_test and hero_weapons100_test (Ella Portal Gun) fail — see below.
+
+## ▶ 2 Jan 2027 (a) (Lovable chat a7404d28, owner Isaac) — PHONE PERFORMANCE PASS
+- OWNER ORDER: stop the hangs + long loading, shrink the game MB, low-end phone mode, FPS counter, stream the city.
+- TEXTURES: `tools/ai/phone_textures.py` rewrites .import files: 3D textures (city photos, skins) = VRAM compressed
+  (ETC2/ASTC on phones) + mipmaps, skins capped 1024; UI/reference photos = lossy 0.82, max 1280. Re-run it after
+  adding new images. (Before: every image was imported lossless/uncompressed = huge GPU memory.)
+- ANIMATIONS: 34 animated GLB .import files now `compression/enabled` on their AnimationPlayer (Ziking imported
+  scene 4.27 MB -> 2.64 MB). `tools/ai/compress_retarget.gd` compresses assets/animations/retarget/*.res
+  (8.4 MB -> 2.5 MB) but KEEPS `walk` uncompressed because BQCatwalk reads/rewrites walk keys.
+- Removed duplicate star_coloured.glb / goodshina_coloured.glb; `ella_ops.call_teammate()` uses the main hero GLB.
+- LOW quality (BQGraphics): Compatibility renderer (restart), NO sun shadows (`shadows_allowed()`, honoured by
+  landly_day_night), city draw distance x0.65 (`view_scale()`, used by BQCity._flush + BQHorizon skyline).
+  First launch on a weak phone (no Vulkan, <4.5 GB RAM or <=4 cores) auto-picks LOW (`_auto_pick_first_run`).
+- CITY STREAMING: on phones/web (`BQCity.wants_stream()`, tests can set `BQCity.force_stream`) main.gd calls
+  `city.build_async(player pos)`: same RNG order = identical city, ~7 ms of work per frame, chunks nearest the hero
+  turned into meshes first, waits for facade textures without blocking; emits `built`, then the horizon is built.
+  "Building Landly City NN %" label meanwhile. PC + tests still use the one-shot `build()`.
+  Known: one ~110 ms physics step when the first big collision chunk arrives (desktop numbers).
+- FPS overlay (Settings > Show FPS counter): FPS, slowest frame, draw calls, triangles, quality + renderer,
+  RAM, VRAM, hitches — colour green/yellow/red. Ask the owner for these numbers from his phone.
+- `tools/ai/startup_time.gd` prints scene load / _ready / worst-frame timings. tests/phone_pass_test.gd RESULT OK.
+- NOT DONE: real-phone measurement, APK size measurement (needs an export), Android 32-bit ABI still on.
+
 ## ▶ 31 Dec 2026 (Lovable chat a7404d28, owner Isaac) — LATEST, READ FIRST — LIVE WEATHER
 - NEW `scripts/bq_weather.gd` (class BQWeather, created in main.gd `_build_live()` right after DayNight).
   Shared schedule: every 600 s slot of unix time -> clear 45% / cloudy 25% / rain 20% / storm 10%

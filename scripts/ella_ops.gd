@@ -815,9 +815,9 @@ func call_teammate(id: String) -> String:
 		return "Teammates meet you in the city."
 	if teammates.has(id) and is_instance_valid(teammates[id]):
 		return "%s is already here." % TEAMMATES[id]
-	var path := "res://assets/characters/%s/%s_coloured.glb" % [id, id]
-	if not ResourceLoader.exists(path):
-		path = "res://assets/characters/%s/%s.glb" % [id, id]
+	# same model as the playable hero (the old *_coloured.glb copies were removed in the Jan 2027 phone pass:
+	# they doubled the download and had no UAL clips, so teammates stood with folded arms)
+	var path := "res://assets/characters/%s/%s.glb" % [id, id]
 	var packed := load(path) as PackedScene if ResourceLoader.exists(path) else null
 	var mate := Node3D.new()
 	mate.name = "Teammate_" + id

@@ -240,6 +240,7 @@ func _key_for_action_extra(action: String) -> String:
 	return {"arsenal_a": "w1", "arsenal_b": "w2"}.get(action, "")
 
 func _process(_delta: float) -> void:
+	_aim_assist_tick(_delta)
 	_refresh_ultimate_label()
 	_refresh_hero_labels()
 	_refresh_driving()
@@ -584,7 +585,7 @@ func _input(event: InputEvent) -> void:
 		# the hero's aim with it) while it keeps shooting.
 		var held: Button = touch_buttons[event.index]
 		if is_instance_valid(held) and String(button_actions.get(held, "")) in ["fire", "arsenal_a", "arsenal_b"]:
-			_apply_camera_drag(event.relative)
+			_apply_camera_drag(event.relative, true)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not DisplayServer.is_touchscreen_available():
 		# Desktop testing with a mouse.
@@ -605,11 +606,42 @@ func _on_touch_look_input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag and event.index == camera_touch_index:
 		_apply_camera_drag(event.relative)
 
-func _apply_camera_drag(relative: Vector2) -> void:
+## Touch look. `aiming` = the thumb is on a held FIRE / weapon button (or the scope is up): the separate
+## Aim sensitivity applies; quick swipes get Responsive-look acceleration (BQAim).
+func _apply_camera_drag(relative: Vector2, aiming := false) -> void:
 	if player_ref == null or not is_instance_valid(player_ref):
 		player_ref = get_tree().current_scene.get_node_or_null("Player")
 	if player_ref != null and player_ref.has_method("_rotate_camera"):
-		player_ref._rotate_camera(relative * 1.3)
+		var scope := player_ref.get_node_or_null("SniperScope")
+		var scoped := scope != null and bool(scope.get("scoped"))
+		player_ref._rotate_camera(relative * 1.3 * BQAim.drag_mult(relative, aiming or scoped))
+
+## AIM ASSIST pull: while a FIRE / weapon button is held on foot, the camera eases onto the target the
+## auto-aim would pick (Light / Strong; Off does nothing). Never while scoped: the scope is pure skill.
+func _aim_assist_tick(delta: float) -> void:
+	if BQAim.assist == 0 and BQAim._loaded:
+		return
+	var firing := false
+	for idx in touch_buttons:
+		var b: Button = touch_buttons[idx]
+		if is_instance_valid(b) and String(button_actions.get(b, "")) in ["fire", "arsenal_a", "arsenal_b"]:
+			firing = true
+			break
+	if not firing:
+		return
+	if player_ref == null or not is_instance_valid(player_ref):
+		return
+	var scope := player_ref.get_node_or_null("SniperScope")
+	if scope != null and bool(scope.get("scoped")):
+		return
+	var ab := player_ref.get_node_or_null("AbilitySystem")
+	if ab == null or not ab.has_method("_auto_aim_target"):
+		return
+	var fwd: Vector3 = player_ref.global_transform.basis.z
+	fwd.y = 0.0
+	var tgt: Node3D = ab._auto_aim_target(player_ref, fwd.normalized())
+	if tgt != null:
+		BQAim.pull(player_ref, tgt, delta)
 
 func _release_all() -> void:
 	for action in ["move_left", "move_right", "move_forward", "move_back", "jump", "dash", "sprint", "attack", "interact", "ability_primary", "ability_secondary", "ability_ultimate", "fire", "character_select", "weapon_next", "descend", "face_zoom", "arsenal_a", "arsenal_b", "hero_advanced"]:

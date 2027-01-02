@@ -339,7 +339,8 @@ func _build_skyline() -> void:
 	_sky_mat = ShaderMaterial.new()
 	_sky_mat.shader = SKYLINE_SHADER
 	var mi := _add(g, _sky_mat, "CitySkyline")
-	mi.visibility_range_begin = SKYLINE_FROM
+	var gfx := get_node_or_null("/root/BQGraphics")
+	mi.visibility_range_begin = SKYLINE_FROM * (float(gfx.view_scale()) if gfx != null and gfx.has_method("view_scale") else 1.0)
 	mi.visibility_range_begin_margin = 30.0
 	mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	stats["skyline"] = city.skyline.size()
@@ -624,7 +625,7 @@ func _refresh_time_of_day() -> void:
 
 ## aerial perspective: far mountains take the sky colour instead of going flat grey
 func _tune_env() -> void:
-	var we := get_tree().current_scene.find_children("*", "WorldEnvironment", true, false) if get_tree().current_scene != null else []
+	var we: Array = get_tree().current_scene.find_children("*", "WorldEnvironment", true, false) if get_tree().current_scene != null else []
 	for w in we:
 		var env: Environment = (w as WorldEnvironment).environment
 		if env != null and env.fog_enabled:
