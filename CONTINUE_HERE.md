@@ -20,7 +20,10 @@
   later in the frame, so the ms clock alone missed it: 133 ms -> gone). Island horizon `build_async()` one part per
   frame on phones (signal horizon_built); PC/tests still `build()`. phone_pass, horizon, weather, city_v2,
   city_walkin, mission_sites, traffic_enter, home_flow pass.
-- NEXT: first enemy _ready ~60 ms, horizon skyline part ~66 ms, car_combat/car_window test failures.
+- NEXT (measured after d0fba18): the first 2 frames of the mission are still ~330 + ~340 ms (desktop headless).
+  Frame 1 = city `_build_roads` 66 ms + ~260 ms NOT explained by node counts (script work in some deferred
+  `_setup`/`_hook` - candidates hero_aura, hero_arsenal, gameplay_hud, city traffic, minimap). Time each deferred
+  call to find it. Also horizon skyline part ~66 ms, car_combat/car_window test failures.
 
 ## ▶ 2 Jan 2027 (b) (Lovable chat a7404d28, owner Isaac) — ENEMY TACTICS, MOBILE AIM, MISSION 13
 - ENEMY AI: NEW `scripts/bq_tactics.gd` (class BQTactics, static). Difficulty Easy/Normal/Hard (Settings >
