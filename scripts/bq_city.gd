@@ -286,7 +286,8 @@ func build_async(focus := Vector3.ZERO) -> void:
 			await get_tree().process_frame
 			if not is_inside_tree(): return
 			frame_t = Time.get_ticks_msec()
-	_flush_tail()
+	await _flush_tail_async(focus)
+	if not is_inside_tree(): return
 	build_ms = Time.get_ticks_msec() - t0
 	progress = 1.0
 	streaming = false
@@ -1296,21 +1297,41 @@ func _flush_boxes(key: Vector2i) -> void:
 		body.add_child(cs)
 		stats["boxes"] += 1
 
+const SIGNS_PER_FRAME := 20
+## streamed build: the ~330 store signs in one frame cost ~150 ms (text shaping), so nearest first, in budget
+func _flush_tail_async(focus: Vector3) -> void:
+	_st.clear()
+	var list: Array = _labels.duplicate()
+	list.sort_custom(func(a, b): return (a[0] as Vector3).distance_squared_to(focus) < (b[0] as Vector3).distance_squared_to(focus))
+	var frame_t := Time.get_ticks_msec()
+	var made := 0
+	for lb in list:
+		_make_sign(lb)
+		made += 1
+		# a Label3D shapes its text later in the frame, so the clock above misses it: cap the count too
+		if made % SIGNS_PER_FRAME == 0 or Time.get_ticks_msec() - frame_t > STREAM_BUDGET_MS:
+			await get_tree().process_frame
+			if not is_inside_tree(): return
+			frame_t = Time.get_ticks_msec()
+
 func _flush_tail() -> void:
 	_st.clear()
 	# store signs (short visibility range so only nearby ones draw)
 	for lb in _labels:
-		var l := Label3D.new()
-		l.text = String(lb[2])
-		l.font_size = 64
-		l.pixel_size = 0.008
-		l.outline_size = 10
-		l.modulate = Color(1.0, 0.86, 0.35)
-		l.visibility_range_end = 55.0
-		l.double_sided = false
-		var at: Vector3 = lb[0]
-		add_child(l)
-		l.global_transform = Transform3D(Basis(Vector3.UP, float(lb[1]) + PI), at)
+		_make_sign(lb)
+
+func _make_sign(lb: Array) -> void:
+	var l := Label3D.new()
+	l.text = String(lb[2])
+	l.font_size = 64
+	l.pixel_size = 0.008
+	l.outline_size = 10
+	l.modulate = Color(1.0, 0.86, 0.35)
+	l.visibility_range_end = 55.0
+	l.double_sided = false
+	var at: Vector3 = lb[0]
+	add_child(l)
+	l.global_transform = Transform3D(Basis(Vector3.UP, float(lb[1]) + PI), at)
 
 # ======================================================================== WALK-IN BUILDINGS (27 Dec 2026)
 ## Owner: "make me able to walk into all of them ... make it workable before you move on". Every building's

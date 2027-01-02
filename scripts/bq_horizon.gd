@@ -112,6 +112,22 @@ func build() -> void:
 	_build_boats()
 	_tune_env.call_deferred()
 
+## phones (2 Jan 2027): the whole horizon in one frame was a ~120 ms hitch right after the city finished
+## streaming; build_async() does one part per frame (same RNG/noise order = same island).
+signal horizon_built
+func build_async() -> void:
+	name = "Horizon"
+	noise.seed = 7171
+	noise.frequency = 0.0016
+	noise.fractal_octaves = 4
+	for step in [_build_beach, _build_sea, _build_skyline, _build_mainland, _build_bridge, _build_lighthouse, _build_boats]:
+		step.call()
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	_tune_env()
+	horizon_built.emit()
+
 func _add(g: Geo, mat: Material, node_name: String, vis_end := 0.0, shadows := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = node_name

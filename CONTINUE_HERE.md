@@ -16,7 +16,11 @@
 - After: splash ~230 ms, DEPLOY ~160-290 ms worst frame. Tests: home_flow, hero_arsenal, car_seats,
   car_gun, ella_store_ops, hero_advanced pass. car_combat_test / car_window_test fail the SAME way with the
   old one-frame car spawn (not caused by this) - look at them next.
-- NEXT: remaining 130-190 ms city-streaming frames (Label3D x331 signs in one frame), first enemy 60 ms.
+- STREAMED CITY: store signs now `_flush_tail_async` (nearest first, SIGNS_PER_FRAME 20 - a Label3D shapes its text
+  later in the frame, so the ms clock alone missed it: 133 ms -> gone). Island horizon `build_async()` one part per
+  frame on phones (signal horizon_built); PC/tests still `build()`. phone_pass, horizon, weather, city_v2,
+  city_walkin, mission_sites, traffic_enter, home_flow pass.
+- NEXT: first enemy _ready ~60 ms, horizon skyline part ~66 ms, car_combat/car_window test failures.
 
 ## ▶ 2 Jan 2027 (b) (Lovable chat a7404d28, owner Isaac) — ENEMY TACTICS, MOBILE AIM, MISSION 13
 - ENEMY AI: NEW `scripts/bq_tactics.gd` (class BQTactics, static). Difficulty Easy/Normal/Hard (Settings >

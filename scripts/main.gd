@@ -229,7 +229,7 @@ func _build_world() -> void:
 		# the horizon's far skyline needs the finished city, so it is built right after
 		city.built.connect(func():
 			if is_instance_valid(horizon):
-				horizon.build(), CONNECT_ONE_SHOT)
+				horizon.build_async(), CONNECT_ONE_SHOT)
 		city.build_async(player.global_position if player != null else Vector3.ZERO)
 		_show_city_progress(city)
 	else:
