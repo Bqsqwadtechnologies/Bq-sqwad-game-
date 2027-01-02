@@ -1,6 +1,22 @@
 # CONTINUE HERE — BQ SQWAD handover (read this first)
 
-## ▶ 2 Jan 2027 (c) (Lovable chat a7404d28, owner Isaac) — LATEST, READ FIRST — FASTER LOADING
+## ▶ 2 Jan 2027 (d) (Lovable chat a7404d28, owner Isaac) — LATEST, READ FIRST — WEAK PHONES + START BUTTON
+
+- Home page: every "DEPLOY" label now says **START** / **START MISSION** (owner asked).
+- `scripts/bq_graphics.gd`: `weak_gpu()` — entry-level Android GPUs (Mali-G31/G51/G52/G57/T/4xx, Adreno 3xx-5xx and
+  610/612/613/619, PowerVR/GE8xxx, IMG BXM) start on **LOW** on first run (Compatibility renderer, no shadows, short draw distance).
+  Checked in `tests/graphics_test.gd` (strong GPUs such as Adreno 660/740 and Mali-G710 keep their quality).
+- `scripts/game_settings.gd`: phones that start on LOW default to **30 FPS** (less heat/throttling). Player can still change it.
+- `export_presets.cfg`: **64-bit only** (armeabi-v7a off) → smaller download. Google Play requires 64-bit anyway; very old
+  32-bit-only phones can no longer install it.
+- Tests passed: graphics, home_flow, settings, phone_pass.
+- OPEN (not solved): headless, the first frame after the mission appears still takes ~300-450 ms. Roads are ~85 ms of it.
+  Timing every GDScript function, the rest is NOT in game scripts: it happens inside the engine between the deferred calls and
+  drawing, and only while the hero (Player) and its kits exist (freeing all Player children → 2 ms; no single child is the cause).
+  Not nodes count (~1.5k), not skeletons/animation caches, not text, not threaded texture loads, not material variants.
+  Next AI: use Godot's remote profiler (Visual Profiler) or a real phone trace to find it. Covered by the loading ring meanwhile.
+
+## ▶ 2 Jan 2027 (c) (Lovable chat a7404d28, owner Isaac) — FASTER LOADING
 - OWNER ORDER: "make loading fast", then keep improving the game.
 - MEASURE FIRST: `tools/ai/flow_time.gd` runs the real path splash -> home -> DEPLOY -> streamed city and prints
   every frame > 50 ms per stage. Before (headless desktop): splash 544 ms, home 335 ms, DEPLOY 1066 ms freezes.

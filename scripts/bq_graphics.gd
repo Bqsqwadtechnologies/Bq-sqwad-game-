@@ -52,8 +52,21 @@ func _auto_pick_first_run() -> void:
 	_write_override(true)
 	auto_low = true
 
+## Entry-level Android GPUs that struggle with the Vulkan Mobile renderer in a 3D open world
+## (Mali-G52/G57/G51/T-series, Adreno 3xx-5xx and 610/612/613/619, PowerVR GE/GM): start on LOW.
+const WEAK_GPUS := ["mali-g31", "mali-g51", "mali-g52", "mali-g57", "mali-t", "mali-4", "adreno (tm) 3", "adreno (tm) 4",
+	"adreno (tm) 5", "adreno (tm) 610", "adreno (tm) 612", "adreno (tm) 613", "adreno (tm) 619", "powervr", "ge8", "img bxm"]
+static func weak_gpu(adapter: String) -> bool:
+	var a := adapter.to_lower()
+	for w in WEAK_GPUS:
+		if a.contains(w):
+			return true
+	return false
+
 static func weak_device(render_method: String) -> bool:
 	if render_method == "gl_compatibility":
+		return true
+	if weak_gpu(RenderingServer.get_video_adapter_name()):
 		return true
 	var mem := int(OS.get_memory_info().get("physical", -1))
 	if mem > 0 and mem < int(4.5 * 1024.0 * 1024.0 * 1024.0):

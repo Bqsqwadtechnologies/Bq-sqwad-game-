@@ -213,7 +213,7 @@ func _build_hub_tiles(parent: VBoxContainer) -> void:
 	mission_title_tile = career.get_meta("subtitle")
 	deploy_button = Button.new()
 	deploy_button.name = "DeployButton"
-	deploy_button.text = "▶  DEPLOY"
+	deploy_button.text = "▶  START"
 	deploy_button.focus_mode = Control.FOCUS_NONE
 	deploy_button.custom_minimum_size = Vector2(150, 48)
 	deploy_button.add_theme_font_size_override("font_size", 18)
@@ -1196,7 +1196,7 @@ func _build_mission_section(parent: VBoxContainer) -> void:
 	header_hbox.add_child(spacer)
 
 	var status_pill := Label.new()
-	status_pill.text = "● READY FOR DEPLOYMENT"
+	status_pill.text = "● READY TO START"
 	status_pill.add_theme_font_size_override("font_size", 11)
 	status_pill.add_theme_color_override("font_color", Color(0.10, 0.65, 0.35))
 	header_hbox.add_child(status_pill)
@@ -1259,7 +1259,7 @@ func _build_mission_section(parent: VBoxContainer) -> void:
 	vbox.add_child(btn_hbox)
 
 	deploy_button = Button.new()
-	deploy_button.text = "DEPLOY MISSION"
+	deploy_button.text = "START MISSION"
 	deploy_button.custom_minimum_size = Vector2(0, 48)
 	deploy_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_style_button(deploy_button, Color(0.12, 0.55, 0.95), Color.WHITE, 10)
@@ -1310,7 +1310,7 @@ func _build_character_section(parent: VBoxContainer) -> void:
 	h_row.add_child(h_vbox)
 
 	var h_tag := Label.new()
-	h_tag.text = "ACTIVE CHARACTER  •  READY TO DEPLOY"
+	h_tag.text = "ACTIVE CHARACTER  •  READY TO START"
 	h_tag.add_theme_font_size_override("font_size", 10)
 	h_tag.add_theme_color_override("font_color", Color(0.10, 0.65, 0.35))
 	h_vbox.add_child(h_tag)
@@ -1912,7 +1912,7 @@ func _start_game() -> void:
 		hm.stop_for_game()
 	if is_instance_valid(deploy_button):
 		deploy_button.disabled = true
-		deploy_button.text = "DEPLOYING..."
+		deploy_button.text = "STARTING..."
 	var ring := BQLoadingRing.show_on(get_tree())
 	await get_tree().process_frame
 	var err := ERR_CANT_OPEN
@@ -1942,7 +1942,7 @@ func _start_game() -> void:
 			ring.queue_free()
 		if is_instance_valid(deploy_button):
 			deploy_button.disabled = false
-			deploy_button.text = "▶  DEPLOY"
+			deploy_button.text = "▶  START"
 		_show_notice("MISSION FAILED TO LOAD")
 
 func _on_practice_pressed() -> void:

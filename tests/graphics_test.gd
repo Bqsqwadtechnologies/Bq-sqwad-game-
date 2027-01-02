@@ -14,6 +14,8 @@ func _initialize() -> void:
 	_ok(gfx != null, "BQGraphics autoload running")
 	if gfx == null:
 		quit(1); return
+	_ok(gfx.weak_gpu("Mali-G52 MC2") and gfx.weak_gpu("Adreno (TM) 610") and gfx.weak_gpu("PowerVR Rogue GE8320"), "entry-level phone GPUs start on LOW")
+	_ok(not gfx.weak_gpu("Adreno (TM) 740") and not gfx.weak_gpu("Mali-G710") and not gfx.weak_gpu("Adreno (TM) 660"), "strong phone GPUs keep their quality")
 	var before: int = gfx.quality
 	change_scene_to_file("res://scenes/main.tscn")
 	await _frames(120)

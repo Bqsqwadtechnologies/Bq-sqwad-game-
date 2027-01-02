@@ -682,7 +682,10 @@ func _apply_saved_settings() -> void:
     _on_night_toggled(night)
     _apply_look_prefs.call_deferred()
     apply_quality(int(config.get_value("display", "quality", 1)))
-    apply_fps(int(config.get_value("display", "fps", 1)))
+    # weak Android phones (LOW quality picked on first run) default to a steady 30 FPS: less heat, no throttling
+    var gfx_node := get_node_or_null("/root/BQGraphics")
+    var fps_default := 0 if (OS.has_feature("mobile") and gfx_node != null and int(gfx_node.quality) == 0) else 1
+    apply_fps(int(config.get_value("display", "fps", fps_default)))
     # the hero may be added after this node, so apply the look speed once the scene is ready
     var sens := float(config.get_value("controls", "camera_sensitivity", 1.0))
     get_tree().process_frame.connect(func(): apply_sensitivity(sens), CONNECT_ONE_SHOT)
