@@ -270,6 +270,11 @@ func build_async(focus := Vector3.ZERO) -> void:
 	for k in _boxes:
 		if not keys.has(k): keys.append(k)
 	keys.sort_custom(func(a, b): return _chunk_dist(a, focus) < _chunk_dist(b, focus))
+	# the first time a material is drawn its shader is built, which froze one frame for 100-250 ms when a whole
+	# chunk appeared at once: show each material on a tiny quad first, one per frame, so no frame builds many
+	await _warm_materials(focus)
+	if not is_inside_tree(): return
+	frame_t = Time.get_ticks_msec()
 	for idx in keys.size():
 		var k: Vector2i = keys[idx]
 		if _st.has(k): _flush_st(k)
@@ -287,6 +292,30 @@ func build_async(focus := Vector3.ZERO) -> void:
 	streaming = false
 	print("[BQCity] streamed in %d ms: %s" % [build_ms, str(stats)])
 	built.emit()
+
+const MATS_PER_FRAME := 2
+func _warm_materials(focus: Vector3) -> void:
+	var names: Array = []
+	for k in _st:
+		for n in _st[k]:
+			if not names.has(n): names.append(n)
+	var q := QuadMesh.new()
+	q.size = Vector2(0.02, 0.02)
+	var warm: Array = []
+	for i in names.size():
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.material_override = _m(String(names[i]))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		mi.global_position = focus + Vector3(0, -0.5, 0)   # just under the ground: drawn, never seen
+		warm.append(mi)
+		if (i + 1) % MATS_PER_FRAME == 0:
+			await get_tree().process_frame
+			if not is_inside_tree(): return
+	await get_tree().process_frame
+	for mi in warm:
+		if is_instance_valid(mi): mi.queue_free()
 
 func _chunk_dist(k: Vector2i, p: Vector3) -> float:
 	var c := Vector3((k.x + 0.5) * CHUNK - 300.0, 0, (k.y + 0.5) * CHUNK - 300.0)
@@ -337,6 +366,14 @@ func _tex(path: String) -> Texture2D:
 		return ResourceLoader.load_threaded_get(path) as Texture2D
 	return load(path) as Texture2D
 
+static var _white_tex: Texture2D
+static func _white() -> Texture2D:
+	if _white_tex == null:
+		var img := Image.create(4, 4, false, Image.FORMAT_RGB8)
+		img.fill(Color.WHITE)
+		_white_tex = ImageTexture.create_from_image(img)
+	return _white_tex
+
 func _m(n: String) -> StandardMaterial3D:
 	if _mat.has(n):
 		return _mat[n]
@@ -364,6 +401,11 @@ func _m(n: String) -> StandardMaterial3D:
 			m.emission_energy_multiplier = 0.0
 			m.set_meta("glow", 1.6)
 			_glow_mats.append(m)
+	else:
+		# a plain white photo: a material without a texture is a new shader the GPU must build on the spot
+		# (100-250 ms frozen frame when the first painted kerb or lamp appears); with one it reuses the
+		# shader every photo material already has
+		m.albedo_texture = _white()
 	match n:
 		"leaves", "leaves_top":
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
@@ -384,6 +426,7 @@ func _m(n: String) -> StandardMaterial3D:
 			m.roughness = 0.7
 		"lamp":
 			m.emission_enabled = true
+			m.emission_texture = m.albedo_texture
 			m.emission = Color(1.0, 0.88, 0.66)
 			m.emission_energy_multiplier = 0.0
 			m.set_meta("glow", 3.0)

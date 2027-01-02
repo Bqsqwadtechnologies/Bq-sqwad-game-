@@ -37,6 +37,8 @@ func _run() -> void:
 	print("streamed over %d frames, longest frame %d ms" % [frames, worst])
 	_check(done[0], "streamed city finished")
 	_check(frames > 5, "work was spread over several frames (%d)" % frames)
+	# the whole frame too, not just the city's own slice: a new shader built on first draw used to freeze 230 ms
+	_check(worst < 150, "no frozen frame while the city appears (longest %d ms)" % worst)
 	_check(city.max_step_ms < 60, "each slice of city work is short (%d ms, longest whole frame %d ms)" % [city.max_step_ms, worst])
 	for k in ["buildings", "stores", "lifts", "floors", "balconies", "boxes", "meshes", "walk_in"]:
 		_check(int(city.stats[k]) == int(ref_stats[k]), "streamed %s %d == one-shot %d" % [k, int(city.stats[k]), int(ref_stats[k])])

@@ -25,10 +25,13 @@
   enemies (city blocks stood between the car park and the test enemies). hero_weapons100_test turns BQCloud off
   (the test device's CLOUD save handed back all 100 weapons, so W2 stayed empty) and fires from the park (the
   Portal Gun correctly stopped at a building at the origin). Both: 0 failures. Game code unchanged.
-- LOADING HITCH, still OPEN: the long frame (230-370 ms headless) while the streamed city appears is the FIRST
-  USE OF EACH CITY MATERIAL (shader variant built then; untextured "paint"/"lamp" cost most), not physics.
-  Warming each material one per frame on a tiny hidden quad before the chunk meshes cut it to ~170 ms; that
-  work was lost in a sandbox reset and is being redone.
+- LOADING HITCH FIXED: the 230-370 ms frozen frame while the streamed city appeared was a NEW SHADER VARIANT
+  built on first draw of an untextured material ("paint", then "lamp"). Fix in bq_city.gd: every untextured
+  material gets a 4x4 white albedo texture (`_white()`; lamp also uses it as emission texture) so it shares the
+  photo materials' shader, and `_warm_materials()` shows each material on a 2 cm quad under the ground, 2 per
+  frame, before chunk meshes attach. Headless longest frame now 55-83 ms (was 206-370); phone_pass_test now
+  also checks the WHOLE frame (< 150 ms), not only the city's own slice. RULE: never add a city material
+  without a texture - give it _white().
 
 ## ▶ 2 Jan 2027 (a) (Lovable chat a7404d28, owner Isaac) — PHONE PERFORMANCE PASS
 - OWNER ORDER: stop the hangs + long loading, shrink the game MB, low-end phone mode, FPS counter, stream the city.
